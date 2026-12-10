@@ -253,6 +253,7 @@ function resetForm(){document.getElementById('a0').value = '100';
 calcTool();
 
 function __activity_decayNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
+// BATCH256: 语言切换静默重算主区（见文件末尾监听），明细随 en 输出。
 function __activity_decayExtras(){
     function __activity_decayRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
@@ -267,9 +268,9 @@ function __activity_decayExtras(){
             [en?'Activity A (Bq)':'活度 A (Bq)', A.toFixed(3)],
         ]
     });
-    TBKit.history.record({a0:__activity_decayRaw('a0'), lam:__activity_decayRaw('lam'), t:__activity_decayRaw('t'), A:A});
+    if(!window.__nuSilent)TBKit.history.record({a0:__activity_decayRaw('a0'), lam:__activity_decayRaw('lam'), t:__activity_decayRaw('t'), A:A});
     function __activity_decayRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
-    TBKit.history.mount('#activity_decayHist',function(rec){ __activity_decayRestore(rec); calcTool(); });
+    TBKit.history.mount('#activity_decayHist',function(rec){ window.__nuSilent=true; try{ __activity_decayRestore(rec); calcTool(); } finally { window.__nuSilent=false; } }); /* __nuReplayGuard */
     TBKit.util.diffBox('#activity_decayDiff',['A']);
 }
 function __activity_decayExport(){
@@ -333,8 +334,12 @@ else document.addEventListener('DOMContentLoaded', __activity_decayBoot);
 </section>
 <script>
 function __adySweep(en){
+  // num() 把空值转 0 ⇒ 空输入会被画成「A₀=0 的平坦零线」。这里按原始字符串判空，
+  // 空值/非数值/负值返回 null，由调用方清空图表与数据表，避免零值情景冒充本次结果。
+  function __adyRaw(id){var e=document.getElementById(id);return e&&e.value!=null?String(e.value).trim():'';}
+  var ra0=__adyRaw('a0'), rlam=__adyRaw('lam'), rt=__adyRaw('t');
   var a0=num('a0'), lam=num('lam'), t=num('t');
-  if(!isFinite(a0)||!isFinite(lam)||!isFinite(t)||a0<0||lam<0||t<0)return null;
+  if(ra0===''||rlam===''||rt===''||!isFinite(a0)||!isFinite(lam)||!isFinite(t)||a0<0||lam<0||t<0)return null;
   var labels=[],data=[],ref=[],rows=[];
   var mults=[0,0.25,0.5,1,2,3,5];
   for(var i=0;i<mults.length;i++){
@@ -348,13 +353,15 @@ function __adySweep(en){
 function __adyChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  var s=__adySweep(en); if(!s)return;
+  var s=__adySweep(en);
+  if(!s){var _c=document.getElementById('adyChart');if(_c)_c.innerHTML='';return;}
   TBKit.chart.line('#adyChart',{title:en?'Activity Decay over Time (A = A₀e^{−λt})':'活度随时间的指数衰减 (A = A₀e^{−λt})',labels:s.labels,series:[{name:en?'Activity A (Bq)':'活度 A (Bq)',data:s.data},{name:en?'Half of A₀':'半衰参考 A₀/2',data:s.ref}]});
 }
 function __adyTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  var s=__adySweep(en); if(!s)return;
+  var s=__adySweep(en);
+  if(!s){var _t=document.getElementById('adyTable');if(_t)_t.innerHTML='';return;}
   TBKit.matrix.table('#adyTable',{head:en?['Time t','Activity A (Bq)','Fraction A/A₀']:['时间 t','活度 A (Bq)','剩余比例 A/A₀'],rows:s.rows});
 }
 
@@ -372,7 +379,7 @@ function __adyTabInit(){
   }
 }
 var __adyFn=calcTool;calcTool=function(){try{__adyFn();}catch(e){}try{__adyChart();}catch(e){}try{__adyTable();}catch(e){}};
-document.addEventListener('toolbox:langchange',function(){try{__adyChart();}catch(e){}try{__adyTable();}catch(e){}});
+document.addEventListener('toolbox:langchange',function(){try{window.__nuSilent=true;calcTool();}catch(e){}finally{window.__nuSilent=false;}try{__adyChart();}catch(e){}try{__adyTable();}catch(e){}});
 try{__adyTabInit();}catch(e){}
 </script>
 </body>

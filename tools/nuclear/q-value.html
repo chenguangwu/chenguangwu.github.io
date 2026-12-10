@@ -290,7 +290,8 @@ function __q_valueExtras(){
     var MP=1.6726219e-27,MN=1.6749275e-27,ME=9.10938356e-31,U=1.66053906660e-27,C=299792458,NA=6.02214076e23,EV=1.602176634e-19,LN2=0.69314718056;
     var mi = num('mi'), mf = num('mf');
     var Q = (mi - mf) * U * C * C / EV / 1e6;
-    if (!isFinite(__q_valueNum('mi')) || !isFinite(__q_valueNum('mf'))) return;
+    // BATCH256: 主区要求质量 > 0，辅助表原只判有限；负/零质量仍会进明细与历史。
+    if (!isFinite(__q_valueNum('mi')) || !isFinite(__q_valueNum('mf')) || __q_valueNum('mi') <= 0 || __q_valueNum('mf') <= 0) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#q_valueTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -299,9 +300,9 @@ function __q_valueExtras(){
             ['类型', __qType(Q)],
         ]
     });
-    TBKit.history.record({mi:__q_valueRaw('mi'), mf:__q_valueRaw('mf'), Q:Q, unit:'MeV'});
+    if(!window.__nuSilent)TBKit.history.record({mi:__q_valueRaw('mi'), mf:__q_valueRaw('mf'), Q:Q, unit:'MeV'});
     function __q_valueRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
-    TBKit.history.mount('#q_valueHist',function(rec){ __q_valueRestore(rec); calcTool(); });
+    TBKit.history.mount('#q_valueHist',function(rec){ window.__nuSilent=true; try{ __q_valueRestore(rec); calcTool(); } finally { window.__nuSilent=false; } }); /* __nuReplayGuard */
     TBKit.util.diffBox('#q_valueDiff',['Q']);
 }
 function __q_valueExport(){
@@ -364,7 +365,11 @@ else document.addEventListener('DOMContentLoaded', __q_valueBoot);
 </div>
 </section>
 <script>
+// BATCH256: 空值经 num() 变 0 会画零 Q 情景；Q 原取整到 1e-3。
+var __qvFmt = function(v){var a=Math.abs(v);if(v===0)return '0';if(a<0.001||a>=1e6)return v.toExponential(3);return v.toFixed(3);}
+var __qvRawOk = function(){var a=document.getElementById('mi'), b=document.getElementById('mf');return !!(a&&b&&String(a.value).trim()!==''&&String(b.value).trim()!=='');}
 function __qvSweep(){
+  if(!__qvRawOk())return null;
   var mi0=num('mi'), mf=num('mf');
   if(!isFinite(mi0)||!isFinite(mf)||mi0<=0||mf<=0)return null;
   var U=1.66053906660e-27,C=299792458,EV=1.602176634e-19;
@@ -373,20 +378,22 @@ function __qvSweep(){
   for(var i=0;i<mults.length;i++){
     var mi=mi0*mults[i], Q=(mi-mf)*U*C*C/EV/1e6;
     labels.push(mi.toFixed(4));
-    dQ.push(Math.round(Q*1000)/1000);
-    rows.push([mi.toFixed(4),(Math.round(Q*1000)/1000).toFixed(3)]);
+    dQ.push(Q);
+    rows.push([mi.toFixed(4), __qvFmt(Q)]);
   }
   return {labels:labels,dQ:dQ,rows:rows};
 }
 function __qvChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__qvSweep(); if(!s)return;
+  var s=__qvSweep();
+  if(!s){var _el=document.getElementById('qvChart');if(_el)_el.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#qvChart',{title:en?'Q-value vs Initial Mass (Q = (mi-mf) c^2)':'Q 值随初态质量变化（Q = (mi-mf)c²，线性过零）',labels:s.labels,series:[{name:en?'Q (MeV)':'Q 值 (MeV)',data:s.dQ}]});
 }
 function __qvTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__qvSweep(); if(!s)return;
+  var s=__qvSweep();
+  if(!s){var _el=document.getElementById('qvTable');if(_el)_el.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.matrix.table('#qvTable',{head:en?['Initial mass mi (u)','Q (MeV)']:['初态质量 mi (u)','Q 值 (MeV)'],rows:s.rows});
 }
@@ -405,7 +412,7 @@ function __qvTabInit(){
   }
 }
 var __qvFn=calcTool;calcTool=function(){try{__qvFn();}catch(e){}try{__qvChart();}catch(e){}try{__qvTable();}catch(e){}};
-document.addEventListener('toolbox:langchange',function(){try{__qvChart();}catch(e){}try{__qvTable();}catch(e){}});
+document.addEventListener('toolbox:langchange',function(){try{window.__nuSilent=true;calcTool();}catch(e){}finally{window.__nuSilent=false;}try{__qvChart();}catch(e){}try{__qvTable();}catch(e){}});
 try{__qvTabInit();}catch(e){}
 </script>
 </body>

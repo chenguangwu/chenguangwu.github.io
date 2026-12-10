@@ -295,9 +295,9 @@ function __dose_equivalentExtras(){
             [en?'Dose equivalent (rem)':'剂量当量 (rem 雷姆)', (H*100).toFixed(1)],
         ]
     });
-    TBKit.history.record({D:__dose_equivalentRaw('D'), Q:__dose_equivalentRaw('Q'), H:H});
+    if(!window.__nuSilent)TBKit.history.record({D:__dose_equivalentRaw('D'), Q:__dose_equivalentRaw('Q'), H:H});
     function __dose_equivalentRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
-    TBKit.history.mount('#dose_equivalentHist',function(rec){ __dose_equivalentRestore(rec); calcTool(); });
+    TBKit.history.mount('#dose_equivalentHist',function(rec){ window.__nuSilent=true; try{ __dose_equivalentRestore(rec); calcTool(); } finally { window.__nuSilent=false; } }); /* __nuReplayGuard */
     TBKit.util.diffBox('#dose_equivalentDiff',['H']);
 }
 function __dose_equivalentExport(){
@@ -360,7 +360,10 @@ else document.addEventListener('DOMContentLoaded', __dose_equivalentBoot);
 </div>
 </section>
 <script>
+var __deFmt = function(v){var a=Math.abs(v);if(v===0)return '0';if(a<0.01||a>=1e6)return v.toExponential(3);return String(Math.round(v*1e6)/1e6);}
 function __deSweep(){
+  // BATCH256: 空值经 num() 变 0 会画出零剂量情景；H 原被预先取整丢失微小值。
+  if(__nuclearRaw('D')===''||__nuclearRaw('Q')==='')return null;
   var D=num('D'), Q=num('Q');
   if(!isFinite(D)||!isFinite(Q)||D<0||Q<0)return null;
   var labels=[],d1=[],d2=[],rows=[];
@@ -368,20 +371,22 @@ function __deSweep(){
   for(var i=0;i<qs.length;i++){
     var q=qs[i], H=D*q;
     labels.push(String(q));
-    d1.push(Math.round(H*100)/100); d2.push(Math.round(H*1000*10)/10);
-    rows.push([String(q), (Math.round(H*100)/100).toFixed(2), (Math.round(H*1000*10)/10).toFixed(1), (Math.round(H*100*10)/10).toFixed(1)]);
+    d1.push(H); d2.push(H*1000);
+    rows.push([String(q), __deFmt(H), __deFmt(H*1000), __deFmt(H*100)]);
   }
   return {labels:labels,d1:d1,d2:d2,rows:rows};
 }
 function __deChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__deSweep(); if(!s)return;
+  var s=__deSweep();
+  if(!s){var _el=document.getElementById('deChart');if(_el)_el.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#deChart',{title:en?'Dose Equivalent H (Sv) vs Quality Factor Q':'剂量当量 H (Sv) 随品质因数 Q 变化',labels:s.labels,series:[{name:en?'H (Sv)':'剂量当量 H (Sv)',data:s.d1}]});
 }
 function __deTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__deSweep(); if(!s)return;
+  var s=__deSweep();
+  if(!s){var _el=document.getElementById('deTable');if(_el)_el.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.matrix.table('#deTable',{head:en?['Quality factor Q','H (Sv)','H (mSv)','H (rem)']:['品质因数 Q','剂量当量 H (Sv)','剂量当量 (mSv)','剂量当量 (rem)'],rows:s.rows});
 }
@@ -400,7 +405,7 @@ function __deTabInit(){
   }
 }
 var __deFn=calcTool;calcTool=function(){try{__deFn();}catch(e){}try{__deChart();}catch(e){}try{__deTable();}catch(e){}};
-document.addEventListener('toolbox:langchange',function(){try{__deChart();}catch(e){}try{__deTable();}catch(e){}});
+document.addEventListener('toolbox:langchange',function(){try{window.__nuSilent=true;calcTool();}catch(e){}finally{window.__nuSilent=false;}try{__deChart();}catch(e){}try{__deTable();}catch(e){}});
 try{__deTabInit();}catch(e){}
 </script>
 </body>

@@ -238,6 +238,8 @@ function __survivalValid(){
   if(!isFinite(t)||t<0) return __nuclearMsg('时间 t 必须是大于等于 0 的有限数值。','Time t must be a finite value greater than or equal to 0.');
   return '';
 }
+// BATCH256: 1-P 在 λt≪1 时因双精度 P=1 而归零；衰变概率改用 -expm1(-λt)。
+var __spFmt = function(v){var a=Math.abs(v);if(v===0)return '0';if(a<1e-4||a>=1e6)return v.toExponential(4);if(a>0.999999)return v.toFixed(6);return String(Math.round(v*1e6)/1e6);}
 function __survivalHalf(lam){return lam>0?(Math.LN2/lam).toFixed(4):__nuclearMsg('无有限半衰期','No finite half-life');}
 function calcTool(){
             var __dg=__survivalValid();if(__dg){__tbClear(['survival_probabilityTable','spChart','spTable']);ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__dg+'</p>');return;}
@@ -245,8 +247,8 @@ function calcTool(){
             const P=Math.exp(-lam*t);
             const __g1=dataGrid([
                 [P.toFixed(4),'存活概率 P'],
-                [(1-P).toFixed(6), '衰变概率'],
-                [__survivalHalf(lam), '半衰期（与 λ 同量纲）'],
+                [__spFmt(-Math.expm1(-lam*t)), '衰变概率'],
+                [__survivalHalf(lam), '半衰期 T½ = ln2/λ（时间）'],
                 [(P*100).toFixed(4), '存活概率百分数']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
@@ -267,14 +269,14 @@ function __survival_probabilityExtras(){
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['存活概率 P', P.toFixed(4)],
-            ['衰变概率', (1-P).toFixed(6)],
-            ['半衰期（与 λ 同量纲）', __survivalHalf(lam)],
+            ['衰变概率', __spFmt(-Math.expm1(-lam*t))],
+            ['半衰期 T½ = ln2/λ（时间）', __survivalHalf(lam)],
             ['存活概率百分数', (P*100).toFixed(4)],
         ]
     });
-    TBKit.history.record({lam:__survival_probabilityRaw('lam'), t:__survival_probabilityRaw('t'), P:P});
+    if(!window.__nuSilent)TBKit.history.record({lam:__survival_probabilityRaw('lam'), t:__survival_probabilityRaw('t'), P:P});
     function __survival_probabilityRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
-    TBKit.history.mount('#survival_probabilityHist',function(rec){ __survival_probabilityRestore(rec); calcTool(); });
+    TBKit.history.mount('#survival_probabilityHist',function(rec){ window.__nuSilent=true; try{ __survival_probabilityRestore(rec); calcTool(); } finally { window.__nuSilent=false; } }); /* __nuReplayGuard */
     TBKit.util.diffBox('#survival_probabilityDiff',['P']);
 }
 function __survival_probabilityExport(){
@@ -345,20 +347,22 @@ function __spSweep(){
   for(var i=0;i<mults.length;i++){
     var t=t0*mults[i], P=Math.exp(-lam*t);
     labels.push(t.toExponential(2));
-    dP.push(Math.round(P*10000)/10000);
-    rows.push([t.toExponential(2),(Math.round(P*10000)/10000).toFixed(4),(Math.round((1-P)*10000)/10000).toFixed(4)]);
+    dP.push(P);
+    rows.push([t.toExponential(2), __spFmt(P), __spFmt(-Math.expm1(-lam*t))]);
   }
   return {labels:labels,dP:dP,rows:rows};
 }
 function __spChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__spSweep(); if(!s)return;
+  var s=__spSweep();
+  if(!s){var _el=document.getElementById('spChart');if(_el)_el.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#spChart',{title:en?'Survival Probability vs Time (P = e^{-lambda t})':'存活概率随时间的指数衰减（P = e^{−λt}）',labels:s.labels,series:[{name:en?'Survival P':'存活概率 P',data:s.dP}]});
 }
 function __spTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__spSweep(); if(!s)return;
+  var s=__spSweep();
+  if(!s){var _el=document.getElementById('spTable');if(_el)_el.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.matrix.table('#spTable',{head:en?['Time t','Survival P','Decay 1-P']:['时间 t','存活概率 P','衰变概率 1-P'],rows:s.rows});
 }
@@ -377,7 +381,7 @@ function __spTabInit(){
   }
 }
 var __spFn=calcTool;calcTool=function(){try{__spFn();}catch(e){}try{__spChart();}catch(e){}try{__spTable();}catch(e){}};
-document.addEventListener('toolbox:langchange',function(){try{__spChart();}catch(e){}try{__spTable();}catch(e){}});
+document.addEventListener('toolbox:langchange',function(){try{window.__nuSilent=true;calcTool();}catch(e){}finally{window.__nuSilent=false;}try{__spChart();}catch(e){}try{__spTable();}catch(e){}});
 try{__spTabInit();}catch(e){}
 </script>
 </body>

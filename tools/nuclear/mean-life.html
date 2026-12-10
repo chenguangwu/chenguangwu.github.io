@@ -285,7 +285,10 @@ function calcTool(){
 const MP=1.6726219e-27,MN=1.6749275e-27,ME=9.10938356e-31,U=1.66053906660e-27,C=299792458,NA=6.02214076e23,EV=1.602176634e-19,LN2=0.69314718056;
             const th = num('th');
             if(!isFinite(th)||th<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 半衰期 T½ 必须是大于 0 的有限数值。</p>');return;}
-            const tau=th/LN2;
+            const tau=th/LN2, lamY=LN2/th, lamS=LN2/(th*365.25*24*3600);
+            // 派生量必须是有限数：极小的合法正值（如 5e-324 年）会让 LN2/th 溢出成 Infinity，
+            // 主区会把 Infinity 换成破折号、辅助表与历史却照常记录 ⇒ 明细看起来像有效结果。
+            if(!isFinite(tau)||!isFinite(lamY)||!isFinite(lamS)){var _t=document.getElementById('mean_lifeTable');if(_t)_t.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 半衰期量级超出可计算范围（平均寿命或衰变常数会溢出），请改用更合理的单位或数量级。</p>');return;}
             const __g2=dataGrid([
                 [(tau).toFixed(2), '平均寿命 τ (年)'],
                 [(LN2/th).toFixed(6), '衰变常数 lambda (1/年)'],
@@ -303,7 +306,9 @@ function __mean_lifeExtras(){
     var MP=1.6726219e-27,MN=1.6749275e-27,ME=9.10938356e-31,U=1.66053906660e-27,C=299792458,NA=6.02214076e23,EV=1.602176634e-19,LN2=0.69314718056;
     var th = num('th');
     if (!isFinite(__mean_lifeNum('th')) || th<=0) {var tb=document.getElementById('mean_lifeTable');if(tb)tb.innerHTML='';return;}
-    var tau=th/LN2;
+    var tau=th/LN2, lamY=LN2/th, lamS=LN2/(th*365.25*24*3600);
+    // 与主区同一守卫：派生量溢出时清空辅助表并跳过历史记录，避免把破折号/Infinity 塞进明细。
+    if(!isFinite(tau)||!isFinite(lamY)||!isFinite(lamS)){var tb2=document.getElementById('mean_lifeTable');if(tb2)tb2.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#mean_lifeTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -313,9 +318,9 @@ function __mean_lifeExtras(){
             ['衰变常数 (1/s)', (LN2/(th*365.25*24*3600)).toExponential(4)],
         ]
     });
-    TBKit.history.record({th:__mean_lifeRaw('th'), tau:tau});
+    if(!window.__nuSilent)TBKit.history.record({th:__mean_lifeRaw('th'), tau:tau});
     function __mean_lifeRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
-    TBKit.history.mount('#mean_lifeHist',function(rec){ __mean_lifeRestore(rec); calcTool(); });
+    TBKit.history.mount('#mean_lifeHist',function(rec){ window.__nuSilent=true; try{ __mean_lifeRestore(rec); calcTool(); } finally { window.__nuSilent=false; } }); /* __nuReplayGuard */
     TBKit.util.diffBox('#mean_lifeDiff',['tau']);
 }
 function __mean_lifeExport(){
@@ -418,7 +423,7 @@ function __mlTabInit(){
   }
 }
 var __mlFn=calcTool;calcTool=function(){try{__mlFn();}catch(e){}try{__mlChart();}catch(e){}try{__mlTable();}catch(e){}};
-document.addEventListener('toolbox:langchange',function(){try{__mlChart();}catch(e){}try{__mlTable();}catch(e){}});
+document.addEventListener('toolbox:langchange',function(){try{window.__nuSilent=true;calcTool();}catch(e){}finally{window.__nuSilent=false;}try{__mlChart();}catch(e){}try{__mlTable();}catch(e){}});
 try{__mlTabInit();}catch(e){}
 </script>
 </body>

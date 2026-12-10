@@ -5545,7 +5545,7 @@ const CASES = [
   },
   {
     slug: "it/csv-to-html-table",
-    clicks: ["var nl=String.fromCharCode(10),el=document.getElementById('csvInput');el.value='a,b'+nl+'1,2';calcTool();var seq=window.__csvReadSeq;var appliedOld=__csvApplyRead(seq-1,'stale,7'+nl+'8,9','old.csv');var keepOld=el.value.indexOf('stale')<0;var appliedNew=__csvApplyRead(seq,'fresh,1'+nl+'2,3','new.csv');var keepNew=el.value.indexOf('fresh')>=0;document.getElementById('__tbProbe').textContent='C2HRACE '+((appliedOld===false&&keepOld&&appliedNew===true&&keepNew)?'OK':'BAD '+JSON.stringify([appliedOld,keepOld,appliedNew,keepNew,el.value]));"],
+    clicks: ["var nl=String.fromCharCode(10),el=document.getElementById('csvInput');el.value='a,b'+nl+'1,2';calcTool();var seq=__csvReadSeq;var appliedOld=__csvApplyRead(seq-1,'stale,7'+nl+'8,9','old.csv');var keepOld=el.value.indexOf('stale')<0;var appliedNew=__csvApplyRead(seq,'fresh,1'+nl+'2,3','new.csv');var keepNew=el.value.indexOf('fresh')>=0;document.getElementById('__tbProbe').textContent='C2HRACE '+((appliedOld===false&&keepOld&&appliedNew===true&&keepNew)?'OK':'BAD '+JSON.stringify([appliedOld,keepOld,appliedNew,keepNew,el.value]));"],
     expect: ["C2HRACE OK"],
     ref: "第254批（复核失败重做）：读取代次原先只在「选到新文件」时递増，选文件后手动编辑/加载示例/预设都不会让在途读取失效 ⇒ A 的回调晚到会覆盖新文本。现 calcTool 统一递増序号（含取消选择），迟到回调直接丢弃。"
   },

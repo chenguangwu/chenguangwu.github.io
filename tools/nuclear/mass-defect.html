@@ -320,9 +320,9 @@ function __mass_defectExtras(){
             ['对应能量 (MeV)', (dm * U * C * C / EV / 1e6).toFixed(3)],
         ]
     });
-    TBKit.history.record({z:__mass_defectRaw('z'), nn:__mass_defectRaw('nn'), M:__mass_defectRaw('M'), dm:dm});
+    if(!window.__nuSilent)TBKit.history.record({z:__mass_defectRaw('z'), nn:__mass_defectRaw('nn'), M:__mass_defectRaw('M'), dm:dm});
     function __mass_defectRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
-    TBKit.history.mount('#mass_defectHist',function(rec){ __mass_defectRestore(rec); calcTool(); });
+    TBKit.history.mount('#mass_defectHist',function(rec){ window.__nuSilent=true; try{ __mass_defectRestore(rec); calcTool(); } finally { window.__nuSilent=false; } }); /* __nuReplayGuard */
     TBKit.util.diffBox('#mass_defectDiff',['dm']);
 }
 function __mass_defectExport(){
@@ -385,6 +385,8 @@ else document.addEventListener('DOMContentLoaded', __mass_defectBoot);
 </div>
 </section>
 <script>
+// BATCH256: Δm/结合能原按 1e-6、1e-3 预先取整，微小非零亏损会画成 0。
+var __mdFmt = function(v,dec){var a=Math.abs(v);if(v===0)return '0';if(a>0&&a<Math.pow(10,-dec))return v.toExponential(3);return v.toFixed(dec);}
 function __mdSweep(){
   var z=num('z'), nn=num('nn'), M0=num('M');
   if(!isFinite(z)||!isFinite(nn)||!isFinite(M0)||M0<=0||z<0||nn<0||Math.floor(z)!==z||Math.floor(nn)!==nn)return null;
@@ -396,20 +398,22 @@ function __mdSweep(){
     var dm=(z*MP+nn*MN-M*U)/U;
     var E=dm*U*C*C/EV/1e6;
     labels.push((Math.round(M*10000)/10000).toFixed(4));
-    dDm.push(Math.round(dm*1e6)/1e6); dE.push(Math.round(E*1000)/1000);
-    rows.push([(Math.round(M*10000)/10000).toFixed(4),(Math.round(dm*1e6)/1e6).toFixed(6),(Math.round(E*1000)/1000).toFixed(3)]);
+    dDm.push(dm); dE.push(E);
+    rows.push([__mdFmt(M,4), __mdFmt(dm,6), __mdFmt(E,3)]);
   }
   return {labels:labels,dDm:dDm,dE:dE,rows:rows};
 }
 function __mdChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__mdSweep(); if(!s)return;
+  var s=__mdSweep();
+  if(!s){var _el=document.getElementById('mdChart');if(_el)_el.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#mdChart',{title:en?'Mass Defect vs Measured Mass (dm = Z mp + N mn - M)':'质量亏损随实测质量变化（Δm = Z·mp + N·mn − M，线性）',labels:s.labels,series:[{name:en?'Mass defect dm (u)':'质量亏损 Δm (u)',data:s.dDm},{name:en?'Binding energy (MeV)':'结合能量 (MeV)',data:s.dE}]});
 }
 function __mdTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__mdSweep(); if(!s)return;
+  var s=__mdSweep();
+  if(!s){var _el=document.getElementById('mdTable');if(_el)_el.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.matrix.table('#mdTable',{head:en?['Measured mass M (u)','Mass defect dm (u)','Binding energy (MeV)']:['实测质量 M (u)','质量亏损 Δm (u)','结合能量 (MeV)'],rows:s.rows});
 }
@@ -428,7 +432,7 @@ function __mdTabInit(){
   }
 }
 var __mdFn=calcTool;calcTool=function(){try{__mdFn();}catch(e){}try{__mdChart();}catch(e){}try{__mdTable();}catch(e){}};
-document.addEventListener('toolbox:langchange',function(){try{__mdChart();}catch(e){}try{__mdTable();}catch(e){}});
+document.addEventListener('toolbox:langchange',function(){try{window.__nuSilent=true;calcTool();}catch(e){}finally{window.__nuSilent=false;}try{__mdChart();}catch(e){}try{__mdTable();}catch(e){}});
 try{__mdTabInit();}catch(e){}
 </script>
 </body>

@@ -346,7 +346,8 @@ function parseCSV(text,sep){
 function escH(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
 // 任何会让输入真正变样的入口（用户输入、加载示例、预设、分隔符变更、文件读取成功）都走 calcTool，
 // 因此在这里递増读取代次：迟到的 FileReader 回调序号对不上就直接丢弃，避免旧文件覆盖新内容。
-function __csvInvalidateRead(){ window.__csvReadSeq=(typeof window.__csvReadSeq==='number'?window.__csvReadSeq:0)+1; }
+var __csvReadSeq=0;
+function __csvInvalidateRead(){ __csvReadSeq=(typeof __csvReadSeq==='number'?__csvReadSeq:0)+1; }
 function calcTool(){
   var raw=(document.getElementById('csvInput').value||'');
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))||/lang=en-US/i.test(location.search);
@@ -420,7 +421,7 @@ function loadSampleCsv(){
 var __csvReadSeq=0;
 // 读取代次校验 + 落盘动作的唯一入口：序号与当前不一致（用户已改输入、加载示例、应用预设、
 // 重选文件或取消选择）时返回 false 并丢弃该次读取，避免迟到回调覆盖更新后的内容。
-function __csvReadSeqValid(seq){ return seq===window.__csvReadSeq; }
+function __csvReadSeqValid(seq){ return seq===__csvReadSeq; }
 function __csvApplyRead(seq, text, fileName){
   if(!__csvReadSeqValid(seq)) return false;
   document.getElementById('csvInput').value=(text==null?'':String(text));
@@ -435,8 +436,8 @@ function __csvApplyRead(seq, text, fileName){
 document.getElementById('csvFile').addEventListener('change',function(){
   var f=this.files&&this.files[0];
   // 取消选择（清空文件框）也要让上一份未完成读取失效，避免它晚到后把输入改回旧文件。
-  if(!f){ window.__csvReadSeq=(typeof window.__csvReadSeq==='number'?window.__csvReadSeq:0)+1; return; }
-  var seq=++window.__csvReadSeq;
+  if(!f){ __csvReadSeq=(typeof __csvReadSeq==='number'?__csvReadSeq:0)+1; return; }
+  var seq=++__csvReadSeq;
   var r=new FileReader();
   r.onload=function(e){
     // 旧读取代次迟到时不得覆盖后来选择/手动编辑的内容（判定收敛在 __csvApplyRead 内）

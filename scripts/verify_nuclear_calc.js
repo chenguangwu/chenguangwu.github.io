@@ -17,6 +17,71 @@
 const { runCase } = require("./verify_it_calc.js");
 
 const CASES = [
+  // 第256批：空输入不得以零值重绘情景（主区提示缺失，情景必须清空）
+  { slug: "nuclear/reaction-rate",
+    inputs: { F: "1", s: "1e-28", N: "1e20" },
+    clicks: ["var a=!!__rrSweep();document.getElementById('F').value='';var b=__rrSweep();try{__rrChart();__rrTable();}catch(e){}document.getElementById('__tbProbe').textContent='RRRAW '+((a&&b===null&&document.getElementById('rrChart').innerHTML===''&&document.getElementById('rrTable').innerHTML==='')?'OK':'BAD '+JSON.stringify([a,!!b,document.getElementById('rrChart').innerHTML.length]));"],
+    expect: ["RRRAW OK"],
+    ref: "第256批：清空通量后 num() 归 0，旧实现仍以 R=0 重绘情节；现按原始字符串判空并清空图表与表格。" },
+  { slug: "nuclear/absorbed-dose",
+    inputs: { E: "0.3", m: "4" },
+    clicks: ["var a=!!__adSweep();document.getElementById('E').value='';var b=__adSweep();try{__adChart();__adTable();}catch(e){}document.getElementById('__tbProbe').textContent='ADRAW '+((a&&b===null&&document.getElementById('adChart').innerHTML==='')?'OK':'BAD '+JSON.stringify([a,!!b]));"],
+    expect: ["ADRAW OK"],
+    ref: "第256批：清空能量后主区提示填写，情景不得再画零剂量。" },
+  { slug: "nuclear/gamma-attenuation",
+    inputs: { I0: "1000", mu: "0.1", x: "2" },
+    clicks: ["var a=!!__gaSweep();document.getElementById('mu').value='';var b=__gaSweep();try{__gaChart();__gaTable();}catch(e){}document.getElementById('__tbProbe').textContent='GARAW '+((a&&b===null&&document.getElementById('gaChart').innerHTML==='')?'OK':'BAD '+JSON.stringify([a,!!b]));"],
+    expect: ["GARAW OK"],
+    ref: "第256批：清空衰减系数后情景须清空，不能留“无衰减”平坦旧线。" },
+  { slug: "nuclear/activity-from-halflife",
+    inputs: { th: "1e10", N: "1" },
+    clicks: ["var a=!!__afhSweep();document.getElementById('N').value='';var b=__afhSweep();document.getElementById('N').value='0';var c=__afhSweep();document.getElementById('__tbProbe').textContent='AFHRAW '+((a&&b===null&&c&&c.data.every(function(x){return x===0;}))?'OK':'BAD '+JSON.stringify([a,!!b,!!c]));"],
+    expect: ["AFHRAW OK"],
+    ref: "第256批：空核数（主区要求填写）必须 null，显式 N=0 才是合法零活度情景。" },
+  { slug: "nuclear/q-value",
+    inputs: { mi: "4.0026", mf: "4.0015" },
+    clicks: ["document.getElementById('mi').value='-1';document.getElementById('mf').value='1';try{calcTool();}catch(e){}document.getElementById('__tbProbe').textContent='QVNEG '+(document.getElementById('q_valueTable').innerHTML===''?'OK':'BAD table refilled');"],
+    expect: ["QVNEG OK"],
+    ref: "第256批：主区拒绝非正质量并清空明细后，辅助表/历史不得再按负质量重填。" },
+
+  // 第256批：微小衰变概率不得因 1-P 归零
+  { slug: "nuclear/survival-probability",
+    inputs: { lam: "1e-9", t: "1e-9" },
+    expect: ["1.0000e-18 衰变概率"],
+    ref: "第256批：λt=1e-18 时 Math.exp(-λt)=1，1-P 得 0；改用 -expm1(-λt)=1e-18 并自适应科学计数。" },
+
+  // 第256批：派生量有限性守卫（极小/极大合法正值会让 λ 或 τ 溢出为 Infinity）
+  { slug: "nuclear/mean-life",
+    inputs: { th: "5e-324" },
+    expect: ["量级超出可计算范围"],
+    ref: "第256批：5e-324 年是合法正数，但 LN2/th 溢出为 Infinity；主区与辅助表必须拒绝该量级并清空明细，不得记录 Infinity 或把主结果换成破折号后仍写历史。" },
+  { slug: "nuclear/decay-constant",
+    inputs: { th: "5e-324" },
+    expect: ["量级超出可计算范围"],
+    ref: "第256批：同上，λ=ln2/T½ 在 T½=5e-324 时溢出；必须提示量级超范围并清空明细，不得把 Infinity 记入历史。" },
+
+  // 第256批：半衰期标签量纲纠正（λ 为时间⁻¹，半衰期是时间）
+  { slug: "nuclear/decay-fraction",
+    inputs: { lam: "2e-9", t: "1e9" },
+    expect: ["半衰期 T½ = ln2/λ（时间）"],
+    ref: "第256批：旧标签「半衰期（与 λ 同量纲）」把时间与时间⁻¹ 混为一谈；改为「半衰期 T½ = ln2/λ（时间）」，主区与辅助表同步。" },
+  { slug: "nuclear/survival-probability",
+    inputs: { lam: "0", t: "1e9" },
+    expect: ["无有限半衰期", "半衰期 T½ = ln2/λ（时间）"],
+    ref: "第256批：λ=0 时半衰期必须显示「无有限半衰期」（旧实现给 ln2/max(λ,1e-30) 的有限大数），且标签量纲已纠正。" },
+
+  // 第256批：活度情景的零值与空值区分（合法 0 画平坦结果、空值清图）
+  { slug: "nuclear/activity",
+    inputs: { lam: "2.5e-9", n: "3e20" },
+    clicks: ["var a=__actSweep();document.getElementById('lam').value='0';var b=__actSweep();document.getElementById('lam').value='';var c=__actSweep();document.getElementById('__tbProbe').textContent='ACTSWEEP '+((a&&a.d1.length===7&&b&&b.d1.every(function(x){return x===0;})&&c===null)?'OK':'BAD '+JSON.stringify([!!a,!!b,b?b.d1.slice(0,2):null,!!c]));"],
+    expect: ["ACTSWEEP OK"],
+    ref: "第256批：λ=0/N=0 是语义合法的零活度，情景必须给出全零平坦序列（旧实现直接 return null，图与表保留上一份正值数据）；空值必须返回 null 由图表清空。" },
+  { slug: "nuclear/activity-decay",
+    inputs: { a0: "250", lam: "0.002", t: "300" },
+    clicks: ["var a=__adySweep(false);document.getElementById('a0').value='';var b=__adySweep(false);document.getElementById('a0').value='0';var c=__adySweep(false);document.getElementById('__tbProbe').textContent='ADYSWEEP '+((a&&b===null&&c&&c.data.every(function(x){return x===0;}))?'OK':'BAD '+JSON.stringify([!!a,!!b,!!c]));"],
+    expect: ["ADYSWEEP OK"],
+    ref: "第256批：A₀ 清空时 num() 会当 0，旧实现因此画出「A₀=0 的平坦零线」并留下旧情景；现按原始字符串判空（返回 null 供清图），而显式 0 仍生成合法零序列。" },
+
   { slug: "nuclear/absorbed-dose",
     inputs: { E: "0.3", m: "4" },
     expect: ["0.0750 吸收剂量 D"],
@@ -159,8 +224,8 @@ const CASES = [
 
   { slug: "nuclear/half-life-from-activity-nuclei",
     inputs: { N: "4e18", A: "2.2e9" },
-    expect: ["40"],
-    ref: "t½=N·ln2/A=4e18×0.69314718056/2.2e9=1.260e9 s ÷3.156e7=40 年" },
+    expect: ["39.93 半衰期 t½ (年)"],
+    ref: "t½=N·ln2/A=4e18×0.69314718056/2.2e9=1.260e9 s ÷3.156e7=39.93 年（第256批：改为两位小数，不再四舍五入成 40）" },
 
   { slug: "nuclear/half-life-from-activity-nuclei",
     inputs: { N: "1e10", A: "7.66e8" },
@@ -460,7 +525,7 @@ const CASES = [
       "t": "42"
     },
     "expect": [
-      "λ 同量纲） 0.000000 存活份额 100.0000 衰变份额百分数"
+      "半衰期 T½ = ln2/λ（时间） 0.000000 存活份额 100.0000 衰变份额百分数"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"lam\":\"42\",\"t\":\"42\"}，输出区含「λ 同量纲） 0.000000 存活份额 100.0000 衰变份额百分数」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -694,7 +759,7 @@ async function main() {
       if (r.ok) { pass++; }
       else {
         fails.push(c.slug);
-        console.log("❌ " + c.slug + "  " + (r.why || "no expect match"));
+        console.log("❌ " + c.slug + " " + JSON.stringify(c.inputs) + "  " + (r.why || "no expect match"));
         if (r.errs && r.errs.length) console.log("     errs: " + JSON.stringify(r.errs));
         if (r.sample) console.log("     got: " + String(r.sample).slice(0, 300));
       }
