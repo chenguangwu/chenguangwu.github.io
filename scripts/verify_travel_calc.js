@@ -927,6 +927,37 @@ const CASES = [
   expect: ["BUDGETCSV OK"],
   ref: "复核失败重做·旅行预算导出未分列费用：当前有效预算须导出天数/人数/晚数/总额/人均/日均，并按费用项逐行输出金额与占比（交通1000、住宿1200、合计3900、交通25.6%）；空态不得导出旧数据且须提示。旧版仅把 breakdown 文本塞进单格 ⇒ 本用例必红。"
 },{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var s=document.getElementById('currency');s.value='USD,7.20,🇺🇸,$,美元';document.getElementById('rate').value='7.2';__ccsRateEdited=true;document.getElementById('amountType').value='small';gen();var c=document.getElementById('sheet').innerHTML;document.getElementById('__tbProbe').textContent='CCSPREC '+((c.indexOf('≈ $13.89')>=0&&c.indexOf('统一保留两位小数')>=0)?'OK':'BAD');"],
+  "expect": ["CCSPREC OK"],
+  "ref": "反向精度统一：100 元按 7.2 应显示 13.89（两位小数，与导出同口径）；旧实现 ≥10 取整显示 14，预览与导出 13.89 不一致。另须在提示中声明统一两位小数。"
+},
+{
+  "slug": "travel/travel-days-counter",
+  "clicks": ["var st=document.getElementById('start'),en2=document.getElementById('end');var t=new Date();var f=function(d){var p=function(n){return String(n).padStart(2,'0');};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());};var a=new Date(t.getTime()-2*86400000);st.value=f(a);en2.value=f(t);calc();var c=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='TRIPRET '+((c.indexOf('今天返回')>=0&&c.indexOf('天前结束')<0)?'OK':'BAD');"],
+  "expect": ["TRIPRET OK"],
+  "ref": "返回当天状态：返回日为今天仍属进行中并标注「今天返回」，不得显示「N 天前结束」；结束判定以返回日之后为准。"
+},
+{
+  "slug": "travel/travel-days-counter",
+  "clicks": ["document.getElementById('start').value='2026-12-01';document.getElementById('end').value='2026-12-08';calc();var cap='';var oldD=ToolBox.downloadText;ToolBox.downloadText=function(n,c){cap=c;};__travel_days_counterExport();ToolBox.downloadText=oldD;document.getElementById('__tbProbe').textContent='TRIPCALC '+((cap.indexOf('计算日期(本机本地日期)')>=0&&/\\d{4}-\\d{2}-\\d{2}/.test(cap))?'OK':'BAD');"],
+  "expect": ["TRIPCALC OK"],
+  "ref": "导出含计算日期：状态与倒计时依赖计算当天，CSV 必须随行输出本地计算日期；旧实现仅 8 列无日期，无法解释导出结果。"
+},
+{
+  "slug": "travel/timezone-lookup",
+  "inputs": { "input": "Asia/Tokyo" },
+  "expect": ["当地日期：", "更新于"],
+  "ref": "单项结果须展示当地日期与更新时间戳；旧实现只显示时分秒+偏移+缩写，长时间打开无法判断展示值属于哪一天、何时取的。"
+},
+{
+  "slug": "travel/timezone-lookup",
+  "inputs": { "input": "美国" },
+  "clicks": ["var c=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='TZMULTI '+((/\\d{4}-\\d{2}-\\d{2}/.test(c)&&/\\d{2}:\\d{2}:\\d{2}/.test(c))?'OK':'BAD');"],
+  "expect": ["TZMULTI OK"],
+  "ref": "多结果一致性：多条命中时每条须带当地日期与时间，而不只是偏移；用于人工核对跨时区多城市场景。"
+},
+{
   "slug": "travel/luggage-size",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size.html','utf8');var ok=h.indexOf('__luggage_sizeExportReference')>=0&&h.indexOf('luggage-size-reference.csv')>=0&&h.indexOf('IATA Recommended Practice 1724')>=0&&h.indexOf('核验日期')>=0&&h.indexOf('不含廉航附加包')>=0&&h.indexOf('导出完整对照表 CSV')>=0&&h.indexOf('导出当前规格 CSV')>=0;document.getElementById('__tbProbe').textContent='LUGREF '+(ok?'OK':'BAD');"]
   ,"expect": ["LUGREF OK"],
