@@ -149,6 +149,22 @@ const CASES = [
     "expect": [ "AREAINV OK" ],
     "ref": "F-AREA2 负尺寸行不得保留旧面积：calc 失败时各行面积标签清空为 —，汇总出错误提示；旧版该行仍显示上一次的 20.00 m²。"
   },
+  {
+    "slug": "construction/calculator-calc-area",
+    "clicks": [
+      "document.getElementById('shareRate').value='';calc();var t=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='AREASHARE '+((!lastResult&&t.indexOf('请填写公摊率')>=0)?'OK':'BAD:'+t.slice(0,60));"
+    ],
+    "expect": [ "AREASHARE OK" ],
+    "ref": "空公摊率不得静默默认 0：旧实现 shareRaw==='' 直接当 0 出建筑面积，页面无法区分「无公摊」与「忘填」；现留空即清空 lastResult 并提示明确填 0。"
+  },
+  {
+    "slug": "construction/calculator-calc-area",
+    "clicks": [
+      "document.getElementById('shareRate').value='0';calc();document.getElementById('__tbProbe').textContent='AREASHARE0 '+((__calcAreaValid&&lastResult.indexOf('公摊率：0%')>=0)?'OK':'BAD');"
+    ],
+    "expect": [ "AREASHARE0 OK" ],
+    "ref": "0 是合法「无公摊」输入，不能被空值守卫误拦：明确填 0 时正常出结果，建筑面积等于房间净面积合计。"
+  },
 {
   "slug": "construction/calculator-calc-ratio-2",
   "inputs": {

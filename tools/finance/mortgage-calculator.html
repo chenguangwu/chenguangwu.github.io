@@ -275,7 +275,8 @@ table.amort th{position:sticky;top:0;background:#f5f7fa;z-index:1;}
     <p class="round-note">舍入口径：明细按「分」逐期四舍五入，末期调整尾差，使逐期本金、利息、月供之和与上方合计一致。银行实际扣款按合同计息规则（如按日计息、末期结清）可能相差数分，以账单为准。</p>
     <div class="toolbar" style="margin-top:12px;">
       <button type="button" class="btn" id="scheduleToggle" onclick="toggleScheduleView()">显示全部期数</button>
-      <button type="button" class="btn" onclick="exportCSV()">导出 CSV</button>
+      <button type="button" class="btn" id="mcExportBtn" onclick="exportCSV()" aria-describedby="mcExportReason">导出 CSV</button>
+      <span id="mcExportReason" role="status" style="font-size:12px;color:var(--text-muted);align-self:center;">仅在参数有效并生成还款计划后可导出</span>
     </div>
   </div>
 
@@ -459,7 +460,20 @@ function buildSchedule(amount, annualRate, years, method){
   totalInterest=__mcRound(totalInterest);
   return {schedule:schedule,totalInterest:totalInterest,totalPayment:__mcRound(amount+totalInterest),monthlyPayment:monthlyPayment};
 }
+var __mcLastValidPlan = null;
+var __mcLastBuildError = false;
+function __mcSyncExport(ok, reason){
+  var btn = document.getElementById('mcExportBtn');
+  var why = document.getElementById('mcExportReason');
+  if(btn){ btn.disabled = !ok; btn.setAttribute('aria-disabled', ok ? 'false' : 'true'); }
+  if(why) why.textContent = ok
+    ? __mcTx('当前参数有效，可导出该还款计划。','Current inputs are valid; this schedule can be exported.')
+    : (reason || __mcTx('当前参数无效，导出已禁用；修正后会自动恢复。','Inputs are invalid, so export is disabled; it recovers after correction.'));
+}
 function calculate(){
+  __mcLastValidPlan = null;
+  __mcLastBuildError = false;
+  __mcSyncExport(false);
   const mode = __mcMode();
   const loanRaw = document.getElementById('loanAmount').value;
   const rateRaw = document.getElementById('rate').value;
@@ -506,6 +520,7 @@ function calculate(){
   const monthlyRate = annualRate / 12;
   const built = buildSchedule(amount, annualRate, years, method);
   if(built.error){
+    __mcLastBuildError = true;
     const zh = built.error.method==='equal-payment'
       ? '⚠ 按分舍入后月供为 ' + built.error.payment.toFixed(2) + ' 元，不足以覆盖当期利息或无法形成有效分期；当前本金与期限不能生成正常还款计划，请增大本金、缩短期限或调整利率。'
       : '⚠ 按分舍入后每期本金为 ' + built.error.base.toFixed(2) + ' 元，无法形成有效分期；当前本金与期限不能生成正常还款计划，请增大本金或缩短期限。';
@@ -519,6 +534,8 @@ function calculate(){
   const totalInterest = built.totalInterest;
   const monthlyPayment = built.monthlyPayment;
   const totalPayment = built.totalPayment;
+  __mcLastValidPlan = { amount: amount, annualRate: annualRate, years: years, built: built, mode: mode };
+  __mcSyncExport(true);
 
   document.getElementById('monthlyPay').textContent = fmt(monthlyPayment);
   document.getElementById('totalInterest').textContent = fmt(totalInterest);
@@ -583,6 +600,8 @@ function toggleScheduleView(){
 }
 
 function resetDisplay(msg){
+  __mcLastValidPlan = null;
+  __mcSyncExport(false, __mcTx('当前参数无效，无法导出；修正后会恢复。','Inputs are invalid, so export is unavailable; it recovers after correction.'));
   ['monthlyPay','totalInterest','totalPayment','totalRatio','effectiveRate','totalLoan','totalIntBar','pieTotal'].forEach(id => {
     document.getElementById(id).textContent = '--';
   });
@@ -599,31 +618,19 @@ function resetDisplay(msg){
 }
 
 function exportCSV(){
-  const mode = __mcMode();
-  const loanRaw = document.getElementById('loanAmount').value;
-  const annualRate = parseFloat(document.getElementById('rate').value) / 100;
-  const years = parseInt(document.getElementById('years').value);
-  const price = parseFloat(loanRaw) * 10000;
-  const downRaw = String(document.getElementById('downPayment').value || '').trim();
-  if(!isFinite(price) || price <= 0 || !isFinite(annualRate) || annualRate < 0 || annualRate > 1 || !years || years <= 0){
-    if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(__mcTx('⚠ 本金、利率或期限无效，已阻止导出。','⚠ Principal, rate or term is invalid; export blocked.'),'error');
-    return;
+  if(!__mcLastValidPlan){
+    try{ calculate(); }catch(e){}
+    if(!__mcLastValidPlan){
+      if(__mcLastBuildError){
+        resetDisplay(__mcTx('⚠ 当前本金、利率与期限无法形成有效还款计划，已阻止导出；请增大本金、缩短期限或调整利率后重试。', '⚠ The current principal, rate and term cannot form a valid schedule; export is blocked. Increase the principal, shorten the term or adjust the rate and retry.'));
+        return;
+      }
+      if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(__mcTx('当前参数未通过校验或尚未生成有效还款计划，已阻止导出；请先修正输入。','Current inputs are invalid or no valid schedule exists; export is blocked. Correct the inputs first.'),'error');
+      __mcSyncExport(false);
+      return;
+    }
   }
-  let amount;
-  if(mode==='principal'){ amount = price; }
-  else {
-    if(downRaw === '') return;
-    const downPaymentPct = parseFloat(downRaw);
-    if(!isFinite(downPaymentPct) || downPaymentPct < 0 || downPaymentPct >= 100) return;
-    amount = price * (1 - downPaymentPct / 100);
-  }
-  if(amount <= 0) return;
-  const built = buildSchedule(amount, annualRate, years, method);
-  if(built.error){
-    // 与 calculate() 同一套无效分期分支：导出前先检查 error，不直接 forEach 缺失的 schedule 抛异常。
-    resetDisplay(__mcTx('⚠ 当前本金、利率与期限无法形成有效还款计划，已阻止导出；请增大本金、缩短期限或调整利率后重试。', '⚠ The current principal, rate and term cannot form a valid schedule; export is blocked. Increase the principal, shorten the term or adjust the rate and retry.'));
-    return;
-  }
+  const built = __mcLastValidPlan.built;
   var en = __mcEn();
   let rows = [en ? ['Payment','Payment amount (CNY)','Principal (CNY)','Interest (CNY)','Balance (CNY)'] : ['期数','月供','本金','利息','剩余本金']];
   built.schedule.forEach(function(s){ rows.push([s.month, s.payment.toFixed(2), s.principal.toFixed(2), s.interest.toFixed(2), s.balance.toFixed(2)]); });

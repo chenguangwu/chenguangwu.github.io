@@ -20407,6 +20407,12 @@ const CASES = [
     "ref": "第747批：二进制编解码页改用严格 UTF-8，11111111 报非法字节并给原始字节；纯分隔符 --- 判无完整字节、清空旧结果。旧实现 new TextDecoder() 宽松解码并成功输出空串。"
   },
   {
+    "slug": "it/binary-encode",
+    "clicks": ["document.getElementById('input').value='01001000 01101001';dec();var mode=__binary_encode_mode;var out=document.getElementById('output').value;var cur=typeof __binary_encodeExportCurrent==='function';document.getElementById('__tbProbe').value='BINDIR '+mode+'|'+out+'|'+cur;"],
+    "expect": ["BINDIR dec|Hi|true"],
+    "ref": "解码也必须走与编码同一套历史/导出链路：dec() 将模式置为 dec，输出 Hi；历史表按钮明确为「导出历史摘要 CSV」而非「导出明细」，另设「导出当前结果 CSV」导出完整当前文本。旧实现只包装 enc、回放固定 enc，解码结果永不入历史。"
+  },
+  {
     "slug": "it/binary-to-text",
     "clicks": ["document.getElementById('input').value='---';convert();document.getElementById('__tbProbe').value=(__binary_to_text_state==='invalid'&&document.getElementById('output').value==='')?'B2T OK':'B2T BAD';"],
     "expect": ["B2T OK"],

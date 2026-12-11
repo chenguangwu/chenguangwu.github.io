@@ -910,9 +910,9 @@ const CASES = [
   {
     slug: "science/voltage-divider-calculator",
     inputs: {},
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/voltage-divider-calculator.html','utf8');var seg=h.slice(h.indexOf('id=\"dividerDiagram\"'),h.indexOf('Vout 为 R2'));var i1=seg.indexOf('Vin'),i2=seg.indexOf('[ R1 ]'),i3=seg.indexOf('Vout'),i4=seg.indexOf('[ R2 ]'),i5=seg.indexOf('GND');document.getElementById('voutDesired').value='VD_DIAG_'+((i1>=0&&i1<i2&&i2<i3&&i3<i4&&i4<i5&&seg.indexOf('┬── R1')<0)?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/voltage-divider-calculator.html','utf8');var seg=h.slice(h.indexOf('id=\"dividerDiagram\"'),h.indexOf('Vout 为 R1'));var ok=seg.indexOf('<svg')>=0&&seg.indexOf('y=\"52\"')>=0&&seg.indexOf('cy=\"118\"')>=0&&seg.indexOf('y=\"142\"')>=0&&seg.indexOf('y=\"214\"')>=0&&seg.indexOf('align-items:center')<0;document.getElementById('voutDesired').value='VD_DIAG_'+((ok)?'OK':'BAD');"],
     expect: ["VD_DIAG_OK"],
-    ref: "示意图连接关系：正确拓扑是 Vin—R1—Vout—R2—GND 串联、Vout 取 R2 对 GND 电压；旧字符图把 Vin/Vout 画在 R2 两端且 Vout 直连 GND，与 Vout=Vin·R2/(R1+R2) 矛盾。探针按文本顺序断言 Vin→R1→Vout→R2→GND 且无旧并联双竖线；默认态无该标记。"
+    ref: "示意图改为定宽 SVG 节点图：R1 矩形在 Vout 节点（cy=118）上方、R2 矩形在节点下方，GND 在最下，Vin 接 R1 上端；不再用弹性盒居中字符图（旧字符图把 Vin/Vout 画在 R2 两端、Vout 直连 GND）。探针按源码几何顺序与旧样式缺席断言。"
   },
   {
     slug: "science/voltage-divider-calculator",
@@ -1135,6 +1135,20 @@ const CASES = [
     clicks: ["calculate()"],
     expect: ["x = 1.000000000e-5"],
     ref: "SMS-105 清账（极小真数回显）：fmt 原用 toLocaleString 默认最多 3 位小数，1e-5 显示为 0，页面写「x = 0」；现把科学计数阈值放宽到 ≤1e-3，1e-5 按所选有效数字位数（默认 10 位）显示。旧版锚不成立 ⇒ 零逃生。",
+  },
+  {
+    slug: "science/log-calculator",
+    inputs: { x: "2", base: "1.0000000000001" },
+    clicks: ["calculate()"],
+    expect: ["1.0000000000001"],
+    ref: "合法底数与 1 的差仅 1e-13，旧实现要求差值 ≥1e-12 才走近一分支，底数被 toPrecision(10) 舍成 1、换底标题与步骤失真；现任意可表示扰动均保留有效位，回显 1.0000000000001。",
+  },
+  {
+    slug: "science/log-calculator",
+    inputs: { x: "0.9999999999999", base: "10" },
+    clicks: ["calculate()"],
+    expect: ["x = 0.9999999999999"],
+    ref: "真数与 1 的差为 1e-13，旧版显示为 1；现近一分支不再设 1e-12 下限，真数回显保持 0.9999999999999，结果与换底步骤同源。",
   },
   {
     slug: "science/trigonometry-calculator",
@@ -4417,6 +4431,13 @@ const CASES = [
     clicks: ["calcTool();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/doppler-effect.html','utf8');var ok=h.indexOf('function __dpefSweep')>=0&&h.indexOf('Math.abs(vo)>=v||Math.abs(vs0)>=v')>=0&&h.indexOf('输入超出模型范围')>=0;document.getElementById('__tbProbe').textContent='DOPSWP_'+(ok?'OK':'BAD');"],
     expect: ["DOPSWP_OK"],
     ref: "图表扫描守卫：vo=-400 超出 |v_o|<v 时 __dpefSweep 返回 null、图表区清空并提示超范围，不再画负观测频率曲线；旧版扫描只查声速非零，仍按非法速度生成负频率。",
+  },
+  {
+    slug: "science/doppler-effect",
+    inputs: { f: "1000", v: "343", vo: "0", vs: "342.999999" },
+    clicks: ["calcTool();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('1%')>=0&&t.indexOf('高度敏感')>=0;document.getElementById('__tbProbe').textContent='DOPNEAR '+(ok?'OK':'BAD');"],
+    expect: ["DOPNEAR OK"],
+    ref: "声源速度 342.999999 m/s 距波速仅 1e-6，分母趋零、结果约 3.43×10¹¹ Hz；主结果须提示「分母小于波速 1%，高度敏感，仅作极限示意」，不能把发散值当正常预测。图表标题同步标记临界输入。阈值是界面提示用的 1% 经验线，不冒充专业安全阈值。",
   },
 
   // ── 第81批：物理半衰期与速度平方反解、向量/三角显示精度、分子式解析边界 ──

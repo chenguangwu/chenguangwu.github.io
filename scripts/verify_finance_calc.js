@@ -327,6 +327,13 @@ const CASES = [
   },
   {
     slug: "finance/mortgage-calculator",
+    inputs: { loanAmount: "100", rate: "4.2", years: "30", downPayment: "30" },
+    clicks: ["calculate();var b=document.getElementById('mcExportBtn');var ok1=!b.disabled;document.getElementById('rate').value='101';calculate();var bad=b.disabled;var why=document.getElementById('mcExportReason').textContent;document.getElementById('rate').value='4.2';calculate();var ok2=!b.disabled;document.getElementById('__tbProbe').textContent='MCEXPBTN '+((ok1&&bad&&ok2&&why.indexOf('无效')>=0)?'OK':'BAD '+ok1+'/'+bad+'/'+ok2+'/'+why);"],
+    "expect": ["MCEXPBTN OK"],
+    "ref": "导出按钮与主计算共用有效状态：有效参数时启用；利率 101% 时禁用并说明「参数无效，导出已禁用」；改回 4.2% 后自动恢复。旧版按钮始终可点，导出函数重新读输入后静默 return，用户不知道为何无文件。"
+  },
+  {
+    slug: "finance/mortgage-calculator",
     inputs: { loanAmount: "100.1234", rate: "4.2", downPayment: "30" },
     clicks: ["document.getElementById('calcMode').value='principal';setCalcMode();var v1=document.getElementById('loanAmount').value;document.getElementById('calcMode').value='price';setCalcMode();var v2=document.getElementById('loanAmount').value;document.getElementById('__tbProbe').textContent='MCPREC '+(v1==='70.08638'&&v2==='100.1234'?'OK':'BAD '+v1+'/'+v2);"],
     expect: ["MCPREC OK"],

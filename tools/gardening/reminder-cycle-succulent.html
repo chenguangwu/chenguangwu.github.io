@@ -209,6 +209,9 @@ var VARIETIES = [
 
 function load() {
   try { plants = JSON.parse(localStorage.getItem(KEY)) || []; } catch(e) { plants = []; }
+  var migrated = false;
+  plants.forEach(function(p){ if(!p.planNext){ setPlanFromLastWater(p); migrated = true; } });
+  if(migrated) save();
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(plants)); }
 
@@ -237,14 +240,36 @@ function getVariety(id) {
   return VARIETIES.find(function(v){ return v.id === id; }) || VARIETIES[0];
 }
 
-function getNextWaterDate(plant) {
+function computeNextWaterPlan(plant) {
   var v = getVariety(plant.variety);
   var season = getSeasonAdjust();
   var adjustedFreq = Math.round(v.freq * season.factor);
   var last = parseLocalDate(plant.lastWater);
   var next = new Date(last);
   next.setDate(next.getDate() + adjustedFreq);
-  return next;
+  return {
+    date: next,
+    freq: adjustedFreq,
+    factor: season.factor,
+    season: season.season,
+    note: season.note,
+    basis: '标准频率 ' + v.freq + ' 天 × ' + season.factor + '（' + season.season + '）= ' + adjustedFreq + ' 天'
+  };
+}
+function getNextWaterDate(plant) {
+  if (plant && /^\d{4}-\d{2}-\d{2}$/.test(String(plant.planNext || ''))) {
+    return parseLocalDate(plant.planNext);
+  }
+  return computeNextWaterPlan(plant).date;
+}
+function setPlanFromLastWater(plant) {
+  var plan = computeNextWaterPlan(plant);
+  plant.planNext = fmtDate(plan.date);
+  plant.planFreq = plan.freq;
+  plant.planFactor = plan.factor;
+  plant.planSeason = plan.season;
+  plant.planBasis = plan.basis;
+  plant.planManual = false;
 }
 
 function dayOrdinal(d){
@@ -269,13 +294,16 @@ function addPlant() {
   if (!name) { ToolBox.showToast(i18nText(), 'error'); return; }
   if (!variety) { ToolBox.showToast(i18nText(), 'error'); return; }
   if (!lastWater) { ToolBox.showToast(i18nText(), 'error'); return; }
-  plants.push({
+  var plant = {
     id: Date.now(),
     name: name,
     variety: variety,
     lastWater: lastWater,
     createdAt: Date.now()
-  });
+  };
+  setPlanFromLastWater(plant);
+  plants.push(plant);
+  window.__succLastAdded = { plantName: name, plantVariety: variety, plantLastWater: lastWater };
   save();
   document.getElementById('plantName').value = '';
   document.getElementById('plantLastWater').value = '';
@@ -295,9 +323,35 @@ function markWatered(id) {
   var plant = plants.find(function(p){ return p.id === id; });
   if (!plant) return;
   plant.lastWater = todayStr();
+  setPlanFromLastWater(plant);
   save();
   render();
   ToolBox.showToast(plant.name + ' 已记录浇水');
+}
+
+function adjustPlan(id) {
+  var plant = plants.find(function(p){ return p.id === id; });
+  if (!plant) return;
+  var cur = plant.planNext || fmtDate(getNextWaterDate(plant));
+  var raw = prompt('输入下次浇水日期（YYYY-MM-DD）；留空并确定可恢复按上次浇水日自动计算', cur);
+  if (raw === null) return;
+  raw = String(raw).trim();
+  if (!raw) {
+    setPlanFromLastWater(plant);
+    save(); render();
+    ToolBox.showToast('已恢复按上次浇水日自动计算');
+    return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || isNaN(parseLocalDate(raw).getTime())) {
+    ToolBox.showToast('日期格式应为 YYYY-MM-DD', 'error');
+    return;
+  }
+  var oldBasis = plant.planBasis || '自动计算';
+  plant.planNext = raw;
+  plant.planManual = true;
+  plant.planBasis = '用户手动调整（原：' + oldBasis + '）';
+  save(); render();
+  ToolBox.showToast('下次浇水日期已调整');
 }
 
 function renderVarietyRef() {
@@ -332,13 +386,14 @@ function renderPlants() {
     var dayText = item.days < 0 ? '已超期' + Math.abs(item.days) + '天' : (item.days === 0 ? '今日到期' : item.days + ' 天');
     html += '<div class="plant-card">';
     html += '<div class="plant-head"><span class="plant-name">🌵 ' + ToolBox.escHtml(p.name) + '</span><span class="urgency-badge urgency-' + urgency.level + '">' + urgency.label + '</span></div>';
-    html += '<div class="plant-meta">' + v.name + ' · 标准频率 ' + v.range + ' · 当前调整后 ' + adjustedFreq + '天</div>';
+    html += '<div class="plant-meta">' + v.name + ' · 标准频率 ' + v.range + ' · 计划间隔 ' + (p.planFreq || adjustedFreq) + '天' + (p.planManual ? '（手动）' : '') + '</div>';
     html += '<div class="plant-info">';
     html += '<span>上次浇水：<b>' + p.lastWater + '</b></span>';
-    html += '<span>下次浇水：<b>' + fmtDate(item.next) + '</b></span>';
+    html += '<span>下次浇水：<b>' + fmtDate(item.next) + '</b>' + (p.planManual ? '（手动调整）' : '') + '</span>';
     html += '</div>';
+    html += '<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">计划依据：' + ToolBox.escHtml(p.planBasis || ('按添加时季节系数计算；当前' + season.season + '系数 ' + season.factor + 'x，未自动改写已定计划')) + '</div>';
     html += '<div class="countdown-box"><span class="days" style="color:' + urgency.color + ';">' + dayText + '</span><span style="color:var(--text-secondary);">' + (item.days < 0 ? '建议尽快浇水' : '距下次浇水') + '</span></div>';
-    html += '<div style="margin-top:8px;"><button class="mini-btn" onclick="markWatered(' + p.id + ')">💧 标记今日已浇水</button> <button class="mini-btn" onclick="delPlant(' + p.id + ')" style="color:var(--danger);">删除</button></div>';
+    html += '<div style="margin-top:8px;"><button class="mini-btn" onclick="markWatered(' + p.id + ')">💧 标记今日已浇水</button> <button class="mini-btn" onclick="adjustPlan(' + p.id + ')">📅 调整下次日期</button> <button class="mini-btn" onclick="delPlant(' + p.id + ')" style="color:var(--danger);">删除</button></div>';
     html += '</div>';
   });
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h2;
@@ -358,11 +413,11 @@ function buildQueueRows(){
   sorted.forEach(function(item){
     var p=item.plant;
     var v=getVariety(p.variety);
-    var adj=Math.round(v.freq*season.factor);
+    var adj = p.planFreq || Math.round(v.freq*season.factor);
     var urg=getUrgency(item.days);
     var daysText = item.days===0 ? (en?'Due today':'今日到期') : (item.days<0 ? ('Overdue '+Math.abs(item.days)+'d') : (item.days+' d'));
-    var basis = 'freq '+v.freq+' × '+season.factor+' = '+adj+'d; next = lastWater + '+adj+'d';
-    rows.push([String(p.id), p.name, v.name, v.freq, v.range, p.lastWater, fmtDate(item.next), daysText, urg.label, season.factor+'x', basis]);
+    var basis = p.planBasis || ('freq '+v.freq+' × '+season.factor+' = '+adj+'d; next = lastWater + '+adj+'d');
+    rows.push([String(p.id), p.name, v.name, v.freq, v.range, p.lastWater, fmtDate(item.next), daysText, urg.label, (p.planFactor||season.factor)+'x', basis]);
   });
   return rows;
 }
@@ -549,6 +604,11 @@ function __reminder_cycle_succulentSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    if(window.__succLastAdded){
+        out.plantName=window.__succLastAdded.plantName;
+        out.plantVariety=window.__succLastAdded.plantVariety;
+        out.plantLastWater=window.__succLastAdded.plantLastWater;
+    }
     return out;
 }
 function __reminder_cycle_succulentResText(){
@@ -635,6 +695,7 @@ function __reminder_cycle_succulentExtras(){
     rec[rk]=res;
     rec.__tbScore=__reminder_cycle_succulentScore(res);
     TBKit.history.record(rec);
+    window.__succLastAdded=null;
     __reminder_cycle_succulentRender(keys,rk,en);
 }
 function __reminder_cycle_succulentExport(){

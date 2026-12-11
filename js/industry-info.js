@@ -44,7 +44,7 @@ window.INDUSTRY_INFO = {
   'kinematics'           : { name: '运动学', icon: '🏃', hot: 429955 },
   'tax'                  : { name: '税务', icon: '💸', hot: 419981 },
   'nuclear'              : { name: '核物理', icon: '☢️', hot: 413883 },
-  'construction'         : { name: '建筑地产', icon: '🏗️', hot: 409250 },
+  'construction'         : { name: '建筑地产', icon: '🏗️', hot: 409253 },
   'investment'           : { name: '投资理财', icon: '💹', hot: 405575 },
   'fishery'              : { name: '渔业水产', icon: '🎣', hot: 404218 },
   'fitness'              : { name: '健身运动', icon: '🏋️', hot: 398549 },

@@ -276,11 +276,12 @@ function fmt(x,sig){
   // 小于 1e-3 的非零值用科学计数，避免接近 1 的底数/真数被四舍五入成 1 或 0。
   // 有效数字位数跟随所选 sig（6–15），不再上限压到 8 位。
   if(Math.abs(x)<=1e-3) return x.toExponential(p-1);
-  // 靠近 1 的底数/真数（如 1.00000000001）保留足够有效位，避免被 toPrecision 四舍五入成 1。
-  if(x>0.999 && x<1.001 && Math.abs(x-1)>=1e-12){
-    // 按扰动大小反推所需有效位：1−1e-11 至少需 12 位才不会被显示成 1。
+  // 靠近 1 的底数/真数（任意可表示的微小扰动）保留足够有效位，避免被 toPrecision 四舍五入成 1。
+  if(x>0.999 && x<1.001 && x!==1){
+    // 按扰动大小反推所需有效位；15 位仍不足时退回科学计数，绝不把非 1 显示成 1。
     var __need=Math.ceil(-Math.log10(Math.abs(x-1)))+2;
     var __ps=x.toPrecision(Math.min(15,Math.max(p+2,__need))).replace(/\.?0+$/,'');
+    if(Number(__ps)===1) return x.toExponential(Math.min(15,p)-1);
     return __ps;
   }
   return Number(x.toPrecision(p)).toString();

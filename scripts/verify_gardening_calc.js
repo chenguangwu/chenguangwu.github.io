@@ -305,6 +305,24 @@ const CASES = [
     "ref": "历史恢复回调只回填表单草稿，不得在回调内调用 addPlant() 向持久化列表追加植物（否则重复记录）；探针截取 mount 回调段，断言无 addPlant() 且存在表单回填。"
   },
   {
+    "slug": "gardening/reminder-cycle-succulent",
+    "clicks": ["var p={id:9,name:'桃蛋',variety:'crassulaceae',lastWater:'2026-11-01',planNext:'2027-01-04',planFreq:49,planBasis:'计划已冻结'};var d=getNextWaterDate(p);var ok=fmtDate(d)==='2027-01-04'&&getDaysUntil(d)===getDaysUntil(parseLocalDate('2027-01-04'));document.getElementById('__tbProbe').textContent='SUCPLAN '+(ok?'OK':'BAD '+fmtDate(d))"],
+    "expect": ["SUCPLAN OK"],
+    "ref": "计划日期在添加/浇水时冻结：getNextWaterDate 优先读取 plant.planNext，不再按月重算；跨季节后已显示的下次日期不会突然改变。旧实现每次都取当前月季节系数重新加到上次浇水日。"
+  },
+  {
+    "slug": "gardening/reminder-cycle-succulent",
+    "clicks": ["plants.length=0;window.__succLastAdded=null;document.getElementById('plantName').value='测试桃蛋';document.getElementById('plantVariety').value='crassulaceae';document.getElementById('plantLastWater').value='2026-11-06';addPlant();var a=window.__succLastAdded||{};var p=plants[0]||{};var ok=a.plantName==='测试桃蛋'&&a.plantVariety==='crassulaceae'&&a.plantLastWater==='2026-11-06'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(p.planNext||'');document.getElementById('__tbProbe').textContent='SUCADD '+(ok?'OK':'BAD '+JSON.stringify(a)+'/'+JSON.stringify(p))"],
+    "expect": ["SUCADD OK"],
+    "ref": "addPlant 先清空表单、历史包装函数后采集快照，旧记录拿不到刚添加的品种/名称/日期；现添加前暂存完整草稿，并在植物上冻结 planNext。恢复历史仅回填草稿，不重复追加植物。"
+  },
+  {
+    "slug": "gardening/reminder-cycle-succulent",
+    "clicks": ["plants.length=0;var p={id:11,name:'金琥',variety:'cactaceae',lastWater:'2026-11-20',planNext:'2026-12-15',planFreq:25,planBasis:'自动'};plants.push(p);window.prompt=function(){return '2026-12-20';};adjustPlan(11);var ok=p.planNext==='2026-12-20'&&p.planManual===true&&p.planBasis.indexOf('用户手动调整')>=0;document.getElementById('__tbProbe').textContent='SUCADJ '+(ok?'OK':'BAD '+JSON.stringify(p))"],
+    "expect": ["SUCADJ OK"],
+    "ref": "允许手动调整下次日期：adjustPlan 校验 YYYY-MM-DD 后写入 planNext 并标记 planManual/依据，不改变上次浇水日；旧实现只能按公式推算，无法处理用户实际观察。"
+  },
+  {
     "slug": "gardening/garden-calendar",
     "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-calendar.html','utf8');var zoneBtn=(h.match(/<button[^>]*zone-tab[^>]*>/g)||[]).length===2;var zoneAria=h.indexOf('aria-pressed=\"true\"')>=0&&h.indexOf('aria-pressed=\"false\"')>=0&&h.indexOf('role=\"group\"')>=0;var monthBtns=document.querySelectorAll('.month-btn');var ok=zoneBtn&&zoneAria&&monthBtns.length===12&&monthBtns[0].tagName==='BUTTON'&&monthBtns[0].getAttribute('aria-pressed')!==null;setMonth(6);var m6=document.querySelectorAll('.month-btn')[5].getAttribute('aria-pressed')==='true';document.getElementById('__tbProbe').textContent='CALKEY '+(ok&&m6?'OK':'BAD')"],
     "expect": ["CALKEY OK"],

@@ -127,6 +127,14 @@ const CASES = [
 {
   "slug": "home/room-calculator",
   "clicks": [
+    "activeShape='梯形';renderTabs();renderInput();document.getElementById('top').value='3';document.getElementById('bottom').value='5';document.getElementById('height').value='4';calc();saveResult();document.getElementById('__tbProbe').textContent='TRAP '+document.getElementById('perimeter-val').textContent+' | '+document.getElementById('roomTable').innerText;"
+  ],
+  "expect": ["TRAP 16.25", "等腰梯形", "两腰等长", "仅支持等腰梯形"],
+  "ref": "梯形只收上底/下底/高，实现固定按两腰等长计算：腰 √(((5−3)/2)²+4²)=√17≈4.123，周长 3+5+2×4.123=16.25。旧界面只写「梯形」、结果表也只写「梯形」，用户会误以为可算一般梯形；现页签、结果表与导出均标「等腰梯形」并写明一般梯形需另输腰长/偏移。"
+},
+{
+  "slug": "home/room-calculator",
+  "clicks": [
     "activeShape='平行四边形';renderTabs();renderInput();document.getElementById('base').value='1';document.getElementById('height').value='3';document.getElementById('side').value='5';calc();document.getElementById('__tbProbe').textContent='PARADIAG '+document.getElementById('diagonal-val').textContent;"
   ],
   "expect": ["PARADIAG 4.24 / 5.83"],
