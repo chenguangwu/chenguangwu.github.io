@@ -167,7 +167,11 @@
     <div class="input-row">
       <div>
         <div data-tb="preset" data-tb-presets='[{"label":"白班 8 小时","labelEn":"Day shift, 8 h","values":{"startTime":"08:00","totalHours":"8"}},{"label":"中班 6 小时","labelEn":"Evening shift, 6 h","values":{"startTime":"14:00","totalHours":"6"}},{"label":"夜班 2 小时","labelEn":"Night shift, 2 h","values":{"startTime":"20:00","totalHours":"2"}}]'></div>
-<label for="startTime">约束开始时间</label>
+<label for="startDate">约束开始日期</label>
+        <input type="date" id="startDate" onchange="calc()">
+      </div>
+      <div>
+        <label for="startTime">约束开始时间</label>
         <input type="time" id="startTime" value="08:00" onchange="calc()">
       </div>
       <div>
@@ -307,7 +311,9 @@ function __restraintInputCheck(){
   var totalEl=document.getElementById('totalHours');
   var totalHours=parseFloat(totalEl?totalEl.value:'');
   var startStr=document.getElementById('startTime').value;
+  var dateStr=String((document.getElementById('startDate')||{}).value||'').trim();
   var bad=[];
+  if(dateStr!==''&&!/^\d{4}-\d{2}-\d{2}$/.test(dateStr))bad.push(en?'start date must be a valid YYYY-MM-DD':'约束开始日期须为有效的 YYYY-MM-DD');
   if(!isFinite(totalHours)||totalHours<1||totalHours>24)bad.push(en?'total restraint duration must be 1-24 hours':'约束总时长须为 1–24 小时');
   var parts=String(startStr||'').trim().split(':');
   if(parts.length!==2||!/^\d{1,2}$/.test(parts[0])||!/^\d{1,2}$/.test(parts[1])||+parts[0]<0||+parts[0]>23||+parts[1]<0||+parts[1]>59){
@@ -353,7 +359,11 @@ function calc(){
     __restraintClearEmr();
     return;
   }
-  var start = new Date();
+  var __sd=document.getElementById('startDate');
+  if(__sd&&!__sd.value){var __now=new Date();var __q=function(x){return (x<10?'0':'')+x;};__sd.value=__now.getFullYear()+'-'+__q(__now.getMonth()+1)+'-'+__q(__now.getDate());}
+  var __dateStr=String((__sd||{}).value||'').trim();
+  var start = /^\d{4}-\d{2}-\d{2}$/.test(__dateStr) ? new Date(__dateStr+'T00:00:00') : new Date();
+  if(!isFinite(start.getTime())) start = new Date();
   start.setHours(+parts[0], +parts[1], 0, 0);
   
   var endTime = new Date(start.getTime() + totalHours * 3600000);
@@ -371,11 +381,11 @@ function calc(){
       scheduleHtml += '<div class="schedule-item"><span class="time">' + formatScheduleTime(loosenTime,start) + '</span><span class="action">' + (__enEnd
         ? 'Start release and assess skin/perfusion; the ' + cfg.duration + '-minute release would pass the restraint end time ' + formatScheduleTime(endTime,start) + ', so it ends at the actual end time and is not re-applied.'
         : (en?'Start release and assess skin/perfusion; the '+cfg.duration+'-minute release would pass the end time '+formatScheduleTime(endTime,start)+', so it ends at the actual end time without re-application.':'开始松解并评估皮肤及血运；本次松解 '+cfg.duration+' 分钟会越过约束结束时刻 '+formatScheduleTime(endTime,start)+'，按实际结束时刻终止，不再重新约束。')) + '</span></div>';
-      scheduleRows.push({t:loosenTime.getTime(), r:endTime.getTime(), note:en?'Release; ends at the restraint end time without re-application':'松解；到约束结束时刻终止，不再重新约束'});
+      scheduleRows.push({type:'release',t:loosenTime.getTime(), r:endTime.getTime(), note:en?'Release; ends at the restraint end time without re-application':'松解；到约束结束时刻终止，不再重新约束'});
       count++;
       break;
     }
-    scheduleRows.push({t:loosenTime.getTime(), r:resumeTime.getTime(), note:en?'Release and assess skin/perfusion; re-apply about '+formatScheduleTime(resumeTime,start):'松解并评估皮肤/血运；约 '+formatScheduleTime(resumeTime,start)+' 重新约束'});
+    scheduleRows.push({type:'release',t:loosenTime.getTime(), r:resumeTime.getTime(), note:en?'Release and assess skin/perfusion; re-apply about '+formatScheduleTime(resumeTime,start):'松解并评估皮肤/血运；约 '+formatScheduleTime(resumeTime,start)+' 重新约束'});
     scheduleHtml += '<div class="schedule-item"><span class="time">' + formatScheduleTime(loosenTime,start) + '</span><span class="action">' + (en
       ? 'Release restraint for ' + cfg.duration + ' min; assess skin/perfusion (re-apply about ' + formatScheduleTime(resumeTime,start) + ')'
       : '松解约束 ' + cfg.duration + '分钟，评估皮肤及血运（约 ' + formatScheduleTime(resumeTime,start) + ' 重新约束）') + '</span></div>';
@@ -385,10 +395,10 @@ function calc(){
     scheduleHtml += '<div class="schedule-item"><span class="time">—</span><span class="action">' + (en ? 'Total duration is shorter than the release interval; no scheduled release is needed, but assess skin and distal perfusion before the end.' : '总时长短于松解间隔，期间无需定时松解；结束前评估皮肤与末梢血运。') + '</span></div>';
   }
   scheduleHtml += '<div class="schedule-item" style="border-color:var(--primary);"><span class="time">' + formatScheduleTime(endTime,start) + '</span><span class="action">' + (en ? 'Restraint ends; assess whether to continue' : '约束结束，评估是否继续约束') + '</span></div>';
-  scheduleRows.push({t:endTime.getTime(), r:null, note:en?'Restraint ends; assess whether to continue':'约束结束，评估是否继续约束'});
+  scheduleRows.push({type:'end',t:endTime.getTime(), r:null, note:en?'Restraint ends; assess whether to continue':'约束结束，评估是否继续约束'});
   
   const __g3=scheduleHtml;document.getElementById('schedule').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  window.__RESTRAINT_PLAN={count:count,totalHours:totalHours,startStr:startStr,start:start.getTime(),end:endTime.getTime(),type:currentType,schedule:scheduleRows};
+  window.__RESTRAINT_PLAN={count:count,totalHours:totalHours,startStr:startStr,startDate:__dateStr,start:start.getTime(),end:endTime.getTime(),firstRelease:(count>0?scheduleRows[0].t:null),type:currentType,schedule:scheduleRows};
   try { if (typeof __restraintEmr === 'function') { __restraintEmr(); } } catch (e) {}
 }
 
@@ -446,7 +456,7 @@ function __restraintEmr(){
     result:(en?('Restraint type: '+tpL[1]+' · Loosen interval: every '+cfg.interval+' hours · Each release: '+cfg.duration+' min · Total restraint: '+totalTxt+' hours · Planned releases: '+cnt):('约束类型：'+tpL[0]+' · 松解间隔：每 '+cfg.interval+' 小时 · 每次松解：'+cfg.duration+' 分钟 · 约束总时长：'+totalTxt+' 小时 · 计划松解 '+cnt+' 次')),
     resultEn:(en?('Restraint type: '+tpL[1]+' · Loosen interval: every '+cfg.interval+' hours · Each release: '+cfg.duration+' min · Total restraint: '+totalTxt+' hours · Planned releases: '+cnt):('约束类型：'+tpL[0]+' · 松解间隔：每 '+cfg.interval+' 小时 · 每次松解：'+cfg.duration+' 分钟 · 约束总时长：'+totalTxt+' 小时 · 计划松解 '+cnt+' 次')),
     noPos:true,
-    extra:(en?('Start: '+__restraintDateFmt(plan.start,en)+'; first release: '+__restraintDateFmt((plan.schedule&&plan.schedule[0]||{}).t,en)+'; end: '+__restraintDateFmt(plan.end,en)+'. Dates are shown for every scheduled item; cross-day entries are marked in the plan.'):('开始：'+__restraintDateFmt(plan.start,en)+'；首次松解：'+__restraintDateFmt((plan.schedule&&plan.schedule[0]||{}).t,en)+'；结束：'+__restraintDateFmt(plan.end,en)+'。排程逐条标注日期，跨日条目已标明。')),
+    extra:(en?('Start: '+__restraintDateFmt(plan.start,en)+'; first release: '+(plan.count>0&&plan.firstRelease!=null?__restraintDateFmt(plan.firstRelease,en):'none (no scheduled release)')+'; end: '+__restraintDateFmt(plan.end,en)+'. Dates are shown for every scheduled item; cross-day entries are marked in the plan.'):('开始：'+__restraintDateFmt(plan.start,en)+'；首次松解：'+(plan.count>0&&plan.firstRelease!=null?__restraintDateFmt(plan.firstRelease,en):'无（无计划松解）')+'；结束：'+__restraintDateFmt(plan.end,en)+'。排程逐条标注日期，跨日条目已标明。')),
     extraEn:(en?('Start: '+__restraintDateFmt(plan.start,en)+'; first release: '+__restraintDateFmt((plan.schedule&&plan.schedule[0]||{}).t,en)+'; end: '+__restraintDateFmt(plan.end,en)+'. Dates are shown for every scheduled item; cross-day entries are marked in the plan.'):('开始：'+__restraintDateFmt(plan.start,en)+'；首次松解：'+__restraintDateFmt((plan.schedule&&plan.schedule[0]||{}).t,en)+'；结束：'+__restraintDateFmt(plan.end,en)+'。排程逐条标注日期，跨日条目已标明。')),
     hintZh:'约束病人须按规范定时松解并评估皮肤、末梢血运与肢体活动度，记录松解起止时间；出现皮肤发红、苍白或麻木应立即处理，约束时长与必要性应持续再评估。',
     hintEn:'Restrained patients require scheduled release with skin, distal perfusion and limb-mobility assessment, and release timing should be recorded. Address redness, pallor or numbness promptly and reassess the need for continued restraint.'

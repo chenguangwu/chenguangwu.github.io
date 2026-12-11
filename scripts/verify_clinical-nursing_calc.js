@@ -2429,6 +2429,8 @@ const CASES = [
   ref: "Barthel 自定义 role=radio 组补 roving tabindex 与方向键：仅选中项（未选时首项）Tab 可达，Left/Up、Right/Down 循环移动并选中，Home/End 跳端点，Space/Enter 选中并重绘后恢复焦点。",
 },
   ,{ slug:"clinical-nursing/calc-rater-risk", clicks:["var a=__calc_rater_riskScore('1/6 项已确认，草稿');var b=__calc_rater_riskScore('Braden total 12，高风险');document.getElementById('__tbProbe').textContent='BRADSTATE '+((a===0&&b===1)?'OK':'BAD');"], expect:["BRADSTATE OK"], ref:"第413批：草稿/部分确认不得写入评估历史；完整评估仍按有效记录保存。" }
+  ,{ slug:"clinical-nursing/restraint-duration", inputs:{startDate:"2026-12-31",startTime:"23:00",totalHours:"2"}, clicks:["calc();var n=String(window.__EMR_NOTE||'');var ok=n.indexOf('2026-12-31 23:00')>=0&&n.indexOf('2027-01-01 01:00')>=0;document.getElementById('__tbProbe').textContent='RSTDATE '+(ok?'OK':'BAD');"], expect:["RSTDATE OK"], ref:"第420批：跨日计划须使用输入日期并在首次松解写明次日日期，不能只给 HH:MM 或按当天假设。" }
+  ,{ slug:"clinical-nursing/restraint-duration", inputs:{startDate:"2026-12-31",startTime:"23:00",totalHours:"1"}, clicks:["calc();var n=String(window.__EMR_NOTE||'');var ok=window.__RESTRAINT_PLAN.count===0&&window.__RESTRAINT_PLAN.firstRelease===null&&n.indexOf('首次松解：无（无计划松解）')>=0;document.getElementById('__tbProbe').textContent='RSTZERO '+(ok?'OK':'BAD');"], expect:["RSTZERO OK"], ref:"第420批：零次松解时首次松解必须显示无，不能把结束事件当成首次松解。" }
 ];async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
