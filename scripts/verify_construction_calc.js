@@ -694,6 +694,7 @@ const CASES = [
   ref: "图纸比例历史快照须保存距离单位、CAD 单位、图幅纸张，回放还原；历史项同样具备键盘入口。"
 }
 ,
+{ slug: "construction/calc-196", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/construction/calc-196.html','utf8');var ok=h.indexOf('反而越薄')>=0&&h.indexOf('h 越大散热越快')<0;document.getElementById('__tbProbe').textContent='INSFAQ '+(ok?'OK':'BAD');"], expect: ["INSFAQ OK"], ref: "第423批：固定目标表面温度时 h 增大使所需保温变薄，FAQ 与 JSON-LD 不得再写反。" },
 { slug: "construction/calc-196",
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/construction/calc-196.html','utf8');var ok=h.indexOf('工具，器基于')<0&&h.indexOf('工具，基于稳态圆柱壁导热模型')>=0;document.getElementById('__tbProbe').textContent='INSULMETA '+(ok?'OK':'BAD');"],
   expect: ["INSULMETA OK"],

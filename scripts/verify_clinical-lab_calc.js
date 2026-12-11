@@ -1646,6 +1646,12 @@ const CASES = [
   },
   {
     "slug": "clinical-lab/convert-glucose-1",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/convert-glucose-1.html','utf8');var n=(h.match(/blood-sugar-converter\\.html/g)||[]).length;document.getElementById('__tbProbe').textContent='GLULINK '+(n>=2?'OK':'BAD '+n);"],
+    "expect": ["GLULINK OK"],
+    "ref": "第423批：单向 HbA1c→eAG 页面须链接现有血糖单位换算器，并在正文说明两者区别。"
+  },
+  {
+    "slug": "clinical-lab/convert-glucose-1",
     "inputs": { a1c: "" },
     "expect": ["请输入有效 HbA1c（3–20%）；当前输入「」未参与换算，结果已清空。"],
     "ref": "L-N14 空值：parseFloat('')=NaN，修复前 `+value||0` 令 a1c=0 ⇒ eAG=-46.7 且判「正常」；现提示非法并清空结果。默认 6.5 有效 ⇒ 提示串不出现。"

@@ -35,10 +35,11 @@ const CASES = [
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { fgm: "1.5" }, expect: ["单场次数须为非负整数"], ref: "半次投篮命中不得生成命中率；次数字段只接受非负整数。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { ast: "2.5" }, expect: ["单场次数须为非负整数"], ref: "助攻等可选计数字段同样不接受小数。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { ast: "-3" }, expect: ["单场次数须为非负整数"], ref: "负助攻同样拦截，不得参与比赛评分。" },
+{ slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { ast: "" }, clicks: ["calc();"], expect: ["请补填 助攻 AST", "缺测不等于 0", "Game Score"], ref: "第423批：助攻留空时暂停 Game Score 并提示缺失项，不得按 0 计算；填 0 仍有效。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { opptrb: "-2" }, expect: ["单场次数须为非负整数"], ref: "负对手篮板同样拦截，不得产生不合理篮板率。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { oreb: "50", dreb: "0", tmtrb: "1", opptrb: "1" }, expect: ["个人总篮板不能超过球队总篮板"], ref: "p4j：个人篮板 50 > 球队总篮板 1 属矛盾数据，原仍算出 2500% 篮板占比；现跨字段拦截并清空篮板面板与明细。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { fgm: "4", fga: "10", tpm: "0", tpa: "0", ftm: "0", fta: "0" },
-    expect: ["-0.065 百分点"], ref: "命中率 0.400 低于基准 0.465，差值须保留负号（-0.065 百分点、-14.0%），不得取绝对值显示 0.065。默认 8/18=0.444 不命中 -0.065。" },
+    expect: ["-6.5 个百分点"], ref: "命中率 0.400 低于基准 0.465，差值须保留负号（-6.5 个百分点、-14.0%），不得取绝对值显示 0.065。默认 8/18=0.444 不命中 -0.065。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { fgm: "" },
     expect: ["请先填写核心统计：投篮命中"], ref: "投篮命中留空判未填写，不按 0 计入命中率/得分/GameScore；旧版空值解析为 0 后仍出 0 命中率与评分。其余核心字段为页面默认值 ⇒ 仅投篮命中缺失。" },
   { slug: "sports/yangmaiboxiaolv", inputs: { vo2: "2800", hr: "160", weight: "0" },
@@ -1579,7 +1580,7 @@ const CASES = [
       "opporeb": "42"
     },
     "expect": [
-      "1.500 有效 eFG% (+0.970 百分点，+183.0%) 1.389 真实 TS% (+0.814 百分点，+141.5%) 168 得分 PTS"
+      "1.500 有效 eFG% (+97.0 个百分点，+183.0%) 1.389 真实 TS% (+81.4 个百分点，+141.5%) 168 得分 PTS"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"fgm\":\"42\",\"fga\":\"42\",\"tpm\":\"42\",\"tpa\":\"42\",\"ftm\":\"42\",\"fta\":\"42\",\"oreb\":\"42\",\"dreb\":\"42\",\"min\":\"42\",\"ast\":\"42\",\"stl\":\"42\",\"blk\":\"42\",\"to\":\"42\",\"pf\":\"42\",\"tmtrb\":\"42\",\"opptrb\":\"42\",\"oppdreb\":\"42\",\"opporeb\":\"42\"}，投篮面板含 eFG%/TS% 与 168 得分；差值标签口径为「百分点」（差值带符号）。p4j 起篮板跨字段守卫拦截该组矛盾篮板（个人 84 > 球队 42、对手分项和 84 > 对手总 42），篮板面板与明细不再出 TRB% 锚点。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
