@@ -432,8 +432,13 @@ const CASES = [
   "inputs": { "y1": "98", "y2": "100", "y3": "99" },
   "expect": ["97.02", "100% 工序不降低 RTY"],
   "ref": "100% 工序：0.98×1×0.99=97.02%；用来纠正「工序越多 RTY 越低」的绝对说法。"
+},
+{
+  "slug": "process/defect-probability",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/process/defect-probability.html','utf8');var n=h.split('Φ((LSL−μ)/σ)').length-1;var ok=h.indexOf('Φ((μ−LSL)/σ)')<0&&n>=3&&h.indexOf('Math.log10(p)')>=0&&h.indexOf('图表已清空')>=0;document.getElementById('__tbProbe').textContent='DPFORM '+((ok)?'OK':'BAD n='+n)"],
+  "expect": ["DPFORM OK"],
+  "ref": "下尾公式三处（结构化 FAQ、深度解析、可见 FAQ）统一为 Φ((LSL−μ)/σ)；双侧互斥时直接相加，不再说「近似」。图表改画 −log10 P 并覆盖 USL，避免 z≥4 被四舍五入成 0；均值/σ/USL 无效时清空旧图并提示。"
 }
-
 ];
 async function main() {
   const only = process.argv.slice(2);

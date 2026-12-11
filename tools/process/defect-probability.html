@@ -418,19 +418,26 @@ else document.addEventListener('DOMContentLoaded', __defect_probabilityBoot);
 <script>
 function __defprN(x){var s=x<0?-1:1;x=Math.abs(x);var t=1/(1+0.3275911*x);var y=1-(((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t)*Math.exp(-x*x);return s*y;}
 function __defprChart(){
+  var box=document.getElementById('defprChart');
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var m=num('mu'),s=num('sigma');
-  if(!isFinite(m)||!isFinite(s)||!(s>0))return;
+  var muEl=document.getElementById('mu'),sigEl=document.getElementById('sigma'),uslEl=document.getElementById('usl');
+  var muRaw=muEl?String(muEl.value).trim():'',sigRaw=sigEl?String(sigEl.value).trim():'';
+  var m=num('mu'),s=num('sigma'),u0=num('usl');
+  if(muRaw===''||sigRaw===''||!isFinite(m)||!isFinite(s)||!(s>0)||!isFinite(u0)){
+    if(box)box.innerHTML='<p style="color:var(--danger);">输入无效，图表已清空；请填写均值、正标准差与上规格限。</p>';
+    return;
+  }
   var labels=[],data=[];
-  for(var i=0;i<=10;i++){
-    var u=m+i*s;
+  var lo=Math.min(u0-3*s,m-3*s),hi=Math.max(u0+3*s,m+3*s);
+  for(var i=0;i<=40;i++){
+    var u=lo+(hi-lo)*i/40;
     var z=(u-m)/s;
-    var p=1-0.5*(1+__defprN(z/Math.SQRT2));
+    var p=0.5*__dpErfc(z/Math.SQRT2);
     labels.push(u.toFixed(3));
-    data.push(Math.round(p*1000)/1000);
+    data.push(p>0?-Math.log10(p):38);
   }
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#defprChart',{title:en?'Defect prob. vs USL (sigmoid decay)':'超上规格概率随 USL 变化（S 形衰减）',labels:labels,series:[{name:en?'P(X>USL)':'P(X>USL)',data:data}]});
+  TBKit.chart.line('#defprChart',{title:(en?'Upper-tail probability vs USL (−log10 P; higher = rarer)':'超上规格概率随 USL 变化（−log₁₀ P，越大越稀有）'),labels:labels,series:[{name:en?'−log10 P(X>USL)':'−log₁₀ P(X>USL)',data:data}]});
 }
 
 function __defprShow(which){
