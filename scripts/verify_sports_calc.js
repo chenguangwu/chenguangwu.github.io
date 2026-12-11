@@ -3093,7 +3093,7 @@ const CASES = [
     ref: "第345批：旧摘要记录缺少 raw 时只显示不可恢复说明，不得沿用当前输入重算。"
   }
 ,
-  { slug: "sports/training-load", inputs: { load:"150", rest:"24", adapt:"1" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/training-load.html','utf8'));var ok=(s.split('onchange=\"calc()\"').length-1)>=2&&s.indexOf('var same=list[0]')>=0;document.getElementById('__tbProbe').textContent='TLOADHIST '+(ok?'OK':'BAD');"], expect:["TLOADHIST OK"], ref:"第367批：负荷/恢复输入改为 change 提交，且保存前对相同参数与净体能/阶段去重，连续编辑不落中间态。" },
+  { slug: "sports/training-load", inputs: { load:"150", rest:"24", adapt:"1" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/training-load.html','utf8'));var ok=s.indexOf('最佳时机')<0&&s.indexOf('不构成个体训练处方')>=0&&s.indexOf('not an individual training prescription')>=0&&s.indexOf('Model-estimated next window')>=0;document.getElementById('__tbProbe').textContent='TLOADBOUND '+(ok?'OK':'BAD');"], expect:["TLOADBOUND OK"], ref:"本卡：结果、复制、介绍与中英文元信息不再把模型峰值称作个人最佳训练时机；统一标注简化模型与非个体处方边界。" },
   { slug: "sports/training-planner", inputs: { level:"advanced", bodyPart:"full", days:"5", goal:"muscle", sessionTime:"90" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/training-planner.html','utf8'));var ok=s.indexOf('单次可用时间偏好(分钟)')>=0&&s.indexOf('单日估算耗时(分钟')>=0&&s.indexOf('Estimated session time')>=0;document.getElementById('__tbProbe').textContent='TPLANEXPORT '+(ok?'OK':'BAD');"], expect:["TPLANEXPORT OK"], ref:"第367批：导出把 sessionTime 标为可用时间偏好，并单列按动作/组次估算的单日耗时，避免把偏好误读为计划耗时。" }
 ];
 

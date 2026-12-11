@@ -554,6 +554,12 @@ const CASES = [
   "ref": "无效行不再静默跳过：第二行倾向非数字、倾角 95 超 0–90° 范围，逐行列出原因；有效行不足两行时不出几何结果。默认两行有效产状不含「未采纳行」。"
 },
 {
+  "slug": "geology/analysis-32",
+  "clicks": ["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/geology/analysis-32.html','utf8'));var bad=h.indexOf('such as anticline or syncline')>=0;var ok=!bad&&h.indexOf('cannot distinguish an anticline from a syncline')>=0&&h.indexOf('仅凭两翼产状不区分背斜/向斜')>=0;document.getElementById('__tbProbe').textContent='FGENINTRO '+(ok?'OK':'BAD');"],
+  "expect": ["FGENINTRO OK"],
+  "ref": "本卡：英文简介不再宣称可由两翼产状分析背斜/向斜，明确只能求枢纽、轴面、翼间角与对称性，背斜/向斜须结合地层新老关系由专业人员核验；中文简介原有边界保持一致。"
+},
+{
   "slug": "geology/wutanyichangjieyi",
   "inputs": { "atype": "mag", "amp": "800", "width": "40", "grad": "0" },
   "expect": ["高幅值+小范围，形态符合浅埋强磁性体", "候选解释 · 形态匹配：高"],

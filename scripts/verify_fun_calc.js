@@ -1490,6 +1490,12 @@ const CASES = [
     expect: ["RGCLAIM OK"],
     ref: "第15批·描述超功能回归锁：页面实为固定题库按分类/关键词筛选后随机抽取，不做模板组合与自动消歧；搜索描述、正文、引据表与深度解析收窄口径，旧的『按关键词生成谜语/词库加模板组合生成/标注或淘汰多解』宣称不得残留。"
   },
+  {
+    slug: "fun/riddle-generator",
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};var a=resolvePool('Animals'),b=resolvePool('watches the sky'),c=resolvePool('zzzz');var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/riddle-generator.html','utf8'));var ok=a.list.length>0&&a.key.indexOf('动物')>=0&&b.list.length>0&&b.note===''&&c.key.indexOf('__miss__')===0&&src.indexOf('10 条固定题库')>=0;document.getElementById('__tbProbe').textContent='RGENFILTER '+(ok?'OK':'BAD a='+a.key+' b='+b.list.length+' c='+c.key);try{delete globalThis.TBKit;}catch(e){}"],
+    expect: ["RGENFILTER OK"],
+    ref: "本卡：英文态输入 Animals 须命中动物分类，英文谜面片段 watches the sky 须命中谜面；无匹配明确提示，不回退冒充命中；页面注明固定题库 10 条。旧实现只比较中文分类键与中文谜面，英文输入全部落到普通池。"
+  },
 
   // ── 第16批·猜色选项改原生按钮，键盘可达、作答后禁用 ──────────────
   {
