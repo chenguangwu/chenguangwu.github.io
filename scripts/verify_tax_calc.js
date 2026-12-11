@@ -629,6 +629,9 @@ const CASES = [
     inputs: { value: "", r: "" },
     expect: ["请填写「完税价格」后再计算。"],
     ref: "空态守卫：首项 value 不合规 ⇒ 提示完税价格；默认 50000/10 不触发。" },
+  { slug: "tax/customs-duty", inputs:{value:"50000",r:"150"}, expect:["关税率须在 0–100% 之间"], ref:"税率 150% 主卡拒绝，不得继续输出 75000 关税或含税成本。" },
+  { slug: "tax/customs-duty", inputs:{value:"0",r:"10"}, expect:["不适用（计税金额为 0）"], ref:"完税价格 0 时税额占比分母为 0，须显示不适用，不得伪装成 0%。" },
+  { slug: "tax/customs-duty", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/tax/customs-duty.html','utf8');var aux=h.slice(h.indexOf('function __customs_dutyExtras'),h.indexOf('function __customs_dutyExport'));var sw=h.slice(h.indexOf('function __cudSweep'),h.indexOf('function __cudChart'));var ok=aux.indexOf('v<0||r<0||r>1')>=0&&aux.indexOf(\"v===0?(en?'N/A':'不适用')\")>=0&&aux.indexOf('||1')<0&&sw.indexOf('r>1')>=0;document.getElementById('__tbProbe').textContent='CUDSRC '+((ok)?'OK':'BAD');"], expect:["CUDSRC OK"], ref:"明细校验与主卡一致（v<0、r<0、r>1 均退出并清表），0 价格税额占比返回不适用；扫描同样拒绝 r>1，旧 ||1 兜底不得回归。" },
 
   { slug: "tax/excise-tax",
     inputs: { p: "", q: "", r: "" },

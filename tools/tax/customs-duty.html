@@ -264,15 +264,21 @@ function __customs_dutyExtras(){
     function __customs_dutyRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var v = num('value'), r = num('r') / 100;
-    if (!isFinite(__customs_dutyNum('value')) || !isFinite(__customs_dutyNum('r'))) return;
+    var vRaw=String((document.getElementById('value')||{}).value==null?'':document.getElementById('value').value).trim();
+    var rRaw=String((document.getElementById('r')||{}).value==null?'':document.getElementById('r').value).trim();
+    var box=document.getElementById('customs_dutyTable');
+    if (vRaw===''||rRaw===''||!isFinite(__customs_dutyNum('value'))||!isFinite(__customs_dutyNum('r'))||v<0||r<0||r>1){
+        if(box)box.innerHTML='';
+        return;
+    }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#customs_dutyTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['进口关税', (v * r).toFixed(2)],
-            ['含税成本', (v * (1 + r)).toFixed(2)],
-            ['关税税率 (%)', (r*100).toFixed(2)],
-            ['税额占含税成本比 (%)', (v*r/((v*(1+r))||1)*100).toFixed(3)],
+            [en?'Import duty':'进口关税', (v * r).toFixed(2)],
+            [en?'Cost incl. duty':'含税成本（完税价格+关税）', (v * (1 + r)).toFixed(2)],
+            [en?'Duty rate (%)':'关税税率 (%)', (r*100).toFixed(2)],
+            [en?'Duty share of cost (%)':'税额占含税成本比 (%)', v===0?(en?'N/A':'不适用'):(v*r/(v*(1+r))*100).toFixed(3)],
         ]
     });
     TBKit.history.record({value:__customs_dutyRaw('value'), r:__customs_dutyRaw('r'), v:v});
@@ -341,7 +347,7 @@ else document.addEventListener('DOMContentLoaded', __customs_dutyBoot);
 <script>
 function __cudSweep(){
   var v0=num('value'), r=num('r')/100;
-  if(!isFinite(v0)||!isFinite(r)||v0<=0||r<0)return null;
+  if(!isFinite(v0)||!isFinite(r)||v0<=0||r<0||r>1)return null;
   var labels=[],dDuty=[],dWith=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var k=0;k<mults.length;k++){
@@ -354,7 +360,7 @@ function __cudSweep(){
 }
 function __cudChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__cudSweep(); if(!s)return;
+  var s=__cudSweep(); if(!s){var cc=document.getElementById('cudChart');if(cc)cc.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#cudChart',{title:en?'Customs Duty vs Value (duty=value x r)':'进口关税随货值线性变化（duty=货值×r）',labels:s.labels,series:[{name:en?'Duty':'关税',data:s.dDuty},{name:en?'With-tax cost':'含税成本',data:s.dWith}]});
 }
