@@ -1817,6 +1817,13 @@ const CASES = [
     expect: ["RECQTY OK"],
     ref: "第373批：份数缩放补齐中文数量（一个半/两根/半颗）与英文 half；先做文字替换再统一数字缩放，避免二次放大。"
   },
+  {
+    slug: "food/recipe-generator",
+    inputs: {mainIng:"鲈鱼",cuisine:"sichuan",difficulty:"any",method:"any",servings:"2",time:"any"},
+    clicks:["generate()"],
+    expect:["有使用「鲈鱼」的菜谱，但被当前筛选排除","清除筛选"],
+    ref: "精确主料存在于库中（清蒸鲈鱼），仅被菜系筛选排除时，不得笼统提示「未找到使用该食材的菜谱」；须给出筛选排除原因并提供清除筛选入口。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);

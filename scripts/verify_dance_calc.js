@@ -248,6 +248,13 @@ const CASES = [
     "clicks": ["calc();var ok=__pdValid===true&&__pdCurrent.length===10&&__pdCurrent[1][0]==='舞种';document.getElementById('__tbProbe').textContent='PDVK '+(ok?'OK':'BAD');"],
     "expect": ["PDVK OK"],
     "ref": "合法输入快照含表头与舞种/持握/臂展/间距/半径/范围/占比行。"
+  },
+  {
+    "slug": "dance/partner-distance",
+    "inputs": {"armSpan1":"170","armSpan2":"160","danceType":"salsa","moveType":"closed","margin":"10"},
+    "clicks": ["var files=['tester-4.html','flexibility-test.html','partner-distance.html'];var bad=files.filter(function(f){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dance/'+f,'utf8');return h.indexOf('Verdict')>=0||h.indexOf('有效性趋势')>=0||h.indexOf('Validity trend')>=0||h.indexOf('.d.__tbScore')>=0;});document.getElementById('__tbProbe').textContent='DANCEHIST '+((bad.length===0)?'OK':'BAD '+bad.join(','));"],
+    "expect": ["DANCEHIST OK"],
+    "ref": "三个舞蹈工具的历史表不得再输出「通过/未通过」结论或 0/1 有效性趋势：历史只保留输入与语义结果（百分位、间距、几何占比），旧 __tbScore 仅用于兼容跳过，不再渲染。"
   }
 ];
 async function main() {
