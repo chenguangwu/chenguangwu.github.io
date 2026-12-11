@@ -31,6 +31,7 @@ const CASES = [
   { slug: "accounting/roe-calc", inputs: { np: "300000", eq: "2000000" }, expect: ["15.00"], ref: "ROE=净利/净资产=300000/2000000=15.00%（默认 200000/2000000=10.00 避开）" },
   { slug: "accounting/roa-calc", inputs: { np: "350000", ta: "5000000" }, expect: ["7.00"], ref: "ROA=净利/总资产=350000/5000000=7.00%（默认 200000/5000000=4.00 避开）" },
   { slug: "accounting/roe-dupont", inputs: { nm: "10", at: "1.2", em: "2.5" }, expect: ["30.00"], ref: "杜邦 ROE=净利率×周转率×权益乘数=(10/100)×1.2×2.5×100=30.00%（默认 12×1.5×2.0=36.00% 避开）" },
+  { slug: "accounting/roe-dupont", inputs: {}, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/accounting/roe-dupont.html','utf8'));var ok=s.indexOf(\"Return on equity ROE (%)\")>=0&&s.indexOf(\"Net profit margin (%)\")>=0&&s.indexOf(\"toolbox:langchange',function(){try{calcTool();}\")>=0&&s.indexOf(\"['净资产收益率 ROE (%)', roe.toFixed(2)]\")<0;document.getElementById('__tbProbe').textContent='DUPONT '+(ok?'OK':'BAD');"], expect: ["DUPONT OK"], ref: "复核失败：主结果与数据表行名曾固定中文，语言切换只重绘图表；现按当前语言构造主结果/表格/导出行名，并在 langchange 时重算当前有效数据。" },
   { slug: "accounting/ebit", inputs: { rev: "1200", cogs: "700", opex: "200" }, expect: ["300.00"], ref: "EBIT=营收−成本−费用=1200−700−200=300.00 万元（默认 1000−600−200=200.00 避开）" },
   { slug: "accounting/ebitda", inputs: { EBIT: "300", DA: "80" }, expect: ["380.00"], ref: "EBITDA=EBIT+折旧摊销=300+80=380.00 万元（默认 200+50=250.00 避开）" },
   { slug: "accounting/interest-coverage", inputs: { EBIT: "300", int: "50" }, expect: ["6.00"], ref: "利息保障倍数=EBIT/利息费用=300/50=6.00（默认 200/40=5.00 避开）" },

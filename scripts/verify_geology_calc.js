@@ -28,7 +28,8 @@ const CASES = [
   { slug: "geology/sanweidizhijianmocanshu", inputs: { h: "12", dip: "30", L: "400", S: "250", dens: "2.8" }, expect: ["10.392"], ref: "真厚度 t=h·cos30°=12×0.866025=10.392 m（A=L·S=100000 m²；V=A·t=1039230.48；默认 h=5/dip=25 避开）" },
   { slug: "geology/shuiwendizhishentoushiyan", inputs: { type: "confined", Q: "800", s: "4", r0: "0.2", M: "25", R: "300" }, expect: ["9.3115"], ref: "承压完整井 K=Q·ln(R/r₀)/(2π·M·s)=800×ln(1500)/(2π×25×4)=800×7.3133/628.3185=9.3115 m/d（默认 Q=500/M=20 避开）" },
   { slug: "geology/shuiwendizhishentoushiyan", inputs: { type: "unconfined", Q: "600", s: "2.5", r0: "0.2", M: "15", R: "250" }, expect: ["19.8095"], ref: "潜水完整井 K=Q·ln(R/r₀)/(π(2H−s)·s)（H²−h²=(2H−s)s，h=H−s）=600×ln(1250)/(π×(30−2.5)×2.5)=4278.54/215.9845=19.8095 m/d（旧实现多乘系数 2 得 39.6189，已修正；默认 Q=500 避开）" },
-  { slug: "geology/hazard", inputs: { slope: "50", height: "60", rain: "120", litho: "5" }, expect: ["4.25"], ref: "危险指数=ss×0.35+sl×0.25+sr×0.25+sh×0.15；slope50→4、height60→4、rain120→4、litho5=5：4×0.35+5×0.25+4×0.25+4×0.15=4.25（Ⅳ级极高危险；默认 slope=35/litho=3 避开）" },
+  { slug: "geology/hazard", inputs: { slope: "50", height: "60", rain: "120", litho: "5" }, expect: ["4.25"], ref: "情景分=ss×0.35+sl×0.25+sr×0.25+sh×0.15；slope50→4、height60→4、rain120→4、litho5=5：4×0.35+5×0.25+4×0.25+4×0.15=4.25（Ⅳ级极高情景分；默认 slope=35/litho=3 避开）" },
+  { slug: "geology/hazard", inputs: { slope: "-5", height: "40", rain: "80", litho: "3" }, expect: ["请输入有效范围：坡度 0–90°"], ref: "复核失败：旧实现只用 isNaN，负坡度仍参与评分；现拒绝负值与越界极值，并清空旧结果/标尺。" },
   { slug: "geology/diqiuhuaxueyichangjieshi", inputs: { c: "150", b: "40", sd: "20" }, expect: ["5.500"], ref: "标准化异常值 Z=(C−B)/σ=(150−40)/20=5.500（衬度 Ac=150/40=3.750；默认 c=80/b=30 避开）" },
   { slug: "geology/diqiuwulishujujisuan", inputs: { method: "gravity", rho: "2.5", h: "100" }, expect: ["10.475"], ref: "重力异常 Δg=0.0419·Δρ·h=0.0419×2.5×100=10.475 mGal（g.u.=Δg×10=104.75）" },
   { slug: "geology/dip-strike", inputs: { x1: "0", y1: "0", z1: "0", x2: "1", y2: "0", z2: "-0.5", x3: "0", y3: "1", z3: "-0.5" }, expect: ["315.0"], ref: "三点定面：法向量n=(0.5,0.5,1)（东,北,上），|n|=√1.5；倾角=acos(C/|n|)=35.3°；倾向=atan2(0.5,0.5)=45.0°；走向=(45−90+360)%360=315.0°（默认 z1=100 平面且水平，避开）" },
@@ -178,6 +179,19 @@ const CASES = [
       "厚 5.50 m"
     ],
     "ref": "地质编录分层厚度 = dTo − dFrom = 25.50 − 20.00 = 5.50 m。注入非默认(默认 ZK101/3/12.50/15.80 → 厚 3.30 m)，输出'（厚 5.50 m）'，默认态不出现 5.50。"
+  },
+  {
+    "slug": "geology/dizhibianlujilubiao",
+    "inputs": { "holeId": "ZK205", "run": "5", "dFrom": "20.00", "dTo": "20.00" },
+    "expect": ["终止深度须大于起始深度（零厚度不允许）"],
+    "ref": "复核失败：旧实现只判 dTo<dFrom，零厚度与负深度可入库；现要求 dFrom≥0 且 dTo>dFrom，并清空旧结果。"
+  },
+  {
+    "slug": "geology/dizhibianlujilubiao",
+    "inputs": {},
+    "clicks": ["layers=[{hole:'ZK2',run:'1',dFrom:0,dTo:2,thick:2,litho:'砂岩',color:'灰',struct:'块状',desc:'a'},{hole:'ZK1',run:'2',dFrom:2,dTo:4,thick:2,litho:'泥岩',color:'深灰',struct:'层状',desc:'b'}];ToolBox.copyText=function(t){window.__lgcopy=t;};copyRes();var t=window.__lgcopy||'';var ok=t.indexOf('孔号：ZK1')>=0&&t.indexOf('孔号：ZK2')>=0&&t.indexOf('ZK1\\t2\\t2.00')>=0&&t.indexOf('ZK2\\t1\\t0.00')>=0;document.getElementById('__tbProbe').textContent='LGCOPY '+(ok?'OK':'BAD '+t);"],
+    "expect": ["LGCOPY OK"],
+    "ref": "复核失败：旧复制表只在表头写最早孔号、逐行无孔号/回次，多孔数据混在一起；现按孔分组，每组表头与每行均保留孔号、回次。"
   },
 {
     "slug": "geology/dizhishujutongji",
@@ -426,6 +440,12 @@ const CASES = [
       " 厚 14m 262-264m 页岩 厚 2m 264-277m 细砂岩 厚 13m 277-281m 粗砂岩 厚 4m 281-286m 泥岩 厚 5m 286-288m 粉砂岩 厚 2m 288-303m 粗砂岩 厚 15m 303-3"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"cnt\":\"42\"}，输出区含「 厚 14m 262-264m 页岩 厚 2m 264-277m 细砂岩 厚 1…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "geology/generator-37",
+    "inputs": { "cnt": "" },
+    "expect": ["请输入 1–50 的整数层数"],
+    "ref": "复核失败：旧实现 `parseInt(...) || 5` 把空数量变成 5 层随机结果；现空值/0/小数/超范围直接提示，不再默认生成。"
   },
   {
     "slug": "geology/hazard",

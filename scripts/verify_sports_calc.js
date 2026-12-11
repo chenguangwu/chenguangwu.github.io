@@ -2558,10 +2558,17 @@ const CASES = [
   },
   {
     slug: "sports/rater-motion",
-    inputs: { n: "2", r1: "-1", r2: "1", unit: "0" },
+    inputs: { n: "2", r1: "0", r2: "0", unit: "0" },
     dumpIds: ["res"],
     expect: ["不可计算（均值为 0）", "无定义"],
-    ref: "-1 与 1 的均值为 0、SD=1；旧实现把 CV 置 0 并评「极稳定」。现 CV 无定义、不评级。默认 10.5…10.6 均值非零，不出现。"
+    ref: "0 是合法成绩；两次均 0 时均值 0、SD=0，CV 分母为 0 无定义、不评级。负值已改为非法输入单独拦截。"
+  },
+  {
+    slug: "sports/rater-motion",
+    inputs: { n: "2", r1: "-1", r2: "1", unit: "0" },
+    clicks: ["calc();var ok=document.getElementById('res').innerHTML.indexOf('第 1 次成绩须为 0–999 的有限数')>=0&&document.getElementById('res').innerHTML.indexOf('变异系数')<0;document.getElementById('__tbProbe').textContent='RATENEG '+(ok?'OK':'BAD');"],
+    expect: ["RATENEG OK"],
+    ref: "复核失败：成绩框声明 0–999 但 calc 仅判 isNaN，负值仍参与统计；现逐次校验有限性与 0–999 范围，非法时指出试次并清除结果/复制快照。"
   },
   // ── 第826批：无氧阈依据 / 瑜伽放宽 / 血乳酸最高值 / 潜水NDL / 训练总量守恒 / 负时区日期 ──
   {

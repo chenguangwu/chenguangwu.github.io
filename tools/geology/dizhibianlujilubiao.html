@@ -154,7 +154,7 @@
 </div>
 <div class="toolbar"><div id="dizhibianlujilubiaoPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 生成编录</button><button class="btn" type="button" onclick="__dizhibianlujilubiaoExport()">导出明细 CSV</button><button class="btn" type="button" onclick="addLayer()">➕ 加入层位</button><button class="btn" type="button" onclick="copyRes()">📋 复制结果</button><button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button></div>
 <div class="result-box" id="res"></div> <div id="dizhibianlujilubiaoTable"></div> <div id="dizhibianlujilubiaoDiff"></div> <div id="dizhibianlujilubiaoChart"></div> <div id="dizhibianlujilubiaoHist"></div>
-<div class="info-box">💡 本层厚度 = 终孔深度 − 起始深度；生成记录含孔号、回次、分层、岩性、描述等标准编录字段。</div>
+<div class="info-box">💡 本层厚度 = 终止深度 − 起始深度；生成记录含孔号、回次、分层、岩性、描述等字段。同孔层位重叠会被阻止，间断需确认；复制表按孔分组，逐行保留孔号与回次。</div>
 <div class="tool-notes" style="--tool-accent:#A16207;">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -191,14 +191,45 @@
 var lastResult='';
 var layers=[];
 function calc(){
-  var hole=document.getElementById('holeId').value||'ZK';
-  var run=document.getElementById('run').value||'1';
+  var hole=(document.getElementById('holeId').value||'').trim();
+  var run=parseInt(document.getElementById('run').value,10);
   var dFrom=parseFloat(document.getElementById('dFrom').value);
   var dTo=parseFloat(document.getElementById('dTo').value);
   function setInv(el,inv){if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
-  setInv(document.getElementById('dFrom'),isNaN(dFrom));
-  setInv(document.getElementById('dTo'),isNaN(dTo)||dTo<dFrom);
-  if(isNaN(dFrom)||isNaN(dTo)||dTo<dFrom){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效深度（终止深度 ≥ 起始深度）</div>';return;}
+  setInv(document.getElementById('holeId'),!hole);
+  setInv(document.getElementById('run'),!isFinite(run)||run<1);
+  setInv(document.getElementById('dFrom'),!isFinite(dFrom)||dFrom<0);
+  setInv(document.getElementById('dTo'),!isFinite(dTo)||dTo<=dFrom);
+  var err='';
+  if(!hole) err='请填写孔号';
+  else if(!isFinite(run)||run<1) err='回次须为 ≥1 的整数';
+  else if(!isFinite(dFrom)||dFrom<0) err='起始深度须为 ≥0 的有限数';
+  else if(!isFinite(dTo)||dTo<=dFrom) err='终止深度须大于起始深度（零厚度不允许）';
+  if(err){
+    lastResult='';
+    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">'+err+'</div>';
+    return;
+  }
+  var overlap=null;
+  for(var i=0;i<layers.length;i++){
+    var l=layers[i];
+    if(String(l.hole)!==hole) continue;
+    if(dFrom < l.dTo-1e-9 && dTo > l.dFrom+1e-9){overlap=l;break;}
+  }
+  if(overlap){
+    lastResult='';
+    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">孔号 '+ToolBox.escHtml(hole)+' 的 '+overlap.dFrom.toFixed(2)+'–'+overlap.dTo.toFixed(2)+' m 已编录，本层与之重叠；请调整深度或先删除旧层。</div>';
+    return;
+  }
+  var gap=false;
+  for(var j=0;j<layers.length;j++){
+    if(String(layers[j].hole)===hole && Math.abs(dFrom-layers[j].dTo)>0.01 && Math.abs(dTo-layers[j].dFrom)>0.01){gap=true;break;}
+  }
+  if(gap && layers.length){
+    var ok=true;
+    try{ok=window.confirm('本层与同孔已有层位不完全连续（存在间断）。确认按实际编录保留该间断？');}catch(e){ok=true;}
+    if(!ok){lastResult='';document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">已取消：本层与同孔已有层位存在间断。</div>';return;}
+  }
   var thick=dTo-dFrom;
   var litho=document.getElementById('litho').value||'未命名岩性';
   var color=document.getElementById('color').value||'—';
@@ -214,10 +245,10 @@ function calc(){
 function addLayer(){
   calc();
   if(!lastResult)return;
-  var hole=document.getElementById('holeId').value||'ZK';
+  var hole=(document.getElementById('holeId').value||'').trim();
   var dFrom=parseFloat(document.getElementById('dFrom').value);
   var dTo=parseFloat(document.getElementById('dTo').value);
-  if(isNaN(dFrom)||isNaN(dTo)||dTo<dFrom)return;
+  if(!hole||!isFinite(dFrom)||!isFinite(dTo)||dTo<=dFrom||dFrom<0)return;
   layers.unshift({hole:hole,run:document.getElementById('run').value,dFrom:dFrom,dTo:dTo,thick:(dTo-dFrom),litho:document.getElementById('litho').value||'未命名',color:document.getElementById('color').value,struct:document.getElementById('struct').value,desc:document.getElementById('desc').value,time:new Date().toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit'})});
   try{localStorage.setItem(historyKey(),JSON.stringify(layers));}catch(e){}
   renderHistory();
@@ -225,9 +256,14 @@ function addLayer(){
 }
 function copyRes(){
   if(layers.length>0){
-    var txt='地质编录记录表\n孔号：'+(layers[layers.length-1]||layers[0]).hole+'\n';
-    txt+='分层起(m)\t分层止(m)\t厚度(m)\t岩性\t颜色\t结构构造\t描述\n';
-    layers.slice().reverse().forEach(function(l){txt+=l.dFrom.toFixed(2)+'\t'+l.dTo.toFixed(2)+'\t'+l.thick.toFixed(2)+'\t'+l.litho+'\t'+(l.color||'—')+'\t'+(l.struct||'—')+'\t'+(l.desc||'—')+'\n';});
+    var txt='地质编录记录表（按孔分组）\n';
+    var groups={},order=[];
+    layers.slice().reverse().forEach(function(l){if(!groups[l.hole]){groups[l.hole]=[];order.push(l.hole);}groups[l.hole].push(l);});
+    order.forEach(function(hole){
+      txt+='\n孔号：'+hole+'\n';
+      txt+='孔号\t回次\t分层起(m)\t分层止(m)\t厚度(m)\t岩性\t颜色\t结构构造\t描述\n';
+      groups[hole].forEach(function(l){txt+=l.hole+'\t'+(l.run||'')+'\t'+l.dFrom.toFixed(2)+'\t'+l.dTo.toFixed(2)+'\t'+l.thick.toFixed(2)+'\t'+l.litho+'\t'+(l.color||'—')+'\t'+(l.struct||'—')+'\t'+(l.desc||'—')+'\n';});
+    });
     ToolBox.copyText(txt);return;
   }
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);
@@ -247,6 +283,7 @@ function renderHistory(){
 function delLayer(idx){layers.splice(idx,1);try{localStorage.setItem(historyKey(),JSON.stringify(layers));}catch(e){}renderHistory();ToolBox.showToast(i18nText('toast.msg168'),'info');}
 function clearLayers(){layers=[];try{localStorage.removeItem(historyKey());}catch(e){}renderHistory();ToolBox.showToast(i18nText('toast.msg548'),'info');}
 document.addEventListener('DOMContentLoaded',function(){renderHistory();});
+renderHistory();
 calc();
 
 var __dizhibianlujilubiao_last=0,__dizhibianlujilubiao_skip=false;

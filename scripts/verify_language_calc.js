@@ -173,9 +173,14 @@ const CASES = [
   // 「谢谢你好」是连续中文，必须靠最大正向匹配切成「谢谢 + 你好」才能逐段译出；旧实现按整段 /[\u4e00-\u9fa5]+/g
   // 切词后整段查不到词条即落空，故该串仅修复后成立。
   "slug": "language/translator",
-  "inputs": {
-    "src-text": "谢谢你好"
-  },
+  "inputs": {},
+  "clicks": ["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/language/translator.html','utf8'));var d=JSON.stringify(JSON.parse(__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8'))['language/translator']);var ok=h.indexOf('内置本地词表的最长匹配查词')>=0&&h.indexOf('神经翻译按上下文动态生成')<0&&d.indexOf('内置本地词表的最长匹配查词')>=0&&d.indexOf('神经翻译按上下文动态生成')<0&&h.indexOf('西班牙语八种语言')>=0&&h.indexOf('人工翻译示例（非工具实际输出）')>=0;document.getElementById('__tbProbe').textContent='TRANSNN '+(ok?'OK':'BAD');"],
+  "expect": ["TRANSNN OK"],
+  "ref": "复核失败：可见 FAQ/FAQPage/数据源仍称神经翻译，实际是本地词表最长匹配；现统一说明确定性查词、未收录保留原文、人工示例不等于实际输出，并补齐八种语言（含西班牙语）。"
+},
+{
+  "slug": "language/translator",
+  "inputs": { "src-text": "谢谢你好" },
   "expect": [
     "Thank you. Hello."
   ],

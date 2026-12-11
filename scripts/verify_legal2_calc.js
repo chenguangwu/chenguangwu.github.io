@@ -42,12 +42,21 @@ const CASES = [
     "21 提取关键词",
     "106 文书字数",
     "违约 3 次"
-  ],
-  "ref": "六类提取开关均为 checkbox（extKeyword/extDate/extMoney/extParty/extLegal/extLaw），"
+  ],  "ref": "六类提取开关均为 checkbox（extKeyword/extDate/extMoney/extParty/extLegal/extLaw），"
      + "桩内 checkbox 恒未勾 ⇒ 必须显式声明 checkIds 才会提取。注入文书 106 字 ⇒ 关键词 21、"
      + "法律术语 10、日期 1（2025年3月）、金额 2、当事人 2、法条引用 3；高频词 Top1「违约」3 次。"
      + "原 expect 是 loadSample 示例文书的首句（默认态常量），且 docInput 为空 ⇒ 输出全 0。",
   },
+{
+  "slug": "legal2/keyword-extract",
+  "inputs": {
+    "docInput": "原告张三与被告李四买卖合同纠纷，2024年3月15日，人民币50万元，依据《民法典》第577条、第585条，并附《产品购销合同》。"
+  },
+  "checkIds": ["extKeyword", "extDate", "extMoney", "extParty", "extLegal", "extLaw"],
+  "clicks": ["extract();var d=__lgCurrent;var ok=d&&d.dates.length===1&&d.money.length===1&&d.parties.length===2&&d.parties.indexOf('张三')>=0&&d.parties.indexOf('李四')>=0&&d.laws.indexOf('《民法典》第577条')>=0&&d.laws.indexOf('《民法典》第585条')>=0&&d.laws.join('|').indexOf('产品购销合同')<0;document.getElementById('__tbProbe').textContent='LEGALOVER '+(ok?'OK':'BAD '+JSON.stringify(d));"],
+  "expect": ["LEGALOVER OK"],
+  "ref": "复核失败：日期完整值与年月、金额带币种与裸金额重叠计数；当事人贪婪抓到“张三与被告李”；合同标题被当法条。现按原文区间去重、主体遇到连接词/动词截断、只认法律类文件名并把顿号后的条号关联回前一部法律。"
+},
 {
   "slug": "legal2/statute-deadline",
   "inputs": {
