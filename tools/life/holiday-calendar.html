@@ -329,7 +329,7 @@
         <!-- 图例 -->
         <div class="cal-legend">
           <span><span class="dot today-dot"></span>今天</span>
-          <span><span class="dot holiday-dot"></span>法定假日</span>
+          <span><span class="dot holiday-dot"></span>放假安排（含调休，非全部为法定节日）</span>
           <span><span class="dot term-dot"></span>节气</span>
           <span><span class="dot weekend-dot"></span>周末</span>
           <span><span class="dot makeup-dot"></span><span class="t-zh">调休上班</span><span class="t-en">Make-up workday</span></span>
@@ -454,7 +454,7 @@
     <div id="tbHistTip"></div>
     <div id="tbHistTable"></div>
     <div class="toolbar" style="margin-top:12px;">
-            <button type="button" class="btn" id="tbSaveBtn" onclick="window.__tbHdSave()">保存本年度清单</button>
+            <button type="button" class="btn" id="tbSaveBtn" onclick="window.__tbHdSave()">保存年度统计</button>
 
       <button type="button" class="btn" id="tbExpBtn" onclick="window.__tbHistExport()">导出 CSV</button>
       <button type="button" class="btn" id="tbClrBtn" onclick="window.__tbHistClear()">清空记录</button>
@@ -486,7 +486,7 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="加班工资">Overtime pay</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="法定节假日加班按不低于三倍工资支付，休息日为两倍">statutory holiday work pays at least triple, rest days double</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="仅法定节日当日加班按不低于三倍工资支付；调休休息日、补班与具体适用范围以国务院通知和当地规定为准">statutory holiday work pays at least triple, rest days double</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Labour Law article 44">Labour Law article 44</td>
         </tr>
       </tbody>
@@ -930,6 +930,7 @@ function renderCalendar() {
 
 // ========== 月度信息卡片 ==========
 function renderMonthInfo(y, m, totalDays, holidays, weekends, terms) {
+  if(typeof inCoverage==='function'&&!inCoverage(y)){document.getElementById('monthInfo').innerHTML='<div class="mi-card"><div class="mi-val">—</div><div class="mi-lbl">数据未提供</div></div><div style="font-size:12px;color:var(--warning);margin-top:6px;">该年节假日、调休与农历数据未收录，不计算节假日和工作日数量；请切换到 '+COVERAGE_MIN+'–'+COVERAGE_MAX+' 年或查阅国务院公告。</div>';return;}
   // 逐日判定：节假日落在周末不能和工作日重复扣减；调休补班的周末应计为工作日
   var workdays = 0;
   for(var d=1; d<=totalDays; d++){
@@ -948,29 +949,43 @@ function renderMonthInfo(y, m, totalDays, holidays, weekends, terms) {
 function renderHolidayList(y, m) {
   var lastDay = new Date(y, m + 1, 0).getDate();
   var found = [];
-  var seen = {};
+  var seenRun = {};
 
   for (var d = 1; d <= lastDay; d++) {
     var key = dateKey(y, m, d);
     var h = holidayData[key];
-    if (h && !seen[h.name]) {
-      seen[h.name] = true;
-      // 计算连续天数
-      var dur = 0;
-      for (var dd = d; dd <= lastDay; dd++) {
-        var kk = dateKey(y, m, dd);
-        if (holidayData[kk] && holidayData[kk].name === h.name) dur++;
-        else break;
-      }
-      // 检查是否跨月延续
-      found.push({
-        name: h.name,
-        date: (m+1) + '月' + d + '日',
-        dur: dur,
-        type: h.type,
-        key: key
-      });
+    if (!h) continue;
+    // 以“连续放假日期”为一个假期，而不是按当月同名日期重新计数
+    var start = new Date(y, m, d);
+    while (true) {
+      var prev = new Date(start.getTime()); prev.setDate(prev.getDate() - 1);
+      var pk = dateKey(prev.getFullYear(), prev.getMonth(), prev.getDate());
+      if (holidayData[pk]) start = prev; else break;
     }
+    var startKey = dateKey(start.getFullYear(), start.getMonth(), start.getDate());
+    if (seenRun[startKey]) continue;
+    seenRun[startKey] = true;
+    var end = new Date(y, m, d);
+    while (true) {
+      var next = new Date(end.getTime()); next.setDate(next.getDate() + 1);
+      var nk = dateKey(next.getFullYear(), next.getMonth(), next.getDate());
+      if (holidayData[nk]) end = next; else break;
+    }
+    var dur = Math.round((end - start) / 86400000) + 1;
+    var monthFirst = new Date(y, m, 1), monthLast = new Date(y, m, lastDay);
+    var ms = start < monthFirst ? monthFirst : start;
+    var me = end > monthLast ? monthLast : end;
+    var crosses = !(start.getMonth() === m && end.getMonth() === m);
+    var rangeText = (ms.getMonth() + 1) + '月' + ms.getDate() + '日';
+    if (ms.getDate() !== me.getDate() || ms.getMonth() !== me.getMonth()) rangeText += '–' + (me.getMonth() + 1) + '月' + me.getDate() + '日';
+    var fullText = (start.getMonth() + 1) + '月' + start.getDate() + '日–' + (end.getMonth() + 1) + '月' + end.getDate() + '日，共 ' + dur + ' 天';
+    found.push({
+      name: (holidayData[startKey] || h).name || h.name,
+      date: '本月 ' + rangeText + (crosses ? '（完整假期 ' + fullText + '）' : ''),
+      dur: dur,
+      type: (holidayData[startKey] || h).type || h.type,
+      key: startKey
+    });
   }
 
   // 也检查节气
@@ -1319,7 +1334,7 @@ window.__tbHistExport = function(){
   try { ok = TBKit.util.exportTable('#tbExtra', window.__tbCsvName || 'holiday-calendar.csv'); } catch (e) {}
   if (!ok) { try { ok = TBKit.util.exportTable('#tbHistTable', window.__tbCsvName); } catch (e) {} }
 };
-window.__tbExtraLabels = {tbSaveBtn:["Save this year's list",'保存本年度清单']};
+window.__tbExtraLabels = {tbSaveBtn:["Save yearly summary",'保存年度统计']};
 
 
 </script>

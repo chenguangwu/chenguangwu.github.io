@@ -5667,6 +5667,7 @@ async function main() {
     clicks: ["TBKit.history.clear();document.getElementById('roster').value='张三,2\n李四,1';document.getElementById('saveRoster').checked=false;calc();__stats_13_last=0;__stats_13Extras();var a=TBKit.history.last()||{};document.getElementById('saveRoster').checked=true;calc();__stats_13_last=0;__stats_13Extras();var b=TBKit.history.last()||{};document.getElementById('__tbProbe').textContent='ROSTER '+((String(a.roster||'').indexOf('张三')<0&&String(a.roster||'').indexOf('未保存名单')>=0&&String(b.roster||'').indexOf('张三,2')>=0)?'OK':'BAD a='+(a.roster||'')+' b='+(b.roster||''));"],
     expect: ["ROSTER OK"],
     ref: "复核失败：含名单快照直接进入本地历史。现默认关闭保存，历史以“未保存名单”替代姓名；显式勾选才保存原始名单，另有清除本地历史按钮。" }
+
 ];
   for (const c of cases) {
     try {
