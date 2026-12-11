@@ -65,7 +65,7 @@ window.INDUSTRY_INFO = {
   'metrology'            : { name: '计量学', icon: '📏', hot: 293165 },
   'cosmetic-derm'        : { name: '美容皮肤', icon: '✨', hot: 293109 },
   'food-testing'         : { name: '食品检测', icon: '🧫', hot: 292693 },
-  'geology'              : { name: '地质勘探', icon: '🪨', hot: 290155 },
+  'geology'              : { name: '地质勘探', icon: '🪨', hot: 290153 },
   'photo'                : { name: '摄影参数', icon: '📷', hot: 268630 },
   'ophthalmology'        : { name: '眼科医学', icon: '👁️', hot: 261270 },
   'eco'                  : { name: '生态环保', icon: '🌱', hot: 253822 },
