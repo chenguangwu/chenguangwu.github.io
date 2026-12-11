@@ -2166,7 +2166,7 @@ def classify_quality(content):
 def get_tool_info(filepath):
     """Get tool info from HTML file. Returns dict or None."""
     # Get relative path from tools/ directory
-    rel_path = os.path.relpath(filepath, TOOLS_DIR)
+    rel_path = os.path.relpath(filepath, TOOLS_DIR).replace(os.sep, '/')
     fname = os.path.basename(filepath)
     name_base = fname.replace('.html', '')
     try:
