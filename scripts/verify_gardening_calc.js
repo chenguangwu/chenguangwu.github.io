@@ -514,6 +514,12 @@ const CASES = [
   ref: "季节卡补 data-season 与方向键循环 onSeasonKey，selectSeason 调 renderSeasons(id) 恢复焦点；真机 ArrowRight 从当前季节切到下一季且 activeElement 跟随。"
 },
 
+  {
+    slug: "gardening/plant-calendar",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/gardening/plant-calendar.html','utf8');var n=__plantName(VEGGIES[0],true);var mo=__plantMonthText('2-3月 / 8月',true);var ds=__plantMonthText('直播',true);var ok=n==='Tomato'&&mo==='Feb–Mar / Aug'&&ds==='Direct sow'&&src.indexOf('番茄')>=0&&src.indexOf('Tomato')>=0&&src.indexOf('__plantMonthText(v.seed,en)')>=0&&src.indexOf('Perennial')>=0;document.getElementById('__tbProbe').textContent='PLANTEN2 '+(ok?'OK':'BAD');"],
+    expect: ["PLANTEN2 OK"],
+    ref: "第372批：英文态复制与 CSV 使用结构化英文作物名、月份缩写、Direct sow/Year-round、Perennial 与 °C，不再混入中文。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);

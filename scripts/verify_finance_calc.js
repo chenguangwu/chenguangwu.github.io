@@ -3334,7 +3334,8 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "abc123测试\n输入： ABC123测试 长度： 8 字符（应为 9） ❌ 长度必须为 9 字符"
+      "输入（已脱敏）： A••••••试",
+      "长度： 8 字符（应为 9）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，输出区含「abc123测试\n输入： ABC123测试 长度： 8 字符（应为 9） ❌ 长…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -3752,7 +3753,8 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "abc123测试\n输入： ABC123测试 长度： 8 字符（应为 9） ❌ 长度必须为 9 字符"
+      "输入（已脱敏）： A••••••试",
+      "长度： 8 字符（应为 9）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，输出区含「abc123测试\n输入： ABC123测试 长度： 8 字符（应为 9） ❌ 长…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -7399,7 +7401,14 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["calc()"],
     expect: ["数值溢出"],
     ref: "第365批：原值 1e308 与维护率 3 相乘溢出为 Infinity，旧实现仍置 __lastCalcOk=true 并允许保存；现须拒绝并提示数值溢出。"
-  }
+  },
+  {
+    slug: "finance/nie-validator",
+    inputs: { input: "X1234567L" },
+    clicks: ["var h=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='NIEMASK '+((h.indexOf('X••••••L')>=0&&h.indexOf('1234567')<0)?'OK':'BAD');"],
+    expect: ["NIEMASK OK"],
+    ref: "第372批：结果默认脱敏，完整 NIE 与七位数字不回显；历史与导出复用脱敏后的结果文本。"
+  },
 ];
 
 // ---------------------------------------------------------------- main
