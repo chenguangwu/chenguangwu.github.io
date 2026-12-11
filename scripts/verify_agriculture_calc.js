@@ -1890,6 +1890,18 @@ const CASES = [
   ref: "8 点仅填前两点 40/38，其余留空 ⇒ 空值不参与计算（不是 0），结果注明忽略 6 个未填测点；旧实现把 6 个空当 0，均值与 CU 被拉低。默认 12 点全填不含该提示。"
 },
 {
+  slug: "agriculture/irrigation-uniformity",
+  clicks: ["pointCount=3;renderPoints();document.getElementById('pt0').value='0';document.getElementById('pt1').value='0';document.getElementById('pt2').value='0';calc();var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='IRRZERO '+((window.__irrSnapshot===null&&r.indexOf('无法计算')>=0)?'OK':'BAD');"],
+  expect: ["IRRZERO OK"],
+  ref: "复核失败：全零测点时旧导出把 CU/DU/CV 写成 0；现 calc 不生成快照，导出按快照门控并提示指标未定义，不再输出有效 0%。"
+},
+{
+  slug: "agriculture/irrigation-uniformity",
+  clicks: ["document.getElementById('measureType').value='flow';renderPoints();for(var i=0;i<pointCount;i++){document.getElementById('pt'+i).value='12';}calc();var t=document.getElementById('irrPointTitle').textContent;var s=window.__irrSnapshot||{};document.getElementById('__tbProbe').textContent='IRRUNIT '+((t.indexOf('流量(L/h)')>=0&&s.unit==='L/h')?'OK':'BAD '+t);"],
+  expect: ["IRRUNIT OK"],
+  ref: "复核失败：测点区标题固定“灌水量(mm)”，切流量后仍显示 mm；现标题与快照单位随测量类型同步为流量(L/h)。"
+},
+{
   slug: "agriculture/dli-calculator",
   clicks: ["document.getElementById('ppfd').value='1000';document.getElementById('hours').value='16';document.getElementById('lightPPFD').value='0';document.getElementById('lightHours').value='0';document.getElementById('cropType').value='low';calc();"],
   expect: ["高于参考上限"],

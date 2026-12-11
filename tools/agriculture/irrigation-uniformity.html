@@ -208,6 +208,8 @@
 <script>
 var pointCount = 12;
 var DEFAULT_VALUES = [12,14,11,13,15,12,10,14,13,11,12,14];
+function pointUnitLabel(){return document.getElementById('measureType')&&document.getElementById('measureType').value==='flow'?'流量(L/h)':'灌水量(mm)';}
+function updatePointTitle(){var el=document.getElementById('irrPointTitle');if(el)el.textContent='各测点'+pointUnitLabel();}
 function renderPoints(blankLast){
   var box = document.getElementById('pointRows');
   // 增删测点前保留已录入的现场读数，只追加/删除末行
@@ -216,7 +218,7 @@ function renderPoints(blankLast){
     var old = document.getElementById('pt'+k);
     if(old) prev[k] = old.value;
   }
-  var html = '<h3 style="font-size:15px;margin-bottom:10px;">各测点灌水量(mm)</h3>';
+  var html = '<h3 id="irrPointTitle" style="font-size:15px;margin-bottom:10px;">各测点'+pointUnitLabel()+'</h3>';
   for(var i=0;i<pointCount;i++){
     var def = DEFAULT_VALUES[i]!==undefined ? DEFAULT_VALUES[i] : 12;
     var v = (blankLast && i===pointCount-1) ? '' : (prev[i]!==undefined ? prev[i] : def);
@@ -245,6 +247,8 @@ function addPoint(){ pointCount++; renderPoints(true); calc(); }
 function removePoint(){ if(pointCount>2){ pointCount--; renderPoints(); calc(); } }
 
 function calc(){
+  window.__irrSnapshot=null;
+  updatePointTitle();
   var unit=document.getElementById('measureType').value==='flow'?'L/h':'mm';
   var unitName=unit==='mm'?'灌水量':'流量';
   var __allEmpty=true;
@@ -324,6 +328,7 @@ function calc(){
   html += 'DU(%) = (最低1/4均值 / 总均值) × 100<br>';
   html += 'CV(%) = (标准差 / 均值) × 100';
   html += '</div>';
+  window.__irrSnapshot={vals:values.slice(),labels:labels.slice(),unit:unit,unitName:unitName,mean:mean,cu:cu,du:du,cv:cv,std:std,blank:blankCount};
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
 function copyResult(){
@@ -356,29 +361,19 @@ calc();
 function __irrExport(){
   if(typeof TBKit==='undefined') return;
   try{
-    var vals=[], ptLabels=[];
-    for(var i=0;i<pointCount;i++){var el=document.getElementById('pt'+i);if(!el)continue;var raw=String(el.value).trim();if(raw==='')continue;var v=Number(raw);if(!isFinite(v)||v<0){ToolBox.showToast('测点 '+(i+1)+' 数据无效：须为有限的非负数，请先修正后再导出','warning');return;}vals.push(v);ptLabels.push('测点'+(i+1));}
-    if(vals.length<2) return;
-    var n=vals.length,sum=0,j;
-    for(j=0;j<n;j++)sum+=vals[j];
-    var mean=sum/n,absDev=0;
-    for(j=0;j<n;j++)absDev+=Math.abs(vals[j]-mean);
-    var cu=mean>0?(1-absDev/(n*mean))*100:0;
-    var sorted=vals.slice().sort(function(a,b){return a-b;});
-    var q1=Math.min(n,Math.max(1,Math.ceil(n/4))),q1s=0;
-    for(j=0;j<q1;j++)q1s+=sorted[j];
-    var du=mean>0?(q1s/q1/mean)*100:0;
-    var variance=0;for(j=0;j<n;j++)variance+=Math.pow(vals[j]-mean,2);variance/=n;
-    var std=Math.sqrt(variance);
-    var cv=mean>0?(std/mean)*100:0;
-    var flowMode=document.getElementById('measureType').value==='flow';
+    var s=window.__irrSnapshot;
+    if(!s||!s.vals||s.vals.length<2){ToolBox.showToast('请先完成一次有效计算（至少 2 个有效测点）再导出','warning');return;}
+    if(!(s.mean>0)){ToolBox.showToast('有效测点平均值为 0，CU/DU/CV 未定义，不能导出有效指标','warning');return;}
+    var flowMode=s.unit==='L/h';
     var rows=[];
-    for(j=0;j<n;j++)rows.push([ptLabels[j], ToolBox.formatNumber(vals[j],2)]);
-    rows.push(['平均'+(flowMode?'流量 (L/h)':'灌水量 (mm)'), ToolBox.formatNumber(mean,2)]);
-    rows.push(['克里斯琴森系数 CU (%)', ToolBox.formatNumber(cu,1)]);
-    rows.push(['分布均匀度 DU (%)', ToolBox.formatNumber(du,1)]);
-    rows.push(['变异系数 CV (%)', ToolBox.formatNumber(cv,1)]);
-    rows.push(['标准差 ('+(flowMode?'L/h':'mm')+')', ToolBox.formatNumber(std,2)]);
+    for(var j=0;j<s.vals.length;j++)rows.push(['测点'+s.labels[j], ToolBox.formatNumber(s.vals[j],2)]);
+    rows.push(['有效测点数', String(s.vals.length)]);
+    if(s.blank>0)rows.push(['未填测点数（未计入）', String(s.blank)]);
+    rows.push(['平均'+(flowMode?'流量 (L/h)':'灌水量 (mm)'), ToolBox.formatNumber(s.mean,2)]);
+    rows.push(['克里斯琴森系数 CU (%)', ToolBox.formatNumber(s.cu,1)]);
+    rows.push(['分布均匀度 DU (%)', ToolBox.formatNumber(s.du,1)]);
+    rows.push(['变异系数 CV (%)', ToolBox.formatNumber(s.cv,1)]);
+    rows.push(['标准差 ('+(flowMode?'L/h':'mm')+')', ToolBox.formatNumber(s.std,2)]);
     var tb=document.getElementById('irrTable');
     if(!tb) return;
     var html='<thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>';

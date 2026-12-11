@@ -118,14 +118,47 @@ const CASES = [
     "periodName": "本期",
     "totalOrders": "1500",
     "onTimeOrders": "920",
+    "fulfilledOrders": "1420",
     "defects": "30",
     "orderCycle": "5",
     "invTurns": "8",
     "payableDays": "45",
     "receivableDays": "35"
   },
-  "expect": [ "订单满足率 61.3" ],
+  "expect": [ "订单满足率 94.7" ],
   "ref": "auto-restore"
+},
+{
+  "slug": "logistics/cycle-16",
+  "inputs": { "totalOrders": "100", "onTimeOrders": "95", "fulfilledOrders": "99", "defects": "-1", "orderCycle": "5", "invTurns": "8", "payableDays": "45", "receivableDays": "35" },
+  "clicks": ["calcKPI();document.getElementById('__tbProbe').textContent='KPIINV '+((window._currentKPIs===null&&document.getElementById('scorecardGrid').innerHTML===''&&document.getElementById('benchmarkTable').innerHTML==='')?'OK':'BAD');"],
+  "expect": ["KPIINV OK"],
+  "ref": "复核失败：旧实现把负缺陷数/空值经 ||0 静默参与，负缺陷率可亮绿灯且旧结果仍可保存；现严格校验整数与非负范围，失败清空评分卡、基准表与 _currentKPIs。"
+},
+{
+  "slug": "logistics/cycle-16",
+  "clicks": ["window.confirm=function(){return false;};moveHistory=[{name:'A',inputs:{totalOrders:10,onTimeOrders:8,fulfilledOrders:9,defects:1,orderCycle:5,invTurns:4,payableDays:20,receivableDays:30},kpis:{fulfillment:90,onTime:80,defect:10,orderCycle:5,invTurnover:4,invDays:91.25,cashCycle:101.25},timestamp:1}];loadPeriod(0);var ok=document.getElementById('totalOrders').value==='10'&&document.getElementById('onTimeOrders').value==='8'&&document.getElementById('fulfilledOrders').value==='9'&&document.getElementById('defects').value==='1'&&window._currentKPIs&&window._currentKPIs.inputs&&window._currentKPIs.inputs.totalOrders===10;document.getElementById('__tbProbe').textContent='KPILOAD '+(ok?'OK':'BAD');"],
+  "expect": ["订单满足率 90.0%"],
+  "ref": "复核失败：历史只存名称和 KPI，加载后按当前表单重算；现保存完整输入并在加载时逐项回填，再用回填值重算（10/8 ⇒ 80.0%，默认 1500/920 为 61.3%）。"
+},
+{
+  "slug": "logistics/cycle-16",
+  "inputs": { "totalOrders": "100", "onTimeOrders": "95", "fulfilledOrders": "60", "defects": "2", "orderCycle": "5", "invTurns": "8", "payableDays": "45", "receivableDays": "35" },
+  "expect": ["订单满足率 60.0%", "准时交付率 95.0%"],
+  "ref": "复核失败：满足率与准时率曾共用准时订单数，迟交但已满足无法区分；现新增满足订单数输入，满足率=满足/总、准时率=准时/总。"
+},
+{
+  "slug": "logistics/cycle-16",
+  "inputs": { "totalOrders": "100", "onTimeOrders": "95", "fulfilledOrders": "98", "defects": "2", "orderCycle": "5", "invTurns": "0", "payableDays": "45", "receivableDays": "35" },
+  "clicks": ["window.confirm=function(){return false;};moveHistory=[];renderHistory();"],
+  "expect": ["库存周转天数 —天", "现金周转周期 —天", "不可计算"],
+  "ref": "复核失败：零周转曾把周转天数记 0 并按 ≤45 天评优秀；现周转率为 0 时周转天数与现金周期标为不可计算，不参与评分和导出数值。"
+},
+{
+  "slug": "logistics/cycle-16",
+  "inputs": { "totalOrders": "100", "onTimeOrders": "95", "fulfilledOrders": "98", "defects": "2", "orderCycle": "12", "invTurns": "8", "payableDays": "45", "receivableDays": "35" },
+  "expect": ["订单交付周期 12.0天"],
+  "ref": "复核失败：订单交付周期是死输入，计算与导出均未使用；现作为结果 KPI、评分、保存与导出字段。"
 },
 {
   "slug": "logistics/detector-30",

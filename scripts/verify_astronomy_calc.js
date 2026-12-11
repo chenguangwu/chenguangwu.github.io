@@ -144,6 +144,10 @@ const CASES = [
   ],
   "ref": "auto-restore"
 },
+{ slug: "astronomy/humidity-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/astronomy/humidity-calculator.html','utf8');var ok=h.indexOf('\"tDry\":\"15\",\"tWet\":\"10\",\"pAtm\":\"506.63\"')>=0&&h.indexOf('\"tDry\":\"15\",\"tWet\":\"10\",\"pAtm\":\"600\"')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HUMPRE '+(ok?'OK':'BAD');"],
+  expect: ["HUMPRE OK"],
+  ref: "复核失败：低值预设只改气压、沿用当前干湿球，若当前湿球高于新干球或为空则整套预设直接报错；现低值/低气压预设均给出完整干球/湿球/气压组合（15/10/506.63、15/10/600），湿球不高于干球。" },
 {
   "slug": "astronomy/kepler-equation",
   "inputs": {
