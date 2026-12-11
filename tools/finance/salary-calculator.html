@@ -948,6 +948,20 @@ function __salaryCumulative(){
   if(ytdIncome===null||ytdTax===null||ytdIns===null){
     blank(); if(note) note.innerHTML='<span style="color:var(--danger)">'+(en?'YTD income, withheld tax and insurance must be non-negative numbers.':'累计收入、已预扣税额与累计五险一金须为非负数字。')+'</span>'; return;
   }
+  // 累计预扣独立入口（累计字段 oninput 会直接调用）：必须复用主输入范围校验，避免主结果已清空后仍按负工资/非法比例重算。
+  var __cumBad=false;
+  var __cumSalary=__salaryNum('salary',0), __cumMonthsPerYear=__salaryNum('monthsPerYear',12);
+  var __cumThreshold=__salaryNum('threshold',5000);
+  if(!isFinite(__cumSalary)||__cumSalary<0||!isFinite(__cumMonthsPerYear)||__cumMonthsPerYear<=0||!isFinite(__cumThreshold)||__cumThreshold<0)__cumBad=true;
+  ['baseSalary','housingBase'].forEach(function(id){var v=__salaryNum(id,0);if(!isFinite(v)||v<0)__cumBad=true;});
+  ['pensionRate','medicalRate','unemploymentRate','injuryRate','maternityRate','housingRate'].forEach(function(id){
+    var rawEl=document.getElementById(id);var raw=rawEl?String(rawEl.value==null?'':rawEl.value).trim():'';
+    var v=raw===''?0:parseFloat(raw);
+    if(!isFinite(v)||v<0||v>50)__cumBad=true;
+  });
+  if(__cumBad){
+    blank(); if(note) note.innerHTML='<span style="color:var(--danger)">'+(en?'Fix the invalid salary, base, threshold or rate fields before cumulative withholding is calculated.':'请先修正工资、缴费基数、起征点或比例的非法值，累计预扣不计算。')+'</span>'; return;
+  }
   const salaryInput=__salaryNum('salary',0), monthsPerYear=__salaryNum('monthsPerYear',12);
   if(!isFinite(monthsPerYear)||monthsPerYear<=0) return;
   const monthlySalary=currentMode==='annual'?salaryInput/monthsPerYear:salaryInput;

@@ -244,6 +244,13 @@ const CASES = [
   },
   {
     slug: "finance/salary-calculator",
+    inputs: { salary: "-100", currentMonth: "2", ytdIncome: "20000", ytdTaxWithheld: "100", ytdInsurance: "3000" },
+    clicks: ["currentMode='monthly';calculate();__salaryCumulative();var d=document.getElementById.bind(document);var bad=String(d('cumTax').textContent).indexOf('--')===0;d('__tbProbe').textContent='SALCUMINV '+(bad?'OK':'BAD');"],
+    expect: ["SALCUMINV OK"],
+    ref: "复核失败：累计字段 oninput 先 calculate() 再 __salaryCumulative()，后者不校验工资/比例，负工资时主结果清空但累计仍重算；现累计入口复用工资、基数、起征点、比例范围校验，非法时六个累计值置 -- 并提示。"
+  },
+  {
+    slug: "finance/salary-calculator",
     inputs: { monthsPerYear: "13" },
     clicks: ["currentMode='monthly';var d=document.getElementById.bind(document);d('salary').value='20000';d('baseSalary').value='20000';d('housingBase').value='20000';d('threshold').value='5000';d('monthsPerYear').value='12';calculate();var t12=d('annualTax').textContent;d('monthsPerYear').value='13';calculate();var t13=d('annualTax').textContent;d('__tbProbe').textContent='SALM13 '+(t12==='¥5,880'&&t13==='¥6,580'?'OK':'BAD');"],
     expect: ["SALM13 OK"],
