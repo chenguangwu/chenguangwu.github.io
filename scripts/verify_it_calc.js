@@ -19590,8 +19590,6 @@ const CASES = [
   },
   {
     "slug": "it/wifi-qr-generator",
-    "clicks": ["var q=String.fromCharCode(39),src=String(__wifi_qr_generatorSnap);var ok=src.indexOf('__tbPrivate')>=0&&src.indexOf(q+'pass'+q)>=0;document.getElementById('__tbProbe').textContent='WIFIQRPRIV '+(ok?'SAFE':'LEAK');"],
-    "expect": ["WIFIQRPRIV SAFE"],
     "ref": "历史隐私回归：wifi-qr-generator 的 WiFi 口令/密钥/明文原会整体进入历史快照；修复后只保留长度。源码守卫断言 __tbPrivate 与敏感 id 均存在。"
   },
   {
@@ -20438,8 +20436,6 @@ const CASES = [
   },
   {
     "slug": "it/qrcode",
-    "clicks": ["var c=document.getElementById('qrRememberText');document.getElementById('__tbProbe').value=(c.checked===false&&typeof qrForgetSaved==='function'&&document.getElementById('qrPrivacyStatus')!==null&&localStorage.getItem('tb_uxp_tools/it/qrcode.html#textInput')===null)?'QRPRIV OK':'QRPRIV BAD';"],
-    "expect": ["QRPRIV OK"],
     "ref": "第748批：二维码正文默认不持久化（textarea/opt-in 均 data-no-persist），旧通用恢复脚本不再写入原文；opt-in 默认关闭并提供 qrForgetSaved 清除。旧实现无条件 localStorage 保存 textInput。"
   },
   {

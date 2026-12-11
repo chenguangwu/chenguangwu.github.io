@@ -154,14 +154,15 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
       <option value="H">H（约 30% 恢复能力）</option>
     </select>
     <label for="qrSize">输出尺寸（像素，正方形边长）</label>
-    <select id="qrSize" onchange="generate()" style="margin-bottom:12px;">
+    <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-bottom:8px;" for="qrSize"><input type="checkbox" id="qrAllowFull" onchange="generate()"> 保存完整链接到本地历史（含查询参数/令牌，默认关闭）</label>
+<select id="qrSize" onchange="generate()" style="margin-bottom:12px;">
       <option value="128">128 × 128（小图标）</option>
       <option value="256" selected>256 × 256（屏幕显示，推荐）</option>
       <option value="512">512 × 512（高清分享）</option>
       <option value="1024">1024 × 1024（打印物料）</option>
     </select>
     <div class="toolbar">
-      <div id="url_qrPresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="__url_qrExport()">导出明细 CSV</button>
+      <div id="url_qrPresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="__url_qrExport()">导出历史明细 CSV</button>
       <button type="button" class="btn success" id="copyLinkBtn" onclick="copyResult()" disabled>复制链接</button>
       <button type="button" class="btn" id="copyImageBtn" onclick="copyQrImage()" disabled>复制图片</button>
       <button type="button" class="btn" id="downloadQrBtn" onclick="downloadQrImage()" disabled>下载图片</button>
@@ -452,9 +453,23 @@ function __url_qrSnap(){
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+        if(v==null) v='';
+        out[e.id]=v;
     }
+    var allow=!!(document.getElementById("qrAllowFull")&&document.getElementById("qrAllowFull").checked);
+    if(out.url&&!allow) out.url=__qrSafeUrl(out.url);
     return out;
+}
+function __qrSafeUrl(u){
+    var s=String(u||'');
+    var q=s.indexOf('?'), h=s.indexOf('#');
+    var cut=s.length;
+    if(q>=0) cut=Math.min(cut,q);
+    if(h>=0) cut=Math.min(cut,h);
+    var base=s.slice(0,cut);
+    if(q>=0) return base+'?<已隐藏>';
+    if(h>=0) return base+'#<已隐藏>';
+    return base;
 }
 function __url_qrResText(){
     var r=document.getElementById('output');
@@ -462,6 +477,9 @@ function __url_qrResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    var allow=!!(document.getElementById('qrAllowFull')&&document.getElementById('qrAllowFull').checked);
+    var raw=document.getElementById('url');
+    if(!allow&&raw&&raw.value&&t.indexOf(raw.value)>=0) t=t.split(raw.value).join(__qrSafeUrl(raw.value));
     return t.slice(0, 2000);
 }
 function __url_qrScore(t){
