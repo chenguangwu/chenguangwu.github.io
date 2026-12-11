@@ -91,7 +91,7 @@
       "name": "流出填负数还是正数？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "工具约定流出填负数，便于直接求和与交叉校验；也可统一填正数并在项目名中标明方向。"
+        "text": "工具只按金额正负判断流向：流出必须填负数，流入填正数；不支持「统一填正数再在项目名标方向」。类别仅限 经营/投资/筹资，每行用逗号或制表符分隔三列，项目可含空格。"
       }
     }
   ]
@@ -129,10 +129,10 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">净现金流 = 经营净额 + 投资净额 + 筹资净额；各类别占比 = |该类净额| ÷ Σ|各类净额| × 100%；健康度看经营净额与净现金流是否双正</div>
   <p>各类净额 = 该类流入 − 该类流出；净现金流 = 经营净额 + 投资净额 + 筹资净额。</p>
-  <p>交叉校验：流入合计 − 流出合计 应等于净现金流，两者不等说明分类或符号填错。</p>
+  <p>交叉校验：流入合计 − 流出合计 应等于净现金流；它是同一组数据的算术一致性检查，不能证明分类与方向一定填对。</p>
   <p>健康度看经营净额：经营净额为正且净现金流为正才可持续，靠筹资弥补经营缺口需预警。</p>
 </div>
-<label for="data">现金流明细（每行「类别,项目,金额」，类别填 经营/投资/筹资，流出填负数）</label>
+<label for="data">现金流明细（每行「类别,项目,金额」，用逗号或制表符分隔；类别只填 经营/投资/筹资，流出填负数，项目可含空格）</label>
 <textarea id="data" rows="7" oninput="calc()" placeholder="经营,销售回款,500000" data-i18n-ph="ph.analysisReport.data">经营,销售回款,200000
 经营,采购付款,-120000
 经营,人工支出,-30000
@@ -169,12 +169,12 @@
 <li>三类活动现金流结构分析</li>
 <li>资金缺口预警</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">公式</div><div class="dd-ex-body">各类净额 = 该类流入 − 流出；净现金流 = 经营净额 + 投资净额 + 筹资净额；流入合计 − 流出合计 = 净现金流。</div></div>
+<div class="dd-example"><div class="dd-ex-title">公式</div><div class="dd-ex-body">各类净额 = 该类流入 − 流出；净现金流 = 经营净额 + 投资净额 + 筹资净额；流入合计 − 流出合计 = 净现金流，这是算术恒等检查，不校验分类与方向是否合理。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">经营 +120000、投资 −120000、筹资 +120000 → 净现金流 120000.00，流入合计 730000.00、流出合计 610000.00，三类净额绝对占比各 33.33%。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>净现金流为正为何资金仍紧张？</dt><dd>若经营净额为负而靠借款弥补，净流虽为正但不可持续，应重点看经营活动净额与到期债务安排。</dd>
-<dt>流出填负数还是正数？</dt><dd>工具约定流出填负数，便于直接求和与交叉校验；也可统一填正数并在项目名中标明方向。</dd>
+<dt>流出填负数还是正数？</dt><dd>工具只按金额正负判断流向：流出必须填负数，流入填正数；不支持「统一填正数再在项目名标方向」。类别仅限 经营/投资/筹资，每行用逗号或制表符分隔三列，项目可含空格。</dd>
 </dl>
 </div>
 </section>
@@ -217,19 +217,27 @@
 </div>
 <script>
 function calc(){
-function __eR(s){try{return ToolBox.escHtml(String(s));}catch(e){return String(s);}}
-var lines=document.getElementById("data").value.split("\n").map(function(s){return s.trim();}).filter(function(s){return s.length>0;});
-var arr=[],order=[];
-lines.forEach(function(ln){
-var p=ln.split(/[,，\t ]+/);
-if(p.length<3)return;
-var v=parseFloat(p[2]);
-if(isNaN(v))return;
-var c=p[0];
-if(order.indexOf(c)<0)order.push(c);
-arr.push({cat:c,item:p[1],v:v});
+function __esc(s){s=String(s);if(typeof ToolBox!=='undefined'&&ToolBox.escHtml){try{return ToolBox.escHtml(s);}catch(e){}}return s.replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
+var raw=document.getElementById("data").value.split(/\r?\n/);
+var arr=[],order=[],errors=[];
+var cats={'经营':1,'投资':1,'筹资':1};
+raw.forEach(function(ln,idx){
+  var line=ln.trim(); if(!line)return;
+  var lineNo=idx+1;
+  var p=line.split(/[,，\t]/).map(function(s){return s.trim();});
+  if(p.length!==3||!p[0]||!p[1]||!p[2]){errors.push('第 '+lineNo+' 行：需要恰好三列「类别,项目,金额」，项目可含空格，请用逗号或制表符分隔。');return;}
+  if(!cats[p[0]]){errors.push('第 '+lineNo+' 行：类别「'+p[0]+'」不受支持，只能填 经营/投资/筹资。');return;}
+  if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(p[2])){errors.push('第 '+lineNo+' 行：金额「'+p[2]+'」不是完整有限数字（不接受 100abc 这类后缀）。');return;}
+  var v=Number(p[2]);
+  if(!isFinite(v)){errors.push('第 '+lineNo+' 行：金额超出可表示范围。');return;}
+  if(order.indexOf(p[0])<0)order.push(p[0]);
+  arr.push({cat:p[0],item:p[1],v:v,line:lineNo});
 });
-if(!arr.length){document.getElementById("res").innerHTML='<p>请输入至少一行「类别,项目,金额」（流出填负数）</p>';return;}
+if(errors.length){
+  document.getElementById("res").innerHTML='<p style="color:var(--danger)">明细未汇总：请先修正以下 '+errors.length+' 行。</p><ul>'+errors.map(function(e){return '<li>'+__esc(e)+'</li>';}).join('')+'</ul>';
+  return;
+}
+if(!arr.length){document.getElementById("res").innerHTML='<p>请输入至少一行「类别,项目,金额」（流出填负数）。</p>';return;}
 var net={},inf=0,outf=0,rows='';
 arr.forEach(function(o){
 net[o.cat]=(net[o.cat]||0)+o.v;
@@ -240,7 +248,7 @@ order.forEach(function(c){tot+=net[c];});
 var absum=0;
 order.forEach(function(c){absum+=Math.abs(net[c]);});
 order.forEach(function(c){
-rows+='<tr><td>'+__eR(c)+'</td><td>'+net[c].toFixed(2)+'</td><td>'+(absum>0?(Math.abs(net[c])/absum*100).toFixed(2):'0.00')+'%</td></tr>';
+rows+='<tr><td>'+__esc(c)+'</td><td>'+net[c].toFixed(2)+'</td><td>'+(absum>0?(Math.abs(net[c])/absum*100).toFixed(2):'0.00')+'%</td></tr>';
 });
 var op=net['经营']||0;
 var health=(op>0&&tot>0)?'健康：经营与净流双正':(op>0?'关注：经营为正但净流为负':'预警：经营活动净流出');
