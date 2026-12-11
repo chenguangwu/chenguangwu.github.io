@@ -201,7 +201,14 @@ const CASES = [
   "clicks": ["calcConv();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/stage/stage-color-filter.html','utf8');var ok=h.indexOf('Source color temperature')>=0&&h.indexOf('Nominal filter shift')>=0&&h.indexOf('Limitation')>=0&&__scfCurrent.length>=6;document.getElementById('__tbProbe').textContent='SCFEN '+(ok?'OK':'BAD');"],
   "expect": ["SCFEN OK"],
   "ref": "第291批：英文态导出项目名/建议/限制必须走英文分支，不得固定中文；快照含表头+源/目标/差值/建议/限制至少 6 行。"
-}
+},
+  {
+    slug: "stage/stage-color-filter",
+    inputs: { srcK:"3200", targetK:"10000" },
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/stage/stage-color-filter.html','utf8');var ok=src.indexOf('Math.abs(residual)')>=0&&src.indexOf('zh-tw')>=0&&src.indexOf('可能需组合')>=0;document.getElementById('__tbProbe').textContent='SCFSTACK '+(ok?'OK':'BAD');"],
+    expect: ["SCFSTACK OK"],
+    ref: "第375批：叠片判断改用 |剩余|，3200→10000K 剩余约 −81.5 Mired 仍提示组合；繁中复制直接取已转换的结果区文本。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);
