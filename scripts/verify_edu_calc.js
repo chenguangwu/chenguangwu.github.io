@@ -3566,7 +3566,21 @@ const CASES = [
 },
 { slug: "edu/chinese-zodiac", inputs: { year: "2024", birthDate: "" }, clicks: ["localStorage.removeItem('zodiac_history');document.getElementById('birthDate').value='2024-02-05';calc();var r=JSON.parse(localStorage.getItem('zodiac_history')||'[]')[0];var ok=!!r&&r.birthDate==='2024-02-05'&&r.mode==='date';document.getElementById('__tbProbe').textContent='ZODHIST '+(ok?'OK':'BAD');"], expect: ["ZODHIST OK"], ref: "第361批：春节前生日 2024-02-05 的手动历史必须保存原始出生日期与 date 模式，不能只存折算生肖年 2023。" },
 { slug: "edu/chinese-zodiac", inputs: {}, clicks: ["localStorage.setItem('zodiac_history',JSON.stringify([{time:new Date().toISOString(),year:2023,birthDate:'2024-02-05',mode:'date',birthYear:2024}]));loadHistory(0);document.getElementById('__tbProbe').textContent='ZODREST '+(document.getElementById('birthDate').value==='2024-02-05'?'OK':'BAD');"], expect: ["ZODREST OK"], ref: "第361批：历史回填日期模式须恢复原始出生日期，不能清空日期后把生肖年 2023 当公历出生年回填。" },
-{ slug: "edu/chinese-zodiac", inputs: { year: "2000", birthDate: "" }, expect: ["按年份估算"], ref: "第361批：年份模式只按年份差估算年龄，必须标注「按年份估算」，不能承诺周岁。" }
+{ slug: "edu/chinese-zodiac", inputs: { year: "2000", birthDate: "" }, expect: ["按年份估算"], ref: "第361批：年份模式只按年份差估算年龄，必须标注「按年份估算」，不能承诺周岁。" },
+{
+  slug: "edu/convert-1",
+  inputs: {},
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/convert-1.html','utf8');var n=(h.match(/data-zone=/g)||[]).length;var ok=n>=28&&h.indexOf('return \\'UTC\\';')<0&&h.indexOf('不含夏令时')<0;document.getElementById('__tbProbe').textContent='JTZID:'+(ok?'OK':'BAD');"],
+  expect: ["JTZID:OK"],
+  ref: "时区选项须保存稳定 IANA 标识（data-zone），__zoneOf 不得未命中静默回退 UTC；meta 不得再称不含夏令时。",
+},
+{
+  slug: "edu/convert-1",
+  inputs: {},
+  clicks: ["var d=document.getElementById('tzDst');d.checked=true;document.getElementById('tzDate').value='2026-11-01';document.getElementById('val').value='01:30';document.getElementById('from').value='-5';document.getElementById('to').value='0';calc();document.getElementById('__tbProbe').textContent='JAMB';"],
+  expect: ["较早实例", "较晚实例", "JAMB"],
+  ref: "纽约 2026-11-01 回拨时 01:30 出现两次，页面须同时列出较早/较晚两个实际瞬间及源偏移，不能只取较早一次并建议加 1 小时。",
+}
 ];
 
 async function main() {
