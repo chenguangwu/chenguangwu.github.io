@@ -572,6 +572,7 @@ const CASES = [
 { slug:"textile/zuranyangzhishu-loi", clicks:["if(typeof TBKit==='undefined')globalThis.TBKit={};if(!TBKit.util)TBKit.util={};TBKit.util.isEn=function(){return true;};var cap='';ToolBox.copyText=function(t){cap=t;};document.getElementById('loi').value='28';document.getElementById('material').value='cotton';calc();copyRes();document.getElementById('__tbProbe').textContent='LOIEN '+((cap.indexOf('Material: Cotton')>=0&&cap.indexOf('Typical LOI for this material')>=0&&!/[\\u4e00-\\u9fa5]/.test(cap))?'OK':'BAD '+String(cap).slice(0,120));"], expect:["LOIEN OK"], ref:"氧指数：英文态复制材料名英文、阈值档位与参考对比说明，保留「仅阈值、不构成认证/火灾结论」限制。" },
 { slug:"textile/fabric-converter", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/textile/fabric-converter.html','utf8');var a=h.indexOf('out[e.id]=')>=0;var b=h.indexOf('out.__mode=cur')>=0;var c=h.indexOf('exportCsv(')>=0&&h.indexOf('fabric-converter.csv')>=0;document.getElementById('__tbProbe').textContent='F83SNAP '+((a&&b&&c)?'OK':'BAD');"], expect:["F83SNAP OK"], ref:"面料换算：快照保留空字段与模式键；导出改当前快照 CSV，不再导出历史表。" }
 
+  ,{ slug:"textile/density-8", inputs:{area:"1",stitch:"3",density:"10"}, clicks:["confirmCalc();var had=lastResult.length>0;document.getElementById('area').value='';confirmCalc();document.getElementById('__tbProbe').textContent='DEN8CLR '+((had&&lastResult===''&&_lastData===null)?'OK':'BAD');"], expect:["DEN8CLR OK"], ref:"第403批：有效计算后清空面积，复制缓存与导出快照必须同时清空，不能复制或导出旧用线量。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

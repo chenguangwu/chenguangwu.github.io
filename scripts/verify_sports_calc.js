@@ -3097,6 +3097,7 @@ const CASES = [
   { slug: "sports/training-planner", inputs: { level:"advanced", bodyPart:"full", days:"5", goal:"muscle", sessionTime:"90" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/training-planner.html','utf8'));var ok=s.indexOf('单次可用时间偏好(分钟)')>=0&&s.indexOf('单日估算耗时(分钟')>=0&&s.indexOf('Estimated session time')>=0;document.getElementById('__tbProbe').textContent='TPLANEXPORT '+(ok?'OK':'BAD');"], expect:["TPLANEXPORT OK"], ref:"第367批：导出把 sessionTime 标为可用时间偏好，并单列按动作/组次估算的单日耗时，避免把偏好误读为计划耗时。" }
   ,{ slug:"sports/ratio-18", clicks:["document.getElementById('intensity').value='200';calc(true);document.getElementById('__tbProbe').textContent='R18INV '+((window.__ratio_18Valid===false)?'OK':'BAD');"], expect:["R18INV OK"], ref:"第397批：强度 200% 超出模型范围必须停算并置无效状态。" }
   ,{ slug:"sports/ratio-18", clicks:["document.getElementById('intensity').value='65';calc(true);document.getElementById('__tbProbe').textContent='R18OK '+((window.__ratio_18Valid===true)?'OK':'BAD');"], expect:["R18OK OK"], ref:"第397批：恢复有效强度后计算状态回到有效。" }
+  ,{ slug:"sports/wangqiudefenlvfenxi", inputs:{rt:"0"}, expect:["全场总得分须 ≥1"], ref:"第403批：全场总得分声明最少 1，填 0 必须报错中止，不能当作未填写继续算发球统计。" }
 ];
 
 // ---------------------------------------------------------------- main
