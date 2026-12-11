@@ -379,6 +379,20 @@ const CASES = [
   "ref": "非整数件数：旧实现按 950.5 件照算 95.05%；现要求计数为非负整数，默认 950/1000 不命中。"
 },
 {
+  "slug": "process/first-pass-yield",
+  "inputs": { "good": "100", "total": "50" },
+  "clicks": ["__fpydChart();var c=document.getElementById('fpydChart');document.getElementById('__tbProbe').textContent='FPYINV '+((String(c.innerHTML).indexOf('canvas')<0)?'OK':'BAD');"],
+  "expect": ["FPYINV OK"],
+  "ref": "合格数 100 大于投入 50 时主计算报错，情景图必须同步清空，不得仍绘出 1/0.5/0.333… 的反比曲线。"
+},
+{
+  "slug": "process/first-pass-yield",
+  "inputs": { "good": "0", "total": "100" },
+  "clicks": ["__fpydChart();var c=document.getElementById('fpydChart');document.getElementById('__tbProbe').textContent='FPYZ '+((String(c.innerHTML).indexOf('情景曲线不适用')>=0)?'OK':'BAD');"],
+  "expect": ["FPYZ OK"],
+  "ref": "首次合格数为 0 属合法输入，但固定合格数情景不适用：须清空旧图并明确说明，不得只留空白让用户误以为坏图。"
+},
+{
   clicks: ["calc()"],
   "slug": "process/defect-probability",
   "inputs": { "usl": "10.05", "mu": "10.0", "sigma": "0.01" },
