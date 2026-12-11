@@ -70,7 +70,7 @@ window.INDUSTRY_INFO = {
   'ophthalmology'        : { name: '眼科医学', icon: '👁️', hot: 261270 },
   'eco'                  : { name: '生态环保', icon: '🌱', hot: 253822 },
   'livestock'            : { name: '畜牧养殖', icon: '🐄', hot: 247135 },
-  'accounting'           : { name: '会计审计', icon: '🧾', hot: 242219 },
+  'accounting'           : { name: '会计审计', icon: '🧾', hot: 242220 },
   'data'                 : { name: '数据分析', icon: '📊', hot: 239298 },
   'process'              : { name: '过程控制', icon: '🏭', hot: 238692 },
   'insurance'            : { name: '保险计算', icon: '🛡️', hot: 235121 },
