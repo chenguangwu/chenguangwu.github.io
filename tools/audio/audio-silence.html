@@ -187,21 +187,23 @@ function fileInfo(){
   document.getElementById('fiName').textContent='✓ '+fileName;
   document.getElementById('fiMeta').textContent=L('时长 '+fmtTime(audioBuffer.duration)+' · '+audioBuffer.sampleRate+' Hz · '+audioBuffer.numberOfChannels+' 声道','Duration '+fmtTime(audioBuffer.duration)+' · '+audioBuffer.sampleRate+' Hz · '+audioBuffer.numberOfChannels+' channel(s)');
 }
-var __silReq=0;
+var __silReq=0,__silLoading=false;
 function handleFile(file){
   if(!file)return;
   var __myReq=++__silReq;
   if(file.size>MAX_BYTES){setStatus(L('文件超过 100MB，请先压缩或分段后再检测。','File exceeds 100MB; compress or split it first.'),true);return;}
-  setStatus(L('正在读取并解码：'+file.name,'Reading and decoding: '+file.name));
+  __silLoading=true;renderAll();
+  setStatus(L('正在读取并解码：'+file.name+'。完成前仍显示上一个文件，导出已暂时禁用。','Reading and decoding: '+file.name+'. The previous file stays visible until done, and export is temporarily disabled.'));
   var reader=new FileReader();
-  reader.onerror=function(){if(__myReq!==__silReq)return;setStatus(L('文件读取失败，请重试或换一个文件。','File read failed; retry or choose another file.'),true);};
+  reader.onerror=function(){if(__myReq!==__silReq)return;__silLoading=false;renderAll();setStatus(L('文件读取失败，请重试或换一个文件。','File read failed; retry or choose another file.'),true);};
   reader.onload=function(){
+    if(__myReq!==__silReq)return;
     var AC=window.AudioContext||window.webkitAudioContext;
     var ac=new AC();
     ac.decodeAudioData(reader.result.slice(0)).then(function(buf){
       if(__myReq!==__silReq)return;
       audioBuffer=buf;fileName=file.name;intervals=[];stopPlay();renderAll();setStatus(L('已加载：'+file.name+'。可调整参数后检测静音区间。','Loaded: '+file.name+'. Adjust settings and detect silence.'));
-    }).catch(function(err){if(__myReq!==__silReq)return;setStatus(L('解码失败：','Decode failed: ')+(err.message||err.name),true);}).finally(function(){try{ac.close();}catch(e){}});
+    }).catch(function(err){if(__myReq!==__silReq)return;setStatus(L('解码失败：','Decode failed: ')+(err.message||err.name),true);}).finally(function(){try{ac.close();}catch(e){}if(__myReq===__silReq){__silLoading=false;renderAll();}});
   };
   reader.readAsArrayBuffer(file);
 }
@@ -230,15 +232,19 @@ function detectSilence(){
   renderAll();
   setStatus(L('检测完成：找到 '+intervals.length+' 个候选区间；默认全部保留，请逐段试听后再排除。','Detected '+intervals.length+' candidate interval(s); all are kept by default. Preview before excluding any.'));
 }
+function focusIntervalField(i,field){
+  var el=document.querySelector('input[data-iv-idx="'+i+'"][data-iv-field="'+field+'"]');
+  if(el&&el.focus)el.focus();
+}
 function updateInterval(i,field,val){
   var v=parseFloat(val), iv=intervals[i];
-  if(!iv||!isFinite(v)){renderTable();return;}
+  if(!iv||!isFinite(v)){renderTable();focusIntervalField(i,field);return;}
   v=clamp(v,0,audioBuffer?audioBuffer.duration:0);
-  if(field==='start'){ if(v>=iv.end-0.01){setStatus(L('起点必须小于终点。','Start must be before end.'),true);renderTable();return;} iv.start=v; }
-  else { if(v<=iv.start+0.01){setStatus(L('终点必须大于起点。','End must be after start.'),true);renderTable();return;} iv.end=v; }
-  renderAll();
+  if(field==='start'){ if(v>=iv.end-0.01){setStatus(L('起点必须小于终点。','Start must be before end.'),true);renderTable();focusIntervalField(i,field);return;} iv.start=v; }
+  else { if(v<=iv.start+0.01){setStatus(L('终点必须大于起点。','End must be after start.'),true);renderTable();focusIntervalField(i,field);return;} iv.end=v; }
+  renderAll();focusIntervalField(i,field);
 }
-function toggleExclude(i){if(!intervals[i])return;intervals[i].excluded=!intervals[i].excluded;renderAll();var b=document.querySelector('.iv-action[data-idx="'+i+'"]');if(b&&b.focus)b.focus();}
+function toggleExclude(i){if(!intervals[i])return;intervals[i].excluded=!intervals[i].excluded;renderAll();var b=document.querySelector('.iv-action[data-idx="'+i+'"]');if(b&&b.focus)b.focus();setStatus(L('区间 '+(i+1)+' 已'+(intervals[i].excluded?'排除':'恢复保留')+'。','Interval '+(i+1)+' '+(intervals[i].excluded?'excluded':'restored')+'.'));}
 function excludeAll(){intervals.forEach(function(x){x.excluded=true;});renderAll();setStatus(L('已排除全部候选；导出前请确认没有误删语音。','All candidates are excluded. Confirm no speech is removed before export.'),true);}
 function restoreAll(){intervals.forEach(function(x){x.excluded=false;});renderAll();setStatus(L('已恢复全部保留，导出不会剪切任何区间。','All intervals are kept; export will not cut anything.'));}
 function mergeAdjacent(){
@@ -290,17 +296,19 @@ function keptFrameRanges(){
 }
 function stats(){
   var totalSil=intervals.reduce(function(a,b){return a+(b.end-b.start);},0);
-  var cut=cutRanges().reduce(function(a,b){return a+(b.end-b.start);},0);
-  var kept=keptRanges().reduce(function(a,b){return a+(b.end-b.start);},0);
+  var sr=audioBuffer?audioBuffer.sampleRate:1;
+  var totalFrames=audioBuffer?audioBuffer.length:0;
+  var keptFrames=audioBuffer?keptFrameRanges().reduce(function(a,b){return a+(b.e-b.s);},0):0;
+  var cutFrames=Math.max(0,totalFrames-keptFrames);
   document.getElementById('statCount').textContent=String(intervals.length);
   document.getElementById('statSil').textContent=totalSil.toFixed(2)+' s';
-  document.getElementById('statCut').textContent=cut.toFixed(2)+' s';
-  document.getElementById('statKeep').textContent=kept.toFixed(2)+' s';
+  document.getElementById('statCut').textContent=(cutFrames/sr).toFixed(2)+' s';
+  document.getElementById('statKeep').textContent=(keptFrames/sr).toFixed(2)+' s';
 }
 function renderAll(redraw){
   fileInfo();stats();renderTable();if(redraw!==false)drawWave();
   var ex=document.getElementById('exportWavBtn'),ec=document.getElementById('exportCsvBtn');
-  if(ex)ex.disabled=!audioBuffer;if(ec)ec.disabled=!audioBuffer||!intervals.length;
+  if(ex)ex.disabled=!audioBuffer||__silLoading;if(ec)ec.disabled=!audioBuffer||!intervals.length||__silLoading;
 }
 function renderTable(){
   var host=document.getElementById('silenceTable');
@@ -310,8 +318,8 @@ function renderTable(){
   var html='<table class="iv-table"><thead><tr><th>'+(en?'#':'序号')+'</th><th>'+(en?'Start (s)':'起点 (s)')+'</th><th>'+(en?'End (s)':'终点 (s)')+'</th><th>'+(en?'Duration':'时长')+'</th><th>'+(en?'Action':'操作')+'</th></tr></thead><tbody>';
   intervals.forEach(function(iv,idx){
     html+='<tr class="'+(iv.excluded?'iv-row-excluded':'')+'"><td>'+(idx+1)+'</td>'
-      +'<td><input type="number" step="0.01" value="'+iv.start.toFixed(3)+'" aria-label="'+(en?'Interval '+(idx+1)+' start, seconds':'区间 '+(idx+1)+' 起点（秒）')+'" onchange="updateInterval('+idx+',\'start\',this.value)"></td>'
-      +'<td><input type="number" step="0.01" value="'+iv.end.toFixed(3)+'" aria-label="'+(en?'Interval '+(idx+1)+' end, seconds':'区间 '+(idx+1)+' 终点（秒）')+'" onchange="updateInterval('+idx+',\'end\',this.value)"></td>'
+      +'<td><input type="number" step="0.01" data-iv-idx="'+idx+'" data-iv-field="start" value="'+iv.start.toFixed(3)+'" aria-label="'+(en?'Interval '+(idx+1)+' start, seconds':'区间 '+(idx+1)+' 起点（秒）')+'" onchange="updateInterval('+idx+',\'start\',this.value)"></td>'
+      +'<td><input type="number" step="0.01" data-iv-idx="'+idx+'" data-iv-field="end" value="'+iv.end.toFixed(3)+'" aria-label="'+(en?'Interval '+(idx+1)+' end, seconds':'区间 '+(idx+1)+' 终点（秒）')+'" onchange="updateInterval('+idx+',\'end\',this.value)"></td>'
       +'<td>'+(iv.end-iv.start).toFixed(2)+' s</td>'
       +'<td><button type="button" class="btn" aria-label="'+(en?'Preview interval '+(idx+1):'试听区间 '+(idx+1))+'" onclick="playInterval('+idx+')">'+(en?'Preview':'试听')+'</button> '
       +'<button type="button" class="btn '+(iv.excluded?'danger':'success')+' iv-action" data-idx="'+idx+'" aria-label="'+(en?('Interval '+(idx+1)+': '+(iv.excluded?'restore':'exclude')):('区间 '+(idx+1)+'：'+(iv.excluded?'恢复':'排除此段')))+'" onclick="toggleExclude('+idx+')">'+(iv.excluded?(en?'Restore':'恢复'):(en?'Exclude':'排除此段'))+'</button></td></tr>';
@@ -395,6 +403,8 @@ document.getElementById('edge').addEventListener('input',function(){if(audioBuff
 window.addEventListener('resize',function(){if(audioBuffer)drawWave();});
 var mo=new MutationObserver(function(){if(audioBuffer)drawWave();});
 mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+window.addEventListener('pagehide',function(){stopPlay();});
+window.addEventListener('pageshow',function(e){if(e.persisted&&audioBuffer)setStatus(L('已从后退缓存恢复；试听资源已释放，可重新试听。','Restored from back-forward cache; preview audio was released and can be started again.'));});
 window.addEventListener('toolbox:langchange',function(){renderAll();});
 renderAll();
 })();
