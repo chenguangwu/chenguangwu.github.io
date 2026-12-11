@@ -118,15 +118,15 @@
     <div class="input-row">
       <div>
         <label for="ex">ε_x</label>
-        <input type="number" id="ex" value="0.01" step="0.001" placeholder="如 0.01">
+        <input type="number" id="ex" value="0.01" step="0.001" placeholder="如 0.01" oninput="var t=document.getElementById('volumetric_strainTable');if(t)t.innerHTML=''">
       </div>
       <div>
         <label for="ey">ε_y</label>
-        <input type="number" id="ey" value="-0.003" step="0.001" placeholder="如 -0.003">
+        <input type="number" id="ey" value="-0.003" step="0.001" placeholder="如 -0.003" oninput="var t=document.getElementById('volumetric_strainTable');if(t)t.innerHTML=''">
       </div>
       <div>
         <label for="ez">ε_z</label>
-        <input type="number" id="ez" value="-0.003" step="0.001" placeholder="如 -0.003">
+        <input type="number" id="ez" value="-0.003" step="0.001" placeholder="如 -0.003" oninput="var t=document.getElementById('volumetric_strainTable');if(t)t.innerHTML=''">
       </div>
     </div>
 
@@ -291,9 +291,27 @@ function __volumetric_strainExtras(){
     TBKit.history.mount('#volumetric_strainHist',function(rec){ __volumetric_strainRestore(rec); if(rec.mode){var sm=document.getElementById('strainMode');if(sm)sm.value=rec.mode;}else{ToolBox.showToast('旧记录未保存应变模式，已按当前模式显示','warning');} calcTool(); });
     TBKit.util.diffBox('#volumetric_strainDiff',['ev']);
 }
+function __volumetric_strainInputsValid(){
+    var ids=['ex','ey','ez'],vals=[];
+    for(var i=0;i<ids.length;i++){
+        var e=document.getElementById(ids[i]);
+        var raw=e?String(e.value==null?'':e.value).trim():'';
+        if(raw==='')return false;
+        var v=parseFloat(raw);
+        if(!isFinite(v))return false;
+        vals.push(v);
+    }
+    var mode=document.getElementById('strainMode')?document.getElementById('strainMode').value:'small';
+    if(mode==='finite'&&(vals[0]<=-1||vals[1]<=-1||vals[2]<=-1))return false;
+    return true;
+}
 function __volumetric_strainExport(){
     if (typeof TBKit === 'undefined') return;
     var t=document.getElementById('volumetric_strainTable');
+    if(!__volumetric_strainInputsValid()){
+        if(t)t.innerHTML='';
+        ToolBox.showToast('当前输入不完整或无效，暂无有效明细可导出','warning');return;
+    }
     if(!t||!t.innerHTML.trim()){ToolBox.showToast('暂无有效明细可导出，请先完成有效计算','warning');return;}
     try { TBKit.util.exportTable('#volumetric_strainTable','volumetric-strain.csv'); } catch(e){}
 }
