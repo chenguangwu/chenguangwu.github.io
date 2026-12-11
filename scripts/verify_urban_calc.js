@@ -251,8 +251,15 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/urban/green-ratio.html','utf8');var ok=h.indexOf('if(score===0) return')>=0&&h.indexOf('inMinPerCap')>=0&&h.indexOf('8750')>=0;document.getElementById('__tbProbe').textContent='GREENPRESET '+(ok?'OK':'BAD');"],
   "expect": ["GREENPRESET OK"],
   "ref": "各预设须填满必填字段（绿地/树冠/重叠/人口）并重置自定义下限；失败输入不写历史（score===0 跳过 record）。"
-}
-
+},
+{
+  "slug": "urban/building-height",
+  "clicks": [
+    "var fs=globalThis.__tbFs,p=process.cwd()+'/tools/urban/';var a=['building-height.html','population-density.html','land-use.html','calc-spacing.html','parking-ratio.html'].map(function(f){return fs.readFileSync(p+f,'utf8');});var ok=a[0].indexOf('if(!window._lastResult){')>=0&&a[1].indexOf('if(!window._lastResult){')>=0&&a[2].indexOf('if(!window._lastResult){')>=0&&a[3].indexOf('if(!window.__calcSpacingOk){')>=0&&a[4].indexOf('if(!window._lastResult){')>=0;document.getElementById('__tbProbe').textContent='URBGATE '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["URBGATE OK"],
+  "ref": "城市规划五页导出函数须先检查当前有效状态，无效时提示并返回，不导出历史表；有效但不达标的结论仍正常导出。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);
