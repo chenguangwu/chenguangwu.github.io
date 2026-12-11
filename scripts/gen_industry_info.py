@@ -204,7 +204,7 @@ def main():
     lines.append('};')
     lines.append('')
     out = os.path.join(ROOT, 'js', 'industry-info.js')
-    with open(out, 'w', encoding='utf-8') as f:
+    with open(out, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines))
     print(f'✅ 生成 {out}：{len(rows)} 个行业（原有 77 个有中文名，本次补齐全部）')
 

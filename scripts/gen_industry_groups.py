@@ -334,7 +334,7 @@ def main():
         })
 
     out_path = os.path.join(ROOT, 'json', 'industry-groups.json')
-    with open(out_path, 'w', encoding='utf-8') as f:
+    with open(out_path, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
     print(f'✅ 生成 {out_path}')
 
@@ -348,7 +348,7 @@ def main():
                      for c in g['children']],
     } for g in out]
     slim_path = os.path.join(ROOT, 'json', 'nav-groups.json')
-    with open(slim_path, 'w', encoding='utf-8') as f:
+    with open(slim_path, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(slim, f, ensure_ascii=False, separators=(',', ':'))
     print('✅ 生成 %s（%.1f KB）' % (slim_path, os.path.getsize(slim_path) / 1024))
     print('一级分类分布:')
