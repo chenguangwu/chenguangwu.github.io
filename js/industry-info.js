@@ -61,7 +61,7 @@ window.INDUSTRY_INFO = {
   'astronomy'            : { name: '天文观测', icon: '🔭', hot: 329927 },
   'electrical'           : { name: '电气工程', icon: '🔌', hot: 324991 },
   'metalwork'            : { name: '金属加工', icon: '🔨', hot: 323109 },
-  'textile'              : { name: '纺织服装', icon: '🧵', hot: 300385 },
+  'textile'              : { name: '纺织服装', icon: '🧵', hot: 300388 },
   'metrology'            : { name: '计量学', icon: '📏', hot: 293165 },
   'cosmetic-derm'        : { name: '美容皮肤', icon: '✨', hot: 293109 },
   'food-testing'         : { name: '食品检测', icon: '🧫', hot: 292693 },

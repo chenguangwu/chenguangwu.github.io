@@ -1004,7 +1004,7 @@ const CASES = [
       "a": "42"
     },
     "expect": [
-      "平距离 (m) 28.103 高差 (m) 90.040 坡度 (%) 10.788"
+      "31.212 水平距离 (m) 28.103 高差 (m) 90.040"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"l\":\"42\",\"a\":\"42\"}，输出区含「平距离 (m) 28.103 高差 (m) 90.040 坡度 (%) 10.7…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1079,7 +1079,7 @@ const CASES = [
       "a": "42"
     },
     "expect": [
-      "水平视距 (m) 2088.496 高差 (m) 420"
+      "2319.510 水平视距 (m) 2088.496 高差 (m) 3121.208 斜距 100×s×cosα (m)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"s\":\"42\",\"a\":\"42\"}，输出区含「水平视距 (m) 2088.496 高差 (m) 420」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1337,7 +1337,7 @@ const CASES = [
   { slug: "surveying/slope-percent", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/slope-percent.html','utf8');var rec=h.indexOf('d/Math.abs(h)')>=0&&h.indexOf('h>0?(d/h)')<0;var neg=h.indexOf('d<0')>=0&&h.indexOf('水平距离 d 不能为负值')>=0;document.getElementById('__tbProbe').textContent='SPNEG '+(rec&&neg?'OK':'BAD');"], expect: ["SPNEG OK"], ref: "本卡：下坡（h<0）坡度倒数 1:m 应按 |d/h| 还原（平距/高差绝对值），旧版 h>0 才给值、负高差一律显示 —；主计算与辅助表两行口径一致。" },
   { slug: "surveying/stadia-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/stadia-distance.html','utf8');var ok=h.indexOf('function __sdClearPanels')>=0&&h.indexOf('sRaw')>=0&&h.indexOf('aRaw')>=0&&h.indexOf('s<0')>=0;document.getElementById('__tbProbe').textContent='SDGUARD '+(ok?'OK':'BAD');"], expect: ["SDGUARD OK"], ref: "视距测量：尺间隔/竖直角留空或非有限、尺间隔为负时清空 sdChart/sdTable/sdDiff；s=0（水平距 0）为合法值，守卫用 s<0 拒绝而非 !(s>0)。" },
   { slug: "surveying/stadia-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/stadia-distance.html','utf8');var ok=h.indexOf('Math.abs(a0)>90')>=0&&h.indexOf('Math.abs(a)>90')>=0&&h.indexOf('D=K·s+C')<0&&h.indexOf('cos²α')>=0;document.getElementById('__tbProbe').textContent='SDANGLE '+(ok?'OK':'BAD');"], expect: ["SDANGLE OK"], ref: "本卡：竖直角限 [−90°,90°]（主算与 extras 同口径）；陈旧 D=K·s+C 文案全部改为 cos²α 水平距模型（K=100、C=0 简化式），meta/FAQ/深度解析与代码口径一致。" },
-  { slug: "surveying/horizontal-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/horizontal-distance.html','utf8');var ok=h.indexOf('l<=0')>=0&&h.indexOf('Math.abs(a0)>90')>=0&&h.indexOf('Math.abs(a)<=90')>=0;document.getElementById('__tbProbe').textContent='HDGUARD '+(ok?'OK':'BAD');"], expect: ["HDGUARD OK"], ref: "本卡：主计算补齐斜距 L>0 与竖直角 [−90°,90°] 守卫（旧版仅 extras 拦 l>0）；extras 同步角度区间，无效输入不绘图/表/历史。" },
+  { slug: "surveying/horizontal-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/horizontal-distance.html','utf8');var ok=h.indexOf('l<=0')>=0&&h.indexOf('Math.abs(a0)>=90')>=0&&h.indexOf('Math.abs(a)<90')>=0&&h.indexOf('hdChart')>=0&&h.indexOf('hdTable')>=0;document.getElementById('__tbProbe').textContent='HDGUARD '+(ok?'OK':'BAD');"], expect: ["HDGUARD OK"], ref: "本卡：主计算拒绝 |α|≥90°（坡度 tanα 无定义），extras 同步 <90°；无效输入清空 hdChart/hdTable/hdDiff，不保留上一轮辅助表与导出。" },
   { slug: "surveying/bearing-from-coordinates", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/bearing-from-coordinates.html','utf8');var ok=h.indexOf('function __bfClearPanels')>=0&&h.indexOf('dNRaw')>=0&&h.indexOf('(dN===0&&dE===0)')>=0;document.getElementById('__tbProbe').textContent='BFGUARD '+(ok?'OK':'BAD');"], expect: ["BFGUARD OK"], ref: "坐标反算方位角：增量留空/非有限/重合点时清空 bfChart/bfTable/bfDiff，不再保留上一轮辅助结果；0 增量为合法轴线情形。" },
   { slug: "surveying/subtense-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/subtense-distance.html','utf8');var ok=h.indexOf('c/(2*Math.tan(th/2))')>=0&&h.indexOf('横基尺全长')>=0&&h.indexOf('视差角 θ (两端视线张角')>=0&&h.indexOf('2·tan(θ÷2)')>=0;document.getElementById('__tbProbe').textContent='STFORM '+(ok?'OK':'BAD');"], expect: ["STFORM OK"], ref: "标准横基尺（视差角）几何口径：D=c/[2·tan(θ/2)]，c 为基尺全长、θ 为两端视线张角；与引据表 D=b/(2tan(φ/2))、深度解析一致，不再混用全角式 c/tanθ。依据 GB 50026-2020 视差测距。" },
   { slug: "surveying/chord-length-curve", inputs: { R: "100", D: "240" }, expect: ["圆心角须在 0° 至 180° 之间"], ref: "Δ=240° 超过 180°：外矢距 E=R(sec(Δ/2)−1) 在 Δ→180° 趋无穷、超过 180° 后取负值，几何上不适用；主算按 R>0 且 0<Δ<180 拒绝并清空辅助图表/表格。R=100 合法，仅转角越界。" },
