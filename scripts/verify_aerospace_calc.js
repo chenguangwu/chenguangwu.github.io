@@ -598,6 +598,8 @@ const CASES = [
   },
 
   { slug: "aerospace/aspect-ratio", inputs: { b: "0", S: "10" }, expect: ["翼展 b"], ref: "复核失败：公式说明仍称 1e−9 兜底；改为正值约束，b=0 显式拒绝。" },
+  { slug: "aerospace/thrust-required", clicks:["var f=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/aerospace/thrust-required.html','utf8');var c=f.slice(f.indexOf('TBKit.chart.line'),f.indexOf('function __tqTable'));var ok=c.indexOf('所需推力 (kN)')>=0&&c.indexOf('动压 q (Pa)')<0&&f.indexOf('动压 q (Pa)')>=0;document.getElementById('__tbProbe').textContent='TQUNIT '+((ok)?'OK':'BAD');"], expect:["TQUNIT OK"], ref:"图表只画所需推力 kN；动压 Pa 保留在数据表（仍含「动压 q (Pa)」），不再同轴混单位。" },
+  { slug: "aerospace/lift-force", clicks:["var f=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/aerospace/lift-force.html','utf8');var c=f.slice(f.indexOf('TBKit.chart.line'),f.indexOf('function __lfTable'));var ok=c.indexOf('升力 L (kN)')>=0&&c.indexOf('升力 (kgf)')<0&&f.indexOf('升力 (kgf)')>=0;document.getElementById('__tbProbe').textContent='LFUNIT '+((ok)?'OK':'BAD');"], expect:["LFUNIT OK"], ref:"图表只画升力 kN；kgf 保留在数据表（仍含「升力 (kgf)」），不再同轴混单位。" },
 ];
 
 async function main() {
