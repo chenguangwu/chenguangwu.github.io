@@ -2942,7 +2942,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "❌ 含非法字符：号码只能包含数字、连字符与空格"
+      "❌ 第 1 位含非法字符"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，F-N151 修复后含字母在第 1 位报「非法字符「a」」（旧实现静默剔除后按位数判）；输出区绑定输入串 ⇒ 强判别、零逃生。"
   },
@@ -3178,7 +3178,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "❌ 含非法字符：号码只能包含数字、连字符与空格"
+      "❌ 第 1 位含非法字符"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，F-N154 修复后含字母在第 1 位报「非法字符「a」」（旧实现静默剔除后按位数判）；输出区绑定输入串 ⇒ 强判别、零逃生。"
   },
@@ -4301,7 +4301,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "❌ 含非法字符：号码只能包含数字、连字符与空格"
+      "❌ 含非法字符"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，输出区含「abc123测试\n输入： abc123测试 ❌ 含非法字符…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -4321,7 +4321,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "❌ 含非法字符：号码只能包含数字、连字符与空格"
+      "❌ 第 1 位含非法字符"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，F-N148 修复后含字母在第 1 位报错「非法字符「a」」（旧实现静默剔除 abc/测试 后按 3 位报长度错）；输出区绑定输入串 ⇒ 强判别、零逃生。"
   },

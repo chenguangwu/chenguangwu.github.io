@@ -5621,7 +5621,7 @@ const CASES = [
     expect: ["UTMTOL OK"],
     ref: "第348批：UTM 正反算纬度边界须留浮点容差，正算接受 84°/−80°，反算不得因 1e-15 级误差拒绝合法边界。"
   },
-  ,{ slug:"science/statistics-calculator", inputs:{data:"0, 0.00000001", dtype:"sample"}, clicks:["calculate()"], expect:["样本偏度需要至少 3 个数据（当前 n=2"], ref:"第404批：非零小方差（5e-17）不能判为‘所有数据相同’，两点样本偏度不适用应归因为样本量不足。" }
+  { slug:"science/statistics-calculator", inputs:{data:"0, 0.00000001", dtype:"sample"}, clicks:["calculate()"], expect:["样本偏度需要至少 3 个数据（当前 n=2"], ref:"第404批：非零小方差（5e-17）不能判为‘所有数据相同’，两点样本偏度不适用应归因为样本量不足。" }
   ,{ slug:"science/xianxingfangchengzuqiujie-2yuan-3yuan", inputs:{a1:"10000000000000",b1:"1",c1:"10000000000001",a2:"1",b2:"1",c2:"2"}, expect:["x = 1","y = 1"], ref:"第418批：混合尺度 A=[[1e13,1],[1,1]]、b=[1e13+1,2] 的解为 x=y=1；不得因全局容差丢掉第二个主元而误判无穷多解。" }
 ];
 
