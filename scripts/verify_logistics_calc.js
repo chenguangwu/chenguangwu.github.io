@@ -66,6 +66,12 @@ const CASES = [
   "ref": "混合有效与非法行时不得静默部分入账：100abc 不通过完整数字正则，页面列出第 2 行错误并停止汇总；若仍 parseFloat 成 100，expect 失配。"
 },
 {
+  "slug": "logistics/analysis-report",
+  "clicks": ["document.getElementById('data').value='经营,销售收款,100';calc();document.getElementById('res').textContent='CUR '+window.__arCurrent.rows.length+' '+window.__arCurrent.inf"],
+  "expect": ["CUR 1 100"],
+  "ref": "当前明细快照：有效计算后 __arCurrent 保存 1 条逐笔与流入合计 100；导出函数改从这里生成 CSV，不再读历史表。"
+},
+{
   "slug": "logistics/assessor-carbon",
   "inputs": {
     "weight": "10",

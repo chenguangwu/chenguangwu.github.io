@@ -116,7 +116,7 @@ window.INDUSTRY_INFO = {
   'dentistry'            : { name: '口腔医学', icon: '🦷', hot: 138788 },
   'rheumatology'         : { name: '风湿免疫', icon: '🦴', hot: 138363 },
   'psychiatry'           : { name: '精神心理', icon: '🧠', hot: 137479 },
-  'logistics'            : { name: '物流运输', icon: '🚚', hot: 136595 },
+  'logistics'            : { name: '物流运输', icon: '🚚', hot: 136596 },
   'home'                 : { name: '家居装修', icon: '🏡', hot: 134102 },
   'ent'                  : { name: '耳鼻喉科', icon: '👂', hot: 127276 },
   'gas'                  : { name: '燃气工程', icon: '🔥', hot: 126466 },
