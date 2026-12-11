@@ -129,10 +129,10 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="汤料咸鲜酸平衡配比优化，根据汤量和口味偏好推荐盐、味精、醋用量">Soup Ratio Optimizer</p>
 
     <h3>选择目标口味</h3>
-    <div class="taste-chips" id="taste-chips" role="radiogroup" aria-label="目标口味">
-      <button class="taste-chip active" role="radio" aria-checked="true" data-taste="light" onclick="selectTaste('light', this)">清淡</button>
-      <button class="taste-chip" role="radio" aria-checked="false" data-taste="medium" onclick="selectTaste('medium', this)">适中</button>
-      <button class="taste-chip" role="radio" aria-checked="false" data-taste="rich" onclick="selectTaste('rich', this)">浓郁</button>
+    <div class="taste-chips" id="taste-chips" role="radiogroup" aria-label="目标口味" onkeydown="tasteKeydown(event)">
+      <button class="taste-chip active" role="radio" aria-checked="true" tabindex="0" data-taste="light" onclick="selectTaste('light', this)">清淡</button>
+      <button class="taste-chip" role="radio" aria-checked="false" tabindex="-1" data-taste="medium" onclick="selectTaste('medium', this)">适中</button>
+      <button class="taste-chip" role="radio" aria-checked="false" tabindex="-1" data-taste="rich" onclick="selectTaste('rich', this)">浓郁</button>
     </div>
 
     <div class="input-row">
@@ -333,6 +333,7 @@ function selectTaste(taste, btn) {
   document.querySelectorAll('.taste-chip').forEach(function(c) {
     c.classList.remove('active');
     c.setAttribute('aria-checked','false');
+    c.tabIndex=-1;
   });
   // 显式使用传入的按钮；程序调用未传按钮时按 data-taste 兜底匹配，不再依赖全局 event
   var target = (btn && btn.classList) ? btn : null;
@@ -341,8 +342,26 @@ function selectTaste(taste, btn) {
       if (c.getAttribute('data-taste') === taste) target = c;
     });
   }
-  if (target) { target.classList.add('active'); target.setAttribute('aria-checked','true'); }
+  if (target) { target.classList.add('active'); target.setAttribute('aria-checked','true'); target.tabIndex=0; }
   calc();
+}
+
+function tasteKeydown(e){
+  var keys=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','Home','End'];
+  if(keys.indexOf(e.key)<0) return;
+  var chips=Array.prototype.slice.call(document.querySelectorAll('.taste-chip'));
+  if(!chips.length) return;
+  var idx=chips.indexOf(document.activeElement);
+  if(idx<0) idx=chips.findIndex(function(c){return c.classList.contains('active');});
+  if(idx<0) idx=0;
+  var next=idx;
+  if(e.key==='ArrowRight'||e.key==='ArrowDown') next=(idx+1)%chips.length;
+  else if(e.key==='ArrowLeft'||e.key==='ArrowUp') next=(idx-1+chips.length)%chips.length;
+  else if(e.key==='Home') next=0;
+  else if(e.key==='End') next=chips.length-1;
+  e.preventDefault();
+  selectTaste(chips[next].getAttribute('data-taste'),chips[next]);
+  chips[next].focus();
 }
 
 function getPrefLabel(val) {

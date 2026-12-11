@@ -183,7 +183,13 @@ const CASES = [
     "(10000",
     "校正Ccr 104.2 mL/min → 落在 正常"
   ],
-  "ref": "Ccr=(10000×1.04)/100=104.2 mL/min（BSA 1.73 无需校正）；参考区间定位：落在「正常」带（80–120 mL/min）"
+  "ref": "Ccr=(10000×1.04)/100=104.2 mL/min（BSA 1.73 无需校正）；参考区间定位：落在「正常」带（80–125 mL/min）"
+},
+{
+  "slug": "nephrology/creatinine-clearance",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/creatinine-clearance.html','utf8');var ok=h.indexOf('Ccr 80–125（正常范围）')>=0&&h.indexOf('成人常见参考约 80–125 mL/min')>=0&&h.indexOf('80–120')<0;document.getElementById('__tbProbe').textContent='CCR125 '+(ok?'OK':'BAD');"],
+  "expect": ["CCR125 OK"],
+  "ref": "Ccr 参考定位文案须与主分级一致：正常带上限 125，不再残留 80–120；表内男女参考单独列 85–125/80–120 不参与该句。"
 },
 {
   "slug": "nephrology/dialysis-ktv",

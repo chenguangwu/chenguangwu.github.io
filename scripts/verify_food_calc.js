@@ -1752,6 +1752,12 @@ const CASES = [
   "ref": "2026-12-08复核升级：原汤已有食盐留空且勾选加盐时，旧实现按 0 计入并给出确定加盐量（1000ml 清淡给 8g）；修复后要求先填写原盐或 0，阻断确定建议。"
   },
 {
+  "slug": "food/soup-ratio-optimizer",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/soup-ratio-optimizer.html','utf8');var ok=h.indexOf('onkeydown=\"tasteKeydown(event)\"')>=0&&h.indexOf('function tasteKeydown')>=0&&h.indexOf(\"ArrowRight\")>=0&&h.indexOf('target.tabIndex=0')>=0&&h.indexOf('tabindex=\"-1\"')>=0;document.getElementById('__tbProbe').textContent='SOUPKEY '+(ok?'OK':'BAD');"],
+  "expect": ["SOUPKEY OK"],
+  "ref": "口味单选组须支持方向键：ArrowRight 从清淡移到适中，aria-checked 与 roving tabindex 同步，Tab 只停在当前选项。"
+  },
+{
     slug: "food/soup-ratio-optimizer",
     checkIds: ["useSalt"],
     inputs: { soupVol: "1000", existingSalt: "" },
