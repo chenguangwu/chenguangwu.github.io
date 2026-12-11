@@ -2427,7 +2427,9 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/barthel-index.html','utf8');var ok=h.indexOf('function barthelKey')>=0&&h.indexOf('ArrowLeft')>=0&&h.indexOf('next.click()')>=0&&h.indexOf('tabIndex=-1')>=0;document.getElementById('__tbProbe').textContent='BARTKBD '+(ok?'OK':'BAD');"],
   expect: ["BARTKBD OK"],
   ref: "Barthel 自定义 role=radio 组补 roving tabindex 与方向键：仅选中项（未选时首项）Tab 可达，Left/Up、Right/Down 循环移动并选中，Home/End 跳端点，Space/Enter 选中并重绘后恢复焦点。",
-},];async function main() {
+},
+  ,{ slug:"clinical-nursing/calc-rater-risk", clicks:["var a=__calc_rater_riskScore('1/6 项已确认，草稿');var b=__calc_rater_riskScore('Braden total 12，高风险');document.getElementById('__tbProbe').textContent='BRADSTATE '+((a===0&&b===1)?'OK':'BAD');"], expect:["BRADSTATE OK"], ref:"第413批：草稿/部分确认不得写入评估历史；完整评估仍按有效记录保存。" }
+];async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   let pass = 0; const fails = []; const __legacyCases = [

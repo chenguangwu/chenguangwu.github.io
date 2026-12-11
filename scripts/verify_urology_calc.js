@@ -230,6 +230,7 @@ const CASES = [
   "expect": ["本次排尿占比：66.7%","不能单独诊断排空障碍","不等于最大膀胱容量"],
   "ref": "第829批：排空效率改称本次排尿占比，并声明不能单独诊断排空障碍、单次估算不等于最大膀胱容量。"
 }
+  ,{ slug:"urology/calc-1", clicks:["var a=__calc_1Score('请完成 7 个症状问题后再评估；当前 1/7');var b=__calc_1Score('IPSS 总分 25 分，重度');document.getElementById('__tbProbe').textContent='IPSSSTATE '+((a===0&&b===1)?'OK':'BAD');"], expect:["IPSSSTATE OK"], ref:"第413批：未完成 7 题必须记 0，完整重度结果仍为有效记录；历史列不再写通过/未通过。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
