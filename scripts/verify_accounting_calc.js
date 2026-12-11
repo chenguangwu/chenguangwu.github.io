@@ -513,6 +513,10 @@ const CASES = [
   { slug: "accounting/report-2", inputs: { data: "库存现金,1000,0\n银行存款,abc,0" }, expect: ["不是有效数字"], ref: "非法金额须逐行拒绝并中止，不能按 0 继续试算；旧实现静默把 abc 当 0。默认示例全部合法，不含该提示。" },
 
   { slug: "accounting/analysis-cost-5", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/accounting/analysis-cost-5.html','utf8');var ok=h.indexOf('Theoretical maximum sales')<0&&h.indexOf('Theoretical break-even sales (unrounded quantity)')>=0;document.getElementById('__tbProbe').textContent='COST '+(ok?'OK':'BAD');"], expect: ["COST OK"], ref: "复核失败：英文把未取整保本销售额称 theoretical maximum；改为 break-even sales。" },
+  { slug: "accounting/gross-margin", inputs: { rev: "1000", cost: "-1" }, clicks: ["var __b='';TBKit.chart.bar=function(s){__b=s;};__gmChart();document.getElementById('__tbProbe').textContent='GMNEG '+(__b===''?'OK':'BAD');"], expect: ["营业成本不得为负", "GMNEG OK"], ref: "负成本被主计算拒绝后，图表不得按负成本重绘；旧实现只检查收入正与有限数，仍会绘出负成本柱。" },
+  { slug: "accounting/gross-profit", inputs: { rev: "1000", cogs: "-1" }, clicks: ["var __b='';TBKit.chart.bar=function(s){__b=s;};__gpChart();document.getElementById('__tbProbe').textContent='GPNEG '+(__b===''?'OK':'BAD');"], expect: ["营业成本不得为负", "GPNEG OK"], ref: "负成本被主计算拒绝后，毛利图表不得仍按负成本绘制；旧实现只检查收入正与有限数。" },
+  { slug: "accounting/free-cash-flow", inputs: { OCF: "150", capex: "-1" }, clicks: ["var __b='';TBKit.chart.bar=function(s){__b=s;};__fcfChart();document.getElementById('__tbProbe').textContent='FCFNEG '+(__b===''?'OK':'BAD');"], expect: ["资本支出不得为负", "FCFNEG OK"], ref: "负资本支出被拒绝后，FCF 图表不得继续绘制；旧实现只检查有限数，负值也会进图。" },
+  { slug: "accounting/net-profit-margin", inputs: { np: "100", rev: "100" }, clicks: ["var __t=document.getElementById('net_profit_marginTable');var __had=String(__t.innerHTML).indexOf('100.00')>=0;document.getElementById('np').value='';calcTool();document.getElementById('__tbProbe').textContent='NPMTBL '+((__had&&String(__t.innerHTML).trim()==='')?'OK':'BAD');"], expect: ["请填写同一期间的净利润与营业收入", "NPMTBL OK"], ref: "净利率输入清空后必须清掉上次数据表，避免导出旧结果；旧实现错误时仅更新结果区，extras 直接返回，表格残留。" },
 ];
 
 async function main() {
