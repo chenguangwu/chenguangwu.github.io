@@ -332,7 +332,9 @@ const CASES = [
   clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}},matrix:{table:function(){}},history:{record:function(){},mount:function(){},list:function(){return [];},last:function(){return null;}},preset:{bar:function(){}},chart:{line:function(){}}};stops=[{name:'groom',nameEn:\"groom's home\",dur:0,distance:10,drive:0},{name:'hotel',nameEn:'hotel',dur:0,distance:0,drive:0}];renderStops();updateStop(0,'name','Central Park');calc();var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='CARENAME '+(r.indexOf('Central Park')>=0&&r.indexOf(\"groom's home\")<0?'OK':'BAD');"],
   expect: ["CARENAME OK"],
   ref: "英文态编辑站点名进入结果：用户自定义名同步写入 name/nameEn，时间轴与复制优先用原文；修复前只更新 name，英文仍取旧 nameEn（groom's home）。"
-}
+},
+{ slug:"wedding/material-checklist", clicks:["var l=[{name:'首饰礼服',items:[{name:'婚纱主纱',unit:'套'}]}];__matMigrate(l);CATEGORIES=l;renderCategories();var it=CATEGORIES[0].items[0];it.name='改名婚纱';it.__cn=true;var src=__tbFs.readFileSync(process.cwd()+'/tools/wedding/material-checklist.html','utf8');document.getElementById('__tbProbe').textContent='MATMIG '+((it.key==='gown'&&src.indexOf('__matUpdateRow(\"+ci+\",\"+ii+\")')>=0&&src.indexOf('[data-sfx]')>=0)?'OK':'BAD '+it.key);"], expect:["MATMIG OK"], ref:"第426批：旧存储默认项按名称+单位迁移稳定 key（英文可本地化）；改名后行内数量等控件的 aria-label 同步新名称。" },
+{ slug:"wedding/countdown-time", clicks:["var m={key:'engage',tasks:['b'],taskIds:['idB'],taskTpl:{idB:1},checked:{}};var t=__wedTaskText(m,0,'b',true);document.documentElement.lang='en';state={weddingDate:'',milestones:[]};__wedTable();var th=document.getElementById('wedTh2');document.getElementById('__tbProbe').textContent='WEDTASK '+((t==='Set the wedding date'&&th&&th.textContent.indexOf('Suggested lead time')>=0)?'OK':'BAD '+t+'|'+(th&&th.textContent));"], expect:["WEDTASK OK"], ref:"第426批：英文待办按稳定 taskTpl 标识翻译，删首项后第二项不串位；无婚期明细表头改为模板建议提前天数。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

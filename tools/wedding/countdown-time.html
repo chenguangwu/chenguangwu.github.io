@@ -235,9 +235,19 @@ var TEMPLATE_EN={
   rehearsal:{name:'Rehearsal',tasks:['Confirm the wedding schedule','Brief the MC','Confirm seating arrangements','Prepare wedding speeches','Rehearse the processional']},
   wedding:{name:'Wedding Day',tasks:['Early-morning hair and makeup','Departure and procession','Wedding ceremony','Banquet toasts','See guests off']}
 };
-function __wedIsEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
+function __wedIsEn(){
+  try{if(/lang=en-US/i.test(location.search))return true;if(document.documentElement&&/^en/i.test(document.documentElement.lang||''))return true;}catch(e){}
+  return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+}
 function __wedMName(m,en){if(en&&TEMPLATE_EN[m.key])return TEMPLATE_EN[m.key].name;return m.name;}
-function __wedTaskText(m,ti,t,en){if(en&&m.key&&TEMPLATE_EN[m.key]&&ti<TEMPLATE_EN[m.key].tasks.length)return TEMPLATE_EN[m.key].tasks[ti];return t;}
+function __wedTaskText(m,ti,t,en){
+  if(en&&m.key&&TEMPLATE_EN[m.key]){
+    var id=m.taskIds&&m.taskIds[ti];
+    var k=(m.taskTpl&&id!=null&&m.taskTpl[id]!=null)?m.taskTpl[id]:ti;
+    if(k<TEMPLATE_EN[m.key].tasks.length)return TEMPLATE_EN[m.key].tasks[k];
+  }
+  return t;
+}
 
 function __uid(i){return 't'+Date.now().toString(36)+'_'+i+'_'+Math.random().toString(36).slice(2,6);}
 function __ensureIds(m){
@@ -246,6 +256,9 @@ function __ensureIds(m){
     var old=m.taskIds||[];
     m.taskIds=m.tasks.map(function(t,i){return old[i]||__uid(i);});
   }
+  if(!m.taskTpl||typeof m.taskTpl!=='object')m.taskTpl={};
+  var tpl=(TEMPLATE.filter(function(t){return t.key===m.key;})[0]||{}).tasks||[];
+  m.taskIds.forEach(function(id,i){if(m.taskTpl[id]==null){var k=tpl.indexOf(m.tasks[i]);if(k>=0)m.taskTpl[id]=k;}});
   var oldChecked=m.checked||{};
   var newChecked={};
   Object.keys(oldChecked).forEach(function(k){
@@ -304,12 +317,14 @@ function applyWeddingPreset(kind){
 function toggleMilestone(idx){
   state.milestones[idx]._open=!state.milestones[idx]._open;
   render();
+  var b=document.getElementById('ms-head-'+idx);if(b)b.focus();
 }
 function toggleCheck(mIdx,tIdx){
   var m=state.milestones[mIdx];__ensureIds(m);
   var id=m.taskIds[tIdx];
   m.checked[id]=!m.checked[id];
   save();render();
+  var cb=document.getElementById('ck_'+mIdx+'_'+tIdx);if(cb)cb.focus();
 }
 function editMilestoneDate(mIdx,val){
   var m=state.milestones[mIdx];if(!m)return;
@@ -336,6 +351,7 @@ function delTask(mIdx,tIdx){
   m.tasks.splice(tIdx,1);m.taskIds.splice(tIdx,1);
   delete m.checked[id];
   save();render();
+  var h=document.getElementById('ms-head-'+mIdx);if(h)h.focus();
 }
 function isMilestoneDone(m){
   if(!m.tasks.length)return false;
@@ -401,7 +417,7 @@ function render(){
     else if(today) countLabel=en?'Today':'今天';
     else countLabel=en?dd+' days later':dd+'天后';
     html+='<div class="milestone'+(done?' done':'')+(m._open?' open':'')+'">';
-    html+='<button type="button" class="ms-head" aria-expanded="'+(m._open?'true':'false')+'" aria-controls="ms-body-'+i+'" onclick="toggleMilestone('+i+')">';
+    html+='<button type="button" id="ms-head-'+i+'" class="ms-head" aria-expanded="'+(m._open?'true':'false')+'" aria-controls="ms-body-'+i+'" onclick="toggleMilestone('+i+')">';
     html+='<div class="ms-icon">'+m.icon+'</div>';
     html+='<div class="ms-title">'+ToolBox.escHtml(__wedMName(m,en))+(today?' <span class="badge" style="background:rgba(245,158,11,0.15);color:var(--warning);">'+(en?'Today':'今天')+'</span>':'')+'</div>';
     html+='<div class="ms-date">'+fmtDate(m.date,en)+'</div>';
@@ -434,9 +450,9 @@ function render(){
   const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('milestones').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('milestones').innerHTML=__h3;
 }
 // 定时刷新前保存未提交草稿与焦点，重绘后回填，避免 60s 刷新丢失输入
-var __wedDraft={},__wedFocusIdx=-1;
+var __wedDraft={},__wedFocusIdx=-1,__wedFocusId='';
 function __wedCaptureDraft(){
-  __wedDraft={};__wedFocusIdx=-1;
+  __wedDraft={};__wedFocusIdx=-1;__wedFocusId=(document.activeElement&&document.activeElement.id)||'';
   state.milestones.forEach(function(m,i){
     var el=document.getElementById('newTask_'+i);
     if(el){__wedDraft[i]=el.value;if(document.activeElement===el)__wedFocusIdx=i;}
@@ -447,7 +463,8 @@ function __wedRestoreDraft(){
     var el=document.getElementById('newTask_'+i);
     if(el&&__wedDraft[i]!=null){el.value=__wedDraft[i];}
   });
-  if(__wedFocusIdx>=0){var fe=document.getElementById('newTask_'+__wedFocusIdx);if(fe)fe.focus();}
+  if(__wedFocusId){var fe=document.getElementById(__wedFocusId);if(fe&&fe.focus)fe.focus();return;}
+  if(__wedFocusIdx>=0){var fe2=document.getElementById('newTask_'+__wedFocusIdx);if(fe2)fe2.focus();}
 }
 load();
 
@@ -489,15 +506,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 window.addEventListener('toolbox:langchange',function(){try{__wedExtras();}catch(e){}});
 
 function __wedTable(){
-  if(typeof TBKit==='undefined'||!TBKit.util) return;
-  var en=TBKit.util.isEn();
+  var en=__wedIsEn();
   var t0=document.getElementById('wedTh0'),t1=document.getElementById('wedTh1'),t2=document.getElementById('wedTh2');
   var title=document.getElementById('wedTableTitle'),tb=document.getElementById('wedTbody');
   if(!t0||!tb) return;
   t0.textContent=en?'#':((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No.":"序号");
   t1.textContent=en?'Milestone':'里程碑';
-  t2.textContent=en?'Days from today':'距今天天数';
-  title.textContent=en?'Milestone schedule':'筹备里程碑明细';
+  var isTpl=!(state&&state.milestones&&state.milestones.length);
+  t2.textContent=isTpl?(en?'Suggested lead time (days before)':'建议提前天数（模板）'):(en?'Days from today':'距今天天数');
+  title.textContent=isTpl?(en?'Suggested preparation schedule (template)':'筹备里程碑建议排期（模板）'):(en?'Milestone schedule':'筹备里程碑明细');
   var rows=[];
   if(state&&state.milestones&&state.milestones.length){
     state.milestones.forEach(function(m){var md=m.date?parseISO(m.date):null;var d=(md&&!isNaN(md.getTime()))?dayDiff(md):NaN;rows.push({name:en?__wedMName(m,en):m.name,days:isFinite(d)?d:0});});

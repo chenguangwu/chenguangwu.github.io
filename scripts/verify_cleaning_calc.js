@@ -135,7 +135,7 @@ const CASES = [
 },
   {
   slug: "cleaning/appliance-cycle",
-  clicks: ["globalThis.prompt=function(){return '2024-06-15';};globalThis.confirm=function(){return true;};var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/appliance-cycle.html','utf8');var ok=src.indexOf('recordClean')>=0&&src.indexOf('addDaysLocal')>=0&&src.indexOf('setDate(d.getDate()+n)')>=0&&src.indexOf('每 60 天')>=0&&src.indexOf('下次：')>=0&&src.indexOf('aria-label=\"记录')>=0&&src.indexOf('后台推送通知')>=0;document.getElementById('__tbProbe').textContent='APPLCYCL '+(ok?'OK':'BAD');"],
+  clicks: ["globalThis.prompt=function(){return '2024-06-15';};globalThis.confirm=function(){return true;};var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/appliance-cycle.html','utf8');var ok=src.indexOf('recordClean')>=0&&src.indexOf('addDaysLocal')>=0&&src.indexOf('setDate(d.getDate()+n)')>=0&&src.indexOf('每 60 天')>=0&&src.indexOf(\"__acl('next')\")>=0&&src.indexOf('__acName(a)')>=0&&src.indexOf('后台推送通知')>=0;document.getElementById('__tbProbe').textContent='APPLCYCL '+(ok?'OK':'BAD');"],
   expect: ["APPLCYCL OK"],
   ref: "三卡合并探针：可补录过去实际清洁日期（recordClean 校验非未来日期）；下次到期按本地日历 setDate 加天（不按固定毫秒，规避 DST），列表与复制计划含下次日期和剩余/超期天数；60 天周期明确显示「每 60 天」而非「每 2 个月」；并注明提醒仅打开页面时显示、无后台推送。"
 },
@@ -250,7 +250,7 @@ const CASES = [
 },
 {
   slug: "cleaning/appliance-cycle",
-  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/appliance-cycle.html','utf8');var ok=src.indexOf('d.getFullYear()!==y')>=0&&src.indexOf('data-id=')>=0&&src.indexOf('aria-label=\"记录 ')>=0&&src.indexOf('__acStatus(a, lastClean, days)')>=0&&src.indexOf('exportCsv')>=0&&src.indexOf(\"exportTable('#appliance_cycleTable'\")<0&&src.indexOf(\"'__result'\")>=0;document.getElementById('__tbProbe').textContent='ACFIX '+(ok?'OK':'BAD');"],
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/appliance-cycle.html','utf8');var ok=src.indexOf('d.getFullYear()!==y')>=0&&src.indexOf('data-id=')>=0&&src.indexOf('__acName(a)')>=0&&src.indexOf('__acStatus(a, lastClean, days)')>=0&&src.indexOf('exportCsv')>=0&&src.indexOf(\"exportTable('#appliance_cycleTable'\")<0&&src.indexOf(\"'__result'\")>=0;document.getElementById('__tbProbe').textContent='ACFIX '+(ok?'OK':'BAD');"],
   expect: ["ACFIX OK"],
   ref: "第887批：①日期严格校验（正则 + 日历回滚检查），不接受 2026-02-30 这类不存在日期；②记录保存后焦点回到触发按钮；③按钮 aria-label/title 含设备名称；④复制清单每项带状态标记（未记录/日期异常/已到期/即将到期/正常），未来日期不再被当正常计划；⑤明细导出走当前快照 CSV，不读历史摘要表；⑥历史结果存语言无关 __result 键。"
 },
@@ -316,6 +316,9 @@ const CASES = [
     ref: "第341批·地毯编辑持久化顺序回归锁：editLog/editCarpet 必须先把更新副本放进数组再 save，成功后才重绘；失败回滚。旧实现先 save 后改内存，成功提示后刷新丢失 ⇒ BAD。"
   },
 { slug:"cleaning/dilution-ratio", inputs:{conc:"100",targetConc:"99.99",totalVol:"10",ratioN:"50"}, clicks:["setMode('custom',document.getElementById('tab-custom'));calc();var t=document.getElementById('bigResult').innerHTML.replace(/<[^>]+>/g,'');var ok=t.indexOf('1 : 0.0001')>=0&&!/(?:^|\s)1 : 0(?![\d.])/.test(t);document.getElementById('__tbProbe').textContent='DILTGT '+(ok?'OK':'BAD '+t.slice(0,120));"], expect:["DILTGT OK"], ref:"第364批：目标浓度 99.99%、原液 100%、总量 10 L 时比例约 1:0.0001，toFixed(2) 会显示 1:0；末尾零不得丢成零比例。" }
+, { slug:"cleaning/dilution-ratio", clicks:["var v=__fmtMl(0.0009901);document.getElementById('__tbProbe').textContent='DILML '+(v==='0.00099'?'OK':'BAD '+v);"], expect:["DILML OK"], ref:"第426批：亚毫升原液 0.0009901 L（约 0.99 μL）不得按两位小数显示为 0.00 ml；<0.01 用两位有效数字。" },
+{ slug:"cleaning/area-hours", clicks:["var v=__fmtDays(0.002);document.getElementById('__tbProbe').textContent='AHDAY '+(v==='0.0020'?'OK':'BAD '+v);"], expect:["AHDAY OK"], ref:"第426批：0.002 天这类极小工期保留两位有效数字，不得显示 0.00 天。" },
+{ slug:"cleaning/appliance-cycle", clicks:["document.documentElement.lang='en';var n=__acName({id:'fridge',name:'冰箱内部'}),m=__acMethod({id:'fridge',method:'断电除霜，小苏打水擦拭'}),c=cycleLabel({cycle:30});document.getElementById('__tbProbe').textContent='ACEN '+((n==='Fridge interior'&&m.indexOf('Defrost')===0&&c==='Monthly (30 days)')?'OK':'BAD '+n+'|'+m+'|'+c);"], expect:["ACEN OK"], ref:"第426批：英文态设备名/清洁方法/周期标签走 AC_EN_NAME/AC_EN_METHOD/cycleLabel 双语映射，不再硬编码中文。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

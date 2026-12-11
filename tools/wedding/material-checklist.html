@@ -322,6 +322,19 @@ var __matUnit=function(item,en){
   return item.unit;
 };
 
+var __MAT_DEF={};
+CATEGORIES.forEach(function(c){c.items.forEach(function(it){if(it.key)__MAT_DEF[it.name+'\u0000'+it.unit]=it.key;});});
+function __matMigrate(list){
+  if(!Array.isArray(list))return;
+  list.forEach(function(c){
+    if(!c||!Array.isArray(c.items))return;
+    c.items.forEach(function(it){
+      if(!it||it.key||it.__cn||it.__cu)return;
+      var k=__MAT_DEF[it.name+'\u0000'+it.unit];
+      if(k) it.key=k;
+    });
+  });
+}
 var STATUS_MAP={
   pending:{text:'待购',textEn:'To purchase',color:'var(--text-muted)',cls:''},
   ordered:{text:'已订',textEn:'Ordered',color:'var(--warning)',cls:'grade-pass'},
@@ -345,6 +358,12 @@ var __rowEl=function(ci,ii){
   for(var c=0;c<ci;c++){idx+=CATEGORIES[c].items.length;}
   return rows[idx+ii]||null;
 };
+function __matUpdateRow(ci,ii){
+  var row=__rowEl(ci,ii);if(!row||!CATEGORIES[ci]||!CATEGORIES[ci].items[ii])return;
+  var en=__matIsEn(),cat=CATEGORIES[ci],it=cat.items[ii];
+  var ctx=ToolBox.escHtml(__catDisp(cat,en))+' / '+ToolBox.escHtml(__matName(it,en)||(en?'Unnamed':'未命名'));
+  row.querySelectorAll('[data-sfx]').forEach(function(el){el.setAttribute('aria-label',ctx+' '+el.getAttribute('data-sfx'));});
+}
 function focusRow(ci,ii,field){
   var row=__rowEl(ci,ii);
   if(!row) return;
@@ -361,20 +380,20 @@ function renderCategories(){
         var nm=__matName(item,en), un=__matUnit(item,en);
         var ctx=catLabel+' / '+ToolBox.escHtml(nm||(en?'Unnamed':'未命名'));
         return '<div class="mat-item">'+
-          '<input type="text" class="mat-name" value="'+ToolBox.escHtml(nm)+'" oninput="var it=CATEGORIES['+ci+'].items['+ii+'];it.__cn=true;it.name=this.value;calc()" aria-label="'+ctx+' '+(en?'item name':'物料名称')+'">'+
-          '<input type="number" class="mat-qty" value="'+(item.qty==null?'':item.qty)+'" min="0" step="1" oninput="CATEGORIES['+ci+'].items['+ii+'].qty=(this.value.trim()===\'\'?null:Number(this.value));calc()" placeholder="'+(en?'Qty':'数量')+'" aria-label="'+ctx+' '+(en?'quantity':'物料数量')+'">'+
-          '<input type="text" class="mat-unit" value="'+ToolBox.escHtml(un==null?'':un)+'" oninput="var it=CATEGORIES['+ci+'].items['+ii+'];it.__cu=true;it.unit=this.value;calc()" aria-label="'+ctx+' '+(en?'unit':'物料单位')+'">'+
-          '<input type="number" class="mat-price" value="'+(item.price==null?'':item.price)+'" min="0" step="0.01" oninput="CATEGORIES['+ci+'].items['+ii+'].price=(this.value.trim()===\'\'?null:Number(this.value));calc()" placeholder="'+(en?'Unit price':'单价')+'" aria-label="'+ctx+' '+(en?'unit price':'物料单价')+'">'+
-          '<select class="status-select" onchange="CATEGORIES['+ci+'].items['+ii+'].status=this.value;calc()" aria-label="'+ctx+' '+(en?'status':'状态')+'">'+
+          '<input type="text" class="mat-name" value="'+ToolBox.escHtml(nm)+'" oninput="var it=CATEGORIES['+ci+'].items['+ii+'];it.__cn=true;it.name=this.value;calc();__matUpdateRow("+ci+","+ii+")" aria-label="'+ctx+' '+(en?'item name':'物料名称')+'" data-sfx="'+(en?'item name':'物料名称')+'">'+
+          '<input type="number" class="mat-qty" value="'+(item.qty==null?'':item.qty)+'" min="0" step="1" oninput="CATEGORIES['+ci+'].items['+ii+'].qty=(this.value.trim()===\'\'?null:Number(this.value));calc()" placeholder="'+(en?'Qty':'数量')+'" aria-label="'+ctx+' '+(en?'quantity':'物料数量')+'" data-sfx="'+(en?'quantity':'物料数量')+'">'+
+          '<input type="text" class="mat-unit" value="'+ToolBox.escHtml(un==null?'':un)+'" oninput="var it=CATEGORIES['+ci+'].items['+ii+'];it.__cu=true;it.unit=this.value;calc();__matUpdateRow("+ci+","+ii+")" aria-label="'+ctx+' '+(en?'unit':'物料单位')+'" data-sfx="'+(en?'unit':'物料单位')+'">'+
+          '<input type="number" class="mat-price" value="'+(item.price==null?'':item.price)+'" min="0" step="0.01" oninput="CATEGORIES['+ci+'].items['+ii+'].price=(this.value.trim()===\'\'?null:Number(this.value));calc()" placeholder="'+(en?'Unit price':'单价')+'" aria-label="'+ctx+' '+(en?'unit price':'物料单价')+'" data-sfx="'+(en?'unit price':'物料单价')+'">'+
+          '<select class="status-select" onchange="CATEGORIES['+ci+'].items['+ii+'].status=this.value;calc()" aria-label="'+ctx+' '+(en?'status':'状态')+'" data-sfx="'+(en?'status':'状态')+'">'+
           Object.keys(STATUS_MAP).map(function(s){
             return '<option value="'+s+'"'+(item.status===s?' selected':'')+'>'+(en?STATUS_MAP[s].textEn:STATUS_MAP[s].text)+'</option>';
           }).join('')+
           '</select>'+
-          '<button type="button" class="btn danger" style="padding:4px 8px;font-size:11px;flex:0 0 auto;" aria-label="'+ctx+' '+(en?'remove item':'删除物料')+'" onclick="removeItem('+ci+','+ii+')">'+(en?'Remove':'删除')+'</button>'+
+          '<button type="button" class="btn danger" style="padding:4px 8px;font-size:11px;flex:0 0 auto;" aria-label="'+ctx+' '+(en?'remove item':'删除物料')+'" data-sfx="'+(en?'remove item':'删除物料')+'" onclick="removeItem('+ci+','+ii+')">'+(en?'Remove':'删除')+'</button>'+
         '</div>';
       }).join('')+
       '<button type="button" class="btn mat-add-btn" data-ci="'+ci+'" style="padding:6px 12px;font-size:12px;margin-top:4px;" onclick="addItem('+ci+')">'+(en?'+ Add':'+ 添加')+'</button>';
-  }).join('');document.getElementById('categoryArea').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  }).join('');document.getElementById('categoryArea').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));;CATEGORIES.forEach(function(c,ci){c.items.forEach(function(_,ii){__matUpdateRow(ci,ii);});});
 }
 
 function addItem(ci){
@@ -407,7 +426,7 @@ function __matLoad(){
     if(!Array.isArray(d)||!d.length)return false;
     var bad=d.some(function(c){return !c||!Array.isArray(c.items);});
     if(bad)return false;
-    CATEGORIES=d;renderCategories();return true;
+    __matMigrate(d);CATEGORIES=d;renderCategories();return true;
   }catch(e){return false;}
 }
 function loadDefault(){

@@ -313,6 +313,11 @@ var __AC_L = {
   overdue:['超期 {n} 天','{n} days overdue'], dayUnit:['天','days']
 };
 function __acl(k){ var row=__AC_L[k]; return row?row[__acIsEn()?1:0]:k; }
+var AC_EN_NAME={ac_filter:'AC filter',ac_deep:'AC deep clean',washer:'Washer drum',range_hood:'Range-hood filter',range_deep:'Range-hood deep clean',fridge:'Fridge interior',fridge_seal:'Fridge seal',water_heater:'Water-heater tank',dispenser:'Water dispenser',dishwasher:'Dishwasher',microwave:'Microwave',kettle:'Kettle descaling',fan:'Fan',purifier:'Air-purifier filter'};
+var AC_EN_METHOD={ac_filter:'Rinse the filter, dry and refit',ac_deep:'Clean evaporator and fins with coil cleaner',washer:'Run a hot cycle with washer cleaner',range_hood:'Soak the filter in hot water to remove grease',range_deep:'Strip down and clean the impeller',fridge:'Defrost, then wipe with baking-soda water',fridge_seal:'Scrub the seal gap with an old toothbrush and baking soda',water_heater:'Flush the tank and check the magnesium rod',dispenser:'Circulate citric-acid solution',dishwasher:'Run a hot empty cycle with dishwasher cleaner',microwave:'Heat lemon water, then wipe the interior',kettle:'Boil white vinegar or citric acid to descale',fan:'Remove and wash blades and guard',purifier:'Check and replace the HEPA filter'};
+function __acName(a){if(!a)return '';return __acIsEn()?(AC_EN_NAME[a.id]||a.name):a.name;}
+function __acMethod(a){if(!a)return '';return __acIsEn()?(AC_EN_METHOD[a.id]||a.method):a.method;}
+
 
 function loadStorage(){
   try{
@@ -335,13 +340,13 @@ function localToday(){ var d=new Date(); var p=function(n){return (n<10?'0':'')+
 function fmtLocalDate(d){ var p=function(n){return (n<10?'0':'')+n;}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
 function addDaysLocal(dateStr, n){ var d=new Date(dateStr+'T00:00:00'); d.setDate(d.getDate()+n); return d; }
 function cycleLabel(a){
-  var d=a.cycle;
-  if(d===30) return '每月（30 天）';
-  if(d===60) return '每 60 天';
-  if(d===90) return '每季度（90 天）';
-  if(d===180) return '每半年（180 天）';
-  if(d===365) return '每年（365 天）';
-  return '每 '+d+' 天';
+  var d=a.cycle, en=__acIsEn();
+  if(d===30) return en?'Monthly (30 days)':'每月（30 天）';
+  if(d===60) return en?'Every 60 days':'每 60 天';
+  if(d===90) return en?'Quarterly (90 days)':'每季度（90 天）';
+  if(d===180) return en?'Every 6 months (180 days)':'每半年（180 天）';
+  if(d===365) return en?'Yearly (365 days)':'每年（365 天）';
+  return en?('Every '+d+' days'):('每 '+d+' 天');
 }
 
 function recordClean(id){
@@ -434,19 +439,19 @@ function render(){
   var alertHtml = '';
   if(dueList.length > 0){
     alertHtml += '<div class="alert-box alert-due">⚠️ <strong>' + dueList.length + ' ' + __acl('unitItem') + '</strong> ' + __acl('alertDue') + '：' +
-      dueList.map(function(a){return a.icon + a.name;}).join('、') + '</div>';
+      dueList.map(function(a){return a.icon + __acName(a);}).join('、') + '</div>';
   }
   if(neverList.length > 0){
     alertHtml += '<div class="alert-box alert-soon">📝 <strong>' + neverList.length + ' ' + __acl('unitItem') + '</strong> ' + __acl('alertNever') + '：' +
-      neverList.map(function(a){return a.icon + a.name;}).join('、') + '</div>';
+      neverList.map(function(a){return a.icon + __acName(a);}).join('、') + '</div>';
   }
   if(futureList.length > 0){
     alertHtml += '<div class="alert-box alert-due">⚠️ <strong>' + futureList.length + ' ' + __acl('unitItem') + '</strong> ' + __acl('alertFuture') + '：' +
-      futureList.map(function(a){return a.icon + a.name;}).join('、') + '</div>';
+      futureList.map(function(a){return a.icon + __acName(a);}).join('、') + '</div>';
   }
   if(soonList.length > 0){
     alertHtml += '<div class="alert-box alert-soon">🔔 <strong>' + soonList.length + ' ' + __acl('unitItem') + '</strong> ' + __acl('alertSoon') + '：' +
-      soonList.map(function(a){return a.icon + a.name;}).join('、') + '</div>';
+      soonList.map(function(a){return a.icon + __acName(a);}).join('、') + '</div>';
   }
   if(okCount > 0){
     alertHtml += '<div class="alert-box alert-ok">✅ <strong>' + okCount + ' ' + __acl('unitItem') + '</strong> ' + __acl('alertOk') + '</div>';
@@ -490,13 +495,13 @@ function render(){
     }
 
     html += '<tr>' +
-      '<td><span class="ic">' + a.icon + '</span> <span class="an">' + a.name + '</span><br><span style="font-size:11px;color:var(--text-muted);">' + a.method + '</span></td>' +
+      '<td><span class="ic">' + a.icon + '</span> <span class="an">' + __acName(a) + '</span><br><span style="font-size:11px;color:var(--text-muted);">' + __acMethod(a) + '</span></td>' +
       '<td><span class="cycle-badge ' + cl.cls + '">' + cycleLabel(a) + '</span></td>' +
       '<td>' + (lastClean || '<span style="color:var(--text-muted);">'+__acl('unrecorded')+'</span>') + '</td>' +
       '<td>' + nextDate + (lastClean?'<br><span style="font-size:11px;color:var(--text-muted);">'+nextNote+'</span>':'') + '</td>' +
       '<td>' + (invalid || days === null || isNaN(days) ? '—' : days + ' ' + __acl('dayUnit')) + '</td>' +
       '<td><span class="cycle-badge ' + statusCls + '">' + status + '</span></td>' +
-      '<td><button type="button" class="btn" data-id="' + a.id + '" style="font-size:11px;padding:4px 10px;" aria-label="记录 ' + a.name + ' 清洁日期" title="' + a.name + '" onclick="recordClean(\'' + a.id + '\')">' + __acl('opBtn') + '</button></td>' +
+      '<td><button type="button" class="btn" data-id="' + a.id + '" style="font-size:11px;padding:4px 10px;" aria-label="' + (__acIsEn()?('Record cleaning date for '+__acName(a)):('记录 '+__acName(a)+' 清洁日期')) + '" title="' + __acName(a) + '" onclick="recordClean(\'' + a.id + '\')">' + __acl('opBtn') + '</button></td>' +
       '</tr>';
   });
   html += '</tbody>';
@@ -526,7 +531,7 @@ function copySchedule(){
     } else if(lastClean){
       nextDate='—'; nextNote=__acl('invalid');
     }
-    lines.push(a.icon + a.name + '（' + cycleLabel(a) + '）- 上次：' + (lastClean||__acl('unrecorded')) + '；下次：' + nextDate + '（' + nextNote + '）[' + __acStatus(a, lastClean, days) + ']');
+    lines.push(a.icon + __acName(a) + '（' + cycleLabel(a) + '）' + __acl('last') + '：' + (lastClean||__acl('unrecorded')) + __acl('next') + '：' + nextDate + '（' + nextNote + '）[' + __acStatus(a, lastClean, days) + ']');
   });
   ToolBox.copyText(lines.join('\n'), i18nText('toast.copy_success'));
 }
@@ -617,7 +622,7 @@ function __appliance_cycleResText(){
     var lines=[__acl('title')];
     APPLIANCES.forEach(function(a){
       var lastClean=records[a.id]; var days=daysSince(lastClean);
-      lines.push(a.icon+a.name+' ['+__acStatus(a,lastClean,days)+']');
+      lines.push(a.icon+__acName(a)+' ['+__acStatus(a,lastClean,days)+']');
     });
     return lines.join(' | ').slice(0,2000);
 }
@@ -707,7 +712,7 @@ function __appliance_cycleExport(){
       } else if(lastClean){
         nextDate='—'; nextNote=__acl('invalid');
       }
-      rows.push([a.icon+' '+a.name, cycleLabel(a), lastClean||__acl('unrecorded'), nextDate, (days===null||isNaN(days)||invalid)?'—':days+' '+__acl('dayUnit'), __acStatus(a, lastClean, days)]);
+      rows.push([a.icon+' '+__acName(a), cycleLabel(a), lastClean||__acl('unrecorded'), nextDate, (days===null||isNaN(days)||invalid)?'—':days+' '+__acl('dayUnit'), __acStatus(a, lastClean, days)]);
     });
     try { TBKit.util.exportCsv('appliance-cycle.csv', rows); } catch(e){}
 }
