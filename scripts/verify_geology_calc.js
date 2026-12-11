@@ -585,6 +585,8 @@ const CASES = [
     "expect": ["STRATEXPORT OK"],
     "ref": "复核失败：英文态导出仍固定中文表头与数据。现导出表头/地层名称/所属界/岩石/化石按当前语言生成，英文列头与英文 CSV 文件名均按 en 分支；源码守卫断言。"
   }
+,
+  { slug: "geology/dip-strike", inputs: {}, clicks: ["var k='tb_history_'+location.pathname;localStorage.setItem(k,'[]');function sv(id,v){document.getElementById(id).value=v;}sv('x1','0');sv('y1','0');sv('z1','0');sv('x2','10');sv('y2','0');sv('z2','10');sv('x3','20');sv('y3','0');sv('z3','20');calc();var n0=JSON.parse(localStorage.getItem(k)||'[]').length;sv('x3','0');sv('y3','40');sv('z3','30');calc();var h=document.getElementById('dip_strikeTable').innerHTML;var ok=n0===0&&h.indexOf('结论')<0&&h.indexOf('Verdict')<0;document.getElementById('__tbProbe').textContent='DIPSTATE '+(ok?'OK':'BAD n0='+n0);"], expect:["DIPSTATE OK"], ref:"第368批：共线退化结果不得写入历史；历史表移除无专业依据的通过/未通过列，只保留时间、输入与结果。成功计算恰好新增 1 条。" }
 ];
 
 async function main() {
