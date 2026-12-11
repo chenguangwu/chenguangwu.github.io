@@ -573,6 +573,7 @@ const CASES = [
 { slug:"textile/fabric-converter", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/textile/fabric-converter.html','utf8');var a=h.indexOf('out[e.id]=')>=0;var b=h.indexOf('out.__mode=cur')>=0;var c=h.indexOf('exportCsv(')>=0&&h.indexOf('fabric-converter.csv')>=0;document.getElementById('__tbProbe').textContent='F83SNAP '+((a&&b&&c)?'OK':'BAD');"], expect:["F83SNAP OK"], ref:"面料换算：快照保留空字段与模式键；导出改当前快照 CSV，不再导出历史表。" }
 
   ,{ slug:"textile/density-8", inputs:{area:"1",stitch:"3",density:"10"}, clicks:["confirmCalc();var had=lastResult.length>0;document.getElementById('area').value='';confirmCalc();document.getElementById('__tbProbe').textContent='DEN8CLR '+((had&&lastResult===''&&_lastData===null)?'OK':'BAD');"], expect:["DEN8CLR OK"], ref:"第403批：有效计算后清空面积，复制缓存与导出快照必须同时清空，不能复制或导出旧用线量。" }
+  ,{ slug:"textile/shrinkage", clicks:["document.getElementById('warpBefore').value='100';document.getElementById('warpAfter').value='95';document.getElementById('weftBefore').value='100';document.getElementById('weftAfter').value='103';calcMeasured();var ok=Math.abs(__measured.warp-5)<1e-9&&Math.abs(__measured.weft+3)<1e-9;applyMeasured('warp');var sp=parseFloat(document.getElementById('shrinkPct').value);document.getElementById('__tbProbe').textContent='SHRMEAS '+((ok&&Math.abs(sp-5)<1e-9)?'OK':'BAD');"], expect:["SHRMEAS OK"], ref:"第409批：实测模式须算经向 5% 收缩、纬向 -3% 伸长，并可将经向率带入预测。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

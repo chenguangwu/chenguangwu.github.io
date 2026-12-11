@@ -117,6 +117,7 @@
     <div class="tabs">
       <button type="button" class="tab-btn active" onclick="switchMode('predict',this)">预测成品尺寸</button>
       <button type="button" class="tab-btn" onclick="switchMode('reverse',this)">反算裁剪尺寸</button>
+      <button type="button" class="tab-btn" onclick="switchMode('measured',this)">实测缩水率</button>
     </div>
 
     <div class="tab-content active" id="mode-predict">
@@ -148,6 +149,23 @@
         </div>
       </div>
       <div class="result-box" id="resultReverse"></div>
+    </div>
+
+    <div class="tab-content" id="mode-measured">
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">输入洗前、洗后实测尺寸，按经向/纬向分别计算缩水率；结果可带入预测或反算</p>
+      <div class="input-row">
+        <div><label for="warpBefore">经向洗前尺寸（cm）</label><input type="number" id="warpBefore" value="100" oninput="calcMeasured()" step="any" min="0" placeholder="如 100"></div>
+        <div><label for="warpAfter">经向洗后尺寸（cm）</label><input type="number" id="warpAfter" value="95" oninput="calcMeasured()" step="any" min="0" placeholder="如 95"></div>
+      </div>
+      <div class="input-row">
+        <div><label for="weftBefore">纬向洗前尺寸（cm）</label><input type="number" id="weftBefore" value="100" oninput="calcMeasured()" step="any" min="0" placeholder="如 100"></div>
+        <div><label for="weftAfter">纬向洗后尺寸（cm）</label><input type="number" id="weftAfter" value="97" oninput="calcMeasured()" step="any" min="0" placeholder="如 97"></div>
+      </div>
+      <div class="result-box" id="resultMeasured"></div>
+      <div class="toolbar" style="margin-top:8px;">
+        <button type="button" class="btn" onclick="applyMeasured('warp')">用经向率带入预测</button>
+        <button type="button" class="btn" onclick="applyMeasured('weft')">用纬向率带入反算</button>
+      </div>
     </div>
 
     <div class="toolbar">
@@ -324,6 +342,36 @@ function calcReverse(){
   `;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('resultReverse').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultReverse').innerHTML=__h4;
 }
 
+var __measured={warp:null,weft:null};
+function __measuredRate(beforeId,afterId,label){
+  var b=parseFloat(document.getElementById(beforeId).value);
+  var a=parseFloat(document.getElementById(afterId).value);
+  if(!isFinite(b)||!isFinite(a)) return {skip:true};
+  if(b<=0||a<=0) return {err:label+'洗前/洗后尺寸须大于 0'};
+  return {rate:(b-a)/b*100};
+}
+function calcMeasured(){
+  var box=document.getElementById('resultMeasured');
+  var w=__measuredRate('warpBefore','warpAfter','经向');
+  var f=__measuredRate('weftBefore','weftAfter','纬向');
+  if(w.err||f.err){box.innerHTML='<p style="color:var(--danger)">⚠ '+(w.err||f.err)+'</p>';__measured={warp:null,weft:null};return;}
+  if(w.skip&&f.skip){box.innerHTML='<p style="color:var(--text-muted)">请输入洗前、洗后尺寸后计算；经向和纬向可分别填写。</p>';__measured={warp:null,weft:null};return;}
+  __measured={warp:w.skip?null:w.rate,weft:f.skip?null:f.rate};
+  function card(r,label){
+    if(r===null) return '<div class="data-card"><div class="num">—</div><div class="label">'+label+'（未填写）</div></div>';
+    var word=r>0?'收缩':r<0?'伸长':'无变化';
+    return '<div class="data-card"><div class="num">'+r.toFixed(2)+'%</div><div class="label">'+label+'（'+word+'）</div></div>';
+  }
+  box.innerHTML='<div class="data-grid">'+card(__measured.warp,'经向缩水率')+card(__measured.weft,'纬向缩水率')+'</div><p style="font-size:12px;color:var(--text-muted);margin-top:8px;">缩水率=(洗前−洗后)÷洗前×100%；负值表示伸长。结果只反映本次洗涤条件，不能外推到其他水温、洗涤剂或干燥方式。</p>';
+}
+function applyMeasured(dir){
+  var r=dir==='warp'?__measured.warp:__measured.weft;
+  if(r===null||!isFinite(r)){ToolBox.showToast('请先完成该方向的实测计算','warning');return;}
+  var id=dir==='warp'?'shrinkPct':'shrinkPct2';
+  document.getElementById(id).value=r.toFixed(2);
+  switchMode(dir==='warp'?'predict':'reverse',document.querySelector('.tab-btn[onclick*="'+dir+'"]')||null);
+  if(dir==='warp')calcPredict();else calcReverse();
+}
 function copyAll(){
   const el = document.getElementById('result' + currentMode.charAt(0).toUpperCase() + currentMode.slice(1));
   if(!el){ ToolBox.showToast(i18nText() , 'error'); return; }
@@ -333,6 +381,7 @@ function copyAll(){
 }
 calcPredict();
 calcReverse();
+calcMeasured();
 </script>
 <script>
 document.addEventListener('DOMContentLoaded',function(){
