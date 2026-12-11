@@ -327,6 +327,18 @@ function parsePlan(){
   });
   return {ok:true,start:start,days:days,valid:valid,issues:issues};
 }
+function medEventStats(plan){
+  if(!plan||!(plan.start instanceof Date)||isNaN(plan.start.getTime())||!Array.isArray(plan.valid)) return null;
+  var end=new Date(plan.start.getTime()+plan.days*86400000), rows=[], total=0;
+  plan.valid.forEach(function(m){
+    var first=new Date(plan.start.getTime()+medMinutes(m.first)*60000);
+    var step=m.interval*3600000;
+    var n=(step>0&&first<end)?Math.ceil((end-first.getTime())/step):0;
+    total+=n;
+    rows.push({name:m.name,nameEn:m.nameEn,count:n});
+  });
+  return {total:total,end:end,rows:rows};
+}
 function buildEvents(plan){
   if(!plan||!(plan.start instanceof Date)||isNaN(plan.start.getTime())||!Array.isArray(plan.valid)) return [];
   var end=new Date(plan.start.getTime()+plan.days*86400000), events=[];
@@ -349,6 +361,12 @@ function render() {
   var en=medIsEn();
   var plan=parsePlan();
   if(!plan.ok){ document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+escMed(plan.error)+'</p>'; return; }
+  var stats=medEventStats(plan);
+  if(stats&&stats.total>1000){
+    var detail=stats.rows.map(function(r){return escMed(en?(r.nameEn||r.name):r.name)+L('：',': ')+r.count+L(' 条',' entries');}).join('；');
+    document.getElementById('result').innerHTML='<div style="margin:8px 0;padding:10px 12px;border-left:4px solid var(--danger,#DC2626);background:#FEF2F2;font-size:13px;line-height:1.7;"><strong>'+L('排程超过 1000 条，已停止生成，未导出不完整计划。','The schedule exceeds 1000 entries. Generation and export are blocked to avoid an incomplete plan.')+'</strong><br>'+L('当前共 ','Current total: ')+stats.total+L(' 条；请缩短观察天数、增大给药间隔或减少药物。',' entries. Shorten the observation period, increase the interval, or remove medicines.')+'<br>'+detail+'</div>';
+    return;
+  }
   var events=buildEvents(plan);
   var html='<h3>'+L('日程预览','Schedule preview')+'</h3>';
   html+='<p style="font-size:12.5px;color:var(--text-muted)">'+L('仅生成时间表，不会主动提醒，也不检查药物相互作用或餐食要求。','Generates a timetable only. It sends no active alerts and does not check interactions or food requirements.')+'</p>';
@@ -510,6 +528,8 @@ function __medication_scheduleExport(){
     var plan=parsePlan();
     if(!plan.ok){ render(); return; }
     if(plan.issues && plan.issues.length){ render(); return; }
+    var stats=medEventStats(plan);
+    if(stats&&stats.total>1000){ render(); ToolBox.showToast(L('排程超过 1000 条，已阻止导出不完整计划','More than 1000 entries; incomplete export blocked'),'error'); return; }
     var events=buildEvents(plan);
     var rows=[[L('日期','Date'),L('时间','Time'),L('药名','Medicine'),L('剂量','Dose')]];
     events.forEach(function(e){
