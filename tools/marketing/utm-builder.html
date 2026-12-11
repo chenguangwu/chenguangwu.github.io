@@ -583,7 +583,7 @@ function __utmParseTable(raw){
   // 按首个非空行的分隔符选择 CSV / TSV；引号内允许逗号、Tab 与换行，"" 表示转义引号。
   var first = String(raw||'').split(/\r?\n/).find(function(x){ return x.trim()!==''; }) || '';
   var delim = first.indexOf('\t') >= 0 ? '\t' : ',';
-  var rows=[], row=[], field='', quoted=false, line=1, fieldLine=1;
+  var rows=[], row=[], field='', quoted=false, line=1, rowLine=1, fieldLine=1;
   for(var i=0;i<raw.length;i++){
     var ch=raw[i];
     if(quoted){
@@ -595,21 +595,23 @@ function __utmParseTable(raw){
       if(ch==='"'){ quoted=true; fieldLine=line; }
       else if(ch===delim){ row.push(field); field=''; fieldLine=line; }
       else if(ch==='\r'){ /* skip CR */ }
-      else if(ch==='\n'){ row.push(field); rows.push({cells:row,line:line}); row=[]; field=''; line++; fieldLine=line; }
+      else if(ch==='\n'){ row.push(field); rows.push({cells:row,line:rowLine}); row=[]; field=''; line++; rowLine=line; fieldLine=line; }
       else field+=ch;
     }
   }
-  if(quoted) throw new Error((__utmIsEn()?'Unclosed quote near line ':'第 ')+fieldLine+(__utmIsEn()?'':' 行附近存在未闭合的引号'));
-  if(field!=='' || row.length){ row.push(field); rows.push({cells:row,line:line}); }
-  return rows.filter(function(r){ return r.cells.some(function(c){return c.trim()!=='';}) || r.cells.length>1; });
+  var __utmParseErr='';
+  if(quoted) __utmParseErr=(__utmIsEn()?'Unclosed quote near line ':'第 ')+fieldLine+(__utmIsEn()?'':' 行附近存在未闭合的引号，未完整解析的尾部已跳过');
+  else if(field!=='' || row.length){ row.push(field); rows.push({cells:row,line:rowLine}); }
+  rows=rows.filter(function(r){ return r.cells.some(function(c){return c.trim()!=='';}) || r.cells.length>1; });
+  rows.error=__utmParseErr;
+  return rows;
 }
 function importBatchPaste(){
   var raw=document.getElementById('batchPaste').value||'';
   var msg=document.getElementById('batchImportMsg');
   if(msg){msg.style.display='none';msg.textContent='';}
   if(!raw.trim()){ ToolBox.showToast(__utmIsEn()?'Paste at least one row':'请先粘贴至少一行','warning'); return; }
-  var rows, parseErr='';
-  try{ rows=__utmParseTable(raw); }catch(e){ rows=[]; parseErr=e.message; }
+  var rows=__utmParseTable(raw), parseErr=rows.error||'';
   var added=0, errors=[];
   rows.forEach(function(r){
     var cells=r.cells;
