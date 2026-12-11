@@ -193,8 +193,8 @@
       </select>
     </div>
   </div>
-  <div>
-    <label>负载电流</label>
+  <div id="battCurrentOnly">
+    <label>电池侧放电电流</label>
     <div style="display:flex;gap:6px;">
       <input type="number" id="curr" value="100" min="0.1" oninput="calc()" style="flex:1;" placeholder="如 100" aria-label="负载电流">
       <select id="currUnit" onchange="calc()" style="width:80px;" aria-label="电流单位">
@@ -499,7 +499,9 @@ function syncLoadMode(){
   var lg=document.getElementById('loadInputGroup');
   var pw=document.getElementById('loadPowerWrap');
   var cw=document.getElementById('loadCurrentWrap');
-  if(g) g.style.display=(mode==='battery')?'':'none';
+  if(g) g.style.display='';
+  var bo=document.getElementById('battCurrentOnly');
+  if(bo) bo.style.display=(mode==='battery')?'':'none';
   if(lg) lg.style.display=(mode==='battery')?'none':'';
   if(pw) pw.style.display=(mode==='power')?'':'none';
   if(cw) cw.style.display=(mode==='current')?'':'none';
@@ -535,12 +537,12 @@ function calc(){
     battPower=loadPower/eff;
     battCurrentMa=battPower/volt*1000;
   }
-  // 电流模式沿用「负载电流 × 有效容量」口径；功率/负载电流模式按能量与效率折算，
-  // 电池侧电流已含效率损耗，不能再乘一次 eff（否则 5 W/0.85 会从 1.89 h 缩成 1.60 h）。
-  const hours=(mode==='battery') ? (cap/battCurrentMa*eff) : ((cap*volt/1000)*eff/loadPower);
+  // 电池侧电流直接取自电池，续航 = 容量 ÷ 该电流，效率已体现在负载功耗上，不能再乘一次；
+  // 负载侧模式按「电池能量 × 效率 ÷ 负载功率」折算，等价于容量 ÷ 含损耗的电池侧电流。
+  const hours=(mode==='battery') ? (cap/battCurrentMa) : ((cap*volt/1000)*eff/loadPower);
   const power=loadPower;
   const energy=cap*volt/1000;
-  const effCap=cap*eff;
+  const effCap=(mode==='battery')?cap:(cap*eff);
   const __g1=fmtTime(hours);document.getElementById('resTime').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=fmtQty(power,'W');document.getElementById('resPower').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3=fmtQty(energy,'Wh');document.getElementById('resEnergy').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
@@ -573,7 +575,7 @@ function calc(){
   ttbl+='</tbody>';
   const __g6=ttbl;document.getElementById('timeTable').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   window.__batValid=true;
-  lastResult={mode:mode,cap:document.getElementById('cap').value,capUnit:document.getElementById('capUnit').value,curr:document.getElementById('curr').value,currUnit:document.getElementById('currUnit').value,loadPower:document.getElementById('loadPower').value,loadCurr:document.getElementById('loadCurr').value,loadCurrUnit:document.getElementById('loadCurrUnit').value,loadVolt:document.getElementById('loadVolt').value,volt:document.getElementById('volt').value,eff:document.getElementById('eff').value,hours,timeStr:fmtTime(hours),power:fmtQty(power,'W'),energy:fmtQty(energy,'Wh'),battI:fmtQty(battCurrentMa,'mA')};
+  lastResult={mode:mode,cap:document.getElementById('cap').value,capUnit:document.getElementById('capUnit').value,curr:document.getElementById('curr').value,currUnit:document.getElementById('currUnit').value,loadPower:document.getElementById('loadPower').value,loadCurr:document.getElementById('loadCurr').value,loadCurrUnit:document.getElementById('loadCurrUnit').value,loadVolt:document.getElementById('loadVolt').value,volt:document.getElementById('volt').value,eff:document.getElementById('eff').value,hours,timeStr:fmtTime(hours),power:fmtQty(power,'W'),energy:fmtQty(energy,'Wh'),battI:fmtQty(battCurrentMa,'mA'),effCap:effCap};
 }
 
 function saveHistory(){
@@ -685,7 +687,7 @@ function __batteryExport(){
     loadLabel=en?'Load current':'负载电流';
     loadVal=lastResult.loadCurr+' '+(lastResult.loadCurrUnit==='1'?'mA':'A');
   }
-  var effCap=parseFloat(lastResult.cap)*parseFloat(lastResult.capUnit)*parseFloat(lastResult.eff);
+  var effCap=lastResult.effCap;
   const rows=[
     [en?'Capacity':'容量',lastResult.cap+' '+capLbl],
     [loadLabel,loadVal],

@@ -424,6 +424,12 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"kwh\":\"42\",\"factor\":\"42\",\"days\":\"42\"}，输出区含「42\n42\n42\nCO₂ 排放： 1764.0」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "eco/electricity-carbon",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/eco/electricity-carbon.html','utf8');var d=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/eco/electricity-carbon.json','utf8');var ok=h.indexOf('Trees to offset this period over one year:')>=0&&d.indexOf(\"offset this period's total emissions over one year\")>=0&&d.indexOf('offset one year of emissions')<0;document.getElementById('__tbProbe').textContent='ECOTREEOK '+(ok?'OK':'BAD');"],
+    "expect": ["ECOTREEOK OK"],
+    "ref": "等效树木分子是周期总排放，英文须说明「一年内抵消该周期排放」，不得写成按一年排放量计算；中文结果标注年抵消。"
+  },
+  {
     "slug": "eco/env-impact-score",
     "inputs": {
       "energy": "42",

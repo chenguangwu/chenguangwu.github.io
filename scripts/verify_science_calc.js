@@ -1334,6 +1334,26 @@ const CASES = [
     ref: "SMS-38 残留清账：导出函数原只守 capV/currV/volt，效率 eff 非法（如 150%）仍导出。现与主计算同口径要求容量/电流/电压>0 且 0<eff≤1，非法时提示且不导出。自建 TBKit 桩捕获 exportTable 调用次数 + 检查 #battHidden tbody：注入 eff=1.5 ⇒ 旧版导出 1 次且表含 3000（BATEXP_1_Y），修复后 0 次且表空（BATEXP_0_N）⇒ 变红，零逃生。"
   },
   {
+    slug: "science/battery-life-calculator",
+    inputs: { cap: "3000", curr: "100", volt: "3.7", eff: "0.85", targetH: "1", loadMode: "battery" },
+    clicks: ["calc()"],
+    expect: ["1天 6小时"],
+    ref: "电池侧电流模式：3000 mAh ÷ 100 mA = 30 h，效率已体现在负载功耗，不得再乘 0.85（旧版 25.5 h）。"
+  },
+  {
+    slug: "science/battery-life-calculator",
+    inputs: { cap: "3000", volt: "3.7", eff: "0.85", targetH: "1", loadMode: "power", loadPower: "0.3145", loadVolt: "5" },
+    clicks: ["calc()"],
+    expect: ["1天 6小时", "0.31 W"],
+    ref: "等价负载功率模式：0.3145 W 对应电池侧 100 mA，续航同为 30 h；与电池侧电流模式结果一致。"
+  },
+  {
+    slug: "science/battery-life-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/battery-life-calculator.html','utf8');var ok=h.indexOf('id=\"battCurrentOnly\"')>=0&&h.indexOf(\"bo.style.display=(mode==='battery')\")>=0&&h.indexOf(\"const effCap=(mode==='battery')?cap:(cap*eff)\")>=0;document.getElementById('batteryText').textContent='BATCAP '+((ok)?'OK':'BAD');"],
+    expect: ["BATCAP OK"],
+    ref: "容量控件在功率/负载电流模式也不得隐藏；有效容量在电池侧电流模式等于标称容量，负载侧模式才乘效率。"
+  },
+  {
     slug: "science/prime-number",
     inputs: { num: "91" },
     clicks: ["run()"],
@@ -1477,6 +1497,13 @@ const CASES = [
     inputs: { revValue: "6800", revTol: "1" },
     expect: ["6.8 k\u03a9 \u6700\u63a5\u8fd1 E24 \u6807\u51c6\u503c\uff0c\u8272\u73af\uff1a\u84dd \u00b7 \u7070 \u00b7 \u7ea2 \u00b7 \u68d5"],
     ref: "\u53cd\u67e5\u8272\u73af\uff1a6800 \u03a9 \u6709\u6548\u6570\u5b57 6/8 \u21d2 \u84dd(6)/\u7070(8)\uff1b6800/(68\u00d710)=1 \u21d2 \u4e58\u6570 100 \u21d2 \u7ea2\uff0crevTol=1\uff08\u00b11%\uff09 \u21d2 \u68d5\u3002\u9ed8\u8ba4 10 k\u03a9 \u8f93\u51fa\u4e0d\u542b\u6b64\u4e32\u3002"
+  },
+  {
+    slug: "science/resistor-color-code",
+    inputs: { revValue: "99000000000", revTol: "1" },
+    clicks: ["if(!reverse) reverseMode(); calcReverse();"],
+    expect: ["91,000 M\u03a9 \u6700\u63a5\u8fd1 E24 \u6807\u51c6\u503c\uff0c\u8272\u73af\uff1a\u767d \u00b7 \u68d5 \u00b7 \u767d \u00b7 \u68d5"],
+    ref: "\u56db\u73af\u53cd\u67e5 99 G\u03a9\uff1a\u5148\u5728\u53ef\u8868\u793a\u500d\u7387\uff08\u2264\u00d710\u2079\uff09\u5019\u9009\u4e2d\u53d6\u6700\u8fd1\uff0c91\u00d710\u2079=91 G\u03a9\uff08\u767d\u500d\u7387\uff09\u4f18\u4e8e\u8d85\u8303\u56f4\u7684 100 G\u03a9\uff1b\u4e0d\u5f97\u62a5\u8d85\u8303\u56f4\u3002"
   },
   {
     slug: "science/resistor-color-code",
@@ -1771,9 +1798,9 @@ const CASES = [
       "eff": "0.95"
     },
     "expect": [
-      "100% 0 秒 57 分钟 90% 6 分钟 51 分钟 75% 14 分钟 43 分钟 50% 29 分钟 29 分钟 25% 43 分钟 14 分钟 10% 51 分钟 6 分钟 5% 54 分钟 3 分钟"
+      "100% 0 秒 1小时 90% 6 分钟 54 分钟 75% 15 分钟 45 分钟 50% 30 分钟 30 分钟 25% 45 分钟 15 分钟 10% 54 分钟 6 分钟 5% 57 分钟 3 分钟"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"cap\":\"42\",\"curr\":\"42\",\"volt\":\"42\",\"capUnit\":\"1000\",\"currUnit\":\"1000\",\"eff\":\"0.95\"}，输出区含「100% 0 秒 57 分钟 90% 6 分钟 51 分钟 75% 14 分钟 …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"cap\":\"42\",\"curr\":\"42\",\"volt\":\"42\",\"capUnit\":\"1000\",\"currUnit\":\"1000\",\"eff\":\"0.95\"}，电池侧 42 Ah ÷ 42 A = 1 h（效率不再二次乘入），输出时间轴随之为 1小时/54分钟…；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "science/calc-2",

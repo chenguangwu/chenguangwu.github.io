@@ -455,6 +455,10 @@ const CASES = [
     inputs: { rho: "1.68e-8", L: "0", A: "1e-6" },
     expect: ["须大于 0"],
     ref: "长度为 0 被拒绝；旧实现 R=0 后电导兜底为 1 S。" },
+  { slug: "electromagnetism/resistivity-law",
+    clicks: ["var t=document.getElementById('resistivity_lawTable');t.innerHTML='OLD';var __h=0;globalThis.TBKit={util:{isEn:function(){return false;}},matrix:{table:function(s,o){document.querySelector(s).innerHTML='RENDERED';}},history:{record:function(){__h++;},mount:function(){}}};document.getElementById('rho').value='-1';document.getElementById('L').value='1';document.getElementById('A').value='1';__resistivity_lawExtras();var ok=t.innerHTML.trim()===''&&__h===0;document.getElementById('res').textContent='RLEXBAD '+(ok?'OK':'BAD');delete globalThis.TBKit;"],
+    expect: ["RLEXBAD OK"],
+    ref: "辅助明细表须与主计算共用范围守卫：ρ<0 或 L/A≤0 时清空旧表且不写历史，不能保留上一组有效明细。" },
 
   { slug: "electromagnetism/energy-inductor",
     inputs: { L: "1e-13", I: "2" },
