@@ -429,7 +429,7 @@ function addLog() {
   if(area!=='' && (!isFinite(Number(area)) || Number(area)<0)){ToolBox.showToast('面积须为不小于 0 的数值','error');return;}
   var carpet = carpets.find(function(c){ return c.id === carpetId; });
   var task = BASE_TASKS[type];
-  var rec = { id: Date.now(), carpetId: carpetId, carpetName: carpet ? carpet.name : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown":"未知"), type: type, typeName: __taskLabel(type), date: date, area: area===''?'-':Number(area), note: note || '无' };
+  var rec = { id: Date.now(), carpetId: carpetId, carpetName: carpet ? carpet.name : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown":"未知"), carpetType: carpet ? carpet.type : '', type: type, typeName: __taskLabel(type), date: date, area: area===''?'-':Number(area), note: note || '无' };
   logs.push(rec);
   if(!saveLogs()){ logs.splice(logs.indexOf(rec),1); return; }
   document.getElementById('logArea').value = '';
@@ -451,7 +451,8 @@ function editLog(id){
   var a=prompt(en?'Area (m2, blank for none)':'面积（㎡，留空为无）',l.area==='-'?'':l.area); if(a===null) return;
   if(a!==''&&(!isFinite(Number(a))||Number(a)<0)){ToolBox.showToast(en?'Area must be >= 0':'面积须不小于 0','error');return;}
   var n=prompt(en?'Note':'备注',l.note==='无'?'':l.note); if(n===null) return;
-  var next={ type:tid, typeName:__taskLabel(tid), date:d, area:a===''?'-':Number(a), note:n|| (en?'None':'无') };
+  var __cur=carpets.find(function(c){return String(c.id)===String(l.carpetId);});
+  var next={ type:tid, typeName:__taskLabel(tid), date:d, area:a===''?'-':Number(a), note:n|| (en?'None':'无'), carpetType:l.carpetType||(__cur&&__cur.type)||'' };
   // 先把更新后的副本写入存储，成功后再替换内存；失败保持原记录，避免“界面已改、刷新丢失”
   var lidx=logs.indexOf(l), lbackup=logs[lidx];
   logs[lidx]=Object.assign({},l,next);
@@ -483,9 +484,11 @@ function editCarpet(id){
 function delLog(id) {
   var l=logs.find(function(x){return x.id===id;}); if(!l) return;
   var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
-  var typeLabel=l.carpetType&&TYPE_FACTOR[l.carpetType]?(en?TYPE_FACTOR[l.carpetType].en:TYPE_FACTOR[l.carpetType].name):'';
+  var current=carpets.find(function(c){return String(c.id)===String(l.carpetId);});
+  var typeKey=l.carpetType||(current&&current.type)||'';
+  var typeLabel=typeKey&&TYPE_FACTOR[typeKey]?(en?TYPE_FACTOR[typeKey].en:TYPE_FACTOR[typeKey].name):'';
   var msg=(en?'Delete this maintenance record?':'确定删除这条维护记录？')
-    +'\n'+(en?'Carpet':'地毯')+': '+ToolBox.escHtml(l.carpetName||'')+(typeLabel?'（'+typeLabel+'）':'')
+    +'\n'+(en?'Carpet':'地毯')+': '+(l.carpetName||'')+(typeLabel?'（'+typeLabel+'）':'')
     +'\n'+(en?'Date':'日期')+': '+(l.date||'')+(l.typeName?(' · '+l.typeName):'');
   if(!confirm(msg)) return;
   var __backup=logs.slice();

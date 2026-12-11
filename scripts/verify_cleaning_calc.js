@@ -141,9 +141,9 @@ const CASES = [
 },
   {
   slug: "cleaning/cycle-20",
-  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var ok=src.indexOf('var __backup=logs.slice()')>=0&&src.indexOf('logs=__backup')>=0&&src.indexOf('typeLabel')>=0;document.getElementById('__tbProbe').textContent='LOGDEL '+(ok?'OK':'BAD');"],
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var di=src.indexOf('function delLog'),dj=src.indexOf('function renderCarpets');var ds=di>=0?src.slice(di,dj):'';var ok=src.indexOf('var __backup=logs.slice()')>=0&&src.indexOf('logs=__backup')>=0&&src.indexOf('typeLabel')>=0&&src.indexOf('carpetType: carpet ? carpet.type')>=0&&ds.indexOf('l.carpetType||(current&&current.type)')>=0&&ds.indexOf(\"(en?'Carpet':'地毯')+': '+(l.carpetName||'')\")>=0&&ds.indexOf('ToolBox.escHtml(l.carpetName')<0;document.getElementById('__tbProbe').textContent='LOGDEL '+(ok?'OK':'BAD');"],
   expect: ["LOGDEL OK"],
-  ref: "删除维护记录的确认框须展示地毯/类型/日期；保存失败回滚 logs，不能先从内存移除且不恢复。"
+  ref: "删除维护记录的确认框须展示地毯/类型/日期；手动 addLog 也保存 carpetType 快照，旧记录按当前地毯类型兼容；原生 confirm 不得显示 HTML 转义实体；保存失败回滚 logs。"
 },
   {
   slug: "cleaning/staff-schedule",
