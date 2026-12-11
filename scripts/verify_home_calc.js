@@ -141,6 +141,22 @@ const CASES = [
   "ref": "复核失败重做·平行四边形短对角线：底边 1、高 3、斜边 5，水平投影 √(25−9)=4；短对角线 √((1−4)²+3²)=√18≈4.24，长对角线 √((1+4)²+3²)=√34≈5.83。旧实现 Math.max(base−dx,0) 把短分量截成 0，得 3.00 / 5.83。默认矩形不出现该串。"
 },
 {
+  "slug": "home/room-calculator",
+  "clicks": [
+    "activeShape='L形';renderTabs();renderInput();document.getElementById('l1').value='5';document.getElementById('w1').value='4';document.getElementById('l2').value='3';document.getElementById('w2').value='2';calc();document.getElementById('__tbProbe').textContent='LDIAG '+document.getElementById('diagonal-val').textContent;"
+  ],
+  "expect": ["LDIAG 6.40（外框参考，非内部最长线段）"],
+  "ref": "复核失败：旧公式 sqrt(max(l1,w1)²+max(l2,w2)²) 既非外框对角线也未说明顶点（5/4/3/2 得 5.83）；现明确显示外接矩形对角线 √(5²+4²)=6.40，并标注可能穿过缺失区域、不是 L 形内部最长线段。"
+},
+{
+  "slug": "home/room-calculator",
+  "clicks": [
+    "activeShape='三角形';renderTabs();renderInput();document.getElementById('a').value='3';document.getElementById('b').value='4';document.getElementById('c').value='5';calc();document.getElementById('__tbProbe').textContent='TRIDIAG '+document.getElementById('diagonal-val').textContent;"
+  ],
+  "expect": ["TRIDIAG 5.00（最长边）"],
+  "ref": "复核失败：三角形没有对角线，旧实现把最长边当 diag 并标“对角线/直径”；现标签改“最长边”，值 5.00 并附说明。"
+},
+{
   "slug": "home/washer-capacity",
   "inputs": {
     "people": "6"

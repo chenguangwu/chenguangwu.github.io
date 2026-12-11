@@ -264,20 +264,21 @@ function __lttFmt(t){
   return {text:__lttSig(val)+' '+pick[0],unit:pick[0]};
 }
 function calcTool(){
-            var __ig=__tbInputGuard(['d'],['距离 (m)']);if(__ig){__tbClear(['light_travel_timeTable','lttChart']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
+            __tbClear(['light_travel_timeTable','lttChart']); window.__lttValid=false;
+            var __ig=__tbInputGuard(['d'],['距离 (m)']);if(__ig){const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
             const __en=((typeof isEnglishMode==='function')?isEnglishMode():((document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0));
             const d = num('d');
             if(!isFinite(d)||d<0){__tbClear(['light_travel_timeTable','lttChart']);const __gn='<p style="color:var(--danger)">⚠ '+(__en?'Distance must be zero or a positive finite number; negative distances are not physical.':'距离需为 0 或正的有限数值，负距离没有物理意义。')+'</p>';ToolBox.setResult('result',__gn);return;}
             const c = 299792458;
             const t = d / c;
-            if(d>0&&t===0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Distance is non-zero but the travel time underflows to 0 in double precision; it cannot be represented.':'距离非零但光行时在双精度下溢为 0，无法表示。')+'</p>');return;}
+            if(d>0&&t===0){__tbClear(['light_travel_timeTable','lttChart']);ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Distance is non-zero but the travel time underflows to 0 in double precision; it cannot be represented.':'距离非零但光行时在双精度下溢为 0，无法表示。')+'</p>');return;}
             const __lt=__lttFmt(t);
             const __g1=dataGrid([
                 [__lt.text, __en?'Light travel time':'传播时间'],
                 [t.toExponential(3)+' s', __en?'Time t (s, scientific)':'时间 t (s，科学计数)'],
                 [(d/1.495978707e11).toExponential(3), __en?'Distance (AU)':'距离 (天文单位 AU)'],
                 [(d/9.4607e15).toExponential(3), __en?'Distance (light-years)':'距离 (光年)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'))+'<div class="info-box" style="margin-top:10px;">'+(__en?'For short distances the time unit switches automatically among ns, µs, ms, s, min, h, d and yr; values are kept to 3 significant digits (or scientific notation) so a 1 m path shows 3.34 ns rather than 0. A true zero distance still shows 0 s.':'短距离的光行时自动在 ns、µs、ms、s、min、h、d、yr 之间切换单位，保留 3 位有效数字（过小或过大时用科学计数法），因此 1 m 路径显示 3.34 ns 而不是 0。真实零距离仍显示 0 s。')+'</div>');
+            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'))+'<div class="info-box" style="margin-top:10px;">'+(__en?'For short distances the time unit switches automatically among ns, µs, ms, s, min, h, d and yr; values are kept to 3 significant digits (or scientific notation) so a 1 m path shows 3.34 ns rather than 0. A true zero distance still shows 0 s.':'短距离的光行时自动在 ns、µs、ms、s、min、h、d、yr 之间切换单位，保留 3 位有效数字（过小或过大时用科学计数法），因此 1 m 路径显示 3.34 ns 而不是 0。真实零距离仍显示 0 s。')+'</div>');window.__lttValid=true;
         }
 function resetForm(){document.getElementById('d').value = '1.496e11';
       calcTool();}
@@ -290,9 +291,9 @@ function __light_travel_timeExtras(){
     var __raw=String(__light_travel_timeRaw('d')).trim();
     var d = num('d');
     var c = 299792458;
-    if (__raw===''||!isFinite(d)||d<0){var __tb=document.getElementById('light_travel_timeTable');if(__tb)__tb.innerHTML='';return;}
+    if (__raw===''||!isFinite(d)||d<0){__tbClear(['light_travel_timeTable','lttChart']);return;}
     var t = d / c;
-    if(d>0&&t===0){if(__tb)__tb.innerHTML='';return;}
+    if(d>0&&t===0){__tbClear(['light_travel_timeTable','lttChart']);return;}
     var en=((typeof isEnglishMode==='function')?isEnglishMode():((document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0));
     var __lt=__lttFmt(t);
     TBKit.matrix.table('#light_travel_timeTable',{
@@ -311,6 +312,7 @@ function __light_travel_timeExtras(){
 }
 function __light_travel_timeExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!window.__lttValid){try{ToolBox.showToast('当前无有效光行时结果，请先输入可表示的距离','warning');}catch(e){}return;}
     try { TBKit.util.exportTable('#light_travel_timeTable','light-travel-time.csv'); } catch(e){}
 }
 function __light_travel_timePresets(){
@@ -402,7 +404,7 @@ function __lttChart(){
     data.push(Math.round(t*1000)/1000);
   }
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#lttChart',{title:en?'Light travel time vs distance (linear)':'光行时随距离变化（线性）',labels:labels,series:[{name:en?'t (s)':'t (s)',data:data}]});
+  TBKit.chart.line('#lttChart',{title:en?'Fixed reference: light travel time vs distance (1–10 AU)':'固定参考：光行时随距离变化（1–10 AU）',labels:labels,series:[{name:en?'t (s)':'t (s)',data:data}]});
 }
 
 function __lttShow(which){

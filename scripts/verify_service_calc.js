@@ -190,6 +190,12 @@ const CASES = [
   "ref": "绝对分档：3×4 与 4×3 同为 12 分、同级 P2（旧排名法会分成两档）；1×1 单独存在为 P4，不再显示最高优先。"
 },
 {
+  "slug": "service/ticket-priority",
+  "clicks": ["tickets=[{name:'Infinity',urgency:2,importance:2},{name:'NaN',urgency:3,importance:3}];render();renderList();var c=clampTicketLevel('9')===5&&clampTicketLevel('-2')===1;var x=document.getElementById('prioList').innerHTML;var l=document.getElementById('ticketList').innerHTML;var ok=c&&x.indexOf('Infinity')>=0&&x.indexOf('NaN')>=0&&x.indexOf('无效值')<0&&l.indexOf('Infinity')>=0;document.getElementById('__tbProbe').textContent='TPNAME '+(ok?'OK':'BAD');"],
+  "expect": ["TPNAME OK"],
+  "ref": "复核失败：列表/排序/矩阵对拼入工单名称后的整段 HTML 匹配 Infinity/NaN，名称叫 Infinity 或 NaN 即整块报错；现只校验并夹紧紧急度/重要度 1–5，名称仅转义，合法名称不触发数值错误。"
+},
+{
   "slug": "service/script-template",
   "clicks": ["drawRandom(3);var cap1='',cap2='';var o=ToolBox.copyText;ToolBox.copyText=function(t){cap1=String(t);};copyPicked(0);ToolBox.copyText=function(t){cap2=String(t);};copyAllPicked();ToolBox.copyText=o;document.getElementById('__tbProbe').textContent='STCOPY '+((lastPicked.length===3&&cap1&&cap2.indexOf(cap1)>=0)?'OK':'BAD');"],
   "expect": ["STCOPY OK"],

@@ -177,6 +177,19 @@ const CASES = [
   "ref": "独立复算：t = d/c = 5.0e11/2.998e8 = 1667.8 s = 27.8 min（自适应单位保留 3 位有效数字）。默认 1 AU ⇒ 8.32 min，与本串不同 ⇒ 无逃生。"
 },
 {
+  "slug": "astronomy/light-travel-time",
+  "inputs": { "d": "1e-320" },
+  "expect": ["双精度下溢为 0", "无法表示"],
+  "ref": "复核失败：1e-320 是非零可表示距离，但除以光速下溢为 0；现明确提示无法表示，并清空旧辅助表/图表、拦截导出。"
+},
+{
+  "slug": "astronomy/light-travel-time",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/light-travel-time.html','utf8');var ok=h.indexOf('window.__lttValid=true')>=0&&h.indexOf('if(!window.__lttValid)')>=0&&h.indexOf('if(__tb)__tb.innerHTML')<0&&h.indexOf('__tbClear([\\'light_travel_timeTable\\',\\'lttChart\\'])')>=0;document.getElementById('__tbProbe').textContent='LTTUNDER '+(ok?'OK':'BAD');"],
+  "expect": ["LTTUNDER OK"],
+  "ref": "复核失败：下溢分支引用了未赋值的 __tb，旧表不会被清空、导出仍可用；现统一 __tbClear + __lttValid 门控，并移除裸 __tb 引用。"
+},
+{
   "slug": "astronomy/magnitude-comparator",
   "inputs": {
     "nameA": "太阳",

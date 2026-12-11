@@ -308,11 +308,17 @@ function renderList(){
       '<select onchange="updateTicket('+i+',\'importance\',this.value)" aria-label="重要性">'+opts2+'</select>'+
       '<button class="del" onclick="removeTicket('+i+')" aria-label="删除">×</button>'+
     '</div>';
-  }).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h0;
+  }).join('');box.innerHTML=__h0;
 }
 
+function clampTicketLevel(v){
+  var n=parseInt(v,10);
+  if(!isFinite(n)) return 1;
+  return Math.min(5,Math.max(1,n));
+}
 function updateTicket(i,field,val){
-  if(field==='urgency'||field==='importance') val=parseInt(val)||1;
+  if(field==='urgency'||field==='importance') val=clampTicketLevel(val);
+  else val=String(val==null?'':val).slice(0,200);
   tickets[i][field]=val;
   render();
 }
@@ -332,7 +338,7 @@ function loadDemo(){
 }
 
 function calcScore(t){
-  return t.urgency*t.importance;
+  return clampTicketLevel(t.urgency)*clampTicketLevel(t.importance);
 }
 function ticketLevel(score){
   if(score>=15) return {cls:'p1',label:'紧急处理（P1）',color:'#B91C1C'};
@@ -343,7 +349,7 @@ function ticketLevel(score){
 
 function rankTickets(){
   return tickets.map(function(t){
-    return {name:t.name,urgency:t.urgency,importance:t.importance,score:calcScore(t)};
+    return {name:String(t.name==null?'':t.name),urgency:clampTicketLevel(t.urgency),importance:clampTicketLevel(t.importance),score:calcScore(t)};
   }).sort(function(a,b){
     if(b.score!==a.score) return b.score-a.score;
     if(b.urgency!==a.urgency) return b.urgency-a.urgency;
@@ -358,7 +364,7 @@ function render(){
   var colors=['#B91C1C','#FF6B35','#92400E','#1D4ED8','#7C3AED','#065F46'];
   var prioList=document.getElementById('prioList');
   if(scored.length===0){
-    const __h1='<p style="color:var(--text-muted);text-align:center;padding:20px;">暂无工单</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){prioList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}prioList.innerHTML=__h1;
+    prioList.innerHTML='<p style="color:var(--text-muted);text-align:center;padding:20px;">暂无工单</p>';
   }else{
     const __h2=scored.map(function(t,i){
       var lv=ticketLevel(t.score);
@@ -369,7 +375,7 @@ function render(){
         '</div>'+
         '<div class="p-score" style="color:'+lv.color+';">'+t.score+'</div>'+
       '</div>';
-    }).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){prioList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}prioList.innerHTML=__h2;
+    }).join('');prioList.innerHTML=__h2;
   }
 
   var q1=[],q2=[],q3=[],q4=[];
@@ -384,7 +390,7 @@ function render(){
   function fillCell(id,arr,label){
     var html='<div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;">'+label+' ('+arr.length+')</div>';
     arr.forEach(function(t){ html+='<div class="matrix-ticket">'+ToolBox.escHtml(t.name)+'</div>'; });
-    const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById(id).innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById(id).innerHTML=__h3;
+    document.getElementById(id).innerHTML=html;
   }
   fillCell('q1',q1,'紧急且重要');
   fillCell('q2',q2,'紧急不重要');
