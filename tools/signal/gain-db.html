@@ -299,17 +299,18 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __gain_dbFmt(x,d){if(!isFinite(x))return x>0?'>1e308':'<−1e308';return x.toFixed(d);}
 function calcTool(){
               var __rawOut=document.getElementById('vout').value.trim(), __rawIn=document.getElementById('vin').value.trim();
               if(__rawOut==='' || __rawIn==='' || !isFinite(parseFloat(__rawOut)) || !isFinite(parseFloat(__rawIn))){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请填写「输出幅度 (V)」和「输入幅度 (V)」后再计算。</p>');return;}
 const vout = num('vout'), vin = num('vin');
             if(!(vin>0) || vout<0){var tb=document.getElementById('gain_dbTable');if(tb)tb.innerHTML='';var df=document.getElementById('gain_dbDiff');if(df)df.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 输入幅度必须大于 0，输出幅度应为非负值；幅度量不使用负值。</p>');return;}
-            const G = vout===0 ? -Infinity : 20 * Math.log10(vout / vin);
+            const G = vout===0 ? -Infinity : 20 * (Math.log10(vout) - Math.log10(vin));
             const __g2=dataGrid([
                 [isFinite(G)?G.toFixed(2):'−∞', '增益 G (dB)'],
-                [Math.pow(10, G / 20).toFixed(3), '电压比 V_out/V_in'],
-                [Math.pow(10,G/10).toFixed(4), '功率比（等阻抗假设）'],
-                [(vout/vin).toFixed(5), '原始电压比']
+                [__gain_dbFmt(Math.pow(10, G / 20),3), '电压比 V_out/V_in'],
+                [__gain_dbFmt(Math.pow(10,G/10),4), '功率比（等阻抗假设）'],
+                [__gain_dbFmt(vout/vin,5), '原始电压比']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('vout').value = '10';
@@ -323,15 +324,15 @@ function __gain_dbExtras(){
     if (typeof TBKit === 'undefined') return;
     var vout = num('vout'), vin = num('vin');
     if (!isFinite(__gain_dbNum('vout')) || !isFinite(__gain_dbNum('vin')) || !(vin>0) || vout<0) {var tb=document.getElementById('gain_dbTable');if(tb)tb.innerHTML='';var df=document.getElementById('gain_dbDiff');if(df)df.innerHTML='';return;}
-    var G = vout===0 ? -Infinity : 20 * Math.log10(vout / vin);
+    var G = vout===0 ? -Infinity : 20 * (Math.log10(vout) - Math.log10(vin));
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#gain_dbTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['增益 G (dB)', isFinite(G)?G.toFixed(2):'−∞'],
-            ['电压比 V_out/V_in', Math.pow(10, G / 20).toFixed(3)],
-            ['功率比（等阻抗假设）', Math.pow(10,G/10).toFixed(4)],
-            ['原始电压比', (vout/vin).toFixed(5)],
+            ['电压比 V_out/V_in', __gain_dbFmt(Math.pow(10, G / 20),3)],
+            ['功率比（等阻抗假设）', __gain_dbFmt(Math.pow(10,G/10),4)],
+            ['原始电压比', __gain_dbFmt(vout/vin,5)],
         ]
     });
     TBKit.history.record({vout:__gain_dbRaw('vout'), vin:__gain_dbRaw('vin'), G:G});

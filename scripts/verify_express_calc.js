@@ -30,6 +30,13 @@ const CASES = [
   },
   {
     "slug": "express/insurance-fee",
+    "inputs": { "company": "sf", "value": "5000" },
+    "clicks": ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/express/insurance-fee.html','utf8'));var i=s.indexOf('function __insurance_feeExport');var seg=i<0?'':s.slice(i,i+1800);var ok=seg.indexOf('k===inp.key?inp.customRate:null')>=0&&seg.indexOf('说明/适用条件')>=0&&seg.indexOf('理论最高赔付')>=0&&seg.indexOf('实际以快递公司条款为准')>=0;document.getElementById('__tbProbe').textContent='INSEXP '+(ok?'OK':'BAD');"],
+    "expect": ["INSEXP OK"],
+    "ref": "复核失败：导出对每家公司传 null 忽略选中公司的自定义费率，且缺少适用条件；现选中公司复用 customRate，CSV 增加理论最高赔付、说明/适用条件与参考费率提示。"
+  },
+  {
+    "slug": "express/insurance-fee",
     "inputs": {
       "company": "sf",
       "value": "30000",

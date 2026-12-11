@@ -265,13 +265,15 @@ function calc(){
     }
     const step=r.c/prev*100;
     const over=base>0?r.c/base*100:null;
+    const abnormal=r.c>prev;
+    if(abnormal) return '<p>第 '+(i+1)+' 层 <strong>'+esc(r.name)+'</strong>　'+fmt(r.c,0)+'　<strong style="color:var(--danger,#B91C1C)">人数大于上一层，数据异常</strong>；不计算流失人数/流失率，请核对口径</p>';
     const lost=prev-r.c, lostRate=(prev-r.c)/prev*100;
     return '<p>第 '+(i+1)+' 层 <strong>'+esc(r.name)+'</strong>　'+fmt(r.c,0)+'　相邻转化 <strong>'+fmt(step,2)+'%</strong>　累计 '+(over===null?'—':fmt(over,2)+'%')+'　流失 '+fmt(lost,0)+'（'+fmt(lostRate,2)+'%）</p>';
   }).join('');
   const steps=[];
   for(let i=1;i<rows.length;i++){
     const prev=rows[i-1].c;
-    if(prev>0) steps.push({from:rows[i-1].name,to:rows[i].name,rate:rows[i].c/prev*100,lost:prev-rows[i].c,computable:true});
+    if(prev>0 && rows[i].c<=prev) steps.push({from:rows[i-1].name,to:rows[i].name,rate:rows[i].c/prev*100,lost:prev-rows[i].c,computable:true});
     else steps.push({from:rows[i-1].name,to:rows[i].name,rate:null,lost:null,computable:false});
   }
   const computable=steps.filter(s=>s.computable);
@@ -474,20 +476,24 @@ function __analysis_conversion_funnelExtras(){
 function __analysis_conversion_funnelExport(){
   var raw=document.getElementById('steps').value||'';
   var lines=raw.split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);
-  var rows=[];
-  lines.forEach(function(ln){
+  var rows=[],bad=[];
+  lines.forEach(function(ln,idx){
     var p=ln.split(/[,，、;；\t]+|\s+/).filter(Boolean);
+    if(p.length<2||!/^-?\d+(?:\.\d+)?$/.test(p[1])){bad.push('第 '+(idx+1)+' 行');return;}
     var c=parseFloat(p[1]);
-    if(p.length>=2&&isFinite(c)&&c>=0) rows.push({name:p[0],c:c});
+    if(!isFinite(c)||c<0){bad.push('第 '+(idx+1)+' 行');return;}
+    rows.push({name:p[0],c:c});
   });
+  if(bad.length){ToolBox.showToast('导出已阻止：'+bad.join('、')+'格式或人数无效，请先修正','warning');return;}
   if(rows.length<2){ToolBox.showToast('至少录入两层漏斗后再导出','warning');return;}
-  var csv=['阶段,人数,相邻转化率(%),累计转化率(%),流失人数'];
+  var csv=['阶段,人数,相邻转化率(%),累计转化率(%),流失人数,状态'];
   rows.forEach(function(r,i){
     var prev=i>0?rows[i-1].c:r.c;
-    var rate=i>0&&prev>0?r.c/prev*100:100;
+    var abnormal=i>0&&r.c>prev;
+    var rate=i>0&&prev>0&&!abnormal?r.c/prev*100:100;
     var cum=rows[0].c>0?r.c/rows[0].c*100:0;
-    var lost=i>0?prev-r.c:0;
-    csv.push([r.name,r.c,rate.toFixed(2),cum.toFixed(2),lost].join(','));
+    var lost=i>0&&!abnormal?prev-r.c:0;
+    csv.push([r.name,r.c,abnormal?'':rate.toFixed(2),cum.toFixed(2),abnormal?'':lost,abnormal?'人数递增异常，不计算流失':'正常'].join(','));
   });
   var blob=new Blob(['\ufeff'+csv.join('\n')],{type:'text/csv;charset=utf-8'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='conversion-funnel.csv';a.click();

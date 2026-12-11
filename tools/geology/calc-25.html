@@ -129,11 +129,11 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#A16207;--tool-accent-dark:#854D0E;">
 <h2 data-zh="🌋 地震震中距计算">🌋 Earthquake Epicentral Distance Calculator</h2>
-<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入P波与S波到达时差，估算震中距（P波速度6km/s，S波速度3.5km/s）">Estimate epicentral distance from P-S wave time difference.</p>
+<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入P波与S波到达时差，在均匀速度模型下估算震源距近似；震中距需另知震源深度">Estimate the hypocentral-distance approximation from the P-S time difference under a uniform-velocity model. Epicentral distance additionally requires source depth.</p>
 <div class="card formula-box">
   <h3>📐 计算公式</h3>
-  <div class="formula-eq">震中距 D = Δt × Vp × Vs / (Vp − Vs)；角距 = D / 111.32；P 波传播距离 = Δt × Vp</div>
-  <p class="formula-desc">Δt 为 S 波与 P 波到时差，Vp、Vs 为纵波与横波速度；D / 111.32 将千米换算为球面度（1° ≈ 111.32 km）。</p>
+  <div class="formula-eq">同路径距离近似 D = Δt × Vp × Vs / (Vp − Vs)；震中距 = √(D² − h²)（需另知震源深度 h，本页不计算）；不包含 Δt × Vp 的「P 波传播距离」，因为 Δt 是 P、S 两波到时差而非 P 波传播时间</div>
+  <p class="formula-desc">Δt 为 S 波与 P 波到时差，Vp、Vs 为纵波与横波速度。该式假设震源到台站为均匀速度、同一路径传播，得到的是震源距近似；未输入震源深度时不能当作震中距，也不能直接换算球面角距。</p>
 </div>
 <div class="input-row">
   <div style="flex:1;"><div data-tb="preset" data-tb-presets='[{"label":"P-S波到达时差Δt(s)20·P波速度Vp(km/s)6…","labelEn":"dt=20 · vp=6.0 · vs=3.5","values":{"dt":"20","vp":"6.0","vs":"3.5"}}]'></div>
@@ -143,7 +143,7 @@
 </div>
 <div class="toolbar"><button class="btn primary" type="button" onclick="calc();saveHistory()">🧮 计算</button><button class="btn" type="button" onclick="copyRes()">📋 复制结果</button><button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button></div>
 <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__calc_25Export()">导出明细 CSV</button></div><div class="result-box" id="res"></div> <div id="calc_25Table"></div> <div id="calc_25Diff"></div> <div id="calc_25Chart"></div> <div id="calc_25Hist"></div>
-<div class="info-box">💡 公式：震中距 D = Δt × Vp × Vs / (Vp − Vs)，其中 P 波先于 S 波到达观测点，两者到时差与震中距成正比。</div>
+<div class="info-box">💡 公式：同路径距离近似 D = Δt × Vp × Vs / (Vp − Vs)。它假设 P、S 波沿同一路径以恒定速度传播，得到震源到台站的距离；震中距需另知震源深度 h，并按 √(D²−h²) 换算。</div>
 <div class="tool-notes" style="--tool-accent:#A16207;">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -156,8 +156,8 @@
       </tr></thead>
       <tbody>
         <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="震中距估算">Epicentral distance</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="震中距约等于 S 波与 P 波到时差乘以 8 km/s">Epicentral distance is approximately the S minus P arrival time difference times 8 km/s</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="震源距近似（均匀模型）">Hypocentral distance approximation (uniform model)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="同路径距离近似约等于 S 波与 P 波到时差乘以 Vp·Vs/(Vp−Vs)；不是震中距">Same-path distance approximation is the S-minus-P time difference times Vp·Vs/(Vp−Vs); not epicentral distance</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Richter CF. Elementary Seismology. W.H. Freeman, 1958</td>
         </tr>
         <tr>
@@ -186,20 +186,21 @@ function calc(){
   var elVp=document.getElementById('vp');
   var elVs=document.getElementById('vs');
   function setInv(el,inv){if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
-  var badDt=isNaN(dt)||dt<=0, badVp=isNaN(vp)||vp<=0, badVs=isNaN(vs)||vs<=0||vp<=vs;
+  var badDt=isNaN(dt)||dt<0, badVp=isNaN(vp)||vp<=0, badVs=isNaN(vs)||vs<=0||vp<=vs;
   setInv(elDt,badDt); setInv(elVp,badVp); setInv(elVs,badVs);
-  if(badDt||badVp||badVs){lastResult='';document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（Δt&gt;0、Vp&gt;Vs&gt;0）</div>';return;}
+  if(badDt||badVp||badVs){lastResult='';document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（Δt≥0、Vp&gt;Vs&gt;0）</div>';return;}
   var D=dt*vp*vs/(vp-vs);
+  if(!isFinite(D)){lastResult='';document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">参数组合使距离溢出，请检查 Vp−Vs 是否过小。</div>';return;}
   var km=D.toFixed(2);
-  var ang=D/111.32;
-  var magRef = dt*8.4;
+  var zeroNote=dt===0?'<div class="info-box" style="margin-top:8px;">Δt = 0 表示 P 波与 S 波同时到达；在均匀速度模型下对应距离为 0，通常意味着台站位于震源正上方或极近处。</div>':'';
   var html='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+km+'</div><div class="label">震中距 D (km)</div></div>'+
-    '<div class="data-card"><div class="num">'+ang.toFixed(2)+'</div><div class="label">角距 (°)</div></div>'+
-    '<div class="data-card"><div class="num">'+(D/111.32).toFixed(2)+'</div><div class="label">大圆距离 (°)</div></div>'+
-    '<div class="data-card"><div class="num">'+(dt*vp).toFixed(2)+'</div><div class="label">P波传播距离 (km)</div></div>'+
-    '</div>';
-  lastResult='地震震中距计算\nΔt = '+dt+' s\nVp = '+vp+' km/s\nVs = '+vs+' km/s\n震中距 D = '+km+' km\n角距 = '+ang.toFixed(2)+'°';
+    '<div class="data-card"><div class="num">'+km+'</div><div class="label">震源距近似（均匀模型，km）</div></div>'+
+    '<div class="data-card"><div class="num">'+dt.toFixed(2)+'</div><div class="label">P-S 到时差 Δt (s)</div></div>'+
+    '<div class="data-card"><div class="num">'+vp.toFixed(2)+'</div><div class="label">P 波速度 Vp (km/s)</div></div>'+
+    '<div class="data-card"><div class="num">'+vs.toFixed(2)+'</div><div class="label">S 波速度 Vs (km/s)</div></div>'+
+    '</div>'+zeroNote+
+    '<div class="info-box" style="margin-top:8px;">该距离是震源到台站的同路径近似，不是震中距。震中距需另知震源深度 h，并按 √(D²−h²) 换算；本页未输入深度，因此不输出震中距或球面角距。</div>';
+  lastResult='地震 P-S 到时差距离估算\nΔt = '+dt+' s\nVp = '+vp+' km/s\nVs = '+vs+' km/s\n震源距近似 D = '+km+' km（均匀模型，未计震源深度）\n震中距需另知震源深度 h 后按 √(D²−h²) 换算';
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}

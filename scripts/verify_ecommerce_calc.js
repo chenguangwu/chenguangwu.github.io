@@ -386,6 +386,20 @@ const CASES = [
   },
   {
     "slug": "ecommerce/analysis-conversion-funnel",
+    "inputs": { "steps": "访问,100\n加入购物车,120\n支付,80" },
+    "clicks": ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('人数大于上一层，数据异常')>=0&&h.indexOf('流失 -20')<0&&h.indexOf('该异常层不参与流失人数排名')>=0;document.getElementById('__tbProbe').textContent='FUNINC '+(ok?'OK':'BAD');"],
+    "expect": ["FUNINC OK"],
+    "ref": "复核失败：后层人数大于前层时旧实现仍渲染流失 −20（−20%）；现异常层明确标记、不输出负流失，且不参与流失人数排名。"
+  },
+  {
+    "slug": "ecommerce/analysis-conversion-funnel",
+    "inputs": { "steps": "访问,100\n支付,20abc" },
+    "clicks": ["var cap='';ToolBox.showToast=function(t){cap=t;};__analysis_conversion_funnelExport();document.getElementById('__tbProbe').textContent='FUNEXP '+(cap.indexOf('导出已阻止')>=0&&cap.indexOf('第 2 行')>=0?'OK':'BAD '+cap);"],
+    "expect": ["FUNEXP OK"],
+    "ref": "复核失败：CSV 导出曾用 parseFloat 把 20abc 当 20；现导出复用整串数值校验，发现非法行即阻止并提示行号。"
+  },
+  {
+    "slug": "ecommerce/analysis-conversion-funnel",
     "inputs": { "steps": "访问,1000\n\n支付,20abc" },
     "expect": ["第 3 行", "不是有效数字"],
     "ref": "空行保留原行号，且 20abc 不得被 parseFloat 截成 20 参与计算。"

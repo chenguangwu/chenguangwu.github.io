@@ -354,6 +354,8 @@ const CASES = [
   { slug: "signal/nyquist-rate", inputs: { fmax: "-100" }, clicks: ["calcTool()"], expect: ["最高频率必须为大于 0 的有限值"], ref: "负频率守卫：fmax 为负时拒绝，不产生负采样率/负采样间隔。" },
   { slug: "signal/gain-db", inputs: { vout: "0", vin: "1" }, clicks: ["calcTool()"], expect: ["−∞", "0.0000 功率比（等阻抗假设）"], ref: "零输出：V_out=0 时 G=20·log10(0)=−∞（输出被完全抑制），电压比/功率比按等阻抗假设为 0；不再把输出幅度误判为分母拦截。" },
   { slug: "signal/gain-db", inputs: { vout: "-2", vin: "1" }, clicks: ["calcTool()"], expect: ["输入幅度必须大于 0，输出幅度应为非负值"], ref: "负输出守卫：幅度量不使用负值，负 V_out 被拒绝；vin>0、vout≥0。" },
+  { slug: "signal/gain-db", inputs: { vout: "1e200", vin: "1e-200" }, clicks: ["calcTool()"], expect: ["8000.00 增益", ">1e308 原始电压比"], ref: "极端正向有限输入：20×(log10(1e200)−log10(1e-200))=20×400=8000 dB；直接相除会溢出，旧实现把正溢出误标为 −∞。电压比超出可表示范围时明确标记 >1e308。" },
+  { slug: "signal/gain-db", inputs: { vout: "1e-200", vin: "1e200" }, clicks: ["calcTool()"], expect: ["-8000.00 增益"], ref: "极端反向有限输入：20×(−200−200)=−8000 dB；直接相除下溢为 0，旧实现同样误标 −∞。正负两个极端方向覆盖稳定对数差实现。" },
   { slug: "signal/sine-rms", inputs: { Vpk: "0" }, clicks: ["calcTool()"], expect: ["0.0000 有效值", "未定义（0/0）", "0.0000 峰峰值"], ref: "零幅度合法：V_rms=0、V_pp=0、半波平均=0；平方比 0/0 标为未定义（不再当分母拦截）。" },
   { slug: "signal/sine-rms", inputs: { Vpk: "-5" }, clicks: ["calcTool()"], expect: ["峰值幅度应为非负值"], ref: "负峰值守卫：幅度非负，负峰应取绝对值输入；不得输出负有效值/负峰峰值。" },
 

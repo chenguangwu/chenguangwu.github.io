@@ -89,6 +89,12 @@ const CASES = [
 },
 {
   "slug": "bonding/analysis-cost-4",
+  "clicks": ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/bonding/analysis-cost-4.html','utf8'));var i=s.indexOf('function __analysis_cost_4Export');var seg=i<0?'':s.slice(i,i+1500);var ok=seg.indexOf('r.rate')>=0&&seg.indexOf('较基准单件差')>=0&&seg.indexOf('基准方案')>=0&&seg.indexOf('角色')>=0&&seg.indexOf('__costBest')>=0;document.getElementById('__tbProbe').textContent='BONDEXP '+(ok?'OK':'BAD');"],
+  "expect": ["BONDEXP OK"],
+  "ref": "复核失败：胶接成本导出缺工时费率、基准标识与比较结果；现结构化快照保留 rate，CSV 增加工时费率、较基准单件差、基准方案与角色（最优）列。"
+},
+{
+  "slug": "bonding/analysis-cost-4",
   "inputs": { "data": "<b>坏</b>,4,5,0.6,96\n正常,1,1,0.6,100" },
   "expect": ["&lt;b&gt;坏&lt;/b&gt;", "单件成本 1.60"],
   "ref": "方案名含 HTML 必须转义输出，不能在本页执行标签；正常行 (1+0.6)/1=1.60 元。"

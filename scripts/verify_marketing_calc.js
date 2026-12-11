@@ -600,6 +600,13 @@ const CASES = [
   },
   {
     slug: "marketing/marketing-google-ads-budget",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/marketing/marketing-google-ads-budget.html','utf8');var i=h.indexOf('function __marketing_google_ads_budgetExtras()');var seg=h.slice(i,i+1400);var ok=seg.indexOf('-__marketing_google_ads_budget_last<1000')<0&&seg.indexOf('same&&String(last[rk])===String(res)')>=0&&h.indexOf('导出历史 CSV（最近 10 条）')>=0;document.getElementById('__tbProbe').textContent='GADSHIS '+(ok?'OK':'BAD');"],
+    expect: ["GADSHIS OK"],
+    ref: "复核失败：历史写入曾有一秒节流，最后一次有效状态可能被丢弃；现移除节流、仅按「同输入同结果」去重，并明确历史导出范围为最近 10 条。"
+  },
+  {
+    slug: "marketing/marketing-google-ads-budget",
     inputs: { avgCpc: "4", targetClicksDay: "120", convRate: "3", avgOrderValue: "800" },
     expect: ["月预估收入：¥86,400", "6.00x"],
     ref: 'cpc=4 clicks=120 cr=3 aov=800；日预算=4×120=480、月预算=14,400；日订单=120×3/100=3.6；日收入=2,880、月收入=86,400；ROAS=(3/100×800)/4=6.00x（与点击量无关）。锚1 用全键月收入、锚2 用 ROAS，均避开默认串集'

@@ -19,8 +19,12 @@ const CASES = [
   { slug: "geology/estimate-reserve-1", inputs: { s1: "1200", s2: "800", L: "60", dens: "2.6", grade: "1.2" }, expect: ["1872.00"], ref: "断面法：avgS=(1200+800)/2=1000；V=1000×60=60000；Q=60000×2.6=156000；P=156000×1.2/100=1872.00 t（默认 s1=800/s2=600 避开）" },
   { slug: "geology/soil-sample", inputs: { area: "30", dens: "9", cost: "60" }, expect: ["333.3"], ref: "N=A·D=30×9=270 点；网格间距 L=√(1/D)×1000=√(1/9)×1000=333.3 m；成本=270×60=16200 元（默认 area=20/dens=4 避开）" },
   { slug: "geology/calc-25", inputs: { dt: "12", vp: "6.2", vs: "3.6" }, expect: ["103.02"], ref: "震中距 D=Δt·Vp·Vs/(Vp−Vs)=12×6.2×3.6/(6.2−3.6)=267.84/2.6=103.02 km（默认 dt=20 避开）" },
+  { slug: "geology/calc-25", inputs: { dt: "12", vp: "6.2", vs: "3.6" }, clicks: ["calc()"], expect: ["震源距近似（均匀模型，km）", "不是震中距", "震中距需另知震源深度 h"], ref: "复核失败：Δt×Vp 被误标为 P 波传播距离，且未计深度就把同路径距离称震中距/角距；现改名震源距近似，删除错误项与角距换算，并说明需深度 h。" },
+  { slug: "geology/calc-25", inputs: { dt: "0", vp: "6", vs: "3.5" }, clicks: ["calc()"], expect: ["0.00 震源距近似", "P 波与 S 波同时到达"], ref: "零时差是合法边界：两波同时到达在均匀模型下对应距离 0（台站位于震源正上方或极近），不再以 Δt≤0 拒绝。" },
   { slug: "geology/calc-87", inputs: { bg: "30", an: "90", sd: "8" }, expect: ["46.00"], ref: "异常下限 T=背景+2σ=30+2×8=46.00（衬度 Ac=90/30=3.000；默认 bg=40/an=120 避开）" },
   { slug: "geology/dizhiwurandiaochapinggu", inputs: { Cn: "1.2", Bn: "0.2", Sn: "0.5" }, expect: ["2.400"], ref: "单因子污染指数 Pi=Cn/Sn=1.2/0.5=2.400（超標倍数=1.400；Igeo=log₂(1.2/(1.5×0.2))=2.000；默认 Cn=0.6/Sn=0.3 避开）" },
+  { slug: "geology/dizhiwurandiaochapinggu", inputs: { Cn: "0.2", Bn: "0.2", Sn: "0.3" }, clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('未超标准')>=0&&h.indexOf('-0.333')<0&&h.indexOf('超标倍数')>=0;document.getElementById('__tbProbe').textContent='IgeoNEG '+(ok?'OK':'BAD');"], expect: ["IgeoNEG OK"], ref: "复核失败：低于标准时算例曾称超标倍数 −0.167；现主结果与复制统一为「未超标准」，不再输出负超标倍数。" },
+  { slug: "geology/dizhiwurandiaochapinggu", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/geology/dizhiwurandiaochapinggu.html','utf8');var ok=h.indexOf('同一介质、相近粒级与分析方法')>=0&&h.indexOf('不是通用常数')>=0&&h.indexOf('不等同于生态风险或法律合规判定')>=0;document.getElementById('__tbProbe').textContent='IgeoASSUME '+(ok?'OK':'BAD');"], expect: ["IgeoASSUME OK"], ref: "复核失败：背景值、标准值与 1.5 系数的适用前提未说明；现明确同介质/粒级/分析方法、1.5 非通用常数、分级不等同风险或合规结论。" },
   { slug: "geology/sanweidizhijianmocanshu", inputs: { h: "12", dip: "30", L: "400", S: "250", dens: "2.8" }, expect: ["10.392"], ref: "真厚度 t=h·cos30°=12×0.866025=10.392 m（A=L·S=100000 m²；V=A·t=1039230.48；默认 h=5/dip=25 避开）" },
   { slug: "geology/shuiwendizhishentoushiyan", inputs: { type: "confined", Q: "800", s: "4", r0: "0.2", M: "25", R: "300" }, expect: ["9.3115"], ref: "承压完整井 K=Q·ln(R/r₀)/(2π·M·s)=800×ln(1500)/(2π×25×4)=800×7.3133/628.3185=9.3115 m/d（默认 Q=500/M=20 避开）" },
   { slug: "geology/shuiwendizhishentoushiyan", inputs: { type: "unconfined", Q: "600", s: "2.5", r0: "0.2", M: "15", R: "250" }, expect: ["19.8095"], ref: "潜水完整井 K=Q·ln(R/r₀)/(π(2H−s)·s)（H²−h²=(2H−s)s，h=H−s）=600×ln(1250)/(π×(30−2.5)×2.5)=4278.54/215.9845=19.8095 m/d（旧实现多乘系数 2 得 39.6189，已修正；默认 Q=500 避开）" },
@@ -132,6 +136,20 @@ const CASES = [
 
 {
     "slug": "geology/richter-scale",
+    "inputs": { "mag": "13" },
+    "clicks": ["calc()"],
+    "expect": ["请输入 0–12 之间的有限震级"],
+    "ref": "复核失败：输入标 0–12 但 calc 只判 isNaN；现超范围/非有限直接清空能量并提示，不输出 10^24 级能量。"
+  },
+  {
+    "slug": "geology/richter-scale",
+    "inputs": { "mag": "6" },
+    "clicks": ["calc()"],
+    "expect": ["近处可能造成房屋损坏或局部倒塌", "实际影响受震源深度、震中距、场地条件与建筑抗震设防影响"],
+    "ref": "复核失败：结果与对照表曾按震级直接断言「房屋损坏、局部倒塌」「毁灭性灾害」；现改为有条件表述，并注明影响受震源深度、距离、场地与建筑抗震制约。"
+  },
+{
+    "slug": "geology/richter-scale",
     "inputs": {
       "mag": "5"
     },
@@ -168,6 +186,20 @@ const CASES = [
       "10.9052 , 13.0948"
     ],
     "ref": "8 个样本：均值=96/8=12，样本方差=Σ(x−12)²/(n−1)=12/7=1.7143，s=1.3093，SE=1.3093/√8=0.4630，t(7,0.975)=2.365，边际=2.365×0.4630=1.0948 → 95% CI=[12−1.0948, 12+1.0948]=[10.9052, 13.0948]。注入非默认(默认内置样本为不同值)，默认态不出现该区间。"
+  },
+  {
+    "slug": "geology/dizhishujutongji",
+    "inputs": { "data": "10\n12\n20abc\n14", "conf": "0.95", "dtype": "sample" },
+    "clicks": ["calc()"],
+    "expect": ["存在无法解析的数据：「20abc」", "避免对不完整样本给出统计量"],
+    "ref": "复核失败：旧解析用 parseFloat 静默把 20abc 当 20、丢弃无效项，仍给出置信区间；现严格整串数值校验，发现坏项即拒绝计算并列出坏项。"
+  },
+  {
+    "slug": "geology/dizhishujutongji",
+    "inputs": { "data": "-2\n0\n2", "conf": "0.95", "dtype": "sample" },
+    "clicks": ["calc()"],
+    "expect": ["0.0000 均值", "不适用（均值为 0，CV 分母为 0）"],
+    "ref": "复核失败：均值为 0 时 CV 曾被设为 0 并判「均匀」；现 CV 与离散性评价标不适用，避免 0 分母进入均匀等级。"
   },
 {
     "slug": "geology/wutanyichangjieyi",
@@ -217,7 +249,7 @@ const CASES = [
       "vs": "42"
     },
     "expect": [
-      "42\n42\n42\n请输入有效参数（Δt&gt;0、Vp&gt;Vs&gt;0）\n暂无计算记录"
+      "42\n42\n42\n请输入有效参数（Δt≥0、Vp&gt;Vs&gt;0）\n暂无计算记录"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"dt\":\"42\",\"vp\":\"42\",\"vs\":\"42\"}，输出区含「42\n42\n42\n请输入有效参数（Δt&gt;0、Vp&gt;Vs&gt;0）\n…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },

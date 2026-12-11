@@ -253,7 +253,7 @@ raw.forEach(function(ln,idx){
     invalid.push('第'+lineNo+'行：数值或中间结果超出双精度范围（溢出的字段：胶水成本/工时/费率/良品率）；原始行：'+ToolBox.escHtml(ln.trim()));
     return;
   }
-  n++; current.push({name:name,mat:mat,mn:mn,labor:labor,yp:yp,unit:unit,eff:eff});
+  n++; current.push({name:name,mat:mat,mn:mn,rate:rt,labor:labor,yp:yp,unit:unit,eff:eff});
   var safeName=ToolBox.escHtml(name);
   if(base===null){base=name;baseU=unit;baseE=eff;}
   if(best===null||unit<bestU){best=name;bestU=unit;bestE=eff;}
@@ -261,7 +261,7 @@ raw.forEach(function(ln,idx){
 });
 if(invalid.length){window.__costInvalid=true;window.__costCurrent=null;document.getElementById("res").innerHTML='<div class="tip-box tip-error"><strong>输入有误，未进行比较：</strong><br>'+invalid.join('<br>')+'</div>';return;}
 if(!n){window.__costInvalid=true;window.__costCurrent=null;document.getElementById("res").innerHTML='<p>请按「方案名,胶水成本,工时(分钟),工时费率,良品率%」逐行输入</p>';return;}
-window.__costInvalid=false;window.__costCurrent=current;
+window.__costInvalid=false;window.__costCurrent=current;window.__costBest=best;
 var save=baseU>0?(baseU-bestU)/baseU*100:null;
 var effUp=baseE>0?(baseE-bestE)/baseE*100:null;
 var saveText=save===null?'不适用（基准单件成本为 0）':save.toFixed(2)+'%';
@@ -455,8 +455,9 @@ function __analysis_cost_4Export(){
         ToolBox.showToast(en?'No valid current comparison to export.':'当前没有有效对比结果可导出。','warning');
         return;
     }
-    var rows=window.__costCurrent.map(function(r){return [r.name,r.mat,r.mn,r.labor,r.yp+'%',r.unit,r.eff];});
-    var head=en?['Option','Adhesive cost (CNY/pc)','Labor time (min)','Labor cost (CNY)','Yield','Unit cost (CNY)','Effective labor (min)']:['方案','胶水成本(元/件)','工时(分钟)','工时费(元)','良品率','单件成本(元)','有效工时(分钟)'];
+    var baseU=window.__costCurrent.length?window.__costCurrent[0].unit:0;
+    var rows=window.__costCurrent.map(function(r,i){return [r.name,r.mat,r.mn,r.rate,r.labor,r.yp+'%',r.unit,(r.unit-baseU).toFixed(2),i===0?'是':'否',i===0?'基准':(r.name===window.__costBest?'最优':''),r.eff];});
+    var head=en?['Option','Adhesive cost (CNY/pc)','Labor time (min)','Labor rate (CNY/min)','Labor cost (CNY)','Yield','Unit cost (CNY)','Unit cost vs baseline (CNY)','Baseline','Role','Effective labor (min)']:['方案','胶水成本(元/件)','工时(分钟)','工时费率(元/分钟)','工时费(元)','良品率','单件成本(元)','较基准单件差(元)','基准方案','角色','有效工时(分钟)'];
     var table=document.createElement('table');
     var tr=document.createElement('tr');head.forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);});table.appendChild(tr);
     rows.forEach(function(row){var tr2=document.createElement('tr');row.forEach(function(x){var td=document.createElement('td');td.textContent=x;tr2.appendChild(td);});table.appendChild(tr2);});
