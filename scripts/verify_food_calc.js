@@ -1135,6 +1135,13 @@ const CASES = [
 },
 {
   "slug": "food/report-cost-profit",
+  "inputs": { "rev": "100", "food": "120", "labor": "0", "rent": "0", "util": "0", "other": "0" },
+  "clicks": ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('每增加 1 元营业额会扩大亏损')>=0&&h.indexOf('应先改善单位经济性')>=0&&h.indexOf('需提升营业额或压降固定费用')<0&&h.indexOf('低于盈亏平衡点')<0;document.getElementById('__tbProbe').textContent='RCPNEG '+(ok?'OK':'BAD');"],
+  "expect": ["RCPNEG OK"],
+  "ref": "负贡献毛利率（食材 120%、固定费用 0）增收只会扩大亏损，不得提示“提升营业额或压降固定费用”；应要求先改善单位经济性。"
+},
+{
+  "slug": "food/report-cost-profit",
   "inputs": { "rev": "100", "food": "50", "labor": "30", "rent": "10", "util": "10", "other": "0" },
   "clicks": ["calc()"],
   "expect": ["持平"],
