@@ -245,21 +245,21 @@ const CASES = [
   // ── 电话号码归属（中国固话区号切片）────────────────────────────
   {
     slug: "life/phone-lookup",
-    inputs: { input: "01012345678" },
+    inputs: { input: "+86 10-12345678" },
     expect: ["区号： 010 - 北京"],
-    ref: "010 = 长途前缀 0 + 2 位区号 10（号码本体 8 位）；旧实现按长度切 3 位得到 101 ⇒ 输出「0101 - 未知城市」，注入失败即不命中",
+    ref: "明确 +86 固话：010 = 长途前缀 0 + 2 位区号 10（号码本体 8 位）；旧实现按长度切 3 位得到 101 ⇒ 输出「0101 - 未知城市」，注入失败即不命中。无国家码时不再推断中国固话。",
   },
   {
     slug: "life/phone-lookup",
-    inputs: { input: "075512345678" },
+    inputs: { input: "+86 755-12345678" },
     expect: ["区号： 0755 - 深圳"],
-    ref: "0755 = 0 + 3 位区号 755（12 位号码）；旧实现按「12 位切 4 位」得到 07551 ⇒ 未知城市，注入失败即不命中",
+    ref: "明确 +86 固话：0755 = 0 + 3 位区号 755（12 位号码）；旧实现按「12 位切 4 位」得到 07551 ⇒ 未知城市，注入失败即不命中。",
   },
   {
     slug: "life/phone-lookup",
-    inputs: { input: "01234567890" },
+    inputs: { input: "+86 1234567890" },
     expect: ["区号： 0123 - 未知城市"],
-    ref: "未收录号段回退：前缀 123 不在号段表 ⇒ 按 3 位回退 0123，并保留「未知城市」提示（注入失败即不命中）",
+    ref: "明确 +86 固话：未收录号段回退，前缀 123 不在号段表 ⇒ 按 3 位回退 0123，并保留「未知城市」提示（注入失败即不命中）。",
   },
   {
     slug: "life/phone-lookup",
@@ -3191,10 +3191,23 @@ const CASES = [
   },
   {
     "slug": "life/phone-lookup",
-    "inputs": { "input": "010-12345678" },
+    "inputs": { "input": "+86 10-12345678" },
     "clicks": ["validate()"],
     "expect": ["区号： 010 - 北京", "推断国家： 中国（固话）"],
-    "ref": "本地固话：010 按 2 位区号切分 ⇒ 北京，归一化 01012345678（11 位）；与 +86 用例国家码路径互为判别。"
+    "ref": "明确 +86 的固话：国家码后省略长途前缀 0，补 0 后 010 按 2 位区号切分 ⇒ 北京；无国家码的本地号码不再推断中国固话。"
+  },
+  {
+    "slug": "life/phone-lookup",
+    "inputs": { "input": "2125550100" },
+    "clicks": ["validate()"],
+    "expect": ["未指定国家代码，按本地号码处理", "号码有效性未知"],
+    "ref": "无 + 的 10 位非零开头号码不得补 0 当中国固话，也不得推断为上海/中国；仅作本地格式解析。"
+  },
+  {
+    "slug": "life/phone-lookup",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/phone-lookup.html','utf8');var ok=h.indexOf('__phone_lookupPurgeHistory')>=0&&h.indexOf(\"validate=function(){ return __phone_lookup_f0.apply\")>=0&&h.indexOf('data-pane=\"his\"')<0&&h.indexOf('本工具不保存号码历史')>=0&&h.indexOf('科学研究')<0;document.getElementById('__tbProbe').textContent='PHPRI '+((ok)?'OK':'BAD');"],
+    "expect": ["PHPRI OK"],
+    "ref": "号码属敏感信息：页面不再自动写历史、加载时清除旧历史、移除历史页签并明示不保存；SEO 不再含科学研究等误分类词。"
   },
   {
     "slug": "life/phone-lookup",

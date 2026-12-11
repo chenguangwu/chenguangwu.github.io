@@ -185,7 +185,7 @@
     <div class="stat-grid-4" id="statGrid"></div>
     <div class="formula-box"><div class="formula-title">📐 计算公式 / 说明</div><div class="formula-eq">定投未来值 FV = Σ P·(1+r)^((n−i))，P 每期投入，r 期收益率，n 总期数。</div>
       <div class="formula-desc">基于定期定额投资模型：各期投入按预期年化增长至期末并累加得总资产；与一次性投入对比，用于基金定投规划（不含市场波动）。</div></div>
-<div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__dca_calculatorExport()">导出明细 CSV</button></div><div class="result-box" id="res" data-viz="line" data-unit="元"></div> <div id="dca_calculatorTable"></div> <div id="dca_calculatorDiff"></div> <div id="dca_calculatorChart"></div> <div id="dca_calculatorHist"></div>
+<div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__dca_calculatorExport()">导出历史摘要 CSV</button></div><div class="result-box" id="res" data-viz="line" data-unit="元"></div> <div id="dca_calculatorTable"></div> <div id="dca_calculatorDiff"></div> <div id="dca_calculatorChart"></div> <div id="dca_calculatorHist"></div>
 
     <div class="toolbar" style="margin-top:12px;">
       <button type="button" class="btn primary" onclick="exportCSV()">📥 导出CSV</button>
@@ -452,6 +452,11 @@ var monthly = +document.getElementById('monthly').value || 0;
 
     lumpBalance *= (1 + monthlyRate);
 
+    if(!isFinite(dcaBalance) || !isFinite(lumpBalance) || !isFinite(totalInvest)){
+      __dcaReject('在当前收益率与年限下资产数值溢出（超出有限数值范围），请降低收益率或缩短年限。');
+      return;
+    }
+
     dcaData.push({month: m, balance: dcaBalance});
     lumpData.push({month: m, balance: lumpBalance});
     investData.push({month: m, balance: totalInvest});
@@ -570,7 +575,10 @@ function __dcaSolveRatePct(target, monthly, initial, years){
   var lo = -0.99, hi = 5;
   var fLo = __dcaFutureValue(monthly, initial, years, lo * 100) - target;
   var fHi = __dcaFutureValue(monthly, initial, years, hi * 100) - target;
-  if (!isFinite(fLo) || !isFinite(fHi) || fLo >= 0 || fHi <= 0) return NaN;
+  if (!isFinite(fLo) || !isFinite(fHi)) return NaN;
+  if (Math.abs(fLo) <= 1e-6 * Math.max(1, Math.abs(target))) return lo * 100;
+  if (Math.abs(fHi) <= 1e-6 * Math.max(1, Math.abs(target))) return hi * 100;
+  if (fLo > 0 || fHi < 0) return NaN;
   for (var i = 0; i < 200; i++){
     var mid = (lo + hi) / 2;
     var fv = __dcaFutureValue(monthly, initial, years, mid * 100);
@@ -635,8 +643,15 @@ function drawChart(data){
   var cw = w - pad.left - pad.right;
   var ch = h - pad.top - pad.bottom;
 
-  var maxVal = Math.max(data.dcaFinal, data.lumpFinal) * 1.08;
-  var minVal = 0;
+  var __all=[];
+  for(var __i=0;__i<data.dcaData.length;__i++) __all.push(data.dcaData[__i].balance);
+  for(var __j=0;__j<data.lumpData.length;__j++) __all.push(data.lumpData[__j].balance);
+  for(var __k=0;__k<data.investData.length;__k++) __all.push(data.investData[__k].balance);
+  var __max=Math.max.apply(null,__all), __min=Math.min.apply(null,__all);
+  if(!isFinite(__max)||!isFinite(__min)){__max=1;__min=0;}
+  var maxVal = __max + Math.max(Math.abs(__max-__min)*0.08, 1);
+  var minVal = Math.min(0, __min - Math.max(Math.abs(__max-__min)*0.08, 1));
+  if(minVal === maxVal){ maxVal = minVal + 1; }
 
   ctx.strokeStyle = gridColor;
   ctx.lineWidth = 1;
@@ -844,10 +859,12 @@ function __dca_calculatorScore(t){
         if(raw===''||!isFinite(parseFloat(raw))) return 0;   // 必填缺失/非数字 → 拒绝
         nums.push(parseFloat(raw));
     }
-    if(parseFloat(document.getElementById('monthly').value)===0) return 0;   // 分母为 0 → 拒绝
-    var allZero=true;
-    for(var j=0;j<nums.length;j++){ if(nums[j]!==0){ allZero=false; break; } }
-    if(allZero) return 0;                                     // 输入全 0 → 拒绝
+    var __m=nums[0],__y=nums[1],__r=nums[2],__init=nums[3];
+    if(!Number.isInteger(__y)||__y<1||__y>50) return 0;   // 年限须为 1–50 整数，与主计算同口径
+    if(__m<0||__init<0) return 0;                          // 负投入拒绝
+    if(__m===0&&__init===0) return 0;                      // 两项均为 0 才无意义；月投入 0 + 本金 >0 合法
+    if(!isFinite(__r)) return 0;
+    if(1+(__r/100/12)<=0) return 0;                        // 月增长因子须为正
     return 1;                                                 // 正常求解（含英文标签与超范围警告）记通过
 }
 function __dca_calculatorTime(t){

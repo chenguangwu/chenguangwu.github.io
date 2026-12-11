@@ -5587,6 +5587,33 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     ref: "第731C批：monthly=0、initial=12000、1 年、12% 期初复利 ⇒ 12000×1.01^12=13,521.90，收益 1,521.90；旧守卫把 monthly 当分母拒绝 0，导致初始本金单独增长也无法计算。默认 monthly=1000 ⇒ 不命中。"
   },
   {
+    slug: "finance/dca-calculator",
+    inputs: { monthly: "1000", years: "1.5", rate: "8", initial: "0", target: "" },
+    clicks: ["calc()"],
+    expect: ["定投年限须为 1–50 的整数年"],
+    ref: "小数年限改变每月期数：主计算与历史判定均须拒绝，不得静默截断或标通过。"
+  },
+  {
+    slug: "finance/dca-calculator",
+    inputs: { monthly: "0", years: "1", rate: "12", initial: "12000", target: "" },
+    clicks: ["calc();var __s=__dca_calculatorScore(document.getElementById('res').innerText);document.getElementById('res').textContent='DCASCORE '+__s;"],
+    expect: ["DCASCORE 1"],
+    ref: "历史结论须复用主计算规则：月投入 0 + 初始本金 >0 合法，不得因 monthly=0 误判失败；年限非整数/负投入/双零才失败。"
+  },
+  {
+    slug: "finance/dca-calculator",
+    inputs: { monthly: "100", years: "1", rate: "8", initial: "0", target: "" },
+    clicks: ["var __t=__dcaFutureValue(100,0,1,-99);var __r=__dcaSolveRatePct(__t,100,0,1);document.getElementById('res').textContent='DCAEP '+__r.toFixed(2);"],
+    expect: ["DCAEP -99.00"],
+    ref: "止盈反推须接受端点解：目标恰等于年化 −99% 的期末值时，应返回 −99% 而非报超出范围。"
+  },
+  {
+    slug: "finance/dca-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/dca-calculator.html','utf8');var ok=h.indexOf('var __all=[]')>=0&&h.indexOf('Math.max.apply(null,__all)')>=0&&h.indexOf('导出历史摘要 CSV')>=0&&h.indexOf('资产数值溢出')>=0;document.getElementById('res').textContent='DCACHART '+(ok?'OK':'BAD');"],
+    expect: ["DCACHART OK"],
+    ref: "图表纵轴取定投/一次性/累计投入全序列极值；历史摘要与月度明细导出按钮分名；循环内非有限资产须拒绝。"
+  },
+  {
     slug: "finance/sharpe-ratio",
     inputs: { returns: "5\n5", riskFree: "0", annualize: "1" },
     clicks: ["calc()"],
