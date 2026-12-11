@@ -1501,6 +1501,8 @@ const CASES = [
   { slug: "surveying/slope-percent", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/slope-percent.html','utf8');var ok=h.indexOf('vals.push(ang)')>=0&&h.indexOf('current input')>=0&&h.indexOf('j===idx?pct:null')>=0;document.getElementById('__tbProbe').textContent='SLOPEPT '+(ok?'OK':'BAD');"], expect: ["SLOPEPT OK"], ref: "第354批：坡度图须把当前输入角并入横轴并增加当前输入点系列，不只显示 3° 网格。" },
   { slug: "surveying/scale-converter", inputs: {}, clicks: ["setMode('scale');document.getElementById('map').value='1';document.getElementById('mu').value='cm';document.getElementById('real').value='0.00001';document.getElementById('ru').value='cm';calc();var d=document.getElementById('detail').innerHTML;var ok=d.indexOf('0.00001 cm')>=0&&d.indexOf('0.0000 cm')<0;document.getElementById('__tbProbe').textContent='SCDETAIL '+(ok?'OK':'BAD');"], expect: ["SCDETAIL OK"], ref: "第354批：求比例尺推导明细须与主卡统一有效数字，N=0.00001 时不出现 0.0000。" },
   { slug:"surveying/convert-46", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/surveying/convert-46.html','utf8');var ok=h.indexOf('rec.dRaw=String(dRaw)')>=0&&h.indexOf('dRaw')>=0&&h.indexOf('rec.ddRaw=String(ddRaw)')>=0;document.getElementById('__tbProbe').textContent='C46NEG0 '+(ok?'OK':'BAD');"], expect:["C46NEG0 OK"], ref:"第359批：历史须保存原始度数字符串并优先回放，避免 -0°30′ 经 JSON 变成 +0.5°。" }
+  ,{ slug:"surveying/convert-46", inputs:{dd:"",d:"-0",m:"30",s:"0"}, expect:["-0.50000"], ref:"第414批：度分秒 -0°30′ 的符号取原始输入，结果须为 -0.50000，不能变成 +0.5。" }
+  ,{ slug:"surveying/convert-46", inputs:{dd:"120",ctype:"lon"}, expect:["不估算"], ref:"第414批：经度方向不得按纬度弧长估算，须明确提示随纬度变化不估算。" }
 ];
 
 async function main() {
