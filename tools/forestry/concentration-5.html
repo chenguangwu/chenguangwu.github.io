@@ -276,12 +276,10 @@ function __concentration_5Time(t){
 function __concentration_5Render(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__concentration_5Time(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -302,14 +300,9 @@ function __concentration_5Render(keys,rk,en){
             }catch(e2){}
             __concentration_5_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__concentration_5Time(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#concentration_5Chart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
+        var chart=document.getElementById('concentration_5Chart');
+        if(chart)chart.innerHTML='';
+        TBKit.chart.line('#concentration_5Chart',{labels:en?['Band 1','Band 2','Band 3','Band 4','Band 5','Band 6']:['档 1','档 2','档 3','档 4','档 5','档 6'],series:[{name:en?'Band lower bound (ions/cm³)':'参考档下限 (个/cm³)',data:[0,200,600,900,1200,1500]}],height:200,title:en?'Reference band thresholds':'参考档阈值'});
     }catch(e3){}
 }
 function __concentration_5Extras(){
@@ -322,6 +315,7 @@ function __concentration_5Extras(){
     if(!res) return;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
+    if(__concentration_5Score(res)<1) return;
     var now=Date.now();
     if(now-__concentration_5_last<1000) return;
     var last=null;
@@ -343,15 +337,16 @@ function __concentration_5Extras(){
 }
 function __concentration_5Export(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#concentration_5Table');
-        if(!box||!box.querySelector('tr')){
-            var snap=__concentration_5Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __concentration_5Render(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#concentration_5Table','concentration-5.csv'); } catch(e){}
+    var c=parseFloat(document.getElementById('conc')?document.getElementById('conc').value:'');
+    var en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    if(!isFinite(c)||c<0){
+        if(ToolBox&&ToolBox.showToast)ToolBox.showToast(en?'Enter a valid non-negative concentration first':'请先输入有效的非负浓度','warning');
+        return;
+    }
+    var rows=[[en?'Item':'项目',en?'Value':'值'],[en?'Ion concentration (ions/cm³)':'负离子浓度 (个/cm³)',String(c)]];
+    String(lastResult||'').split('\n').forEach(function(line){if(line.trim())rows.push([en?'Result':'结果',line.trim()]);});
+    rows.push([en?'Scope':'说明',en?'Numeric comparison only; not air-safety, medical, wellness or site-certification evidence.':'仅作数值对照，不代表空气安全、医疗疗效、康养适宜性或基地认证。']);
+    try { TBKit.util.exportCsv('concentration-5-current.csv',rows); } catch(e){}
 }
 function __concentration_5Presets(){
     if (typeof TBKit === 'undefined') return;

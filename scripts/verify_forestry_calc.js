@@ -277,6 +277,8 @@ const CASES = [
     "expect": ["个体数须逐项为正整数"],
     "ref": "旧实现 parseFloat('5_X') 会静默截成 5 继续统计，非法记号被悄悄吞掉；改为逐项校验有限正数并显式拒绝。默认合法数据不触发。"
   }
+,
+  { slug: "forestry/concentration-5", inputs: { conc:"200" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/forestry/concentration-5.html','utf8'));var ok=s.indexOf('有效性趋势')<0&&s.indexOf('Verdict')<0&&s.indexOf('__concentration_5Score(res)<1')>=0&&s.indexOf('concentration-5-current.csv')>=0;document.getElementById('__tbProbe').textContent='CONCSTAT '+(ok?'OK':'BAD');"], expect:["CONCSTAT OK"], ref:"第369批：历史不再用通过/未通过或有效性趋势；无效结果不入历史；导出改为当前浓度与完整结果说明，而非历史表。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
