@@ -583,12 +583,30 @@ var __recipeFR={'½':0.5,'¼':0.25,'¾':0.75,'⅓':1/3,'⅔':2/3,'⅛':0.125,'�
 var __recipeFoodUnits='dried\\s+(?:red\\s+)?chilies|tablespoons?|teaspoons?|tbsp|tsp|cups?|汤匙|茶匙|杯|g|克|kg|千克|ml|毫升|个|朵|根|块|只|片|勺|把|瓣|颗|粒|鸡蛋|eggs?|tomatoes|tomato|mushrooms?|peppers?|chilies|cloves?|scallions?|whites?|anise|head|box|bowl|stick|onion|potato|potatoes|broccoli|cucumbers|carp|fish|salmon|tofu|rice|beans|sea\\s+bass|bass';
 function __recipeScaleQty(text, factor){
   function qp(t){ if(__recipeFR[t]!=null) return __recipeFR[t]; if(t.indexOf('/')>=0){var p=t.split('/');return +p[0]/+p[1];} return +t; }
-  return String(text).replace(new RegExp('(\\d+(?:\\.\\d+)?|\\d+/\\d+|[½¼¾⅓⅔⅛⅜⅝⅞])\\s*((?:[a-z][a-z-]*\\s+){0,3}(?:'+__recipeFoodUnits+'))','g'), function(m,n,u){
+  function cnNum(t){
+    var map={零:0,一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+    if(t==='半') return 0.5;
+    if(t==='十') return 10;
+    if(t.indexOf('十')>=0){var p=t.split('十');var a=p[0]?map[p[0]]:1;var b=p[1]?map[p[1]]:0;return a*10+b;}
+    var n=0; for(var i=0;i<t.length;i++){ if(map[t[i]]==null) return NaN; n=n*10+map[t[i]]; } return n;
+  }
+  function fmt(q){ return String(+(q*factor).toFixed(2)); }
+  var s=String(text), tokens=[];
+  s=s.replace(/([一二两三四五六七八九十]+|半)\s*(个|根|颗|瓣|片|勺|杯|把|块|只|朵|汤匙|茶匙|斤|两)(半?)/g, function(m,num,unit,half){
+    var q=cnNum(num); if(!isFinite(q)||q<=0) return m;
+    if(half) q+=0.5;
+    tokens.push(fmt(q)+unit); return '\u0001'+(tokens.length-1)+'\u0001';
+  });
+  s=s.replace(/(?:a\s+)?half(?:\s+of)?\s+(onion|potato|chicken|cabbage|lemon|cucumber|tomato)/gi, function(m,unit){
+    tokens.push(fmt(0.5)+' '+unit); return '\u0001'+(tokens.length-1)+'\u0001';
+  });
+  s=s.replace(new RegExp('(\\d+(?:\\.\\d+)?|\\d+/\\d+|[½¼¾⅓⅔⅛⅜⅝⅞])\\s*((?:[a-z][a-z-]*\\s+){0,3}(?:'+__recipeFoodUnits+'))','g'), function(m,n,u){
     var q=qp(n); if(!isFinite(q)||q<=0) return m;
     var between=m.slice(n.length, m.length-u.length);
     var gap=/\s/.test(between)?' ':'';
-    return (+(q*factor).toFixed(2)) + gap + u;
+    return fmt(q) + gap + u;
   });
+  return s.replace(/\u0001(\d+)\u0001/g, function(m,i){ return tokens[+i]; });
 }
 var __recipeAllowedKey = '';
 function __recipeFallbackKey(main, cuisine, difficulty, method, timeLimit) {

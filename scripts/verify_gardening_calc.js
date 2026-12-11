@@ -520,6 +520,12 @@ const CASES = [
     expect: ["PLANTEN2 OK"],
     ref: "第372批：英文态复制与 CSV 使用结构化英文作物名、月份缩写、Direct sow/Year-round、Perennial 与 °C，不再混入中文。"
   },
+  {
+    slug: "gardening/garden-layout",
+    clicks: ["var q=allocate(90,[.2,.15,.1,.15,.2,.2]);var sum=q.reduce(function(a,b){return a+b;},0);document.getElementById('__tbProbe').textContent='GARDEN90 '+((sum===90&&q[3]===13)?'OK':'BAD '+q.join(','));"],
+    expect: ["GARDEN90 OK"],
+    ref: "第373批：英式 20m²、90 株按最大余数分配为 18/14/9/13/18/18，合计 90；示例苗费 2189、合计 3389 与代码一致。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);

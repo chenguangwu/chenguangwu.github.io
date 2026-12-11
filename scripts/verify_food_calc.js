@@ -1810,7 +1810,13 @@ const CASES = [
   "clicks": ["calc();var h=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');var ok=h.indexOf('勾选“加盐”时请填写原汤已有食盐')>=0&&h.indexOf('8.0 g')<0&&h.indexOf('8.0g')<0;document.getElementById('__tbProbe').textContent='SOUPUNKON '+((ok)?'OK':'BAD '+h.slice(0,160));"],
   "expect": ["SOUPUNKON OK"],
   "ref": "第563批：清淡 1000ml、偏好 0、勾选加盐且原汤盐留空时，不得把未知当 0 推荐新增 8 g；必须提示先填写已有盐，且结果中不出现确定新增量。"
-}
+},
+  {
+    slug: "food/recipe-generator",
+    clicks: ["var a=__recipeScaleQty('一个半洋葱',2),b=__recipeScaleQty('两根胡萝卜',2),c=__recipeScaleQty('半颗白菜',2),d=__recipeScaleQty('half onion',2),e=__recipeScaleQty('2 tomatoes',2);var ok=a==='3个洋葱'&&b==='4根胡萝卜'&&c==='1颗白菜'&&d==='1 onion'&&e==='4 tomatoes';document.getElementById('__tbProbe').textContent='RECQTY '+(ok?'OK':'BAD');"],
+    expect: ["RECQTY OK"],
+    ref: "第373批：份数缩放补齐中文数量（一个半/两根/半颗）与英文 half；先做文字替换再统一数字缩放，避免二次放大。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);
