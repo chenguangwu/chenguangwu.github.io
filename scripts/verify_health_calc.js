@@ -1116,6 +1116,9 @@ const CASES = [
   "expect": ["CAFEMPTY OK"],
   "ref": "第1304批·首次快捷添加混入默认美式修复：去掉初始化与重置的 addDrink 预置，页面从空列表开始；旧版末尾 addDrink() 预置一杯 95mg、resetDrinks 也预置 ⇒ BAD。真机空列表点绿茶仅 1 行 28mg，重置回 0 行 0mg。"
 }
+  ,{ slug:"health/gfr-calculator", inputs:{age:"130",cr:"1.4",weight:"70",height:"175"}, expect:["--"], ref:"第395批：Cockcroft/MDRD 不适用于 >120 岁极端年龄，(140−年龄) 会变负；超范围须清空 eGFR 与分期，不能显示负值。" }
+  ,{ slug:"health/gfr-calculator", inputs:{age:"62",cr:"1.4",weight:"70",height:"50",wtBasis:"ibw"}, expect:["--"], ref:"第395批：身高 50 cm 代入 Devine 得负 IBW，选择 IBW 口径时须清空结果，不能拿负体重算 Cockcroft。" }
+
 ];
 
 async function main() {
