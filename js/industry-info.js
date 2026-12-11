@@ -142,7 +142,7 @@ window.INDUSTRY_INFO = {
   'audio'                : { name: '音频处理', icon: '🎧', hot: 88803 },
   'forex'                : { name: '外汇交易', icon: '💱', hot: 87767 },
   'cleaning'             : { name: '清洁保洁', icon: '🧹', hot: 85757 },
-  'library'              : { name: '图书档案', icon: '📚', hot: 85209 },
+  'library'              : { name: '图书档案', icon: '📚', hot: 85211 },
   'pr'                   : { name: '公关传播', icon: '📢', hot: 81735 },
   'urban'                : { name: '城市规划', icon: '🏙️', hot: 80279 },
   'video'                : { name: '视频处理', icon: '🎬', hot: 79159 },

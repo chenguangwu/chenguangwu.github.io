@@ -284,8 +284,32 @@ const CASES = [
 {
   "slug": "library/citation-format",
   "clicks": ["document.getElementById('docType').value='book';onTypeChange();document.getElementById('title').value='图书馆学概论';document.getElementById('seq').value='5';document.getElementById('edition').value='2';document.getElementById('place').value='北京';document.getElementById('publisher').value='科学出版社';document.getElementById('year').value='2023';document.getElementById('pages').value='35-42';render()"],
-  "expect": ["[5]", "[M]. 2版. 北京: 科学出版社, 2023.35-42."],
-  "ref": "GB/T 7714-2015 专著著录：`[序号] 作者. 题名[M]. 版本. 出版地: 出版社, 出版年: 页码.`（页面页码前用 `.` 而非 `:`）。注入 docType=book、title=图书馆学概论、seq=5、edition=2、place=北京、publisher=科学出版社、year=2023、pages=35-42 ⇒ `[5] … 图书馆学概论[M]. 2版. 北京: 科学出版社, 2023.35-42.`。默认 docType=journal ⇒ `[1] … 数字图书馆建设与发展研究[J]. 中国图书馆学报, 2023,49(3): …`，不含 `[M]`/`2版`/`35-42`，两态不同。判别器清空 clicks 后 docType 回落到 select 默认 journal，仍走 [J] 分支，expect 失配。（作者段由桩内 appendChild 拼串生成、与真机不同，故断言不从作者段起算，只锚类型标识起算的著录体。）"
+  "expect": ["[5]", "[M]. 2版. 北京: 科学出版社, 2023: 35-42."],
+  "ref": "GB/T 7714-2015 专著著录：`[序号] 作者. 题名[M]. 版本. 出版地: 出版社, 出版年: 页码.`（GB/T 7714 图书页码用 `: 起止页`，不是句点直连）。注入 docType=book、title=图书馆学概论、seq=5、edition=2、place=北京、publisher=科学出版社、year=2023、pages=35-42 ⇒ `[5] … 图书馆学概论[M]. 2版. 北京: 科学出版社, 2023: 35-42.`。默认 docType=journal ⇒ `[1] … 数字图书馆建设与发展研究[J]. 中国图书馆学报, 2023,49(3): …`，不含 `[M]`/`2版`/`35-42`，两态不同。判别器清空 clicks 后 docType 回落到 select 默认 journal，仍走 [J] 分支，expect 失配。（作者段由桩内 appendChild 拼串生成、与真机不同，故断言不从作者段起算，只锚类型标识起算的著录体。）"
+},
+{
+  "slug": "library/citation-format",
+  "clicks": ["document.getElementById('docType').value='book';onTypeChange();authors=[''];"+"renderAuthors();document.getElementById('title').value='无作者书名';document.getElementById('seq').value='8';document.getElementById('place').value='北京';document.getElementById('publisher').value='科学出版社';document.getElementById('year').value='2023';document.getElementById('pages').value='5-9';render()"],
+  "expect": ["[8] 无作者书名[M]. 北京: 科学出版社, 2023: 5-9."],
+  "ref": "无作者时不得自动补「佚名/Anonymous」：authors 为空串时 fmtAuthors 返回空串，输出直接从题名开始；图书页码使用 `: 5-9`。若回退为 Anonymous/佚名，expect 失配。"
+},
+{
+  "slug": "library/citation-format",
+  "clicks": ["document.getElementById('docType').value='book';onTypeChange();authors=['欧阳修'];"+"renderAuthors();document.getElementById('title').value='复姓测试';document.getElementById('seq').value='9';render()"],
+  "expect": ["欧阳 修. 复姓测试[M]"],
+  "ref": "复姓作者「欧阳修」应拆为「欧阳 修」，不能拆成「欧 阳修」；页面内置欧阳/司马/上官等复姓表，命中后按两字姓输出。"
+},
+{
+  "slug": "library/citation-format",
+  "clicks": ["document.getElementById('title').value='';render();document.getElementById('output').textContent='COPYGUARD-'+document.getElementById('output').dataset.empty"],
+  "expect": ["COPYGUARD-1"],
+  "ref": "空题名时 render 给 output 标记 data-empty=1，copyCite 必须先拦截而不是复制提示语；探针读取该标记，若 guard 被移除则 dataset.empty 为空、expect 失配。"
+},
+{
+  "slug": "library/citation-format",
+  "clicks": ["document.getElementById('output').textContent='X'.repeat(2500)+'END';document.getElementById('output').textContent='LEN='+__citation_formatResText().length"],
+  "expect": ["LEN=2503"],
+  "ref": "历史/导出结果不得截断到 2000 字：__citation_formatResText 直接返回完整文本，2500 个 X 加 END 共 2503 字符；若仍有 slice(0,2000)，expect 失配。"
 },
 {
   "slug": "library/citation-format",
