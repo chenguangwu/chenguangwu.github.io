@@ -205,7 +205,7 @@ const CASES = [
     expect: ["静息心率须 ≥30 且低于最大心率"],
     ref: "SF-N58：原校验写成 `restHR >= age+100`，只在年龄 60 时等价于「静息<最大」；80 岁/静息 170 因 170<180 被判合法 ⇒ maxHR 140、HRR −30、靶心率 155–152 bpm（下限高于上限且超最大心率）。现直接比 `220−age`，命中「静息心率须 ≥30 且低于最大心率」。默认 42 岁/42 静息正常出区间 ⇒ 零逃生。" },
   { slug: "sports/sports-calculator", inputs: { "slope-deg": "90" },
-    expect: ["角度接近或等于 90° 时坡度百分比趋于无穷"],
+    expect: ["角度须在 0–63.4° 之间"],
     ref: "SF-N59：tan(90°) 奇点，原式输出 1.63e18% 并标「黑道（专家）」；input max 也由 90 收紧为 89。注入 90（绕过 max 属性）命中提示并清空百分比框。默认未填角度 ⇒ 零逃生。" },
   { slug: "sports/sports-calculator", inputs: { "slope-pct": "-50" },
     expect: ["坡度百分比需在 0–200% 之间"],
@@ -3098,6 +3098,8 @@ const CASES = [
   ,{ slug:"sports/ratio-18", clicks:["document.getElementById('intensity').value='200';calc(true);document.getElementById('__tbProbe').textContent='R18INV '+((window.__ratio_18Valid===false)?'OK':'BAD');"], expect:["R18INV OK"], ref:"第397批：强度 200% 超出模型范围必须停算并置无效状态。" }
   ,{ slug:"sports/ratio-18", clicks:["document.getElementById('intensity').value='65';calc(true);document.getElementById('__tbProbe').textContent='R18OK '+((window.__ratio_18Valid===true)?'OK':'BAD');"], expect:["R18OK OK"], ref:"第397批：恢复有效强度后计算状态回到有效。" }
   ,{ slug:"sports/wangqiudefenlvfenxi", inputs:{rt:"0"}, expect:["全场总得分须 ≥1"], ref:"第403批：全场总得分声明最少 1，填 0 必须报错中止，不能当作未填写继续算发球统计。" }
+  ,{ slug:"sports/sports-calculator", inputs:{"slope-deg":"70"}, expect:["角度须在 0–63.4° 之间"], ref:"第404批：角度方向上限须与百分比 0–200% 统一，70°≈274.7% 不再被接受。" }
+  ,{ slug:"sports/sports-calculator", inputs:{"slope-deg":"60"}, expect:["173.2%"], ref:"第404批：60°≈173.2% 仍在 0–200% 内，应正常输出。" }
 ];
 
 // ---------------------------------------------------------------- main
