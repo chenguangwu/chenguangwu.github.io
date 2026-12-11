@@ -533,6 +533,11 @@ const CASES = [
   clicks: ["document.getElementById('rl').value='';document.getElementById('rw').value='-2';renderItems();var c=document.getElementById('canvas'),tip=document.getElementById('empty-tip');var bad=c.style.width==='0px'&&tip.style.display!=='none'&&tip.textContent.indexOf('1–20')>=0;document.getElementById('rl').value='5';document.getElementById('rw').value='4';renderItems();var good=c.style.width!=='0px'&&c.style.width.indexOf('px')>0;document.getElementById('__tbProbe').textContent='FLBAD '+(bad&&good?'OK':'BAD '+c.style.width+'|'+tip.textContent);"],
   expect: ["FLBAD OK"],
   ref: "家具布局空/负尺寸时画布归零并显示 1–20m 提示，恢复 5×4 后画布恢复 300px，证明不再静默回退。",
+},{
+  slug: "home/furniture-layout",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/js/common.js','utf8');var a=globalThis.__tbFs.readFileSync(process.cwd()+'/js/app.js','utf8');var ok=h.indexOf('if(window.showHotTools)showHotTools();else location.href=')>=0&&a.indexOf('function showHotTools()')>=0;document.getElementById('__tbProbe').textContent='HOTSAFE '+(ok?'OK':'BAD');"],
+  expect: ["HOTSAFE OK"],
+  ref: "子页面导航「热门工具」必须优先调用首页已定义的 showHotTools，未定义时回退 index.html#hot，不能直接裸调用抛 ReferenceError。",
 },];
 async function main() {
   const only = process.argv.slice(2);

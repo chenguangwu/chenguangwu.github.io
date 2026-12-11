@@ -5604,8 +5604,12 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/birthday-paradox.html','utf8');var ok=h.indexOf('适用 1≤N≤D≤10000')>=0&&h.indexOf('N&gt;D 时必然重复')>=0&&h.indexOf('__birthday_paradox_timer')>=0&&h.indexOf('当前没有有效结果')>=0;document.getElementById('__tbProbe').textContent='BDRANGE '+(ok?'OK':'BAD');"],
   expect: ["BDRANGE OK"],
   ref: "公式框须声明 N≤D 适用区间与 N>D 必然重复；节流须补末次输入；无效结果不得导出当前明细。"
-},
-{
+},{
+  slug: "life/birthday-paradox",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/birthday-paradox.html','utf8');var ok=h.indexOf('var cell=(typeof csvCell')>=0&&h.indexOf('function __birthday_paradoxExport')>=0&&h.indexOf('不再抛 Can\\'t find variable: csvCell')>=0;document.getElementById('__tbProbe').textContent='BDCSV '+(ok?'OK':'BAD');"],
+  expect: ["BDCSV OK"],
+  ref: "生日悖论导出明细在共享层未挂 csvCell 时必须走页面本地兜底，不能再抛 Can't find variable: csvCell。"
+},{
   slug: "life/detector-checker-strength",
   inputs: { pwdInput: "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890!@#$%^&*()" },
   clicks: ["checkStrength();"],

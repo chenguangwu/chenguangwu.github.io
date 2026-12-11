@@ -29,6 +29,9 @@
   color:var(--text-muted);
   font-size:14px;
   position:relative;
+  background:transparent;
+  width:100%;
+  font-family:inherit;
 }
 .audio-drop:hover,.audio-drop.dragover{
   border-color:var(--primary);
@@ -212,12 +215,12 @@
       <div class="formula-desc tb-bi"><span class="t-zh">上传音频，在波形上拖选片段，试听后导出为 WAV。纯本地处理，文件不会上传。从长录音中截取一段精彩片段或去头尾静音，生成可直接使用的短音频。</span><span class="t-en">Trim an audio clip to a selection</span></div>
     </div>
 
-    <div class="audio-drop" id="audioDrop" onclick="document.getElementById('audioFileInput').click()">
+    <button type="button" class="audio-drop" id="audioDrop" onclick="document.getElementById('audioFileInput').click()" aria-label="选择或拖拽音频文件">
       <span class="drop-icon">🎵</span>
       <span>点击或拖拽音频文件到此处</span>
       <br><small>支持 MP3 / WAV / OGG / M4A / FLAC / WebM 等浏览器可解码格式</small>
-      <input type="file" id="audioFileInput" accept="audio/*" onchange="handleFileSelect(event)" aria-label="选择音频文件">
-    </div>
+    </button>
+    <input type="file" id="audioFileInput" accept="audio/*" onchange="handleFileSelect(event)" aria-label="选择音频文件" style="display:none;">
 
     <div class="file-info" id="fileInfo">
       <div class="fi-name">📄 <span id="fiName">—</span></div>
@@ -261,16 +264,16 @@
     <div class="time-inputs">
       <div class="time-field">
         <label for="startInput">起始时间 <span class="hint">0 ~ 总时长</span></label>
-        <input type="number" id="startInput" min="0" step="0.01" value="0" placeholder="0.00" oninput="onTimeInput('start',this.value)">
+        <input type="number" id="startInput" min="0" step="0.01" value="0" placeholder="0.00" oninput="onTimeInput('start',this.value)" onblur="normalizeTimeInput('start')">
       </div>
       <div class="time-field">
         <label for="endInput">结束时间 <span class="hint">0 ~ 总时长</span></label>
-        <input type="number" id="endInput" min="0" step="0.01" value="0" placeholder="0.00" oninput="onTimeInput('end',this.value)">
+        <input type="number" id="endInput" min="0" step="0.01" value="0" placeholder="0.00" oninput="onTimeInput('end',this.value)" onblur="normalizeTimeInput('end')">
       </div>
     </div>
 
     <div class="toolbar" style="margin-top:14px;">
-      <label style="display:flex;align-items:center;gap:6px;font-size:13px;" for="fadeMs"><input type="checkbox" id="fadeEnable" checked style="width:auto;"> 首尾淡变</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;" for="fadeEnable"><input type="checkbox" id="fadeEnable" checked style="width:auto;"> 首尾淡变</label>
       <input type="number" id="fadeMs" min="0" max="50" step="1" value="5" style="width:70px;" title="淡变时长（毫秒）" data-i18n-title="tool.aria.fade_ms"> <span style="font-size:12px;color:var(--text-muted);">ms</span>
       <button type="button" class="btn primary" id="btnPreview" onclick="togglePreview()" disabled><span class="ico">▶</span> 试听片段</button>
       <button type="button" class="btn" id="btnStop" onclick="stopPreview()" disabled><span class="ico">⏹</span> 停止</button>
@@ -279,6 +282,7 @@
       <button type="button" class="btn" id="btnResetSel" onclick="resetSelection()" disabled><span class="ico">↺</span> 重置选区</button>
     </div>
 
+    <div id="audio_cutPresets" style="margin:8px 0;"></div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__audio_cutExport()">导出明细 CSV</button></div><div class="result-box" id="resultBox"></div> <div id="audio_cutTable"></div> <div id="audio_cutDiff"></div> <div id="audio_cutChart"></div> <div id="audio_cutHist"></div>
     <div class="info-box">🔒 所有音频处理均在浏览器本地完成，文件不会被上传到任何服务器。</div>
   </div>
@@ -319,7 +323,7 @@
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>剪切后为什么开头有咔哒一声？</dt><dd>当裁剪点落在波形非零位置，信号被硬切断会形成不连续的跳变产生爆音。在裁剪边界加极短的淡入淡出（几毫秒）即可消除，本工具在波形上拖选后导出即应用该处理。</dd>
-<dt>剪切会损失音质吗？</dt><dd>纯按采样点截取是无损的（非重编码），只要导出格式与原精度一致（如都导出 WAV）就不会二次有损；若导出为有损格式才会引入压缩损失。</dd>
+<dt>剪切会损失音质吗？</dt><dd>本工具固定导出 16-bit PCM WAV，不会引入 MP3/AAC 这类有损压缩；但默认 5 ms 首尾淡变会修改首尾样本，浏览器解码也可能按音频上下文重采样，因此不承诺保留原文件格式或原始采样率/位深。需要逐样本原样保留时请关闭淡变并核对导出采样率。</dd>
 </dl>
 </div>
 </section>
@@ -400,7 +404,7 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="格式">Format</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="保持 WAV/FLAC 无损或 MP3 有损">keep WAV/FLAC lossless or MP3</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="导出固定为 16-bit PCM WAV；采样率可能被浏览器解码重采样，默认淡变会修改首尾样本">exports fixed 16-bit PCM WAV; sample rate may be resampled during browser decoding and the default fade modifies the first/last samples</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">PCM / MPEG Audio</td>
         </tr>
         <tr>
@@ -419,7 +423,7 @@
       <li>建议在主流浏览器（Chrome / Safari / Firefox / Edge）中使用</li>
       <li>首次播放/试听需用户交互后浏览器才会允许音频输出</li>
       <li>大文件解码可能需要数秒，请耐心等待</li>
-      <li>导出的 WAV 文件体积较大（约每分钟 10MB/单声道），请注意存储空间</li>
+      <li>导出的 WAV 体积随采样率与声道数变化：44.1 kHz、16-bit PCM 单声道约 5.3 MB/分钟，立体声约 10.6 MB/分钟</li>
     </ul>
   </div>
 
@@ -866,7 +870,18 @@ function onTimeInput(which, val) {
   }
   timeInputValid = true;
   drawWaveform();
-  updateSelInfo(true); // 回填被钳制后的实际选区
+  updateSelInfo(false); // 输入期间保留用户草稿，失焦时再规范化
+}
+
+function normalizeTimeInput(which) {
+  if (!audioBuffer) return;
+  var el = document.getElementById(which === 'start' ? 'startInput' : 'endInput');
+  if (!el) return;
+  if (!timeInputValid) {
+    el.value = (which === 'start' ? selStart : selEnd).toFixed(3);
+    return;
+  }
+  el.value = (which === 'start' ? selStart : selEnd).toFixed(3);
 }
 
 function selectAll() {
@@ -1230,6 +1245,13 @@ function __audio_cutRender(keys,rk,en){
                         updateSelInfo(true);
                     }
                 }
+                var fe=document.getElementById('fadeEnable');
+                if(fe && data.fadeEnable!=null) fe.checked=(data.fadeEnable===true||data.fadeEnable==='true'||data.fadeEnable==='1'||data.fadeEnable===1||data.fadeEnable==='on');
+                var fm=document.getElementById('fadeMs');
+                if(fm && data.fadeMs!=null){
+                    var fv=parseFloat(data.fadeMs);
+                    fm.value=isFinite(fv)?String(clamp(fv,0,50)):'5';
+                }
             }catch(e2){}
             __audio_cut_skip=false;
         });
@@ -1349,7 +1371,7 @@ else document.addEventListener('DOMContentLoaded', __audio_cutBoot);
       "name": "剪切会损失音质吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "纯按采样点截取是无损的（非重编码），只要导出格式与原精度一致（如都导出 WAV）就不会二次有损；若导出为有损格式才会引入压缩损失。"
+        "text": "本工具固定导出 16-bit PCM WAV，不会引入 MP3/AAC 这类有损压缩；但默认 5 ms 首尾淡变会修改首尾样本，浏览器解码也可能按音频上下文重采样，因此不承诺保留原文件格式或原始采样率/位深。需要逐样本原样保留时请关闭淡变并核对导出采样率。"
       }
     }
   ]
