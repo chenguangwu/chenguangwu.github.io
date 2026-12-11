@@ -291,8 +291,8 @@ const p=num('p'),r=num('r'),t=num('t');
             const ratio=p===0?'不适用（0/0）':(sh/sl).toFixed(3);
             let htmlGrid='';
             var __g2=dataGrid([
-                [(sh/1e6).toFixed(2),'环向应力 σ_h (MPa)'],
-                [(sl/1e6).toFixed(3), '纵向应力 σ_l (MPa)（封闭端）'],
+                [__hsMPa(sh/1e6),'环向应力 σ_h (MPa)'],
+                [__hsMPa(sl/1e6), '纵向应力 σ_l (MPa)（封闭端）'],
                 [ratio, '环向/纵向 应力比']
             ]);
             var warn=(r/t<10)?'<div class="tip-box tip-warn" style="margin-top:8px;">r/t='+(r/t).toFixed(1)+' &lt; 10，薄壁假设不再适用，环向/纵向应力仅作粗估；请改用厚壁圆筒理论。</div>':'<div class="tip-box" style="margin-top:8px;">适用薄壁（r/t ≥ 10）内压圆筒；纵向应力按两端封闭、端盖压力沿轴向平衡推导，开口圆筒不应使用该纵向应力。</div>';
@@ -315,8 +315,8 @@ function __hoop_stressExtras(){
     TBKit.matrix.table('#hoop_stressTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['环向应力 σ_h (MPa)', (sh/1e6).toFixed(2)],
-            ['纵向应力 (MPa)', (p*r/(2*t)/1e6).toFixed(3)],
+            ['环向应力 σ_h (MPa)', __hsMPa(sh/1e6)],
+            ['纵向应力 (MPa)', __hsMPa(p*r/(2*t)/1e6)],
             ['环向/纵向 应力比', p===0?'不适用（0/0）':(sh/(p*r/(2*t))).toFixed(3)],
         ]
     });
@@ -397,8 +397,16 @@ function __hsReadInputs(){
   return {ok:ok,v:v};
 }
 function __hsPLabel(p){
-  if(p>=1e5) return (p/1e6).toFixed(2)+' MPa';
-  return (Math.round(p*1000)/1000)+' Pa';
+  if(p===0) return '0 Pa';
+  if(p>=1e5) return (+(p/1e6).toPrecision(3))+' MPa';
+  if(p>=1) return (+p.toPrecision(3))+' Pa';
+  if(p>=1e-3) return (+(p*1e3).toPrecision(3))+' mPa';
+  return p.toExponential(2)+' Pa';
+}
+function __hsMPa(v){
+  if(!isFinite(v)) return '—';
+  if(v===0) return '0.000';
+  return Math.abs(v)>=0.001?v.toFixed(2):v.toPrecision(4);
 }
 function __hsSweep(){
   var rd=__hsReadInputs();
@@ -411,9 +419,9 @@ function __hsSweep(){
     var p=p0*mults[k];
     labels.push(__hsPLabel(p));
     x.push(p);
-    dHoop.push(Math.round(p*r/t/1e6*1000)/1000);
-    dLong.push(Math.round(p*r/(2*t)/1e6*1000)/1000);
-    rows.push([__hsPLabel(p),(Math.round(p*r/t/1e6*1000)/1000).toFixed(3),(Math.round(p*r/(2*t)/1e6*1000)/1000).toFixed(3)]);
+    dHoop.push(p*r/t/1e6);
+    dLong.push(p*r/(2*t)/1e6);
+    rows.push([__hsPLabel(p),__hsMPa(p*r/t/1e6),__hsMPa(p*r/(2*t)/1e6)]);
   }
   return {labels:labels,x:x,dHoop:dHoop,dLong:dLong,rows:rows};
 }

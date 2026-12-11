@@ -17,7 +17,8 @@ const CASES = [
   { slug: "structural/deflection-cantilever-udl", inputs: { w: "0", L: "3", E: "200e9", d: "0.15" }, expect: ["0.000 挠度 δ (mm)"], ref: "零荷载为合法边界：δ=0，主区出 0.000，图表出零曲线而非旧正曲线。" },
   { slug: "structural/deflection-cantilever-udl", inputs: { w: "", L: "3", E: "200e9", d: "0.15" }, expect: ["请填写「均布载荷 w (N/m)」后再计算。"], ref: "w 留空：守卫拦截并清空明细表/图表，不按 0 兜底。" },
   { slug: "structural/euler-buckling", inputs: { E: "210e9", I: "2e-6", L: "3" }, expect: ["460581.5 临界载荷"], ref: "P_cr=π²EI/L²" },
-  { slug: "structural/hoop-stress", inputs: { p: "0", r: "0.6", t: "0.02" }, expect: ["不适用（0/0）"], ref: "p=0 时 σh=σl=0，旧版用 `(p*r/(2*t)||1)` 分母得 0.000，看似有效；现明确 0/0 未定义。默认 p=2e6 不命中。" },
+  { slug: "structural/hoop-stress", inputs: { p: "0.0001", r: "0.6", t: "0.02" }, clicks: ["document.getElementById('__tbProbe').textContent='HSLOW '+__hsPLabel(0.000025);"], expect: ["HSLOW 2.50e-5 Pa"], ref: "第425批：0.0001 Pa 扫描首点 2.5e-5 Pa 须按量级显示，不能全部舍入成 0 Pa；旧实现 0.001 Pa 舍入失败。" },
+{ slug: "structural/hoop-stress", inputs: { p: "0", r: "0.6", t: "0.02" }, expect: ["不适用（0/0）"], ref: "p=0 时 σh=σl=0，旧版用 `(p*r/(2*t)||1)` 分母得 0.000，看似有效；现明确 0/0 未定义。默认 p=2e6 不命中。" },
   { slug: "structural/hoop-stress", inputs: { p: "1", r: "0.6", t: "0" }, expect: ["内压 p 须 ≥ 0，半径 r 与壁厚 t 须 > 0"], ref: "t=0 旧版直接除零得 Infinity；新增几何校验后中止。" },
   { slug: "structural/beam-shear-stress", inputs: { V: "0", A: "0.05" }, expect: ["未定义（0/0）"], ref: "V=0 时峰值/平均均为 0，旧版比值为 0.000；现标未定义。" },
   { slug: "structural/beam-shear-stress", inputs: { V: "10", A: "0" }, expect: ["截面积 A 必须为 &gt; 0"], ref: "A=0 旧版除零得 Infinity；新增正面积校验。" },
@@ -50,7 +51,8 @@ const CASES = [
   { slug: "structural/stress-concentration", inputs: { Kt: "2.5", snom: "150" }, expect: ["375.00 最大应力"], ref: "σ_max=2.5×150=375" },
   { slug: "structural/stress-concentration", inputs: { Kt: "2", snom: "0" }, expect: ["0.0000 回算名义应力", "不适用"], ref: "名义应力为 0：σ_max=0，放大倍数 0/0 标不适用，回算 σmax/Kt=0。" },
   { slug: "structural/stress-concentration", inputs: { Kt: "0", snom: "100" }, expect: ["请填写大于 0 的应力集中系数 K_t 后再计算。"], ref: "Kt=0 非法：主区报错，不出最大应力。" },
-  { slug: "structural/thermal-strain", inputs: { a: "-0.000012", dT: "100" }, expect: ["线膨胀系数不得为负"], ref: "负系数：主区报错，明细/历史不更新。" },
+  { slug: "structural/thermal-strain", inputs: { a: "1e308", dT: "100" }, clicks: ["calcTool();"], expect: ["非有限值"], ref: "第425批：α=1e308、ΔT=100 乘积溢出时主区报超出/未定义，明细不得写 Infinity 或记录历史。" },
+{ slug: "structural/thermal-strain", inputs: { a: "-0.000012", dT: "100" }, expect: ["线膨胀系数不得为负"], ref: "负系数：主区报错，明细/历史不更新。" },
   { slug: "structural/ss-udl-moment", inputs: { w: "10", L: "0" }, expect: ["跨度 L 须为大于 0 的有限数值。"], ref: "零跨长：拒绝，不再分母兜底出 0。" },
   { slug: "structural/ss-udl-moment", inputs: { w: "", L: "4" }, expect: ["请填写均布荷载 w 与跨度 L 后再计算。"], ref: "w 留空：逐项守卫拦截。" },
   { slug: "structural/thermal-strain",
@@ -60,7 +62,8 @@ const CASES = [
 
   { slug: "structural/thermal-strain", inputs: { a: "12e-6", dT: "200" }, expect: ["0.00240 热应变"], ref: "ε=αΔT=2.4e-3" },
   { slug: "structural/torsional-shear-shaft", inputs: { T: "1000", d: "0.06" }, expect: ["23.58 剪应力"], ref: "τ=16T/(πd³)" },
-  { slug: "structural/von-mises-2d", inputs: { sx: "200e6", sy: "80e6", t: "50e6" }, expect: ["194.68 等效应力"], ref: "σ_vm=√(σx²-σxσy+σy²+3τ²)" },
+  { slug: "structural/von-mises-2d", inputs: { sx: "1e200", sy: "0", t: "0" }, clicks: ["calcTool();"], expect: ["1e+194", "5e+193"], ref: "第425批：1e200 Pa 量级先在最大量级上归一化再开方，等效应力 1e200 Pa、面内/绝对剪应力 5e199 Pa 均可表示；旧实现平方溢出返回 —。" },
+{ slug: "structural/von-mises-2d", inputs: { sx: "200e6", sy: "80e6", t: "50e6" }, expect: ["194.68 等效应力"], ref: "σ_vm=√(σx²-σxσy+σy²+3τ²)" },
   { slug: "structural/von-mises-2d", inputs: { sx: "200e6", sy: "", t: "50e6" }, clicks: ["calcTool()"], expect: ["请填写 σx、σy 与 τ 三项参数后再计算。"], ref: "单项留空：旧代码 num() 将空值转 0 继续绘图/出明细；新守卫必须提示且不按 0 兜底。" },
   { slug: "structural/von-mises-2d", inputs: { sx: "100e6", sy: "100e6", t: "0" }, clicks: ["calcTool()"], expect: ["0.00 面内最大剪应力", "50.00 绝对最大剪应力"], ref: "等双轴 100/100/0：面内最大剪应力=0；主应力 100、100、0，绝对最大剪应力=(100-0)/2=50 MPa，两者口径不同须分别显示。" },
 
@@ -90,7 +93,8 @@ const CASES = [
     "ref": "实心圆截面 d = 200 mm：惯性矩 I = πd⁴/64 = π×1.6e9/64 = 78539816.34 mm⁴ ≈ 7.854e+7；截面模量 W = I/(d/2) = 78539816.34/100 = 785398.16 mm³；半径 r = d/2 = 100.0000 mm。页面输出数值与独立复算逐项吻合（注意：页面单位标签 I/W 标注有误，正确单位应为 mm⁴/mm³，此处仅锚定不受标签影响的数值串）。HTML 默认 d=0.1 → I=4908738.52、W=98174.77、r=0.0500，默认态不产生该组值。"
   }
 ,
-  {
+  { slug: "structural/beam-shear-center", inputs: { P: "10" }, clicks: ["document.getElementById('P').value='0';calcTool();"], expect: ["0.000 支座剪力 V (kN)", "0.0 V (N)"], ref: "第425批：P=0 是合法零荷载，两支座反力为 0；旧实现按正数守卫拒绝。" },
+{
     "slug": "structural/beam-shear-center",
     "inputs": {"P":"20"},
     "clicks": ["calcTool()"],
@@ -101,14 +105,14 @@ const CASES = [
     "slug": "structural/beam-shear-center",
     "inputs": {"P":""},
     "clicks": ["calcTool()"],
-    "expect": ["请填写集中力 P 的正有限数值后再计算。"],
+    "expect": ["请填写集中力 P 的非负有限数值后再计算。"],
     "ref": "空 P 守卫：清空后主区报错，不出支座剪力数值，明细/图表一并清空。"
   },
   {
     "slug": "structural/beam-shear-center",
     "inputs": {"P":"-5"},
     "clicks": ["calcTool()"],
-    "expect": ["请填写集中力 P 的正有限数值后再计算。"],
+    "expect": ["请填写集中力 P 的非负有限数值后再计算。"],
     "ref": "负 P 守卫：非正荷载不出反力结果，不复用旧明细。"
   }
 ,

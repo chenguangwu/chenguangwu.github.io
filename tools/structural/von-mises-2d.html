@@ -244,14 +244,18 @@ function __vmClearAux(){
             var cc=document.getElementById('vmChart'); if(cc)cc.innerHTML='';
         }
 function __vmDerived(sx,sy,t){
-            const vm=Math.sqrt(sx*sx-sx*sy+sy*sy+3*t*t);
-            const vm0=Math.sqrt(sx*sx-sx*sy+sy*sy);
-            const half=(sx-sy)/2;
-            const tauIn=Math.sqrt(half*half+t*t);
-            const avg=(sx+sy)/2, half2=Math.sqrt(half*half+t*t);
+            // 先按最大量级归一化再开方，避免 1e200 量级平方溢出成 Infinity
+            const m=Math.max(Math.abs(sx),Math.abs(sy),Math.abs(t));
+            if(!isFinite(m)||m===0) return {vm:0,vm0:0,tauIn:0,tauAbs:0};
+            const x=sx/m, y=sy/m, q=t/m;
+            const vm=m*Math.sqrt(x*x-x*y+y*y+3*q*q);
+            const vm0=m*Math.sqrt(x*x-x*y+y*y);
+            const half=(x-y)/2;
+            const tauIn=m*Math.sqrt(half*half+q*q);
+            const avg=(x+y)/2, half2=tauIn/m;
             const p1=avg+half2, p2=avg-half2;
             const s1=Math.max(p1,p2,0), s3=Math.min(p1,p2,0);
-            const tauAbs=(s1-s3)/2;
+            const tauAbs=m*((s1-s3)/2);
             return {vm:vm, vm0:vm0, tauIn:tauIn, tauAbs:tauAbs};
         }
 function calcTool(){
@@ -361,8 +365,9 @@ function __vmSweep(){
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var k=0;k<mults.length;k++){
     var sx=sx0*mults[k];
-    var vm=Math.sqrt(sx*sx-sx*sy+sy*sy+3*t*t);
-    var tm=Math.sqrt(Math.pow((sx-sy)/2,2)+t*t);
+    var dd=__vmDerived(sx,sy,t);
+    var vm=dd.vm;
+    var tm=dd.tauIn;
     labels.push((Math.round(sx/1e6*100)/100).toFixed(2));
     dVm.push(Math.round(vm/1e6*1000)/1000);
     dTm.push(Math.round(tm/1e6*1000)/1000);
