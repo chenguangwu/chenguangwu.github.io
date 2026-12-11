@@ -165,6 +165,12 @@ const CASES = [
     ref: "本批卡：原价/折扣率留空保存失败时，旧实现调用无参 i18nText() 返回空串，showToast 不展示任何错误；现复用 __drError() 的本地化错误文案。探针拦截 showToast 断言恰好一条非空提示。",
   },
   {
+    slug: "marketing/marketing-discount-rate",
+    clicks: ["var __t=[];if(typeof ToolBox==='undefined')ToolBox={};var __o=ToolBox.showToast;ToolBox.showToast=function(s){__t.push(String(s));};document.getElementById('origPrice').value='200';document.getElementById('discountPct').value='20';var __s=localStorage.setItem;localStorage.setItem=function(){throw new Error('quota');};saveHistory();localStorage.setItem=__s;var w=__t.join('|');__t=[];var __g=localStorage.getItem;localStorage.getItem=function(){throw new Error('denied');};saveHistory();localStorage.getItem=__g;var r=__t.join('|');if(__o)ToolBox.showToast=__o;document.getElementById('__tbProbe').textContent='DRSTORE '+((w.indexOf('保存失败')>=0&&w.indexOf('未写入')>=0&&r.indexOf('保存失败')>=0&&r.indexOf('无法读取')>=0)?'OK':'BAD w='+w+' r='+r);"],
+    expect: ["DRSTORE OK"],
+    ref: "本卡：localStorage 写入配额错误/读取被拒时，保存必须捕获异常并提示失败，不能直接中断或只报成功；读取失败与空历史分离，保存前先确认现有历史可读。"
+  },
+  {
     slug: "marketing/marketing-coupon-discount",
     inputs: { originalPrice: "200", quantity: "1", couponAmount: "20", minSpend: "150", extraDiscount: "0.5" },
     expect: ["¥80.00", "折前总额 ¥200.00 已达到满 150 元门槛，优惠券可用"],

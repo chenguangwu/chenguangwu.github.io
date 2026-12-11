@@ -317,8 +317,8 @@ const CASES = [
   {
     slug: "science/meteor-crater-estimator",
     inputs: { meteorDiameter: "50", meteorVelocity: "13", meteorDensity: "7800", impactAngle: "45", targetDensity: "2700", targetType: "sedimentary" }, // 巴林杰陨石坑参数
-    expect: ["1.22 km", "202.9 m", "5.91 km"],
-    ref: "CMM 瞬态坑 D=1.161(ρi/ρt)^(1/3)·L^0.78·v^0.44·g^-0.22·sin^(1/3)45° = 1.161×(7800/2700)^(1/3)×50^0.78×13000^0.44×9.80665^-0.22×0.8909 = 1217 m → 1.22 km（巴林杰坑实测 1.186 km）；深度 1217/6 = 202.9 m；E=4.314e16 J → 10312 kt → 20psi 半径 0.28×10312^0.33 = 5.91 km。原实现 D=0.07(E/ρ)^(1/4) 仅得 0.12 km（偏小 10 倍）、破坏半径误代入「吨」高估 10 倍",
+    expect: ["1.22 km", "202.9 m", "破坏范围不输出"],
+    ref: "CMM 瞬态坑 D=1.161(ρi/ρt)^(1/3)·L^0.78·v^0.44·g^-0.22·sin^(1/3)45° = 1.161×(7800/2700)^(1/3)×50^0.78×13000^0.44×9.80665^-0.22×0.8909 = 1217 m → 1.22 km（巴林杰坑实测 1.186 km）；深度 1217/6 = 202.9 m。破坏范围不再由单一 20psi 经验式输出：缺少大气进入、空爆高度、地形与建筑脆弱性参数，页面明确「破坏范围不输出」，避免把教学量级当灾害预测。",
   },
   {
     slug: "science/meteor-crater-estimator",
@@ -2212,9 +2212,9 @@ const CASES = [
       "targetType": "crystalline"
     },
     "expect": [
-      " 撞击点 撞击坑 4.68 km 火球区 5.61 km 烧伤区 23.91 km 严重破坏 10.78 km 中度破坏 84.72"
+      "9.36 km 撞击坑直径"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"meteorDiameter\":\"42\",\"meteorVelocity\":\"42\",\"impactAngle\":\"42\",\"targetDensity\":\"42\",\"meteorDensity\":\"7800\",\"targetType\":\"crystalline\"}，输出区含「 撞击点 撞击坑 4.68 km 火球区 5.61 km 烧伤区 23.91 k…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"meteorDiameter\":\"42\",\"meteorVelocity\":\"42\",\"impactAngle\":\"42\",\"targetDensity\":\"42\",\"meteorDensity\":\"7800\",\"targetType\":\"crystalline\"}，结果区含「9.36 km 撞击坑直径」；默认态（输入回退）为 1.22 km，不含该串 ⇒ 强判别、零逃生。破坏范围已改为明确不输出，不再断言旧火球/烧伤图例。"
   },
   {
     "slug": "science/mode-calculator",
@@ -4680,6 +4680,13 @@ const CASES = [
     clicks: ["__targetDensityAuto=true;document.getElementById('impactAngle').value='';document.getElementById('targetType').value='crystalline';__meteorOnTargetTypeChange();document.getElementById('__tbProbe').textContent='METEORSW density='+document.getElementById('targetDensity').value+' hint='+document.getElementById('targetDensityHint').textContent;"],
     expect: ["METEORSW density=3000", "hint=自动推荐：3000"],
     ref: "F85：撞击角为空时切换地表类型，密度推荐与提示须立即更新为结晶岩 3000，不被 calc 的早退守卫阻断。"
+  },
+  {
+    slug: "science/meteor-crater-estimator",
+    inputs: {},
+    clicks: ["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/science/meteor-crater-estimator.html','utf8'));var ok=h.indexOf('三度烧伤')<0&&h.indexOf('混凝土建筑倒塌')<0&&h.indexOf('drawDamageChart')<0&&h.indexOf('破坏范围不输出')>=0&&h.indexOf('不输出破坏半径、伤亡数字或灾害等级结论')>=0;document.getElementById('__tbProbe').textContent='METBOUND '+(ok?'OK':'BAD');"],
+    expect: ["METBOUND OK"],
+    ref: "本卡：固体靶体也停止输出火球/烧伤/建筑倒塌/空爆等确定性后果；缺少大气进入、空爆高度、地形与建筑脆弱性参数时只保留坑径与动能当量，并明确不作灾害或伤亡预测。旧版仍渲染三度烧伤范围与混凝土建筑倒塌区。"
   },
   {
     slug: "science/heat-transfer-calculator",
