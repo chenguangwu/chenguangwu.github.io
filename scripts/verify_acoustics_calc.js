@@ -396,9 +396,9 @@ const CASES = [
       "p": "42"
     },
     "expect": [
-      "PL 反推声压比 4.4100e+12 声压平方比 6.3222"
+      "声压比 p/p₀ 4.4100e+12 声压平方比 (p/p₀)² 6.3222"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"p\":\"42\"}，输出区含「PL 反推声压比 4.4100e+12 声压平方比 6.3222」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"p\":\"42\"}，输出区含「声压比 p/p₀ 4.4100e+12 声压平方比 (p/p₀)² 6.3222」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "acoustics/spring-natural-freq",
@@ -460,6 +460,15 @@ const CASES = [
 
 ,{ slug:"acoustics/helmholtz-resonator", inputs:{V:"5",A:"10",L:"5",c:"343",k:""}, expect:["端部修正系数须 ≥ 0"], forbidden:["等效颈长"], ref:"k 清空时主提示外，辅助明细必须清空，不能把空值按 0 继续生成表格与差异。" }
 
+,{ slug:"acoustics/sound-power-level", inputs:{W:"1e308"}, expect:["3200.00","≈10^320"], ref:"W=1e308 时 W/W₀=1e320 溢出，但 L_W=10×(308+12)=3200.00 仍可表示；旧实现先算 W/W₀ 得 Infinity，级别失真。" }
+,{ slug:"acoustics/sound-power-level", inputs:{W:"0"}, expect:["不能为 0"], ref:"声功率为 0 时对数无定义，须显式拒绝；旧实现输出 -Infinity 或 NaN。" }
+,{ slug:"acoustics/sound-pressure-level", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/acoustics/sound-pressure-level.html','utf8');var ok=h.indexOf('20*Math.log10(p/p0)')<0&&h.indexOf('20*(Math.log10(p)-Math.log10(p0))')>=0&&h.indexOf('≈痛阈附近')<0;document.getElementById('__tbProbe').textContent='SPLLOG '+(ok?'OK':'BAD');"], expect:["SPLLOG OK"], ref:"声压级须用对数差避免 p/p₀ 溢出，并移除 90 dB≈痛阈的错误表述。" }
+,{ slug:"acoustics/sound-intensity-level", inputs:{I:"1e308"}, expect:["3200.00","≈10^320"], ref:"I=1e308 时 I/I₀=1e320 溢出，但 L_I=10×(308+12)=3200.00 仍可表示；旧实现先算比值溢出。" }
+,{ slug:"acoustics/sound-intensity-spherical", inputs:{P:"1e308",r:"1"}, expect:["声强级 (dB)"], clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/acoustics/sound-intensity-spherical.html','utf8');var a=h.indexOf('10*Math.log10(I/1e-12)')<0&&h.indexOf('10*Math.log10(P/1e-12)')<0;document.getElementById('__tbProbe').textContent='SPHLOG '+(a?'OK':'BAD');"], ref:"球面声强级也须用对数差避免 I/I₀、P/P₀ 溢出。" }
+,{ slug:"acoustics/sound-power-level", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/acoustics/sound-power-level.html','utf8');var p=fs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=h.indexOf('相对 1pW 级')<0&&h.indexOf('不同设备声功率级直接相加')<0&&p.indexOf('不同设备声功率级不能直接相加')>=0;document.getElementById('__tbProbe').textContent='PWTXT '+(ok?'OK':'BAD');"], expect:["PWTXT OK"], ref:"声功率级不能直接相加，且基准已是 1 pW，不得再写“相对 1pW 级=L_W+100”。" }
+,{ slug:"acoustics/sound-pressure-level", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/acoustics/sound-pressure-level.html','utf8');var ok=h.indexOf('≈痛阈附近')<0&&h.indexOf('不能一般地称为痛阈')>=0;document.getElementById('__tbProbe').textContent='SPLTXT '+(ok?'OK':'BAD');"], expect:["SPLTXT OK"], ref:"90 dB 不能一般称为痛阈；须说明还与频率、时长和个人差异有关。" }
+,{ slug:"acoustics/sound-intensity-level", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/acoustics/sound-intensity-level.html','utf8');var ok=h.indexOf('自由场平面波时相等')<0&&h.indexOf('不是对任意介质都严格恒等')>=0;document.getElementById('__tbProbe').textContent='SILTXT '+(ok?'OK':'BAD');"], expect:["SILTXT OK"], ref:"声强级与声压级相等依赖空气、ρc≈400、自由场平面波与参考值一致，不能绝对断言。" }
+,{ slug:"acoustics/sound-intensity-spherical", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/acoustics/sound-intensity-spherical.html','utf8');var ok=h.indexOf('是：点源能量均匀分布')<0&&h.indexOf('点源、均匀各向同性辐射、自由场且远场')>=0;document.getElementById('__tbProbe').textContent='SPHTXT '+(ok?'OK':'BAD');"], expect:["SPHTXT OK"], ref:"球面扩散与自由场反平方衰减只在点源、各向同性、自由场远场条件下等价，不能无条件等同。" }
 ];
 
 async function main() {

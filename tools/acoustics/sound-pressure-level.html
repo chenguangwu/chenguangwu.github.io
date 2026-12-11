@@ -155,7 +155,7 @@
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
         <li>SPL = 20log₁₀(p/p₀)，p₀=20 µPa。</li>
-        <li>p=0.632 Pa → 约 90 dB（≈痛阈附近）。</li>
+        <li>p=0.632 Pa → 约 90 dB，属于城市交通/摩托车等较强噪声水平；90 dB 不能一般地称为痛阈，痛觉还与频率、时长和个人差异有关。</li>
       </ul>
     </div>
   </div>
@@ -267,12 +267,16 @@ function calcTool(){
 const p=num('p'), p0=20e-6;
             if(!(p>=0)){var __bad=document.getElementById('sound_pressure_levelTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result',(__acEn()?'<p style="color:var(--danger)">Sound pressure must be a finite value ≥ 0.</p>':'<p style="color:var(--danger)">声压必须为不小于 0 的有限数值。</p>'));return;}
             if(p===0){var __bad0=document.getElementById('sound_pressure_levelTable');if(__bad0)__bad0.innerHTML='';ToolBox.setResult('result',(__acEn()?'<p style="color:var(--text-muted)">At zero pressure the sound pressure level approaches −∞ dB and has no finite value.</p>':'<p style="color:var(--text-muted)">声压为 0 时声压级趋于 −∞ dB，没有有限数值。</p>'));return;}
-            const spl=20*Math.log10(p/p0);
+            const spl=20*(Math.log10(p)-Math.log10(p0));
+            var __pExp=Math.log10(p)-Math.log10(p0);
+            var __ratio=__pExp>300?('≈10^'+__pExp.toFixed(1)):(p/p0).toExponential(4);
+            var __sqExp=2*__pExp;
+            var __sq=__sqExp>300?('≈10^'+__sqExp.toFixed(1)):((p*p)/(p0*p0)).toExponential(4);
             const __g2=dataGrid([
                 [spl.toFixed(2),'声压级 SPL (dB)'],
                 [p0,'参考声压 p₀ (Pa)'],
-                [(Math.pow(10,spl/20)).toFixed(4), '由 SPL 反推声压比'],
-                [(p*p/Math.max(p0*p0,1e-30)).toExponential(4), '声压平方比'],
+                [__ratio, '声压比 p/p₀'],
+                [__sq, '声压平方比 (p/p₀)²'],
                 [(spl/20).toFixed(4), 'SPL 二十分之一']
             ]);
             var note='<p style="color:var(--text-muted);font-size:13px;margin:8px 0 0;">参考声压按空气中 20 µPa；水中参考为 1 µPa，本页不自动切换介质。本页为未计权声压级，不可直接判定职业噪声暴露；须按 A 计权、暴露时长与法规限值评估。</p>';
@@ -330,16 +334,18 @@ function __sound_pressure_levelExtras(){
     function __sound_pressure_levelRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var p=num('p'), p0=20e-6;
-    var spl=20*Math.log10(p/p0);
+    var __pExp=Math.log10(p)-Math.log10(p0), spl=20*__pExp;
     if (!(p>0) || !isFinite(__sound_pressure_levelNum('p'))) return;
     var en=TBKit.util.isEn();
+    var __ratio=__pExp>300?('≈10^'+__pExp.toFixed(1)):(p/p0).toExponential(4);
+    var __sqExp=2*__pExp, __sq=__sqExp>300?('≈10^'+__sqExp.toFixed(1)):((p*p)/(p0*p0)).toExponential(4);
     TBKit.matrix.table('#sound_pressure_levelTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['声压级 SPL (dB)', spl.toFixed(2)],
             ['参考声压 p₀ (Pa)', p0],
-            ['由 SPL 反推声压比', (Math.pow(10,spl/20)).toFixed(4)],
-            ['声压平方比', (p*p/Math.max(p0*p0,1e-30)).toExponential(4)],
+            ['声压比 p/p₀', __ratio],
+            ['声压平方比 (p/p₀)²', __sq],
             ['SPL 二十分之一', (spl/20).toFixed(4)],
         ]
     });
@@ -373,9 +379,11 @@ function __spSweep(){
   var labels=[],data=[],rows=[];
   var mults=[0.001,0.01,0.1,1,10,100,1000];
   for(var i=0;i<mults.length;i++){
-    var pp=p*mults[i], spl=20*Math.log10(pp/20e-6);
+    var spl=20*(Math.log10(p)+Math.log10(mults[i])-Math.log10(20e-6));
+    var ppExp=Math.log10(p)+Math.log10(mults[i]);
+    var ppTxt=ppExp>308?('≈10^'+ppExp.toFixed(1)):(p*mults[i]).toExponential(3);
     labels.push(mults[i]+'x'); data.push(Math.round(spl*100)/100);
-    rows.push([mults[i]+'x', pp.toExponential(3), (Math.round(spl*100)/100).toFixed(2)]);
+    rows.push([mults[i]+'x', ppTxt, (Math.round(spl*100)/100).toFixed(2)]);
   }
   return {labels:labels,data:data,rows:rows};
 }
@@ -445,7 +453,7 @@ try{__spTabInit();}catch(e){}
     return parseFloat(el.value);
   }
   function __cnDb(){
-    var v = (20*Math.log10(num('p')/20e-6));
+    var v = (20*(Math.log10(num('p'))-Math.log10(20e-6)));
     if(!isFinite(v)) return null;
     return v;
   }

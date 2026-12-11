@@ -116,7 +116,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">声功率级（本页代码口径）：L_W=10×log10(W÷10⁻¹²)（dB，基准 W₀=10⁻¹² W）；联动量：声功率比=W÷W₀、皮瓦值=W×10¹²（pW）、相对 1pW 级=L_W+100（dB）、比倒数。校验：声功率空值即提示并中止。判据：无固定分级，声功率每增大 10 倍声功率级增加 10dB。</div>
+      <div class="formula-eq">声功率级（本页代码口径）：L_W=10×[log10(W)−log10(W₀)]（dB，基准 W₀=10⁻¹² W）；联动量：声功率比=W÷W₀（超出双精度时以 10 的幂近似显示）、皮瓦值=W×10¹²（pW，同样处理溢出）、比倒数=W₀÷W。校验：声功率必填且须大于 0；空值按未填写提示。判据：无固定分级，声功率每增大 10 倍声功率级增加 10dB；不同声源的声功率级不能直接相加，须先把线性声功率相加再取 10log₁₀。</div>
       <p class="formula-desc">输入声功率，求声功率级。</p>
     </div>
 
@@ -280,11 +280,18 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['W'],["声功率 W (W)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const W=num('W'), W0=1e-12;
+            if(!(W>0)){ToolBox.setResult('result','<p style="color:var(--danger)">声功率必须大于 0；0 或负值不能取对数。</p>');return;}
+            var __exp=Math.log10(W)-Math.log10(W0);
+            var __ratio=__exp>300?('≈10^'+__exp.toFixed(1)):(W/W0).toExponential(4);
+            var __pwExp=__exp+12;
+            var __pw=__pwExp>300?('≈10^'+__pwExp.toFixed(1)):(W*1e12).toExponential(4);
+            var __invExp=-__exp;
+            var __inv=__invExp<-300?('≈10^'+__invExp.toFixed(1)):(W0/W).toExponential(4);
             const __g2=dataGrid([
-                [(10*Math.log10(W/W0)).toFixed(2),'声功率级 L_W (dB)'],
-                [(W/W0).toExponential(4), '声功率比 W/W₀'],
-                [(W*1e12).toExponential(4), '声功率 (pW 皮瓦)'],
-                [(W0/W).toExponential(4), '声功率比倒数 W₀/W']
+                [(10*__exp).toFixed(2),'声功率级 L_W (dB)'],
+                [__ratio, '声功率比 W/W₀'],
+                [__pw, '声功率 (pW 皮瓦)'],
+                [__inv, '声功率比倒数 W₀/W']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('W').value = '0.01';
@@ -314,7 +321,7 @@ calcTool();
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
 <li>设备声功率 W 换算声功率级 Lw=10·log10(W/W0)，W0=10⁻¹² W。</li>
-<li>不同设备声功率级直接相加得总声功率级。</li>
+<li>不同设备声功率级不能直接相加，须先把各自的线性声功率相加，再按 10log₁₀(ΣW/W₀) 换算总声功率级；各声源应相互独立且测量条件一致。</li>
 <li>产品噪声标称中统一到 Lw 刻度。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">声功率级</div><div class="dd-ex-body">设备声功率 W=0.001 W，W0=10⁻¹² W，Lw=10·log10(1e9)=90 dB。</div></div>
@@ -335,17 +342,21 @@ function __sound_power_levelExtras(){
     var W=num('W'), W0=1e-12;
     if (!isFinite(__sound_power_levelNum('W')) || W<=0) {['sound_power_levelTable','sound_power_levelDist','sound_power_levelSrc','sound_power_levelChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
     var en=TBKit.util.isEn();
+    var __exp=Math.log10(W)-Math.log10(W0);
+    var __ratio=__exp>300?('≈10^'+__exp.toFixed(1)):(W/W0).toExponential(4);
+    var __pwExp=__exp+12, __pw=__pwExp>300?('≈10^'+__pwExp.toFixed(1)):(W*1e12).toExponential(4);
+    var __invExp=-__exp, __inv=__invExp<-300?('≈10^'+__invExp.toFixed(1)):(W0/W).toExponential(4);
     TBKit.matrix.table('#sound_power_levelTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['声功率级 L_W (dB)', (10*Math.log10(W/W0)).toFixed(2)],
-            ['声功率比 W/W₀', (W/W0).toExponential(4)],
-            ['声功率 (pW 皮瓦)', (W*1e12).toExponential(4)],
-            ['声功率比倒数 W₀/W', (W0/W).toExponential(4)],
+            ['声功率级 L_W (dB)', (10*__exp).toFixed(2)],
+            ['声功率比 W/W₀', __ratio],
+            ['声功率 (pW 皮瓦)', __pw],
+            ['声功率比倒数 W₀/W', __inv],
         ]
     });
     // 点声源距离衰减：球面辐射 Lp=Lw-20lg(r)-11；半球辐射（反射面上）Lp=Lw-20lg(r)-8
-    var __splLw=10*Math.log10(W/W0);
+    var __splLw=10*__exp;
     var __splDists=[0.5,1,2,5,10,20,50,100];
     var __splRows=__splDists.map(function(r){
         return [ r+'', (__splLw-20*Math.log10(r)-11).toFixed(2), (__splLw-20*Math.log10(r)-8).toFixed(2) ];
