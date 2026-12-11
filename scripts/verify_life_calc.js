@@ -5650,6 +5650,12 @@ const CASES = [
   expect: ["RINGREF OK"],
   ref: "美码/英码/港码/意码系数须标为非官方线性近似或对照表，不能暗示已按品牌/ISO 权威表逐条核验。"
 },
+  {
+    slug: "life/event-countdown",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/life/event-countdown.html','utf8');var rows=__tbCdList();var ok=src.indexOf('event-countdown-history.csv')>=0&&src.indexOf('event-countdown-festivals.csv')>=0&&src.indexOf('__tbCdMidnight')>=0&&src.indexOf('日期表未覆盖')>=0&&rows.length>0&&rows[0].length===5;document.getElementById('__tbProbe').textContent='EVSEP '+(ok?'OK':'BAD');"],
+    expect: ["EVSEP OK"],
+    ref: "第370批：记录与节日表分开导出（记录仅 #tbHistTable、节日表仅 #tbExtra）；节日表保留未覆盖条目及状态；新增本地午夜定时刷新。"
+  },
 ];
 // ---------------------------------------------------------------- main
 async function main() {

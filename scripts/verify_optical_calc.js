@@ -1097,6 +1097,13 @@ const CASES = [
   },
   {
     slug: "optical/diffraction-grating",
+    inputs: { d: "1000", m: "-1", lam: "1000.0001" },
+    clicks: ["var s=__gratingSolve(1000,-1,1000.0001);document.getElementById('__tbProbe').textContent='GRAT3 '+((s.out.indexOf('不存在')>=0&&s.out.indexOf('90')<0)?'OK':'BAD '+s.out);"],
+    expect: ["GRAT3 OK"],
+    ref: "第370批：|sinθ| 仅浮点容差 1e-9 内可视为临界；−1×1000.0001/1000 = −1.0000001 实际无解，不得再钳制成 −90°。"
+  },
+  {
+    slug: "optical/diffraction-grating",
     inputs: { d: "1000", m: "-1", lam: "500" },
     clicks: ["var sol=__gratingSolve(1000,-1,500);document.getElementById('__tbProbe').textContent='GRAT1 '+((sol.out.indexOf('-30.00')>=0)?'OK':'BAD '+sol.out);"],
     expect: ["GRAT1 OK"],

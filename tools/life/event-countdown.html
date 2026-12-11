@@ -210,7 +210,7 @@
 
   <div class="card" id="tbHistCard">
     <h3 id="tbHistTitle">📈 📈 倒计时记录与节日总表</h3>
-    <p id="tbHistSub" style="font-size:12px;color:var(--text-muted);">每次完成后自动保存在本机浏览器，可导出 CSV 备份或随时清空。</p>
+    <p id="tbHistSub" style="font-size:12px;color:var(--text-muted);">点击「记录当前倒计时」后保存在本机浏览器；记录与节日总表分别导出，可随时清空记录。</p>
         <div id="tbExtra"></div>
 
     <div id="tbHistChart"></div>
@@ -219,7 +219,8 @@
     <div class="toolbar" style="margin-top:12px;">
             <button type="button" class="btn" id="tbSaveBtn" onclick="window.__tbCdSave()">记录当前倒计时</button>
 
-      <button type="button" class="btn" id="tbExpBtn" onclick="window.__tbHistExport()">导出 CSV</button>
+      <button type="button" class="btn" id="tbExpBtn" onclick="window.__tbHistExport()">导出记录 CSV</button>
+      <button type="button" class="btn" id="tbFestBtn" onclick="window.__tbCdExportTable()">导出节日表 CSV</button>
       <button type="button" class="btn" id="tbClrBtn" onclick="window.__tbHistClear()">清空记录</button>
     </div>
   </div>
@@ -391,7 +392,12 @@ function render(){
   if(typeof __tbCdTable === 'function' && typeof TBKit !== 'undefined'){ try{ __tbCdTable(); }catch(e){} }
 }
 
+function __tbCdMidnight(){
+  var now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
+  setTimeout(function(){ render(); __tbCdMidnight(); }, Math.max(1000, next.getTime() - now.getTime()));
+}
 render();
+__tbCdMidnight();
 setInterval(render, 3600000);
 document.addEventListener('visibilitychange', function(){ if(!document.hidden) render(); });
 
@@ -450,8 +456,8 @@ function __tbHistRender(){
   var arr = TBKit.history.list();
   if (!arr.length) {
     box.innerHTML = '<p style="font-size:12px;color:var(--text-muted);">' +
-      __tbL('No records yet — finish one round and it will be saved on this device.',
-            '暂无记录，完成一次后自动保存在本机。') + '</p>';
+      __tbL('No records yet — click Save countdown to store the current result on this device.',
+            '暂无记录，点击「记录当前倒计时」后才会保存在本机。') + '</p>';
     if (cbox) cbox.innerHTML = '';
     if (tip) tip.innerHTML = '';
     return;
@@ -503,10 +509,10 @@ function __tbHistInit(){
     var h = document.getElementById('tbHistTitle');
     if (h) h.textContent = __tbL(window.__tbEnTitle || 'Trend & History', window.__tbZhTitle || '成绩趋势与历史记录');
     var p = document.getElementById('tbHistSub');
-    if (p) p.textContent = __tbL('Every round is saved locally on this device only. Export CSV for backup or clear anytime.',
-                                 '每次完成后自动保存在本机浏览器，可导出 CSV 备份或随时清空。');
+    if (p) p.textContent = __tbL('Saved only after you click Save countdown. History and the festival table export separately; clear history anytime.',
+                                 '点击「记录当前倒计时」后保存在本机浏览器；记录与节日总表分别导出，可随时清空记录。');
     var b1 = document.getElementById('tbExpBtn');
-    if (b1) b1.textContent = __tbL('Export CSV', '导出 CSV');
+    if (b1) b1.textContent = __tbL('Export history CSV', '导出记录 CSV');
     var b2 = document.getElementById('tbClrBtn');
     if (b2) b2.textContent = __tbL('Clear records', '清空记录');
     var xl = window.__tbExtraLabels || {};
@@ -531,17 +537,24 @@ function __tbCdList(){
   var now = new Date(); now.setHours(0,0,0,0); var rows = [];
   for (var i = 0; i < events.length; i++) {
     var d = getNextEvent(events[i].getNext);
-    if (!d) continue;
-    rows.push([eventLabel(events[i].name, __cdEn()), fmtDate(d, __cdEn()), (__cdEn()?WEEK_EN:WEEK_CN)[d.getDay()], String(calendarDayDiff(d, now))]);
+    if (!d) {
+      rows.push([eventLabel(events[i].name, __cdEn()), '—', '—', '—', __tbL('Not covered by date table','日期表未覆盖')]);
+      continue;
+    }
+    rows.push([eventLabel(events[i].name, __cdEn()), fmtDate(d, __cdEn()), (__cdEn()?WEEK_EN:WEEK_CN)[d.getDay()], String(calendarDayDiff(d, now)), __tbL('OK','已覆盖')]);
   }
-  rows.sort(function(a,b){ return (+a[3]) - (+b[3]); });
+  rows.sort(function(a,b){ return (a[4]===__tbL('OK','已覆盖')?0:1) - (b[4]===__tbL('OK','已覆盖')?0:1) || (+a[3]||0) - (+b[3]||0); });
   return rows;
 }
 function __tbCdTable(){
   if (typeof TBKit === 'undefined') return;
   try { TBKit.matrix.table('#tbExtra', { head: [__tbL('Festival','节日'), __tbL('Date','日期'),
-        __tbL('Weekday','星期'), __tbL('Days left','剩余天数')], rows: __tbCdList() }); } catch (e) {}
+        __tbL('Weekday','星期'), __tbL('Days left','剩余天数'), __tbL('Status','状态')], rows: __tbCdList() }); } catch (e) {}
 }
+window.__tbCdExportTable = function(){
+  if (typeof TBKit === 'undefined') return;
+  try { TBKit.util.exportTable('#tbExtra', 'event-countdown-festivals.csv'); } catch (e) {}
+};
 function __tbCdSave(){
   window.__tbArmed = true;
   var l = __tbCdList();
@@ -550,9 +563,7 @@ function __tbCdSave(){
 }
 window.__tbHistExport = function(){
   if (typeof TBKit === 'undefined') return;
-  var ok = false;
-  try { ok = TBKit.util.exportTable('#tbExtra', window.__tbCsvName || 'event-countdown.csv'); } catch (e) {}
-  if (!ok) { try { ok = TBKit.util.exportTable('#tbHistTable', window.__tbCsvName); } catch (e) {} }
+  try { TBKit.util.exportTable('#tbHistTable', 'event-countdown-history.csv'); } catch (e) {}
 };
 window.__tbExtraLabels = {tbSaveBtn:['Save countdown','记录当前倒计时']};
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', __tbCdTable);

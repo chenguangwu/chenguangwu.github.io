@@ -226,13 +226,13 @@ function calcData(){
   const f=ratio/(ratio+1),modelRho=densityFor(f);
   const rhoRaw=document.getElementById('rhoMeasured').value.trim();
   const rhoMeasured=rhoRaw===''?NaN:parseFloat(rhoRaw);
-  if(rhoRaw!==''&&(!isFinite(rhoMeasured)||rhoMeasured<0.8||rhoMeasured>1.5)) return {valid:false,msg:'实测密度需在 0.8–1.5 kg/L 之间，或留空使用经验密度'};
+  if(rhoRaw!==''&&(!isFinite(rhoMeasured)||rhoMeasured<0.8||rhoMeasured>1.5)) return {valid:false,msg:(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Measured density must be 0.8–1.5 kg/L, or leave it blank to use the empirical density.':'实测密度需在 0.8–1.5 kg/L 之间，或留空使用经验密度'};
   const rho=rhoRaw===''?modelRho:rhoMeasured;
   const totalL=n*vol,totalKg=totalL*rho,sugar=totalKg*f,water=totalKg-sugar,cost=sugar*price;
   const feedDays=vol/daily,perColonySugar=vol*rho*f,perDaySugar=sugar/days;
   const planNeed=daily*days, gapPer=planNeed-vol, gapTotal=gapPer*n;
   if(![totalL,totalKg,sugar,water,cost,feedDays,perColonySugar,perDaySugar,planNeed,gapPer,gapTotal].every(function(v){return typeof v==='number'&&isFinite(v);})){
-    return {valid:false,msg:'计算结果超出数值范围，请降低蜂群数量、补饲量、价格或天数后重试'};
+    return {valid:false,msg:(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Results exceed the numeric range; lower colony count, feed volume, price or days and retry.':'计算结果超出数值范围，请降低蜂群数量、补饲量、价格或天数后重试'};
   }
   return {valid:true,n,vol,ratio,price,daily,days,f,rho,modelRho,rhoMeasured,usedMeasured:rhoRaw!=='' ,totalL,totalKg,sugar,water,cost,feedDays,perColonySugar,perDaySugar,planNeed,gapPer,gapTotal};
 }
@@ -268,7 +268,7 @@ function calcTool(opts){
   const d=calcData();
   const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   const mode=document.getElementById('calcModeNote');
-  if(!d.valid){document.getElementById('result').innerHTML='<div class="result-placeholder">'+d.msg+'</div>';clearChart();if(mode)mode.textContent='参数无效，未写入历史。请修正后点击「计算」确认。';return;}
+  if(!d.valid){document.getElementById('result').innerHTML='<div class="result-placeholder">'+d.msg+'</div>';clearChart();if(mode)mode.textContent=en?'Invalid parameters — not saved to history. Fix them and click Calculate.':'参数无效，未写入历史。请修正后点击「计算」确认。';return;}
   const rows=[[fmtL(d.totalL),en?'Total syrup volume':'总糖浆体积'],[fmtKg(d.sugar),en?'Sugar needed':'所需白糖'],[fmtKg(d.water),en?'Water to add':'需加水'],[fmtKg(d.totalKg),en?'Total syrup weight':'糖浆总重量'],[fmtMoney(d.cost),en?'Sugar cost':'白糖成本'],[d.feedDays.toFixed(1)+(en?' days':' 天'),en?'Estimated feeding days':'预计饲喂天数'],[fmtKg(d.perColonySugar),en?'Sugar per colony':'每群糖量']];
   let html=__wsDataGrid(rows);
   html+='<div class="info-box" style="margin-top:8px;">'+(en?'Density used: ':'糖浆密度采用')+(d.usedMeasured?(en?'measured '+d.rho.toFixed(3)+' kg/L':'实测值 '+d.rho.toFixed(3)+' kg/L'):(en?'empirical fit at 20°C '+d.modelRho.toFixed(3)+' kg/L (1+0.4f+0.25f³)':'20℃ 经验拟合 '+d.modelRho.toFixed(3)+' kg/L（1+0.4f+0.25f³）'))+(en?'; the empirical formula applies to sucrose–water systems at about 20°C and common 1:1–2.5:1 ratios; errors increase at other temperatures or ratios. Volume is approximate; for bulk preparation verify with measured density or weigh the mix.':';经验式适用于蔗糖–水体系、约 20℃ 与常见 1:1–2.5:1 配比，其他温度/配比误差会增大。体积为近似值，批量备料建议用实测密度或称重配比复核。')+'</div>';

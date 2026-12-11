@@ -142,9 +142,16 @@ const CASES = [
     "inputs": { "n":"5","vol":"100","ratio":"2","price":"5","daily":"0.5","days":"10" },
     "expect": ["500.0 L","所需白糖"],
     "ref": "第1109批：上限 100 L 本身合法，5 群×100 L=500 L 糖浆并正常输出白糖；与 101 L 形成边界对照。"
-  }
-
+  },
+  {
+    slug: "beekeeping/winter-feed-syrup",
+    inputs: { n:"10", vol:"6", ratio:"2", price:"1e308", daily:"0.4", days:"7" },
+    clicks: ["var h0=(localStorage.getItem('tb_history_winter_feed_syrup')||'');calcTool();var h1=(localStorage.getItem('tb_history_winter_feed_syrup')||'');document.getElementById('__tbProbe').textContent='WINF '+((document.getElementById('result').innerHTML.indexOf('超出数值范围')>=0&&h1===h0)?'OK':'BAD');"],
+    expect: ["WINF OK"],
+    ref: "第370批：白糖单价 1e308 使成本溢出，calcData 必须判无效、页面显示范围提示且不写入历史；导出复用同一校验。"
+  },
 ];
+
 
 
 async function main() {
