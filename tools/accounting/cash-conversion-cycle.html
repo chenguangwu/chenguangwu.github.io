@@ -271,11 +271,25 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 
-function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function cccInputs(){
+  var ids=['DSO','DIO','DPO'], out={ok:true};
+  for(var i=0;i<ids.length;i++){
+    var el=document.getElementById(ids[i]);
+    var raw=el?String(el.value==null?'':el.value).trim():'';
+    if(raw===''){out.ok=false;out.reason='empty';out.id=ids[i];return out;}
+    var v=Number(raw);
+    if(!isFinite(v)||v<0){out.ok=false;out.reason='invalid';out.id=ids[i];return out;}
+    out[ids[i]]=v;
+  }
+  return out;
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
+              window.__cccLast=null;
               var __ig=__tbInputGuard(['DSO', 'DIO', 'DPO'],["应收天数 DSO (天)", "存货天数 DIO (天)", "应付天数 DPO (天)"]);if(__ig){ToolBox.setResult("result",__ig);return;}
-const DSO=num('DSO'),DIO=num('DIO'),DPO=num('DPO');
+var __in=cccInputs();if(!__in.ok){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__in.reason==='empty'?'请填写应收、存货、应付三项天数后再计算。':'应收、存货、应付天数须为非负有限数值。')+'</p>');return;}
+const DSO=__in.DSO,DIO=__in.DIO,DPO=__in.DPO;
+            window.__cccLast={DSO:DSO,DIO:DIO,DPO:DPO};
             const CCC=DSO+DIO-DPO;
             /* 营业周期为 0 时占比无定义：不得用 ||1 把分母抬成 1 制造 3000% 这类伪比例 */
             const opCycle=DSO+DIO;
@@ -334,16 +348,16 @@ function __cash_conversion_cycleNum(id){var e=document.getElementById(id);var v=
 function __cash_conversion_cycleExtras(skipHistory){
     function __cash_conversion_cycleRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var DSO=num('DSO'),DIO=num('DIO'),DPO=num('DPO');
-    var CCC=DSO+DIO-DPO;
-    var opCycle=DSO+DIO;
-    var payRatio=opCycle>0?(DPO/opCycle*100):null;
-    /* T-N2：主结果与明细表同口径——输入无效时清空旧表，避免主结果报错、附表仍留上一轮数据被导出 */
-    if (!isFinite(__cash_conversion_cycleNum('DSO')) || !isFinite(__cash_conversion_cycleNum('DIO')) || !isFinite(__cash_conversion_cycleNum('DPO')) || DSO<0 || DIO<0 || DPO<0) {
+    var __in=cccInputs();
+    if(!__in.ok){
         var __t=document.getElementById('cash_conversion_cycleTable');
         if (__t) __t.innerHTML='<p style="color:var(--text-muted);font-size:13px;">— 请填写有效的应收/存货/应付天数后再生成明细。</p>';
         return;
     }
+    var DSO=__in.DSO,DIO=__in.DIO,DPO=__in.DPO;
+    var CCC=DSO+DIO-DPO;
+    var opCycle=DSO+DIO;
+    var payRatio=opCycle>0?(DPO/opCycle*100):null;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#cash_conversion_cycleTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -411,9 +425,11 @@ else document.addEventListener('DOMContentLoaded', __cash_conversion_cycleBoot);
 <script>
 function __cccChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar)return;
-  var DSO=num('DSO'),DIO=num('DIO'),DPO=num('DPO');
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  if(!isFinite(DSO)||!isFinite(DIO)||!isFinite(DPO)||DSO<0||DIO<0||DPO<0){var box=document.getElementById('cash_conversion_cycleChart');if(box)box.innerHTML='<p style="color:var(--text-muted);font-size:13px;">'+(en?'Enter non-negative days for DSO, DIO and DPO to draw the chart.':'请填入非负的应收、存货、应付天数后再绘图。')+'</p>';return;}
+  var __in=window.__cccLast;
+  var box=document.getElementById('cash_conversion_cycleChart');
+  if(!__in){if(box)box.innerHTML='<p style="color:var(--text-muted);font-size:13px;">'+(en?'Enter non-negative days for DSO, DIO and DPO to draw the chart.':'请填入非负的应收、存货、应付天数后再绘图。')+'</p>';return;}
+  var DSO=__in.DSO,DIO=__in.DIO,DPO=__in.DPO;
   TBKit.chart.bar('#cash_conversion_cycleChart',{title:en?'Cash Conversion Cycle Factors':'现金转换周期因子',labels:[en?'DSO':'应收天数',en?'DIO':'存货天数',en?'DPO':'应付天数'],series:[{name:en?'Days':'天数',data:[DSO,DIO,DPO]}]});
 }
 var __cccFn=calcTool;calcTool=function(){try{__cccFn();}catch(e){}try{__cccChart();}catch(e){}};
