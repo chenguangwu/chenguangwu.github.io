@@ -305,8 +305,10 @@ function __blInvalid(){
   return !(c>0&&v>0&&p>0)||!(eff>0&&eff<=100)||!(lm>0&&lm<=10000)||!(mm>0&&mm<=10000)||!(hm>0&&hm<=10000);
 }
 var __blEn=false;
+var __blOk=false;
 function calc() {
   __blEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  __blOk=false;
   var __blErr=__blInvalid();
   const c = parseFloat(__blRaw('capacity'));
   const v = parseFloat(__blRaw('voltage'));
@@ -322,6 +324,7 @@ function calc() {
     ['battery_lifeTable','battery_lifeDiff','battery_lifeChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
     return;
   }
+  __blOk=true;
 
   // 容量 Wh = mAh * V / 1000
   const energyWh = c * v / 1000;
@@ -527,6 +530,10 @@ function __battery_lifeExtras(){
 }
 function __battery_lifeExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!__blOk){
+        ToolBox.showToast(TBKit.util.isEn()?'Fix invalid inputs before exporting':'请先修正无效输入再导出','error');
+        return;
+    }
     try{
         var box=document.querySelector('#battery_lifeTable');
         if(!box||!box.querySelector('tr')){
@@ -545,7 +552,13 @@ var __battery_life_f0=(typeof calc==='function')?calc:null;
 if(__battery_life_f0){
     calc=function(){ var __r=__battery_life_f0.apply(null,arguments); try{ __battery_lifeExtras(); }catch(e){} return __r; };
 }
-function __battery_lifeBoot(){ try{ __battery_lifePresets(); }catch(e){} }
+function __battery_lifeBoot(){
+  try{ __battery_lifePresets(); }catch(e){}
+  ['capacity','voltage','power','efficiency','lightMult','midMult','heavyMult'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el) el.addEventListener('input',function(){ __blOk=false; });
+  });
+}
 if (document.readyState && document.readyState !== 'loading') __battery_lifeBoot();
 else document.addEventListener('DOMContentLoaded', __battery_lifeBoot);
 </script>
