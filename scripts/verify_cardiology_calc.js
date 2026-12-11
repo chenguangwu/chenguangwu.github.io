@@ -698,6 +698,12 @@ const CASES = [
   "ref": "03-79 女性单纯性别分风险标注：默认 age=2(≥75岁)+sex=f → score=3（既有用例），本用例注入 age=0(<65)+sex=f → score=1（女性单独性别分）。旧版显示 0.6% 年风险却同屏建议「无需OAC/女性单独1分不增加卒中风险」，自相矛盾；本批 riskRate 改「与0分同」并加说明卡。「与0分同」旧版不产，强判别零逃生。"
 },
 {
+  "slug": "cardiology/chads2-vasc",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync('tools/cardiology/chads2-vasc.html','utf8');var d=globalThis.__tbFs.readFileSync('i18n/tools/content_deepdive.json','utf8');var ok=h.indexOf('年龄 65–74 岁 1 + 高血压 1 + 女性 1')>=0&&d.indexOf('年龄 65–74 岁 1 + 高血压 1 + 女性 1')>=0&&h.indexOf('年龄 2+高血压 1')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='AFEX '+(ok?'OK':'BAD');"],
+  "expect": ["AFEX OK"],
+  "ref": "复核失败：女 73 岁高血压示例写「年龄 2+高血压 1」，实际为 65–74 岁 1+高血压 1+女性 1，总分同为 3 但分项错误；现页面与深挖数据源同步逐项写清。"
+},
+{
   "slug": "cardiology/calc-3",
   "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/calc-3.html','utf8');var i=h.indexOf(\"labelEn:'Default'\");var seg=i>=0?h.slice(i,i+320):'';var ok=['hr','sbp','weight','anterior','delay','history'].every(function(k){return seg.indexOf(\"'\"+k+\"':false\")>=0;});document.getElementById('__tbProbe').textContent='C3RESET '+(ok?'OK':'BAD');})();"],
   "checkIds": ["confirmed"],

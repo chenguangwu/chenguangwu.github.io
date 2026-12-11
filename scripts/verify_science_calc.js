@@ -450,6 +450,12 @@ const CASES = [
     ref: "组均值 12/14/12、总均值 12.667：SSB=13.333、SSW=30 ⇒ MSB=6.667、MSW=2.5 ⇒ F=2.667；p=(12/(12+2×2.667))^6=0.11010（与 F(2,12) 密度数值积分 0.110102 一致）⇒ 不拒绝 H₀。中等 p 走 fmtP 的 toFixed(4) 分支",
   },
   {
+    slug: "science/anova-calculator",
+    clicks: ["var v=tukeyP(2.78,2,201);var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TUKEY201 '+v.toFixed(4);"],
+    expect: ["TUKEY201 0.0507"],
+    ref: "复核失败：df=201 曾被当作无穷自由度，调整 p=0.0493 误判显著；现有限 df 上限放宽到 1000 并走 t 尺度数值积分，两组 q=2.78 对应 F 上尾约 0.0507。"
+  },
+  {
     slug: "science/astronomy-toolkit",
     inputs: { meteorDiameter: "50", meteorSpeed: "13", meteorDensity: "7800", meteorAngle: "45", groundDensity: "2700" },
     expect: ["1.217 km", "684.7 倍广岛原子弹"],

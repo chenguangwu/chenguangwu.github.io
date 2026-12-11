@@ -122,6 +122,18 @@ const CASES = [
   "ref": "默认 70/1.5/cotton → 合理/良好/合格。独立复算：puRange(polyester)=[40,55]，88>55+15=70 → 异常；deGrade(3.5)=一般（3≤de<4）；pass=异常≠合理 → 需调整。末项断言随 fabric 变化的参考区间，非回显。"
 },
 {
+  "slug": "dyeing/color-diff",
+  "inputs": { "pu": "70", "de": "2.999", "fabric": "cotton" },
+  "expect": ["2.999 色差 ΔE", "综合判定： 合格"],
+  "ref": "复核失败：ΔE=2.999 原固定两位显示 3.00 却判可接受/合格，表面读数与 ΔE<3 矛盾；现阈值 ±0.01 内保留三位，显示 2.999 与判定同源。"
+},
+{
+  "slug": "dyeing/color-diff",
+  "inputs": { "pu": "70", "de": "3.001", "fabric": "cotton" },
+  "expect": ["3.001 色差 ΔE", "综合判定： 需调整"],
+  "ref": "复核失败：阈值另一侧 3.001 原显示 3.00 易误读为临界合格；现保留三位并判需调整。"
+},
+{
   "slug": "dyeing/colorfast-1",
   "inputs": {
     "wash": "2",
