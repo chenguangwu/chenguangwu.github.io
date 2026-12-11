@@ -115,7 +115,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="BEP = 固定成本 / (单价 − 单位变动成本)。">Compute the break-even sales volume from fixed cost, unit price and unit variable cost using fixed cost / (price - variable cost).</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">理论盈亏平衡量 = 固定成本 ÷ (单价 − 单位变动成本)；最少整数销量 = ⌈理论平衡量⌉；按整数销量的最低销售额 = 最少整数销量 × 单价。校验：三项必填、有限，固定成本与单位变动成本非负、单价 &gt;0；单位边际贡献 ≤0 时明确提示不存在平衡点。判据：可分割商品可用理论值；按件销售须向上取整，整数销量对应的销售额才足以覆盖固定成本。</div>
+      <div class="formula-eq">理论盈亏平衡量 = 固定成本 ÷ (单价 − 单位变动成本)；最少整数销量 = ⌈理论平衡量⌉（减去极小浮点容差，避免 6000 被算成 6001）；按整数销量的最低销售额 = 最少整数销量 × 单价。校验：三项必填、有限，固定成本与单位变动成本非负、单价 &gt;0；固定成本为 0 且单位贡献为正或为负时分别说明“任意销量平衡/只有零销量保本”，固定成本为正而单位贡献 ≤0 时明确提示不存在平衡点。判据：可分割商品可用理论值；按件销售须向上取整，整数销量对应的销售额才足以覆盖固定成本。</div>
       <p class="formula-desc">BEP = 固定成本 / (单价 − 单位变动成本)。</p>
     </div>
 
@@ -281,6 +281,8 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
+  window.__beOk=false;
+  var __t=document.getElementById('break_even_unitsTable'); if(__t)__t.innerHTML='';
   const __en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en/.test(location.search);
   const __raw=function(id){const e=document.getElementById(id);return e?String(e.value||'').trim():'';};
   for(const id of ['fc','p','vc']){if(__raw(id)===''){ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Fill in fixed cost, price and unit variable cost. Blank is not 0.':'请填写固定成本、单价与单位变动成本；空白不等于 0。')+'</p>');return;}}
@@ -290,11 +292,12 @@ function calcTool(){
   if(fc<0) __err=__en?'Fixed cost cannot be negative.':'固定成本不能为负数。';
   else if(p<=0) __err=__en?'Price must be greater than 0.':'单价须大于 0。';
   else if(vc<0) __err=__en?'Unit variable cost cannot be negative.':'单位变动成本不能为负数。';
-  else if(p-vc<0 || (p-vc===0 && fc>0)) __err=__en?'No positive-volume break-even point: unit contribution is negative, or it is zero while fixed cost is positive.':'单位边际贡献为负，或边际贡献为 0 且固定成本为正；无法通过增加销量保本，请调整价格或成本。';
   if(__err){ToolBox.setResult('result','<div class="data-grid"><div class="data-card"><div class="num">⚠</div><div class="label">'+__err+'</div></div></div>');return;}
   if(p-vc===0 && fc===0){ToolBox.setResult('result','<div class="tip-box tip-info" style="margin:0;">'+(__en?'Fixed cost is zero and unit contribution is zero: every sales volume is break-even (profit stays 0).':'固定成本为 0 且单位边际贡献为 0：任意销量都处于盈亏平衡，利润恒为 0。')+'</div>');return;}
   if(p-vc<0 && fc===0){ToolBox.setResult('result','<div class="tip-box tip-warning" style="margin:0;">'+(__en?'Fixed cost is zero and unit contribution is negative: only zero sales break even; every additional sale widens the loss.':'固定成本为 0 且单位边际贡献为负：只有零销量保本，销量越大亏损越大。')+'</div>');return;}
-  const q=fc/(p-vc), qInt=Math.ceil(q);
+  if(p-vc<0 || (p-vc===0 && fc>0)){ToolBox.setResult('result','<div class="data-grid"><div class="data-card"><div class="num">⚠</div><div class="label">'+(__en?'No positive-volume break-even point: unit contribution is negative, or it is zero while fixed cost is positive.':'单位边际贡献为负，或边际贡献为 0 且固定成本为正；无法通过增加销量保本，请调整价格或成本。')+'</div></div></div>');return;}
+  const q=fc/(p-vc), qInt=q===0?0:Math.ceil(q-1e-9);
+  window.__beOk=true;
   const __g2=dataGrid([
     [q.toFixed(2),__en?'Theoretical break-even quantity (units)':'理论平衡产量 (件)'],
     [qInt.toFixed(0),__en?'Minimum whole units to break even':'最少整数销量 (件)'],
@@ -381,20 +384,21 @@ function __break_even_unitsNum(id){var e=document.getElementById(id);var v=e?par
 function __break_even_unitsExtras(){
     function __break_even_unitsRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
+    if (!window.__beOk) { var bt=document.getElementById('break_even_unitsTable'); if(bt) bt.innerHTML=''; return; }
     var fc=num('fc'),p=num('p'),vc=num('vc');
     if (!isFinite(__break_even_unitsNum('fc')) || !isFinite(__break_even_unitsNum('p')) || !isFinite(__break_even_unitsNum('vc')) || fc<0 || p<=0 || vc<0 || p-vc<0 || (p-vc===0 && fc!==0)) {
         var bt=document.getElementById('break_even_unitsTable'); if(bt) bt.innerHTML='';
         return;
     }
     if(p-vc===0 && fc===0){ var bt0=document.getElementById('break_even_unitsTable'); if(bt0) bt0.innerHTML='<p style="color:var(--text-muted);font-size:13px;">— 固定成本与单位贡献均为 0：任意销量均平衡。</p>'; return; }
-    var q=fc/(p-vc);
+    var q=fc/(p-vc),qInt=q===0?0:Math.ceil(q-1e-9);
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#break_even_unitsTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['理论平衡产量 (件)', q.toFixed(2)],
-            ['最少整数销量 (件)', Math.ceil(q)],
-            ['按整数销量最低销售额 (元)', (Math.ceil(q)*p).toFixed(2)],
+            ['最少整数销量 (件)', qInt],
+            ['按整数销量最低销售额 (元)', (qInt*p).toFixed(2)],
             ['单位边际贡献 (元)', (p-vc).toFixed(2)],
         ]
     });

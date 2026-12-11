@@ -115,7 +115,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="流动比率 = 流动资产 / 流动负债。">Compute the current ratio from current assets and current liabilities to assess short-term solvency.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">流动比率 = 流动资产 ÷ 流动负债；联动卡：流动负债占资产比 = 流动负债 ÷ 流动资产 × 100（%）、净营运资本 = 流动资产 − 流动负债（元）、比率倒数 = 流动负债 ÷ 流动资产、百分数形式 = 比率 × 100（%）。校验：两项非空且不得为负，cl=0 时比率显示不适用。判据：无固定分级（代码不含 ≥2/≥1 评级分支），比率越高短期偿债能力越强。</div>
+      <div class="formula-eq">流动比率 = 流动资产 ÷ 流动负债；联动卡：流动负债占资产比 = 流动负债 ÷ 流动资产 × 100（%）、净营运资本 = 流动资产 − 流动负债（元）、比率倒数 = 流动负债 ÷ 流动资产、百分数形式 = 比率 × 100（%）。校验：两项非空且不得为负，两项不能同时为 0；cl=0 时比率显示不适用，ca=0 且 cl&gt;0 时流动比率为 0（合法）。判据：无固定分级（代码不含 ≥2/≥1 评级分支），比率越高短期偿债能力越强。</div>
       <p class="formula-desc">流动比率 = 流动资产 / 流动负债。</p>
     </div>
 
@@ -266,9 +266,12 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function __ratio(a,b,dec){if(!isFinite(a)||!isFinite(b)||b===0)return'—';return (a/b).toFixed(dec);}
 function calcTool(){
+              window.__crOk=false; var __ct=document.getElementById('current_ratioTable'); if(__ct)__ct.innerHTML='';
               var __ig=__tbInputGuard(['ca', 'cl'],["流动资产 (元)", "流动负债 (元)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const ca=num('ca'),cl=num('cl');
             if(!(ca>=0)||!(cl>=0)){ToolBox.setResult('result','<p style="color:var(--danger)">流动资产与流动负债不得为负。</p>');return;}
+            if(ca===0&&cl===0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>');return;}
+            window.__crOk=true;
             const __g2=dataGrid([
                 [cl===0?'—':(ca/cl).toFixed(2),'流动比率'],
                 [ca===0?'—':(cl/ca*100).toFixed(1),'流动负债占比 (%)'],
@@ -323,6 +326,7 @@ function __current_ratioNum(id){var e=document.getElementById(id);var v=e?parseF
 function __current_ratioExtras(){
     function __current_ratioRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
+    if (!window.__crOk) { var __ctb=document.getElementById('current_ratioTable'); if(__ctb)__ctb.innerHTML=''; return; }
     var ca=num('ca'),cl=num('cl');
     if (!isFinite(__current_ratioNum('ca')) || !isFinite(__current_ratioNum('cl')) || ca<0 || cl<0) {
         var ct=document.getElementById('current_ratioTable'); if(ct) ct.innerHTML='';
@@ -333,19 +337,19 @@ function __current_ratioExtras(){
         head: en?['Item','Value']:['项目','数值'],
         rows: en?[
             ['Current ratio', cl===0?'Not defined (current liabilities = 0)':(ca/cl).toFixed(2)],
-            ['Current liabilities ÷ current assets', ca===0?'Not defined (current assets = 0)':(cl/ca*100).toFixed(1)+'%'],
+            ['Current liabilities ÷ current assets (%)', ca===0?'Not defined (current assets = 0)':(cl/ca*100).toFixed(1)],
             ['Net working capital (CNY)', (ca-cl).toFixed(2)],
-            ['Current assets ÷ current liabilities', cl===0?'Not defined (current liabilities = 0)':(ca/cl).toFixed(4)],
+            ['Reciprocal of current ratio (current liabilities ÷ current assets)', ca===0?'Not defined (current assets = 0)':(cl/ca).toFixed(4)],
             ['Current ratio (%)', cl===0?'Not defined (current liabilities = 0)':(ca/cl*100).toFixed(1)],
         ]:[
             ['流动比率', cl===0?'无定义（流动负债为 0）':(ca/cl).toFixed(2)],
             ['流动负债÷流动资产 (%)', ca===0?'无定义（流动资产为 0）':(cl/ca*100).toFixed(1)],
             ['净营运资本 (元)', (ca-cl).toFixed(2)],
-            ['流动资产÷流动负债', cl===0?'无定义（流动负债为 0）':(ca/cl).toFixed(4)],
+            ['流动比率倒数（流动负债÷流动资产）', ca===0?'无定义（流动资产为 0）':(cl/ca).toFixed(4)],
             ['流动比率百分数 (%)', cl===0?'无定义（流动负债为 0）':(ca/cl*100).toFixed(1)],
         ]
     });
-    TBKit.history.record({ca:__current_ratioRaw('ca'), cl:__current_ratioRaw('cl'), result: (cl===0||ca===0)?null:ca/cl});
+    TBKit.history.record({ca:__current_ratioRaw('ca'), cl:__current_ratioRaw('cl'), result: cl===0?null:ca/cl});
     function __current_ratioRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#current_ratioHist',function(rec){ __current_ratioRestore(rec); calcTool(); });
 }

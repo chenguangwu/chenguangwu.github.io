@@ -517,6 +517,11 @@ const CASES = [
   { slug: "accounting/gross-profit", inputs: { rev: "1000", cogs: "-1" }, clicks: ["var __b='';TBKit.chart.bar=function(s){__b=s;};__gpChart();document.getElementById('__tbProbe').textContent='GPNEG '+(__b===''?'OK':'BAD');"], expect: ["营业成本不得为负", "GPNEG OK"], ref: "负成本被主计算拒绝后，毛利图表不得仍按负成本绘制；旧实现只检查收入正与有限数。" },
   { slug: "accounting/free-cash-flow", inputs: { OCF: "150", capex: "-1" }, clicks: ["var __b='';TBKit.chart.bar=function(s){__b=s;};__fcfChart();document.getElementById('__tbProbe').textContent='FCFNEG '+(__b===''?'OK':'BAD');"], expect: ["资本支出不得为负", "FCFNEG OK"], ref: "负资本支出被拒绝后，FCF 图表不得继续绘制；旧实现只检查有限数，负值也会进图。" },
   { slug: "accounting/net-profit-margin", inputs: { np: "100", rev: "100" }, clicks: ["var __t=document.getElementById('net_profit_marginTable');var __had=String(__t.innerHTML).indexOf('100.00')>=0;document.getElementById('np').value='';calcTool();document.getElementById('__tbProbe').textContent='NPMTBL '+((__had&&String(__t.innerHTML).trim()==='')?'OK':'BAD');"], expect: ["请填写同一期间的净利润与营业收入", "NPMTBL OK"], ref: "净利率输入清空后必须清掉上次数据表，避免导出旧结果；旧实现错误时仅更新结果区，extras 直接返回，表格残留。" },
+  { slug: "accounting/asset-turnover", inputs: { rev: "500", assets: "1000", period: "90" }, expect: ["0.50", "180.0"], ref: "季度口径：营收 500、平均总资产 1000，周转率 0.50 次/季，周转天数 90/0.50=180.0 天；旧实现固定 365 天。" },
+  { slug: "accounting/break-even-units", inputs: { fc: "0", p: "100", vc: "120" }, expect: ["只有零销量保本"], ref: "固定成本为 0 且单位边际贡献为负时，只有零销量保本；旧实现先被负贡献错误分支拦截，该提示不可达。" },
+  { slug: "accounting/break-even-units", inputs: { fc: "6000", p: "1", vc: "0" }, expect: ["6000"], ref: "固定成本 6000、单位贡献 1，理论平衡量恰为 6000；向上取整须避免浮点误差得到 6001。" },
+  { slug: "accounting/contribution-margin", inputs: { p: "1e308", vc: "0", q: "1e308" }, expect: ["输入数值过大"], ref: "极大有限输入相乘会溢出为 Infinity；旧实现先置成功标志再计算，仍会写表。" },
+  { slug: "accounting/current-ratio", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/accounting/current-ratio.html','utf8');var ok=h.indexOf('cl===0?null:ca/cl')>=0&&h.indexOf('if (!window.__crOk)')>=0&&h.indexOf('流动比率倒数（流动负债÷流动资产）')>=0;document.getElementById('__tbProbe').textContent='CRSRC '+(ok?'OK':'BAD');"], expect: ["CRSRC OK"], ref: "源码守卫：ca=0、cl>0 时历史应保存 0（仅在 cl=0 时 null）；附表第四项应为倒数 cl/ca；全零错误后 extras 须按 __crOk 清表。" },
 ];
 
 async function main() {
