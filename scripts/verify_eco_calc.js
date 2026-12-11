@@ -664,6 +664,7 @@ const CASES = [
 { slug:"eco/carbon-offset", inputs:{"car":"","bus":"","flightS":"","flightL":"","electricity":"","gas":"","takeout":"","shopping":"","clothes":""}, expect:["请填写各项碳排放活动数据"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）；校验列表仅含实际参与计算字段（含 clothes、移除不存在的 packages）" },
 { slug:"eco/carbon-offset", inputs:{"car":"","bus":"","flightS":"","flightL":"","electricity":"","gas":"","takeout":"","shopping":"","clothes":"10"}, expect:["0.50 吨"], ref:"仅填新衣 10 件/年、其余活动留空不得被误判为空：饮食默认少量肉食 250/12=20.83，衣物=10×25/12=20.83，月=41.67，年=500.0 kg→0.50 吨（默认态 4.18 吨避开）" },
 { slug:"eco/waste-calculator", inputs:{"people":""}, expect:["请填写家庭人口数量"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" }
+  ,{ slug:"eco/noise-superposition", clicks:["calcAll();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='NOISER0 '+((document.getElementById('refDist').value===''&&h.indexOf('参考距离未填写或无效')>=0)?'OK':'BAD');"], expect:["NOISER0 OK"], ref:"第411批：参考距离默认留空，未填写时不做距离外推，不静默按 1 m 计算。" }
 ];
 
 async function main() {
