@@ -239,21 +239,21 @@ function calc(){
   var nType = document.getElementById('nutrientType').value;
   if(!isFinite(fertUptake)||fertUptake<0||!isFinite(ckUptake)||ckUptake<0){ ToolBox.setResult('result','<p style="color:var(--danger);">施肥区与对照区吸收量须为不小于0的有限数</p>'); return; }
   if(!isFinite(fertInput)||fertInput<=0){ ToolBox.setResult('result','<p style="color:var(--danger);">施入养分量必须为大于0的有限数</p>'); return; }
-  if(fertUptake < ckUptake){ ToolBox.setResult('result','<p style="color:var(--warning);">提示：施肥区吸收量低于对照区，请检查数据</p>'); return; }
 
   var recovery = ((fertUptake - ckUptake) / fertInput) * 100;
     var ref = REF_RANGES[nType];
-  var anomaly = recovery > 100; // 差减法理论上限 100%，超出说明吸收量或施入量录入有误
-  var grade = anomaly?'grade-fail':recovery>=ref.high?'grade-excellent':recovery>=ref.low?'grade-good':'grade-pass';
-  var gradeText = anomaly?'数据异常':recovery>=ref.high?'高效利用':recovery>=ref.low?'正常水平':'偏低需优化';
-  var tipType = anomaly?'tip-error':recovery>=ref.high?'tip-success':recovery>=ref.low?'tip-info':'tip-warn';
-  var tipContent = anomaly?'利用率超过100%，数据异常：请复核施肥区/对照区吸收量与施入养分量，确认单位与取样口径一致。':recovery>=ref.high?'肥料利用率较高，当前施肥方案合理，可维持现状。':recovery>=ref.low?'利用率在正常范围内，可适当优化施肥时期和方式以提升效率。':'利用率偏低，建议：①分次施用减少流失；②深施覆土；③配合有机肥；④调整施肥时期。';
+  var review = recovery > 100; // 差减法可因土壤养分动员、取样或单位口径超过 100%，不等于录入错误
+  var negative = recovery < 0;
+  var grade = review?'grade-pass':negative?'grade-pass':recovery>=ref.high?'grade-excellent':recovery>=ref.low?'grade-good':'grade-pass';
+  var gradeText = review?'超100%需核查':negative?'负差需核查':recovery>=ref.high?'高效利用':recovery>=ref.low?'正常水平':'偏低需优化';
+  var tipType = (review||negative)?'tip-warn':recovery>=ref.high?'tip-success':recovery>=ref.low?'tip-info':'tip-warn';
+  var tipContent = review?'表观回收率超过100%：可能由土壤养分动员、取样误差或单位口径造成，也可能反映试验条件差异；请结合试验数据复核，不宜直接判定为录入错误。':negative?'施肥区吸收量低于对照区，差减法得到负值：可能来自土壤养分库消耗、取样误差或处理间差异，需核查后再解释，不能据此判断肥料无效。':recovery>=ref.high?'肥料利用率较高，当前施肥方案在本试验条件下表现较好，可结合多年数据维持或优化。':recovery>=ref.low?'利用率在参考范围内，可适当优化施肥时期和方式。':'利用率偏低，建议：①分次施用减少流失；②深施覆土；③配合有机肥；④调整施肥时期。';
 
   var html = '<div class="data-grid">';
   html += '<div class="data-card"><div class="num">'+recovery.toFixed(1)+'%</div><div class="label">'+ref.name+'表观养分回收率</div></div>';
   html += '<div class="data-card"><div class="num">'+(fertUptake-ckUptake).toFixed(1)+'</div><div class="label">施肥区较对照区养分吸收增量(kg/亩)</div></div>';
   html += '<div class="data-card"><div class="num">'+((fertUptake-ckUptake)/fertInput).toFixed(2)+'</div><div class="label">吸收增量÷施入量</div></div>';
-  if(!anomaly){ html += '<div class="data-card"><div class="num">'+(fertInput-(fertUptake-ckUptake)).toFixed(1)+'</div><div class="label">表观未吸收量（施入量−吸收增量，未拆分损失/残留，kg/亩）</div></div>'; }
+  if(!review){ html += '<div class="data-card"><div class="num">'+(fertInput-(fertUptake-ckUptake)).toFixed(1)+'</div><div class="label">表观未吸收量（施入量−吸收增量，未拆分损失/残留，kg/亩）</div></div>'; }
   html += '</div>';
 
   html += '<p style="margin:10px 0;">评价（表观回收率）：<span class="grade-tag '+grade+'">'+gradeText+'</span></p>';
@@ -277,9 +277,9 @@ function copyResult(){
   var fertUptake=Number(fuRaw), fertInput=Number(fiRaw), ckUptake=Number(ckRaw);
   var nType=document.getElementById('nutrientType').value;
   if(!isFinite(fertUptake)||fertUptake<0||!isFinite(ckUptake)||ckUptake<0){ ToolBox.showToast(en?'Uptake must be a non-negative finite number.':'吸收量须为不小于0的有限数','warning'); return; }
-  if(!isFinite(fertInput)||fertInput<=0||fertUptake<ckUptake){ ToolBox.showToast(en?'Enter valid data first: application amount must be >0 and fertilized-plot uptake must not be below the control.':'请先输入有效数据（施入量须大于0，施肥区吸收量不得低于对照区）','warning'); return; }
+  if(!isFinite(fertInput)||fertInput<=0){ ToolBox.showToast(en?'Application amount must be >0.':'施入量须大于0','warning'); return; }
   var recovery=((fertUptake-ckUptake)/fertInput)*100;
-  var note = recovery>100 ? (en?'\nNote: the difference method can exceed 100% because of soil nutrient mobilization, sampling or unit issues; review against trial data rather than treating it as certainly wrong.':'\n提示：差减法结果可能因土壤养分动员、取样或单位口径而超过100%，请结合试验数据复核，不宜直接判定为错误。') : '';
+  var note = recovery>100 ? (en?'\nNote: the difference method can exceed 100% because of soil nutrient mobilization, sampling or unit issues; review against trial data rather than treating it as certainly wrong.':'\n提示：差减法结果可能因土壤养分动员、取样或单位口径而超过100%，请结合试验数据复核，不宜直接判定为错误。') : (recovery<0 ? (en?'\nNote: a negative value means fertilized-plot uptake was below the control; check soil nutrient depletion, sampling and plot differences before interpreting.':'\n提示：负值表示施肥区吸收量低于对照区，可能来自土壤养分库消耗、取样误差或处理间差异，需核查后再解释。') : '');
   var refName=REF_RANGES[nType][en?'nameEn':'name'];
   var txt=en?(refName+' apparent nutrient recovery: '+recovery.toFixed(1)+'%'+note):(refName+'表观养分回收率：'+recovery.toFixed(1)+'%'+note);
   ToolBox.copyText(txt, i18nText('toast.msg544'));

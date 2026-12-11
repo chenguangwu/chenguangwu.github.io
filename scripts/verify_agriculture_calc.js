@@ -2041,6 +2041,8 @@ const CASES = [
   expect: ["CROPMETA OK"],
   ref: "轮作简介含未转义英文双引号，meta 曾在引号处截断并重复拼接尾段；改用中文引号后 meta 完整单段。换茬理由在 meta/正文合计不超过 2 次。"
 }
+,{ slug:"agriculture/fertilizer-efficiency", inputs:{fertUptake:"150",fertInput:"100",ckUptake:"0",nutrientType:"N"}, clicks:["calc()"], expect:["超100%需核查","不宜直接判定为录入错误"], ref:"第393批：差减法超过 100% 不得一律标数据异常；应提示土壤养分动员、取样或单位口径可能，要求结合试验复核。" }
+  ,{ slug:"agriculture/fertilizer-efficiency", inputs:{fertUptake:"5",fertInput:"100",ckUptake:"20",nutrientType:"N"}, clicks:["calc()"], expect:["负差需核查"], ref:"第393批：施肥区吸收低于对照区时应展示负差及不确定性，不得直接停止计算或断言肥料无效。" }
 ];;
 
 // ---------------------------------------------------------------- main
