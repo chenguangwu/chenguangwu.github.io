@@ -3125,6 +3125,7 @@ async function main() {
   ref: "英文态训练计划 CSV：部位 full→Full body、重点「胸 + 三头」→Chest + triceps、动作「杠铃卧推」→Barbell bench press、高级箭步蹲 4×12/腿→4×12 / leg；整表不得残留 CJK。旧版部位/重点/动作/组次直接取中文原值 ⇒ BAD。"
 }
 ,
+,{ slug:"sports/tester-7", inputs:{vo2max:"50",atHr:"150",maxHr:"190",age:"30",rhr:"60"}, clicks:["calc();document.getElementById('age').value='';calc();copyResult();var s=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/tester-7.html','utf8'));document.getElementById('__tbProbe').textContent='TCOPY '+((document.getElementById('res').dataset.copyValue===''&&s.indexOf(\"copyValue||e.textContent\")<0)?'OK':'BAD');"], expect:["TCOPY OK"], ref:"第392批：无效输入后复制缓存为空时不得回退复制错误提示或旧结果，应提示没有有效结果；旧 copyResult 用 copyValue||textContent。" }
 ];
   for (const c of cases) {
     try {

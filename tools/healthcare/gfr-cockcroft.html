@@ -319,18 +319,27 @@ const age = +document.getElementById('age').value;
   if(__msg){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+__msg+'</p>';return;}
   const sex = +sexRaw;
   const wtBasis = (document.getElementById('wtBasis')||{}).value || 'tbw';
+  if(['tbw','ibw','abw'].indexOf(wtBasis)<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 体重口径须为 TBW、IBW 或 ABW 之一。</p>';return;}
   // 体重口径：TBW 实际体重；IBW Devine；ABW = IBW + 0.4×(TBW − IBW)
   const ibw = height > 0 ? (sex ? 50 + 0.91 * (height - 152.4) : 45.5 + 0.91 * (height - 152.4)) : NaN;
   const abw = isFinite(ibw) && weight > ibw ? ibw + 0.4 * (weight - ibw) : ibw;
   let useW = weight;
   if (wtBasis === 'ibw' && isFinite(ibw)) useW = ibw;
   else if (wtBasis === 'abw' && isFinite(ibw)) useW = abw;
+  if((wtBasis==='ibw'||wtBasis==='abw')&&(!isFinite(ibw)||ibw<=0)){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 当前身高 '+height+' cm 代入 Devine 理想体重公式得到非正数（'+ (isFinite(ibw)?ibw.toFixed(1):'—') +' kg），无法使用 IBW/ABW 口径。请核对身高，或改用实际体重 TBW。</p>';
+    return;
+  }
   const basisName = { tbw: '实际体重 TBW', ibw: '理想体重 IBW（Devine）', abw: '校正体重 ABW' }[wtBasis] || '实际体重 TBW';
   let html = '';
   const __v0 = (((140-age)*useW)/(72*(scr/88.4))*(sex?1:0.85));
-  html += `<p>CrCl：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(2)}</strong> mL/min</p>`;
   const __bsa = (0.007184*Math.pow(weight,0.425)*Math.pow(height,0.725));
   const __v1 = (__v0*1.73/__bsa);
+  if(!(isFinite(useW)&&useW>0)||!(isFinite(__v0)&&__v0>0)||!(isFinite(__bsa)&&__bsa>0)||!(isFinite(__v1)&&__v1>0)){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算体重或肌酐清除率结果不是有效正数，无法给出估算；请检查身高、体重与血肌酐输入。</p>';
+    return;
+  }
+  html += `<p>CrCl：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(2)}</strong> mL/min</p>`;
   html += `<p>体表面积归一：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(2)}</strong> mL/min/1.73m²</p>`;
   html += '<p style="font-size:12px;color:var(--text-muted);">所用 BSA：<strong>'+__bsa.toFixed(3)+'</strong> m²'+(__hcEn?' (DuBois, from entered height)':'（DuBois 式，按输入身高计算）')+'</p>';
   html += '<p style="font-size:12px;color:var(--text-muted);">计算体重：<strong>'+useW.toFixed(1)+'</strong> kg'+(__hcEn?' ('+({tbw:'actual body weight (TBW)',ibw:'ideal body weight (IBW)',abw:'adjusted body weight (ABW)'}[wtBasis]||'actual body weight (TBW)')+'; IBW '+(isFinite(ibw)?ibw.toFixed(1):'—')+' kg, ABW '+(isFinite(abw)?abw.toFixed(1):'—')+' kg)':'（'+basisName+'；IBW '+(isFinite(ibw)?ibw.toFixed(1):'—')+' kg，ABW '+(isFinite(abw)?abw.toFixed(1):'—')+' kg）')+'</p>';

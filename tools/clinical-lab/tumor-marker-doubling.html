@@ -299,7 +299,13 @@ function calc(){
   var daysVal=daysRaw===''?NaN:parseFloat(daysRaw);
   var d1=document.getElementById('d1').value;
   var d2=document.getElementById('d2').value;
-  var ref=parseFloat(document.getElementById('refUpper').value)||5;
+  var refRaw=String(document.getElementById('refUpper').value||'').trim();
+  var ref=refRaw===''?null:parseFloat(refRaw);
+  if(refRaw!==''&&(!isFinite(ref)||ref<=0)){
+    document.getElementById('result').innerHTML='<div class="result-box">参考上限须为正数（0、负数或无法解析的值不能用于判读）；如报告未提供参考上限，请清空该字段，仅计算倍增时间或半衰期。</div>';
+    return;
+  }
+  var hasRef=ref!==null;
   var m=document.getElementById('marker').value;
 
   // 任何分支先清空上一次的判读标尺，避免无效/下降/等值分支残留旧刻度
@@ -358,7 +364,7 @@ function calc(){
     html += '<div class="stat-grid">';
     html += '<div class="stat-card"><div class="val">'+((1-ratio)*100).toFixed(0)+'%</div><div class="lbl">下降幅度</div></div>';
     html += '<div class="stat-card"><div class="val">'+dt+'天</div><div class="lbl">间隔天数</div></div>';
-    html += '<div class="stat-card"><div class="val">'+(v2<=ref?((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Yes":"是"):'否')+'</div><div class="lbl">已降至正常</div></div>';
+    if(hasRef) html += '<div class="stat-card"><div class="val">'+(v2<=ref?((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Yes":"是"):'否')+'</div><div class="lbl">已降至正常</div></div>';
     html += '</div>';
     html += '<div class="result-box"><p>标志物从 <strong>'+v1+'</strong> 降至 <strong>'+v2+'</strong>，间隔 <strong>'+dt+'天</strong>。</p>';
     html += '<p>半衰期 <strong style="color:'+hlColor+';">'+hl.toFixed(1)+'天</strong>（该标志物生理半衰期约'+expectedHL+'天）。</p>';
@@ -372,10 +378,10 @@ function calc(){
     html += '<div class="stat-grid">';
     html += '<div class="stat-card"><div class="val">'+ratio.toFixed(2)+'×</div><div class="lbl">升高倍数</div></div>';
     html += '<div class="stat-card"><div class="val">'+dt+'天</div><div class="lbl">间隔天数</div></div>';
-    html += '<div class="stat-card"><div class="val">'+((v2/ref).toFixed(1))+'×</div><div class="lbl">超上限倍数</div></div>';
+    if(hasRef) html += '<div class="stat-card"><div class="val">'+((v2/ref).toFixed(1))+'×</div><div class="lbl">超上限倍数</div></div>';
     html += '</div>';
     html += '<div class="result-box"><p>两次检测数值相同（<strong>'+v1+'</strong>），间隔 <strong>'+dt+'天</strong>，未见升降变化，无法计算倍增时间或下降半衰期。</p>';
-    if(v2>ref) html += '<p style="color:var(--warning);">数值仍高于参考上限，建议继续按既定周期复查并结合影像评估。</p>';
+    if(hasRef&&v2>ref) html += '<p style="color:var(--warning);">数值仍高于参考上限，建议继续按既定周期复查并结合影像评估。</p>';
     else html += '<p>建议按既定随访周期继续复查，观察趋势变化。</p>';
     html += '</div>';
   } else {
@@ -404,13 +410,13 @@ function calc(){
     html += '<div class="stat-grid">';
     html += '<div class="stat-card"><div class="val">'+ratio.toFixed(2)+'×</div><div class="lbl">升高倍数</div></div>';
     html += '<div class="stat-card"><div class="val">'+dt+'天</div><div class="lbl">间隔天数</div></div>';
-    html += '<div class="stat-card"><div class="val">'+((v2/ref).toFixed(1))+'×</div><div class="lbl">超上限倍数</div></div>';
+    if(hasRef) html += '<div class="stat-card"><div class="val">'+((v2/ref).toFixed(1))+'×</div><div class="lbl">超上限倍数</div></div>';
     html += '</div>';
     html += '<div class="result-box"><p>标志物从 <strong>'+v1+'</strong> 升至 <strong>'+v2+'</strong>，间隔 <strong>'+dt+'天</strong>。</p>';
     html += '<p>倍增时间 <strong style="color:'+dtColor+';">'+dt_val.toFixed(1)+'天</strong>，表示标志物浓度翻倍所需时间。</p>';
-    if(v1>ref && dt_val<90) html += '<p style="color:var(--danger);">标志物已超参考上限且倍增迅速，提示病情活动或进展，建议尽快影像学评估和专科就诊。</p>';
-    else if(v1<=ref && v2>ref) html += '<p style="color:var(--warning);">标志物由正常升至异常，需警惕，建议复查并结合影像检查。</p>';
-    else html += '<p>标志物在参考范围内波动或轻度升高，建议动态随访观察趋势。</p>';
+    if(hasRef&&v1>ref && dt_val<90) html += '<p style="color:var(--danger);">标志物已超参考上限且倍增迅速，提示病情活动或进展，建议尽快影像学评估和专科就诊。</p>';
+    else if(hasRef&&v1<=ref && v2>ref) html += '<p style="color:var(--warning);">标志物由正常升至异常，需警惕，建议复查并结合影像检查。</p>';
+    else html += '<p>'+(hasRef?'标志物在参考范围内波动或轻度升高，':'未提供参考上限，仅按数值变化计算；')+'建议动态随访观察趋势。</p>';
     html += '</div>';
   }
 

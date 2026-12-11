@@ -1251,8 +1251,10 @@ const CASES = [
   clicks: ["calc();var t=document.getElementById('idealWeightContent').innerHTML;var ok=t.indexOf('100–250')>=0&&t.indexOf('已清除')>=0&&t.indexOf('Devine')<0&&t.indexOf('-87.1')<0;document.getElementById('__tbProbe').textContent='BMIEXT '+(ok?'OK':'BAD '+t.slice(0,80));"],
   expect: ["BMIEXT OK"],
   ref: "身高 1 cm 极端输入：理想体重区须提示成人公式范围 100–250 cm、检查单位并清除结论，不得显示 Devine −87.1 kg 等负值。旧版仅判非零有限 ⇒ BAD。"
-},
+ },
 
+{ slug:"healthcare/gfr-cockcroft", inputs:{age:"50",weight:"70",scr:"88.4",sex:"1",height:"50",wtBasis:"ibw"}, clicks:["calc()"], expect:["Devine 理想体重公式得到非正数"], ref:"第392批：身高 50 cm 代入 Devine 男性 IBW=50+0.91×(50−152.4) 为负，选择 IBW 口径时必须拒绝，不能拿负体重算 CrCl。" }
+  ,{ slug:"healthcare/egfr-calculator", inputs:{scr:"1",age:"50",sex:"3",scrUnit:"mgdl"}, clicks:["calc()"], expect:["请选择合法性别"], ref:"第392批：性别只接受 1/2，枚举外值不得按男性计算。" }
 ];
 
 async function main() {
