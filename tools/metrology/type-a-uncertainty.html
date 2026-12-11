@@ -294,14 +294,22 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function __tauRaw(){return document.getElementById('vals')?String(document.getElementById('vals').value==null?'':document.getElementById('vals').value):'';}
+function __tauNumStrict(t){
+  if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(String(t))) return NaN;
+  var v=Number(t); return isFinite(v)?v:NaN;
+}
+function __tauEsc(t){
+  if(typeof ToolBox!=='undefined'&&typeof ToolBox.escHtml==='function'){var e=ToolBox.escHtml(t);if(e)return e;}
+  return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
 function __tauParse(){
   var parts=__tauRaw().split(',');
   var vals=[];
   for(var i=0;i<parts.length;i++){
     var t=parts[i].trim();
     if(t==='') return {msg:'第 '+(i+1)+' 项为空：请逐项填写测量值。'};
-    var v=parseFloat(t);
-    if(!isFinite(v)) return {msg:'第 '+(i+1)+' 项「'+t+'」不是合法数值。'};
+    var v=__tauNumStrict(t);
+    if(!isFinite(v)) return {msg:'第 '+(i+1)+' 项「'+__tauEsc(t)+'」不是合法数值。'};
     vals.push(v);
   }
   if(!vals.length) return {msg:'请填写测量值 (逗号分隔) 后再计算。'};
@@ -414,7 +422,7 @@ function __tauSweep(){
   if(!el)return null;
   var parts=String(el.value||'').split(',');
   var v=[];
-  for(var i=0;i<parts.length;i++){var x=parseFloat(parts[i]); if(isFinite(x))v.push(x);}
+  for(var i=0;i<parts.length;i++){var t=parts[i].trim();if(t==='')return null;var x=__tauNumStrict(t);if(!isFinite(x))return null;v.push(x);}
   if(v.length<2)return null;
   var n=v.length, m=0, s2=0;
   for(var i=0;i<n;i++)m+=v[i]; m=m/n;
