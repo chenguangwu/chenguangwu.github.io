@@ -263,7 +263,10 @@ async function main() {
     expect: ["STRATPRESET OK"],
     ref: "复核失败：预设只改搜索/时代，残留地域或证据筛选导致空结果。现默认与仰韶两个预设都完整重置 search/ageFilter/regionFilter/evidenceFilter，点击后四项同时生效。"
   }
+  ,{ slug:"archaeology/dating-method", inputs:{search:"",grpFilter:"isotopeRadiation"}, clicks:["render();"], expect:["共 5 种方法","电子自旋共振","裂变径迹法"], ref:"第394批：同位素与辐射损伤组合预设必须同时返回钾氩/氩氩/铀系（isotope）与 ESR/裂变径迹（radiation）；旧预设只设 isotope ⇒ 漏掉辐射损伤两类。" }
+  ,{ slug:"archaeology/dating-method", inputs:{search:"",grpFilter:"all",materialFilter:"木材"}, clicks:["render();"], expect:["碳-14测年","树木年代学"], ref:"第394批：碳-14 的 kind=有机质，但木材样品也适用；木材筛选须同时列出碳-14 与树木年代学，旧 KIND_GROUPS 有机质未映射木材 ⇒ 漏碳-14。" }
 ];
+
   for (const c of cases) {
     try {
       const r = await runCase(c);
