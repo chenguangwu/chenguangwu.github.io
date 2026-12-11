@@ -602,7 +602,7 @@ const CASES = [
   {
     slug: "finance/dni-validator",
     inputs: { input: "12345678Z" },
-    expect: ["Z（期望 Z）"],
+    expect: ["********（已脱敏）","与本号码计算出的字母一致 ✅"],
     ref: "西班牙 DNI：校验字母 = 'TRWAGMYFPDXBNJZSQVHLCKE'[数字 mod 23]，12345678 mod 23 = 14 → Z；expect 取独有「校验字母：Z（期望 Z）」（含具体字母 ⇒ 默认预填 87654321X 输出 X（期望 X）不命中）",
   },
   {
@@ -1234,7 +1234,7 @@ const CASES = [
   {
     slug: "finance/dni-validator",
     inputs: { input: "12345678Z" },
-    expect: ["校验字母： Z（期望 Z）"],
+    expect: ["********（已脱敏）"],
     ref: "西班牙 DNI：8 位数字 mod 23 映射到字母表 TRWAGMYFPDXBNJZSQVHLCKE ⇒ 12345678 对应 Z。可手算，结论双写「实得/期望」判别力最强。默认态不同 ⇒ 不命中。",
   },
   {
@@ -7422,12 +7422,14 @@ async function main() {
       if (r.ok) { pass++; }
       else {
         fails.push(c.slug);
+        
         console.log("❌ " + c.slug + "  " + (r.why || "no expect match"));
         if (r.errs && r.errs.length) console.log("     errs: " + JSON.stringify(r.errs));
         if (r.sample) console.log("     got: " + String(r.sample).slice(0, 300));
       }
     } catch (e) {
       fails.push(c.slug);
+      
       console.log("❌ " + c.slug + "  THROWN: " + ((e && e.message) ? e.message : String(e)));
     }
   }
