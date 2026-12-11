@@ -1820,6 +1820,7 @@ const CASES = [
   expect: ["CPCSTORE OK"],
   ref: "与 NPS 同口径：CPC 历史写入异常时提示保存失败并保持历史为空，不能先报「已保存到历史记录」。"
 }
+  ,{ slug:"marketing/marketing-cac-calculator", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/marketing/marketing-cac-calculator.html','utf8');var old=/CAC\s*[<＜]\s*100/.test(h)||h.indexOf('100–500')>=0||h.indexOf('通用经验')>=0;var faq=(h.match(/不能只看金额/g)||[]).length;document.getElementById('__tbProbe').textContent='CACNOFIX '+((!old&&faq>=2)?'OK':'BAD old='+old+' faq='+faq);"], expect:["CACNOFIX OK"], ref:"第401批：页面与 FAQ JSON-LD 均不得保留 CAC<100/100–500/>2000 固定档位；至少两处（可见 FAQ + JSON-LD）说明不能只看金额。" }
 ];
 
 async function main() {

@@ -513,7 +513,8 @@ function __tumor_marker_doublingSnap(){
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+        if(v==null) v='';
+        out[e.id]=v;
     }
     return out;
 }
@@ -540,7 +541,7 @@ function __tumor_marker_doublingRender(keys,rk,en){
         var arr=TBKit.history.list().slice(0,10);
         // 列取全部历史记录键的并集，避免先按日期记录、后按天数记录时旧记录缺日期列
         var unionKeys=keys.slice();
-        arr.forEach(function(it){for(var k in it.d){if(k===rk||k==='__tbScore')continue;if(unionKeys.indexOf(k)<0)unionKeys.push(k);}});
+        arr.forEach(function(it){for(var k in it.d){if(k===rk||k.indexOf('__')===0)continue;if(unionKeys.indexOf(k)<0)unionKeys.push(k);}});
         var head=[en?'Time':'时间'].concat(unionKeys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__tumor_marker_doublingTime(it.t)];
@@ -571,6 +572,10 @@ function __tumor_marker_doublingRender(keys,rk,en){
                     else{e.value=rec[k];}
                 }
                 calc();
+                if(!rec.__tbv){
+                    var rb=document.getElementById('result');
+                    if(rb&&rb.insertAdjacentHTML){rb.insertAdjacentHTML('afterbegin','<div class="info-box" style="border-color:rgba(245,158,11,.4);color:var(--warning);">该记录来自旧版快照，缺失字段已按空值清空、间隔来源未记录；请核对日期与间隔后重新计算。</div>');}
+                }
             }catch(e2){}
             __tumor_marker_doubling_skip=false;
         });
@@ -609,6 +614,9 @@ function __tumor_marker_doublingExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__tbv='2';
+    var dEl=document.getElementById('days');
+    rec.__tbSource=(dEl&&String(dEl.value).trim()!=='')?'days':'dates';
     rec.__tbScore=__tumor_marker_doublingScore(res);
     TBKit.history.record(rec);
     __tumor_marker_doublingRender(keys,rk,en);

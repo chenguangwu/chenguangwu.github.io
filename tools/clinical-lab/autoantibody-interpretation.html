@@ -299,7 +299,7 @@
 <script>
 var ENA = [
   {key:'sm',name:'抗Sm',sig:'SLE特异性抗体(特异性99%,敏感性30%)'},
-  {key:'rnp',name:'抗nRNP',sig:'MCTD标志抗体(高滴度)，也见于SLE'},
+  {key:'rnp',name:'抗nRNP',sig:'MCTD标志抗体，也见于SLE；滴度需实测，本页不推定'},
   {key:'ssa',name:'抗SSA/Ro',sig:'干燥综合征(pSS)、新生儿狼疮'},
   {key:'ssb',name:'抗SSB/La',sig:'干燥综合征(常伴SSA阳性)'},
   {key:'scl70',name:'抗Scl-70',sig:'弥漫型系统性硬化症标志抗体'},
@@ -325,7 +325,7 @@ function buildENA(){
   var html = '';
   ENA.forEach(function(e){
     html += '<div class="ab-item neg" id="row_'+e.key+'"><span class="label">'+e.name+'</span>';
-    html += '<select id="ena_'+e.key+'" onchange="updateRow(\''+e.key+'\')"><option value="neg">阴性</option><option value="pos">阳性</option><option value="unk">未检测</option></select>';
+    html += '<select id="ena_'+e.key+'" onchange="updateRow(\''+e.key+'\')"><option value="unk">未检测</option><option value="neg">阴性</option><option value="pos">阳性</option></select>';
     html += '<span class="sig">'+e.sig+'</span></div>';
   });
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('enaList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('enaList').innerHTML=__h0;
@@ -338,14 +338,14 @@ function updateRow(k){
 }
 
 function interpret(){
-  if(['anaTiter','anaPattern'].some(function(id){return document.getElementById(id).value==='';})){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">'+((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Select the ANA titer and pattern first; optional autoantibodies may be set to not tested, and untested items are not inferred as negative.':'请先选择 ANA 定量效价与核型；可选抗体可设为未检测，未检测项不会按阴性推断。')+'</div>';
-    return;
-  }
-  var titer = document.getElementById('anaTiter').value;
-  var pattern = document.getElementById('anaPattern').value;
-  var dsdna = document.getElementById('dsdna').value;
-  var ccp = document.getElementById('ccp').value;
+  var titerEl=document.getElementById('anaTiter');
+  var patternEl=document.getElementById('anaPattern');
+  var titer=titerEl?titerEl.value:'';
+  var pattern=patternEl?patternEl.value:'';
+  var dsdnaEl=document.getElementById('dsdna');
+  var ccpEl=document.getElementById('ccp');
+  var dsdna=dsdnaEl?dsdnaEl.value:'';
+  var ccp=ccpEl?ccpEl.value:'';
   var posEna = [];
   ENA.forEach(function(e){
     if(document.getElementById('ena_'+e.key).value==='pos') posEna.push(e);
@@ -353,19 +353,23 @@ function interpret(){
 
   var html = '<h3 style="margin-bottom:8px;">结果解释</h3>';
 
-  // ANA interpretation
-  var anaPositive = titer!=='neg';
-  var titerNum = titer==='neg'?0:parseInt(titer.split(':')[1],10);
-  if(anaPositive){
-    var titerLevel = titerNum>=320?'高滴度阳性(临床意义大)':titerNum>=80?'中等滴度阳性':'低滴度阳性(临界)';
-    var titerColor = titerNum>=320?'#B91C1C':titerNum>=80?'#92400E':'#1D4ED8';
-    html += '<div class="dx-box" style="background:var(--result-bg);border-color:'+titerColor+';"><strong style="color:'+titerColor+';">ANA '+titer+' '+titerLevel+'</strong>';
-    if(pattern!=='none' && PATTERN_INFO[pattern]){
-      html += '<div style="margin-top:6px;font-size:13px;"><strong>核型：'+PATTERN_INFO[pattern].name+'</strong><br>'+PATTERN_INFO[pattern].dx+'</div>';
+  // ANA：未提供时只解释其他已填项目，不强制补选效价/核型
+  var anaPositive = titer!=='' && titer!=='neg';
+  if(titer!==''){
+    var titerNum = titer==='neg'?0:(parseInt(titer.split(':')[1],10)||0);
+    if(anaPositive){
+      var titerLevel = titerNum>=320?'高滴度阳性(临床意义大)':titerNum>=80?'中等滴度阳性':'低滴度阳性(临界)';
+      var titerColor = titerNum>=320?'#B91C1C':titerNum>=80?'#92400E':'#1D4ED8';
+      html += '<div class="dx-box" style="background:var(--result-bg);border-color:'+titerColor+';"><strong style="color:'+titerColor+';">ANA '+titer+' '+titerLevel+'</strong>';
+      if(pattern!=='none' && PATTERN_INFO[pattern]){
+        html += '<div style="margin-top:6px;font-size:13px;"><strong>核型：'+PATTERN_INFO[pattern].name+'</strong><br>'+PATTERN_INFO[pattern].dx+'</div>';
+      }
+      html += '</div>';
+    } else {
+      html += '<div class="dx-box" style="background:var(--result-bg);border-color:var(--success);"><strong style="color:var(--success);">ANA 阴性</strong><div style="font-size:13px;margin-top:4px;">ANA阴性可降低SLE等系统性自身免疫病可能性(敏感性>95%)，但不能完全排除。</div></div>';
     }
-    html += '</div>';
   } else {
-    html += '<div class="dx-box" style="background:var(--result-bg);border-:var(--success);"><strong style="color:var(--success);">ANA 阴性</strong><div style="font-size:13px;margin-top:4px;">ANA阴性可降低SLE等系统性自身免疫病可能性(敏感性>95%)，但不能完全排除。</div></div>';
+    html += '<div class="tip-box tip-info">ANA 效价/核型未提供：以下仅解释已填写的其他抗体项目，不把未填写项当作阴性。</div>';
   }
 
   // Disease associations
@@ -426,6 +430,8 @@ function interpret(){
 
   var unkEna=[]; ENA.forEach(function(e){if(document.getElementById('ena_'+e.key).value==='unk') unkEna.push(e.name);});
   if(unkEna.length){html += '<div class="tip-box tip-info" style="margin-top:8px;">未检测 ENA：'+unkEna.join('、')+'。未检测项不按阴性处理，结果不完整。</div>';}
+  var missing=[]; if(titer==='') missing.push('ANA 效价'); if(pattern==='') missing.push('ANA 核型'); if(dsdna==='') missing.push('抗dsDNA'); if(ccp==='') missing.push('抗CCP');
+  if(missing.length){html += '<div class="tip-box tip-info" style="margin-top:8px;">未填写：'+missing.join('、')+'。这些项目未参与本次解释，结果不代表其阴性。</div>';}
   if(posEna.length){
     html += '<div class="result-box" style="margin-top:8px;"><strong>阳性ENA抗体：</strong>';
     posEna.forEach(function(e){ html += '<div style="margin:4px 0;"><strong>'+e.name+' (+)</strong> — '+e.sig+'</div>'; });

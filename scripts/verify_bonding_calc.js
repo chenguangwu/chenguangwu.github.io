@@ -155,6 +155,7 @@ const CASES = [
   "expect": ["AREXPCUR OK"],
   "ref": "第391批：有效态导出须由当前输入快照生成 CSV，不能导出节流 1 秒后可能过期的历史表；旧实现 exportTable('#analysis_resolutionTable') ⇒ 快速修改后导出旧诊断。"
 }
+  ,{ slug:"bonding/detector-26", clicks:["document.getElementById('designT').value='';document.getElementById('detector_26Table').innerHTML='OLD';calc();document.getElementById('__tbProbe').textContent='D26INV '+((window.__detector26Invalid===true&&document.getElementById('detector_26Table').innerHTML==='')?'OK':'BAD');"], expect:["D26INV OK"], ref:"第397批：必填守卫失败必须设置无效态并清空数据表，历史和导出守卫不得再放行旧表。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

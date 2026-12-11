@@ -1,0 +1,23 @@
+# 第399批：自身抗体默认未检测与不强制 ANA
+
+日期：2026-12-11　行业：clinical-lab
+
+## 修复位点
+
+- `tools/clinical-lab/autoantibody-interpretation.html`
+  - ENA 下拉默认项改为“未检测”，阴性/阳性仍需用户显式选择；未操作项目不再被当成阴性。
+  - `interpret()` 去掉“必须先选 ANA 效价和核型”的硬拦截：ANA 未填时只提示“仅解释已填项目”，仍按已提供的 ENA、dsDNA、CCP 输出关联提示。
+  - ANA 未填时不会把空值当成阳性；核型仅在已选时参与解释。
+  - 新增“未填写：ANA 效价/核型、抗dsDNA、抗CCP”提示，明确这些项目未参与本次解释、不代表阴性。
+  - 抗 nRNP 说明删除“高滴度”，改为“滴度需实测，本页不推定”；阳性结果仍注明未提供滴度。
+- `scripts/verify_clinical-lab_calc.js` 新增 `ABDEF`（默认未检测）与 `ABNOANA`（无 ANA 也能解释阳性抗 Sm 并列出缺项）用例，clinical-lab 5/5。
+
+## 验证
+
+- `node scripts/verify_clinical-lab_calc.js autoantibody-interpretation` → 5/5。
+- 未检测、阴性、阳性三态可区分；只填一项抗体也能得到解释。
+
+## 剩余限制
+
+- 抗体-疾病关联仍为提示性文字，不是诊断、概率或评分；具体临床解释需专科复核。
+- 滴度未采集时不推断高低滴度。

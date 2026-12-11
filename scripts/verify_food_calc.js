@@ -1824,6 +1824,7 @@ const CASES = [
     expect:["有使用「鲈鱼」的菜谱，但被当前筛选排除","清除筛选"],
     ref: "精确主料存在于库中（清蒸鲈鱼），仅被菜系筛选排除时，不得笼统提示「未找到使用该食材的菜谱」；须给出筛选排除原因并提供清除筛选入口。"
   },
+  ,{ slug:"food/nutrition-calculator", clicks:["items=[];document.getElementById('customName').value='t';document.getElementById('cGrams').value='100';document.getElementById('cCal').value='100';document.getElementById('cProtein').value='50';document.getElementById('cFat').value='30';document.getElementById('cCarb').value='20.4';confirmCustom();var rej=items.length===0;document.getElementById('cCarb').value='20';confirmCustom();var acc=items.length===1;document.getElementById('__tbProbe').textContent='NUT100 '+((rej&&acc)?'OK':'BAD rej='+rej+' acc='+acc);"], expect:["NUT100 OK"], ref:"第400批：蛋白质+脂肪+碳水 100.4g 必须拒绝并与“不能超过 100g”文案一致；恰好 100g 应接受。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
