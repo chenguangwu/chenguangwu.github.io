@@ -143,6 +143,18 @@ const CASES = [
   { slug:"bonding/detector-27", inputs:{echo:"-6",attenuation:"3",area:"100",signals:"2.5"}, clicks:["calc()"], expect:["可疑信号数须为 ≥0 的整数"], ref:"小数信号数不得参与判断。" },
 
   { slug: "bonding/detector-27", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/bonding/detector-27.html','utf8');var ok=h.indexOf('专业人员依据检测规程核定')>=0&&h.indexOf('echo ≥ −6 dB → good')<0;document.getElementById('__tbProbe').textContent='BOND '+(ok?'OK':'BAD');"], expect: ["BOND OK"], ref: "复核失败：场景仍称按阈值判定等级、英文仍写 good；改为记录读数+专业复核，阈值仅示例。" },
+{
+  "slug": "bonding/analysis-cost-4",
+  "inputs": { "data": "基准,2,5,0,100\n第二,1,6,0,100" },
+  "clicks": ["var z='0.'+('0'.repeat(299))+'1';var big='1'+('0'.repeat(100));document.getElementById('data').value='基准,2,'+z+',0,100\\n第二,1,'+big+',0,100';calc();document.getElementById('__tbProbe').textContent='COSTOVF '+((document.getElementById('res').innerHTML.indexOf('数值溢出，未给出最优结论')>=0&&document.getElementById('res').innerHTML.indexOf('最优方案')<0)?'OK':'BAD');"],
+  "expect": ["COSTOVF OK"],
+  "ref": "第391批：基准有效工时 1e-300、最优方案有效工时 1e100 都有限，但变化百分比为 -Infinity；派生量不有限时必须清空最优结论并提示数值溢出，不能只把 Infinity 显示成破折号。"
+},{
+  "slug": "bonding/analysis-resolution",
+  "clicks": ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/bonding/analysis-resolution.html','utf8'));var i=s.indexOf('function __analysis_resolutionExport');var seg=i<0?'':s.slice(i,i+1600);var ok=seg.indexOf('__analysis_resolutionSnap()')>=0&&seg.indexOf('__analysis_resolutionTable')<0&&seg.indexOf('exportTable')>=0;document.getElementById('__tbProbe').textContent='AREXPCUR '+(ok?'OK':'BAD');"],
+  "expect": ["AREXPCUR OK"],
+  "ref": "第391批：有效态导出须由当前输入快照生成 CSV，不能导出节流 1 秒后可能过期的历史表；旧实现 exportTable('#analysis_resolutionTable') ⇒ 快速修改后导出旧诊断。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
