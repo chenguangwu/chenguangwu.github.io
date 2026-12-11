@@ -617,7 +617,7 @@ function __wedding_car_routeRender(keys,rk,en){
             __wedding_car_route_skip=true;
             try{
                 if(Array.isArray(rec.__stops)&&rec.__stops.length>=2){
-                    stops=rec.__stops.map(function(s){return {name:String(s.name||''),nameEn:(s.nameEn!=null?String(s.nameEn):String(s.name||'')),dur:+s.dur||0,distance:+s.distance||0,drive:+s.drive||0};});
+                    stops=rec.__stops.map(function(s){var o={name:String(s.name||''),nameEn:(s.nameEn!=null?String(s.nameEn):String(s.name||''))};['dur','distance','drive'].forEach(function(f){var raw=s[f+'Raw'];if(raw===undefined||raw===null)raw=(s[f]===null||s[f]===undefined)?'':String(s[f]);raw=String(raw);o[f+'Raw']=raw;o[f]=raw.trim()===''?NaN:parseFloat(raw);});return o;});
                     renderStops();
                 }
                 for(var k in rec){
@@ -650,6 +650,8 @@ function __wedding_car_routeExtras(){
     if(!keys.length) return;
     var res=__wedding_car_routeResText();
     if(!res) return;
+    // 无效路线（清空距离等）不得写历史；只有成功生成的行程才可记录
+    if(!__weddingLastTrip) return;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
@@ -668,7 +670,7 @@ function __wedding_car_routeExtras(){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__tbScore=__wedding_car_routeScore(res);
-    rec.__stops=stops.map(function(s){return {name:s.name,nameEn:s.nameEn,dur:s.dur,distance:s.distance,drive:s.drive||0};});
+    rec.__stops=stops.map(function(s){return {name:s.name,nameEn:s.nameEn,dur:s.dur,durRaw:s.durRaw,distance:s.distance,distanceRaw:s.distanceRaw,drive:s.drive,driveRaw:s.driveRaw};});
     TBKit.history.record(rec);
     __wedding_car_routeRender(keys,rk,en);
 }

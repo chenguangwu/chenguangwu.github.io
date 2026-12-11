@@ -1774,6 +1774,12 @@ const CASES = [
   },
   {
     slug: "design/material-color",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/material-color.html','utf8');var ok=h.indexOf('let __mcDetailToken=0')>=0&&h.indexOf('__mcDetailToken++')>=0&&h.indexOf('token!==__mcDetailToken')>=0;document.getElementById('__tbProbe').textContent='MATGEN '+(ok?'OK':'BAD');"],
+    expect: ["MATGEN OK"],
+    ref: "第424批：详情关闭/切换/再次复制递增代次，复制 A 后关闭再开 B 的迟到失败不得挂回退框。"
+  },
+  {
+    slug: "design/material-color",
     inputs: { searchInput: "zzzz" },
     expect: ["未找到匹配颜色"],
     ref: "顺序保持型筛选 ⇒ 注入命中词（如 `red`）只会渲染默认态的子集、任何锚都成默认态子串（逃生项），故改走反用：注入无匹配词 `zzzz` ⇒ 落空态。⚠ 该空态安全的前提是零参 `render()` 的 filter 默认为空串、渲染全量、不复现空态；若页面兜底改成带 filter 调用需重评。 ⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。",

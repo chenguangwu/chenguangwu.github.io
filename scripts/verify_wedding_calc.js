@@ -14,6 +14,12 @@ const CASES = [
 },
 {
   "slug": "wedding/detector-2",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/wedding/detector-2.html','utf8');var faq=h.indexOf('双中性色（黑白灰）基础 90 分')>=0&&h.indexOf('仅明度差 &gt;70% 扣 3 分')>=0&&h.indexOf('中性色 + 彩色基础 86 分')>=0;var js=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var src=js.indexOf('双中性色（黑白灰）基础 90 分')>=0;document.getElementById('__tbProbe').textContent='D2NEUT '+((faq&&src)?'OK':'BAD');"],
+  "expect": ["D2NEUT OK"],
+  "ref": "第424批：FAQ、JSON-LD 与深度解析须写明双中性色 90（仅明度差>70 扣 3）、中性+彩色 86，与实现分支一致。"
+},
+{
+  "slug": "wedding/detector-2",
   "inputs": {
     "c1": "#e8638f_X",
     "c2": "#7c3aed"
@@ -130,6 +136,7 @@ const CASES = [
   ],
   "ref": "auto-restore"
 },
+  { slug: "wedding/wedding-banquet", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/wedding/wedding-banquet.html','utf8');var ok=h.indexOf('function __wedding_banquetExtras(skipHistory)')>=0&&h.indexOf('__tb_fn0(); __wedding_banquetExtras(true);')>=0&&h.indexOf('if(!skipHistory) TBKit.history.record')>=0;document.getElementById('__tbProbe').textContent='BANEXP '+(ok?'OK':'BAD');"], expect: ["BANEXP OK"], ref: "第424批：导出前按当前表单重算明细，skipHistory 防止导出重复写历史。" },
   {
     slug: "wedding/wedding-banquet",
     afterLoad: true,
@@ -304,8 +311,9 @@ const CASES = [
   "expect": ["09:05"],
   "ref": "节点编辑即时重算：A→B 从 60km 改为 30km 后，旧版只改 stops 不重算，时间轴仍是 10:05；现在 updateStop 调 calc，应变为 08:00+60分+5分=09:05。"
 },
-{
-  slug: "wedding/wedding-car-route",
+{ slug: "wedding/wedding-car-route", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/wedding/wedding-car-route.html','utf8');var ok=h.indexOf('distanceRaw:s.distanceRaw')>=0&&h.indexOf('if(!__weddingLastTrip) return;')>=0;document.getElementById('__tbProbe').textContent='CARHIST '+(ok?'OK':'BAD');"], expect: ["CARHIST OK"], ref: "第424批：历史保存各路段原始串，清空值回放不变 0；无效路线不写历史。" },
+  {
+    slug: "wedding/wedding-car-route",
   inputs: {"departTime":"08:00","carCount":"6","avgSpeed":"30","bufferMin":"5"},
   clicks: ["stops=[{name:'A',dur:0,distance:'',drive:0},{name:'B',dur:0,distance:0,drive:0}];renderStops();calc();var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='CAREMPTY '+(r.indexOf('距下站公里数须填写')>=0?'OK':'BAD');"],
   expect: ["CAREMPTY OK"],

@@ -388,9 +388,11 @@ function applyPalettePreset(kind){
 }
 
 let __mcLastTrigger=null;
+let __mcDetailToken=0;
 function __mcEn(){try{return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return document.documentElement.lang==='en-US';}}
 function __mcT(zh,en){return __mcEn()?en:zh;}
 function showDetail(name, index, hex, trigger){
+  __mcDetailToken++;
   __mcLastTrigger=trigger||null;
   const rgb = hexToRgb(hex);
   const hsl = rgbToHsl(...rgb);
@@ -420,6 +422,7 @@ function showDetail(name, index, hex, trigger){
 }
 
 function closeDetail(){
+  __mcDetailToken++;
   document.getElementById('detailBox').classList.remove('show');
   document.getElementById('detailOverlay').classList.remove('show');
   var oldFb=document.getElementById('mcCopyFallback'); if(oldFb) oldFb.remove();
@@ -457,8 +460,10 @@ function copyText(text){
   var done=function(){ showToast(__mcT('已复制：','Copied: ') + text); };
   // 详情内复制失败回调可能迟到：面板已关闭时不得再挂回退框、抢回触发色块焦点
   var fromDetail=!!(document.getElementById('detailBox') && document.getElementById('detailBox').classList.contains('show'));
+  var token=__mcDetailToken;
   var fail=function(){
-    if(fromDetail && !document.getElementById('detailBox').classList.contains('show')) return;
+    // 关闭、切换详情或再次复制都会递增代次；旧请求的迟到失败不得再挂回退框
+    if(fromDetail && (token!==__mcDetailToken || !document.getElementById('detailBox').classList.contains('show'))) return;
     __mcFallback(text);
   };
   try{
