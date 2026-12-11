@@ -245,7 +245,7 @@ const CASES = [
     ref: "SF-N62 复核重做：运动前 70 / 运动后 72 / 饮水 3000ml / 排尿 0 / 60min ⇒ 出汗量 = 70−72+3−0 = +1kg（>0 绕过旧 ≤0 守卫），但净体重差 −2kg ⇒ 净脱水率 −2.86%。原逻辑 dehyPct(−2.86)<3 误判「注意/轻微脱水」并给每小时补液建议；现 netLoss≤0 改判「净增重」、去除误导补水建议。默认 70/69.2/60/500/0 正常出表 ⇒ 零逃生。" },
   { slug: "sports/analysis-19", inputs: { data: "1,Attack,Success\n2,Attack,Win\n3,Defense,Failure\n4,Defense,Lost" },
     expect: ["进攻： 2 次，成功 2", "防守： 2 次，成功 0"],
-    ref: "本卡：英文枚举 Attack/Defense、Success/Win/Failure/Lost 须可解析（大小写/空白变体）；进攻 2 次全成功、防守 2 次全失败。旧解析器只接受中文枚举，示例格式整行跳过。" },
+    ref: "本卡：英文枚举 Attack/Defense、Success/Win/Failure/Lost 须可解析；进攻 2 次全成功、防守 2 次全失败。复核失败补：英文示例用 Fail，失败枚举原只有 failure，现 fail/failed 纳入并同步支持范围说明。" },
   { slug: "sports/analysis-19", inputs: { data: "1,进攻,未成功\n2,进攻,成功\n3,进攻,成功\n4,防守,未成功\n5,防守,成功" },
     expect: ["进攻： 3 次，成功 2 ，成功率 66.67%"],
     ref: "SF-N66：五回合中两处「未成功」不得计成功。原式 `indexOf(\"成\")>=0` 会把未成功判成功（进攻/防守成功率均虚高到 100%）。现先判否定词（失败/失/未/不/否/错/×）再判成功 ⇒ 进攻 3 次仅 2 次成功 = 66.67%、防守 2 次仅 1 次 = 50.00%；表头行另由「回合号须为数字」跳过。默认示例数据（成功/失败/成功）进攻恰为 2 次 1 成功 50.00%，与 3 行版重合，故改用 5 行 66.67% 锚点 ⇒ 零逃生。" },
@@ -319,7 +319,7 @@ const CASES = [
 },
 {
   "slug": "sports/analysis-19",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/analysis-19.html','utf8');var ok=h.indexOf('attack|atk|offense')>=0&&h.indexOf('success|win|yes')>=0&&h.indexOf('failure|loss|no|bad')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='A19ENUM '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/analysis-19.html','utf8');var ok=h.indexOf('attack|atk|offense')>=0&&h.indexOf('success|win|yes')>=0&&h.indexOf('failure|fail|failed')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='A19ENUM '+(ok?'OK':'BAD');"],
   "expect": ["A19ENUM OK"],
   "ref": "解析器兼容 Attack/Defense 与 Success/Failure 等英文枚举及大小写空白变体，中文兼容保留。源码守卫断言；中英混合输入真机复核。"
 },

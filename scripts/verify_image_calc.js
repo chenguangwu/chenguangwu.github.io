@@ -277,6 +277,12 @@ const CASES = [
   "ref": "绘图指令验证：900×383 画布按 58% 高度起遮罩：y=round(383×0.58)=222，高 383−222=161，宽 900，透明度 0.35；记录实际 fillRect 指令，不声称测试了像素。"
 },
 {
+  "slug": "image/wechat-cover-maker",
+  "clicks": ["var g=wcGraphemes('🇨🇳é👩‍💻');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='WCGRAPH '+g.length+' '+g.join('/');"],
+  "expect": ["WCGRAPH 3 🇨🇳/é/👩‍💻"],
+  "ref": "复核失败：wcTrimLine 原按 Array.from 码点截断，🇨🇳→🇨…、é→e…、👩‍💻→👩…；现统一字素簇分段（Intl.Segmenter + 组合/ZWJ/区域指示符回退），截断与换行共用。"
+},
+{
   "slug": "design/image-flipper",
   "clicks": [
     "var _oc=document.createElement;window.Image=function(){this.width=40;this.height=30;var s='';var self=this;Object.defineProperty(this,'src',{get:function(){return s;},set:function(v){s=v;if(self.onload)self.onload();}});};window.FileReader=function(){this.readAsDataURL=function(f){if(this.onload)this.onload({target:{result:f.dataURL}});};};document.createElement=function(t){if(t==='canvas'){return{width:0,height:0,getContext:function(){return{translate:function(){},scale:function(){},drawImage:function(){}};},toDataURL:function(){return 'data:image/png;base64,'+window.__flipToken;},toBlob:null};}return _oc(t);};var fi=document.getElementById('fileInput');window.__flipToken='TOKEN_A';fi.files=[{dataURL:'data:image/png;base64,TOKEN_A'}];fi.fire('change');flip('h');var s1=window.__flipperState();window.__flipToken='TOKEN_B';fi.files=[{dataURL:'data:image/png;base64,TOKEN_B'}];fi.fire('change');var s2=window.__flipperState();flip('v');var s3=window.__flipperState();document.getElementById('image_flipperPresets').textContent='SW1:'+(s1.hasResult?1:0)+'|SW2:'+(s2.hasResult?1:0)+'|NEW:'+(s3.dataURL.indexOf('TOKEN_B')>=0?1:0)+'|SRC:'+(s3.source.indexOf('TOKEN_B')>=0?1:0)+'|HREF:'+(s3.href===s3.dataURL?1:0);"

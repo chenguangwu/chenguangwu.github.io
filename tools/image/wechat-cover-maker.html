@@ -295,8 +295,21 @@ function wcTargetSize() {
   return { w: w, h: h };
 }
 
+function wcGraphemes(s) {
+  s = String(s == null ? '' : s);
+  try {
+    if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+      return Array.from(new Intl.Segmenter('zh', { granularity: 'grapheme' }).segment(s), function (x) { return x.segment; });
+    }
+  } catch (e) {}
+  try {
+    return s.match(/(?:\p{RI}\p{RI}|[\s\S](?:\uFE0F|\u200D[\s\S]|[\u{1F3FB}-\u{1F3FF}]|[\u0300-\u036F])*)/gu) || [];
+  } catch (e2) {}
+  return Array.from(s);
+}
+
 function wcSplitLong(ctx, token, maxWidth) {
-  var chars = Array.from(String(token));
+  var chars = wcGraphemes(token);
   var parts = [];
   var cur = '';
   chars.forEach(function (ch) {
@@ -313,7 +326,7 @@ function wcBreakLines(ctx, text, maxWidth) {
   raw.split('\n').forEach(function (para) {
     if (para === '') { out.push(''); return; }
     var hasCJK = /[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/.test(para);
-    var tokens = hasCJK ? Array.from(para) : para.split(/(\s+)/).filter(function (t) { return t !== ''; });
+    var tokens = hasCJK ? wcGraphemes(para) : para.split(/(\s+)/).filter(function (t) { return t !== ''; });
     var line = '';
     tokens.forEach(function (tk) {
       if (!hasCJK && /^\s+$/.test(tk) && line === '') return;
@@ -340,7 +353,7 @@ function wcBreakLines(ctx, text, maxWidth) {
 }
 
 function wcTrimLine(ctx, text, maxWidth) {
-  var t = Array.from(String(text || ''));
+  var t = wcGraphemes(text);
   while (t.length > 1 && ctx.measureText(t.join('') + '…').width > maxWidth) t.pop();
   return t.join('') + '…';
 }
