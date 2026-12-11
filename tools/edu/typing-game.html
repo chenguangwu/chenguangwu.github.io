@@ -167,7 +167,7 @@ input{font-size:18px;font-family:monospace;}
     </div>
     <div class="result-box" id="output">完成 5 句话，挑战最快速度</div> <div id="typing_gameTable"></div> <div id="typing_gameDiff"></div> <div id="typing_gameChart"></div> <div id="typing_gameHist"></div>
     <div class="toolbar">
-      <div id="typing_gamePresets"></div><button type="button" class="btn primary" onclick="start()">开始</button><button class="btn" type="button" onclick="__typing_gameExport()">导出明细 CSV</button>
+      <div id="typing_gamePresets"></div><button type="button" class="btn primary" onclick="start()">开始</button><button class="btn" type="button" onclick="__typing_gameExport()">导出历史摘要 CSV</button><button class="btn" type="button" onclick="__typing_gameExportSentences()">导出本轮逐句 CSV</button>
       <button type="button" class="btn" onclick="reset()">重置</button>
     </div>
   </div>
@@ -258,7 +258,7 @@ const sentences=[
   'to be or not to be that is the question',
   'knowledge is power but enthusiasm pulls the switch'
 ];
-let cur,startTime,timer,nextTimer=null,totalKeys,correctKeys,allTotalKeys=0,allCorrectKeys=0,completed,totalChars,lastLen,deck=[],composing=false,roundLocked=false;
+let cur,startTime,timer,nextTimer=null,totalKeys,correctKeys,allTotalKeys=0,allCorrectKeys=0,completed,totalChars,lastLen,deck=[],composing=false,roundLocked=false,__typingPrev='',sentenceStats=[];
 
 function shuffledSentences(){
   const a=sentences.slice();
@@ -279,6 +279,8 @@ function start(){
   completed=0;
   totalChars=0;
   lastLen=0;
+  __typingPrev='';
+  sentenceStats=[];
   roundLocked=false;
   timer=setInterval(updateStats,200);
   next();
@@ -305,6 +307,7 @@ function next(){
   totalChars+=cur.length;
   lastLen=0;
   roundLocked=false;
+  __typingPrev='';
   render('');
   const input=document.getElementById('input');
   input.value='';
@@ -360,18 +363,25 @@ __typingInput.addEventListener('compositionstart',function(){composing=true;});
 __typingInput.addEventListener('compositionend',function(){composing=false;});
 __typingInput.addEventListener('input',e=>{
   if(composing||roundLocked) return;
-  const v=e.target.value;
-  // 按"当前输入各位置是否正确"重算：删除重输、中间插入或替换都不会重复累计按键
-  totalKeys=0; correctKeys=0;
-  for(let i=0;i<v.length&&i<cur.length;i++){
+  const v=e.target.value, prev=__typingPrev||'';
+  // 按键级统计：只累计本次输入实际新增的字符；输错字符计入总按键但不计正确，删除改正不加分。
+  let start=0;
+  while(start<prev.length&&start<v.length&&prev[start]===v[start]) start++;
+  let pe=prev.length,ve=v.length;
+  while(pe>start&&ve>start&&prev[pe-1]===v[ve-1]){pe--;ve--;}
+  const inserted=v.slice(start,ve);
+  for(let j=0;j<inserted.length;j++){
     totalKeys++;
-    if(v[i]===cur[i])correctKeys++;
+    const idx=start+j;
+    if(idx<cur.length&&inserted[j]===cur[idx]) correctKeys++;
   }
+  __typingPrev=v;
   lastLen=v.length;
   render(v);
   if(v===cur && !roundLocked){
     roundLocked=true;
     completed++;
+    sentenceStats.push({index:completed,target:cur,typed:v,keys:totalKeys,correct:correctKeys});
     allTotalKeys+=totalKeys; allCorrectKeys+=correctKeys; totalKeys=0; correctKeys=0;
     e.target.disabled=true;
     if(nextTimer){clearTimeout(nextTimer);nextTimer=null;}
@@ -416,10 +426,16 @@ function __typing_gameSnap(){
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){
         var e=els[i];
+        if(e.id==='input') continue;
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
+    }
+    if(completed>0){
+        var __ta=allTotalKeys+totalKeys,__ca=allCorrectKeys+correctKeys;
+        out.sentences=String(completed);
+        out.accuracy=(__ta>0?Math.round(__ca/__ta*100):0)+'%';
     }
     return out;
 }
@@ -450,7 +466,7 @@ function __typing_gameRender(keys,rk,en){
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
+            var r=it.d[rk]!=null?it.d[rk]:it.d.__res;row.push(r==null?'':r);
             return row;
         });
         TBKit.matrix.table('#typing_gameTable',{head:head,rows:rows});
@@ -502,9 +518,26 @@ function __typing_gameExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__res=res;
     rec.__tbScore=__typing_gameScore(res);
     TBKit.history.record(rec);
     __typing_gameRender(keys,rk,en);
+}
+function __typing_gameExportSentences(){
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    if(!sentenceStats.length){ToolBox.showToast(en?'No completed sentence in this round yet.':'本轮还没有完成的句子，请先开始并完成练习。','warning');return;}
+    function q(x){var s=String(x==null?'':x);return '"'+s.replace(/"/g,'""')+'"';}
+    var rows=[[en?'Sentence':'句号',en?'Target':'目标句',en?'Typed':'实际输入',en?'Keys':'按键数',en?'Correct':'正确按键',en?'Accuracy':'准确率']];
+    sentenceStats.forEach(function(s){rows.push([s.index,s.target,s.typed,s.keys,s.correct,(s.keys>0?Math.round(s.correct/s.keys*100):0)+'%']);});
+    var csv='\ufeff'+rows.map(function(r){return r.map(q).join(',');}).join('\r\n');
+    try{
+        var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+        var a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);
+        a.download='typing-game-sentences.csv';
+        document.body.appendChild(a);a.click();
+        setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},0);
+    }catch(e){ToolBox.showToast(en?'Export failed.':'导出失败，请重试。','warning');}
 }
 function __typing_gameExport(){
     if (typeof TBKit === 'undefined') return;

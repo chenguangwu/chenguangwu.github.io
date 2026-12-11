@@ -800,14 +800,28 @@ const CASES = [
   {
     slug: "sports/estimate-22",
     inputs: { bodyWt: "82", duration: "45", temp: "30" },
-    expect: ["949 估算出汗量 (mL)", "1.27 出汗率 (L/h)", "1.16% 估算出汗占体重比"],
-    ref: "注入非默认(默认 70/60/25)：出汗量 = 949 mL、出汗率 = 949/45×60 = 1.27 L/h、估算出汗占体重比 = 949/82000 = 1.16%（模型估算，非脱水诊断）。P5 卡片12：旧标签「预测出汗量/预测脱水率」已正名。默认态配比不同，三条均不命中；不整段锚页面文本，该页历史区默认即有记录，「暂无计算记录」空状态恒不出现。"
+    expect: ["949 模型估算出汗量 (mL)", "1.27 估算出汗率 (L/h)", "1.16% 未补水假设失水率"],
+    ref: "注入非默认(默认 70/60/25)：出汗量 = 949 mL、出汗率 = 949/45×60 = 1.27 L/h、未补水假设失水率 = 949/82000 = 1.16%（模型估算，非实际脱水）。旧标签「预测出汗量/预测脱水率」已正名，明确未补水假设。默认态配比不同，三条均不命中；不整段锚页面文本，该页历史区默认即有记录，「暂无计算记录」空状态恒不出现。"
   },
   {
     slug: "sports/estimate-22",
     inputs: { bodyWt: "70", duration: "10", temp: "20" },
-    expect: ["运动中次数（单次）"],
-    ref: "运动 10 分钟短于 15 分钟只安排单次补水，旧标签仍固定标「每15–20min」；现按实际时长与次数显示单次，不套固定间隔。"
+    expect: ["合计均分次数（单次）"],
+    ref: "运动 10 分钟短于 15 分钟只安排单次；该次数只是把总参考量均分到运动中的信息性换算，标签不再暗示固定 15–20 分钟处方。"
+  },
+  {
+    slug: "sports/estimate-22",
+    inputs: { bodyWt: "70", duration: "60", temp: "20" },
+    clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('运动中与赛后分开估算')>=0&&h.indexOf('等于实际脱水或实际净体液变化')>=0&&h.indexOf('总补液参考下限')>=0&&h.indexOf('未补水假设失水率')>=0;document.getElementById('__tbProbe').textContent='ES22SPLIT '+(ok?'OK':'BAD');"],
+    expect: ["ES22SPLIT OK"],
+    ref: "复核失败：预测汗量曾被直接当作体重流失并分配运动中补水；现结果区分未补水假设估算与实际净体液变化、总补液参考与运动中每次信息性均分，并明确赛后按差额补回。"
+  },
+  {
+    slug: "sports/estimate-35",
+    inputs: { pre: "70", post: "69", dur: "60", intake: "", urine: "" },
+    clicks: ["calc();var h=document.getElementById('detail').innerHTML;var ok=h.indexOf('缺失项按 0 计入')>=0&&h.indexOf('补液量未填')>=0&&h.indexOf('排尿量未填')>=0&&h.indexOf('估算出汗量')>=0;document.getElementById('__tbProbe').textContent='ES35MISS '+(ok?'OK':'BAD');"],
+    expect: ["ES35MISS OK"],
+    ref: "复核失败：补液/排尿为空曾直接按 0 且无提示；现明确「缺失项按 0 计入」，并说明实际有补液或排尿时估算会偏差，称重结果改称估算出汗量。"
   },
   {
     slug: "sports/calc-62",

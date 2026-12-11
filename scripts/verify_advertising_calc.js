@@ -153,6 +153,12 @@ const CASES = [
   "ref": "默认 cnt=5 只生成 5 行（序号最大 5），注入 12 才有第 12 行；SHOTS 共 12 条，cnt≥12 时恒为 12 行。前 11 条时长各 2–5 秒 → 第 12 行时间码恒 <60s（00:22–00:55），故「12 00:」与 PRNG 取值无关、稳定成立。原断言「8 00:」虽非默认，但只能靠条数判别，保留同机制并放大到 12。"
 },
 {
+  "slug": "advertising/generator-time",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/advertising/generator-time.html','utf8');var i=h.indexOf('function __generator_timeExport()');var seg=h.slice(i,i+900);var ok=seg.indexOf('generator_timeTable')<0&&seg.indexOf('历史记录不作为当前明细回退')>=0&&seg.indexOf('重新生成后再导出')>=0;document.getElementById('__tbProbe').textContent='GENTIME '+(ok?'OK':'BAD');"],
+  "expect": ["GENTIME OK"],
+  "ref": "复核失败：当前分镜表 genShotTable 不存在时，导出曾回退历史表 generator_timeTable；现改为提示重新生成并直接返回，历史不得充当当前明细。"
+},
+{
   "slug": "advertising/storyboard-timeline",
   "inputs": { "targetDuration": "45" },
   "expect": ["还剩45秒空间", "-45 差异(秒)"],

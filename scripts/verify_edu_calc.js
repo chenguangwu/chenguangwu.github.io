@@ -87,9 +87,16 @@ const CASES = [
   {
     slug: "edu/typing-game",
     inputs: { "input": "abc" },
-    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('totalKeys=0; correctKeys=0')>=0&&h.indexOf('for(let i=0;i<v.length&&i<cur.length;i++)')>=0&&h.indexOf('if(v.length>lastLen)')<0;document.getElementById('__tbProbe').textContent='JINCR:'+(ok?'OK':'BAD');"],
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var a=h.indexOf(\"__typingInput.addEventListener('input'\");var b=h.indexOf('function toggleToolTheme');var seg=h.slice(a,b);var z=seg.indexOf('sentenceStats.push');var pre=seg.slice(0,z);var ok=a>0&&b>a&&z>0&&seg.indexOf('const inserted=v.slice(start,ve)')>=0&&seg.indexOf('totalKeys++')>=0&&seg.indexOf('__typingPrev=v')>=0&&pre.indexOf('totalKeys=0; correctKeys=0')<0;document.getElementById('__tbProbe').textContent='JINCR:'+(ok?'OK':'BAD');"],
     expect: ["JINCR:OK"],
-    ref: "按键按当前输入各位置是否正确重算，删除重输/中间替换不会重复累计；旧版按长度增量累加会重复计数。",
+    ref: "按键级统计：输入事件内按前后值差异只累计新增字符，输错字符计入总按键但不计正确、删除改正不加分，且不再逐事件清零重算；旧实现完成时正确数恒等于总数 ⇒ 准确率恒 100%。",
+  },
+  {
+    slug: "edu/typing-game",
+    inputs: { "input": "abc" },
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('__typing_gameExportSentences')>=0&&h.indexOf('typing-game-sentences.csv')>=0&&h.indexOf('s.correct/s.keys*100')>=0&&h.indexOf('导出本轮逐句 CSV')>=0&&h.indexOf('if(e.id===\\'input\\') continue;')>=0;document.getElementById('__tbProbe').textContent='TYPACC '+(ok?'OK':'BAD');"],
+    expect: ["TYPACC OK"],
+    ref: "逐句明细按 sentenceStats 的 keys/correct 计算准确率（输错后改正不再 100%）；Snap 排除输入框最后一句，仅保存句数与总体准确率；另设逐句 CSV 导出，与历史摘要分离。",
   },
   {
     slug: "edu/typing-game",
@@ -2575,9 +2582,9 @@ const CASES = [
 },
 {
   slug: "edu/typing-game",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('totalKeys=0; correctKeys=0')>=0&&h.indexOf('for(let i=0;i<v.length&&i<cur.length;i++)')>=0&&h.indexOf('if(v[i]===cur[i])correctKeys++')>=0;document.getElementById('__tbProbe').textContent='TYPDUP '+(ok?'OK':'BAD');"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/typing-game.html','utf8');var ok=h.indexOf('const inserted=v.slice(start,ve)')>=0&&h.indexOf('__typing_gameExportSentences')>=0&&h.indexOf('导出本轮逐句 CSV')>=0&&h.indexOf('导出明细 CSV')<0;document.getElementById('__tbProbe').textContent='TYPDUP '+(ok?'OK':'BAD');"],
   expect: ["TYPDUP OK"],
-  ref: "输入 abc 后按键数为 3 个正确键，不重复累计；删除重输仍按当前输入位置重算。"
+  ref: "删除重输/中间替换按差异只累计新增字符，不重复累计；导出拆分为「历史摘要」与「本轮逐句明细」两个入口，不再把历史摘要称为明细。"
 },
 
 {

@@ -667,6 +667,13 @@ const CASES = [
   },
   {
     "slug": "chemistry/voltage-current-1",
+    "inputs": { current: "2", voltage: "6", time: "30", material: "cu", equiv: "0.0003294", area: "0", density: "8.96", efficiency: "95" },
+    "clicks": ["calc()"],
+    "expect": ["实际沉积质量 (g)", "面积 A = 0 cm²", "无法计算镀层厚度与厚度增速"],
+    "ref": "面积 0 是合法输入但厚度不可计算：结果保留质量/电量/耗电，并明确提示无法计算镀层厚度与厚度增速，避免被当成完整结果。"
+  },
+  {
+    "slug": "chemistry/voltage-current-1",
     "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/voltage-current-1.html','utf8');var ok=h.indexOf('o.efficiency>=0&&o.efficiency<=100')>=0&&h.indexOf('if(!window.__vc1Valid) return;')>=0;document.getElementById('__tbProbe').textContent='VC1VALID '+(ok?'OK':'BAD');"],
     "expect": ["VC1VALID OK"],
     "ref": "readInputs 校验效率 0–100%、电压非负；无效计算置 __vc1Valid=false，extras 不写共享历史。"

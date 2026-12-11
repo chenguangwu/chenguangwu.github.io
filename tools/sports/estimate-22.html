@@ -135,8 +135,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="依据体重、运动时长、环境温度与运动强度，预测出汗量与脱水程度，给出科学补水节奏建议。">From body weight, exercise duration, ambient temperature and intensity, predict sweat loss and dehydration level and suggest a scientific hydration rhythm.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">运动补水估算（出汗率经验模型，本页代码口径）：强度系数 intF = 低 0.6/中 1.0/高 1.5、温度系数 tempF = 1+(气温−20)×0.035（下限 0.4）、体重系数 = 体重÷70；出汗率 = 0.8×intF×tempF×(体重÷70)（L/h）、出汗量 = 出汗率×时长(min)÷60×1000（mL）、脱水率 = 出汗量÷1000÷体重×100（%）、估算体重流失 = 出汗量÷1000（kg）；补水区间 = 出汗量×125%~150%、次数 = max(1, round(时长÷15))、每次补水量 = 补水下限÷max(2,次数)且单次封顶 400mL（超限改按 400mL 重算次数）。校验：体重、时长须&gt;0 且温度为有效数值，否则报「请填写全部有效数值（体重、时长需大于 0）」并标红。判据：脱水率&lt;2% 正常、2~3% 轻度（赛后 2h 内补回失水 125%）、3~5% 中度（补电解质、赛后 4h 补回 150%）、≥5% 重度需就医；时长≥60min 或气温≥28℃ 提示补充含钠电解质。</div>
-      <p class="formula-desc">依据体重、运动时长、环境温度与运动强度，预测出汗量与脱水程度，给出科学补水节奏建议。</p>
+      <div class="formula-eq">运动补水估算（出汗率经验模型，本页代码口径）：强度系数 intF = 低 0.6/中 1.0/高 1.5、温度系数 tempF = 1+(气温−20)×0.035（下限 0.4）、体重系数 = 体重÷70；出汗率 = 0.8×intF×tempF×(体重÷70)（L/h）、出汗量 = 出汗率×时长(min)÷60×1000（mL）、未补水假设失水率 = 出汗量÷1000÷体重×100（%，模型估算，不等于实际脱水）、未补水假设体重流失 = 出汗量÷1000（kg，非实测净变化）；总补液参考区间 = 出汗量×125%~150%（运动中+赛后合计）、次数 = max(1, round(时长÷15))、每次补水量 = 补水下限÷max(2,次数)且单次封顶 400mL（超限改按 400mL 重算次数）。校验：体重、时长须&gt;0 且温度为有效数值，否则报「请填写全部有效数值（体重、时长需大于 0）」并标红。判据：脱水率&lt;2% 正常、2~3% 轻度（赛后 2h 内补回失水 125%）、3~5% 中度（补电解质、赛后 4h 补回 150%）、≥5% 重度需就医；时长≥60min 或气温≥28℃ 提示补充含钠电解质。</div>
+      <p class="formula-desc">依据体重、运动时长、环境温度与运动强度，估算未补水假设下的出汗量与失水率，并按运动中/赛后分开给出信息性补水参考；不构成脱水诊断或个体补液处方。</p>
     </div>
     <div class="input-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;align-items:end;">
       <div><label for="bodyWt">体重 (kg)</label><input type="number" id="bodyWt" value="70" min="20" max="300" step="0.1" oninput="calc()" enterkeyhint="done" aria-label="体重，单位千克" placeholder="e.g. 70 (20–300)"></div>
@@ -223,10 +223,10 @@ function readInputs(){
   return {bw:isNaN(bw)?0:bw,dur:isNaN(dur)?0:dur,tp:isNaN(tp)?20:tp,it:it,valid:valid};
 }
 function riskBadge(dehy){
-  if(dehy<2){return '<span class="tag" style="background:rgba(16,185,129,.12);color:var(--success);">估算正常 &lt;2%</span>';}
-  if(dehy<3){return '<span class="tag" style="background:rgba(245,158,11,.12);color:#92400E;">估算轻度失水 2~3%</span>';}
-  if(dehy<5){return '<span class="tag" style="background:rgba(239,68,68,.12);color:#B91C1C;">估算中度失水 3~5%</span>';}
-  return '<span class="tag" style="background:rgba(239,68,68,.18);color:#B91C1C;">估算重度失水 ≥5%</span>';
+  if(dehy<2){return '<span class="tag" style="background:rgba(16,185,129,.12);color:var(--success);">未补水假设 &lt;2%</span>';}
+  if(dehy<3){return '<span class="tag" style="background:rgba(245,158,11,.12);color:#92400E;">未补水假设轻度 2~3%</span>';}
+  if(dehy<5){return '<span class="tag" style="background:rgba(239,68,68,.12);color:#B91C1C;">未补水假设中度 3~5%</span>';}
+  return '<span class="tag" style="background:rgba(239,68,68,.18);color:#B91C1C;">未补水假设重度 ≥5%</span>';
 }
 function calc(){
   var iv=readInputs();
@@ -247,27 +247,27 @@ function calc(){
   var sessions=Math.max(1,Math.round(iv.dur/15));
   var perSession=replaceLow/sessions;
   if(perSession>400){perSession=400;sessions=Math.ceil(replaceLow/400);}
-  var sessionLabel=sessions>1?'运动中次数 (约 '+(iv.dur/sessions).toFixed(0)+'min/次)':'运动中次数（单次）';
+  var sessionLabel=sessions>1?'合计均分次数 (约 '+(iv.dur/sessions).toFixed(0)+'min/次)':'合计均分次数（单次）';
   var advise;
-  if(dehy<2){advise='体液流失较小，按口渴感正常饮水即可，运动中每 15~20 分钟补 150~250mL。';}
-  else if(dehy<3){advise='轻度估算失水风险，建议运动中持续补水，赛后 2 小时内补回失水量 125%。';}
-  else if(dehy<5){advise='中度估算失水风险，必须分次补水并补充电解质，赛后 4 小时内补回 150% 失水量。';}
-  else{advise='重度估算失水风险！建议缩短运动时长或降低强度，立即补液含电解质，必要时就医。';}
+  if(dehy<2){advise='未补水假设下失水较小，可按口渴感正常饮水，运动中每 15~20 分钟补 150~250mL。';}
+  else if(dehy<3){advise='未补水假设下轻度失水，建议运动中分次补水；赛后按总参考量与实际运动饮水的差额分次补回。';}
+  else if(dehy<5){advise='未补水假设下中度失水，应分次补水并补充电解质；赛后按总参考量差额分次补回，若头晕心悸请就医。';}
+  else{advise='未补水假设下重度失水！建议缩短运动时长或降低强度，立即补液含电解质，必要时就医。';}
   var electroNote=(iv.dur>=60||iv.tp>=28)?'<div class="info-box" style="margin-top:8px;">🧂 本次运动时长较长或温度较高，建议补充含钠电解质饮料（每升水加 0.3~0.7g 钠）。</div>':'';
   const __g2='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+sweatML.toFixed(0)+'</div><div class="label">预测出汗量 (mL)</div></div>'+
-    '<div class="data-card"><div class="num">'+sweatRateLh.toFixed(2)+'</div><div class="label">出汗率 (L/h)</div></div>'+
-    '<div class="data-card"><div class="num">'+dehy.toFixed(2)+'%</div><div class="label">估算失水占体重</div></div>'+
-    '<div class="data-card"><div class="num">'+wtLossKg.toFixed(2)+'</div><div class="label">估算估算体重流失 (kg)</div></div>'+
+    '<div class="data-card"><div class="num">'+sweatML.toFixed(0)+'</div><div class="label">模型估算出汗量 (mL)</div></div>'+
+    '<div class="data-card"><div class="num">'+sweatRateLh.toFixed(2)+'</div><div class="label">估算出汗率 (L/h)</div></div>'+
+    '<div class="data-card"><div class="num">'+dehy.toFixed(2)+'%</div><div class="label">未补水假设失水率</div></div>'+
+    '<div class="data-card"><div class="num">'+wtLossKg.toFixed(2)+'</div><div class="label">未补水假设体重流失 (kg)</div></div>'+
     '</div>'+
     '<div style="margin-top:10px;">'+riskBadge(dehy)+'</div>'+
     '<div class="data-grid" style="margin-top:10px;">'+
-    '<div class="data-card"><div class="num">'+replaceLow.toFixed(0)+'</div><div class="label">建议补水量下限 (mL)</div></div>'+
-    '<div class="data-card"><div class="num">'+replaceHi.toFixed(0)+'</div><div class="label">总补液量上限（含赛后，mL）</div></div>'+
+    '<div class="data-card"><div class="num">'+replaceLow.toFixed(0)+'</div><div class="label">总补液参考下限（含赛后，mL）</div></div>'+
+    '<div class="data-card"><div class="num">'+replaceHi.toFixed(0)+'</div><div class="label">总补液参考上限（含赛后，mL）</div></div>'+
     '<div class="data-card"><div class="num">'+sessions+'</div><div class="label">'+sessionLabel+'</div></div>'+
-    '<div class="data-card"><div class="num">'+perSession.toFixed(0)+'</div><div class="label">每次补水量 (mL)</div></div>'+
+    '<div class="data-card"><div class="num">'+perSession.toFixed(0)+'</div><div class="label">运动中每次参考 (mL)</div></div>'+
     '</div>'+
-    '<div class="info-box" style="margin-top:10px;">📌 '+advise+'</div><div class="info-box" style="margin-top:8px;font-size:12px;color:var(--text-muted);">运动中按“每次补水量”分次补充，剩余部分在赛后 2 小时内分次补回；总量为按估算汗量的替代建议，不是要求一次喝完。</div>'+'<div class="info-box" style="margin-top:8px;font-size:12px;color:var(--text-muted);">ℹ️ 以上出汗量与占比为经验模型估算，不构成脱水诊断；实际水合状态须以运动前后同条件称重为准。</div>'+electroNote;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    '<div class="info-box" style="margin-top:10px;">📌 '+advise+'</div><div class="info-box" style="margin-top:8px;font-size:12px;color:var(--text-muted);">运动中与赛后分开估算：上表「每次参考」只是把总参考量均分到运动中的信息性换算；实际应记录运动中饮用量，赛后补回「总参考量 − 实际运动饮水」的差额，分次完成。</div>'+'<div class="info-box" style="margin-top:8px;font-size:12px;color:var(--text-muted);">ℹ️ 出汗量、失水率与体重流失均为未补水假设下的经验模型估算，不等于实际脱水或实际净体液变化；实际水合状态须以运动前后同条件称重为准，不构成脱水诊断。</div>'+electroNote;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   __last={iv:iv,sw:sweatML,de:dehy};
 }
 function saveAndCalc(){calc();if(__last&&__last.iv&&__last.iv.valid){saveHistory(__last.iv,__last.sw,__last.de);try{__estimate_22Extras(false);}catch(e){}}}
@@ -538,11 +538,11 @@ else document.addEventListener('DOMContentLoaded', __estimate_22Boot);
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p>运动补水策略估算工具，依据体重、运动时长、环境温度与运动强度，利用出汗率预测模型估算出汗总量、出汗率（L/h）、脱水率与估算体重流失，并给出 125%~150% 失水量的补水区间与分次补水节奏，帮助耐力运动员与健身爱好者科学管理体液平衡。</p>
+    <p>运动补水策略估算工具，依据体重、运动时长、环境温度与运动强度，利用出汗率预测模型估算未补水假设下的出汗总量、出汗率（L/h）、估算失水率与体重流失，并给出 125%~150% 总补液参考区间与运动中/赛后的信息性分次节奏；不构成脱水诊断或个体补液处方。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>融合强度、温度、体重的出汗率预测模型</li>
-      <li>自动判定脱水等级与热损伤风险</li>
+      <li>自动给出未补水假设下的估算失水分级参考（不诊断脱水或热损伤）</li>
       <li>给出补水区间、补水次数与每次补水量</li>
       <li>高温或长时运动自动提示补充电解质</li>
       <li>支持历史记录，纯前端处理不上传</li>

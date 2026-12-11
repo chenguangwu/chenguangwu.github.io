@@ -134,11 +134,11 @@
 </div>
 <div class="card">
     <h2 data-zh="🔮 出汗率估算">🔮 Sweat Rate Estimator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="通过运动前后称重法估算出汗速率、脱水程度与建议补液量">Enter pre- and post-exercise body weight and duration to estimate sweat rate and dehydration percentage by the weighing method, with recommended fluid replacement for endurance training and racing.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="通过运动前后称重法估算出汗速率、净体重变化与信息性补水换算，不构成个体补液处方">Estimate sweat rate, net body-weight change and informational fluid replacement from pre/post-exercise body weight. This is not an individual hydration prescription or diagnosis.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">运动出汗率估算（本页代码口径，含补液/排尿修正）：出汗量 = 运动前体重−运动后体重+补液÷1000−排尿÷1000（kg）；出汗率 = 出汗量÷(时长÷60)（L/h）；净脱水率 = (前−后)÷前×100（%）；估算出汗量占体重比 = 出汗量÷前×100（%，为模型估算汗量占比，不等于净脱水率）；建议补液 = 出汗率×1000（mL/h）。校验：前/后体重与时长须为有效正数，否则报「请输入有效数据」；补液/排尿按 0 兜底。判据：按净脱水率分级——|Δ|&lt;2% 良好（绿）、&lt;3% 注意（黄）、&lt;5% 警告（橙）、≥5% 危险（红，热射病风险）。</div>
-      <p class="formula-desc">仅按运动前后体重变化估算出汗率与脱水百分比，不诊断热射病、不生成个体补液处方；出现头晕、停止出汗或意识异常请立即停止运动并就医。</p>
+      <p class="formula-desc">仅按运动前后体重变化估算出汗率与净体重变化，并提供按每小时汗量折算的信息性补水参考，不诊断热射病、不构成个体补液处方；出汗率受称重误差、补液与排尿记录影响。出现头晕、停止出汗或意识异常请立即停止运动并就医。</p>
     </div>
 
     <div class="input-row">
@@ -264,6 +264,8 @@ function calc(){
   var dur=parseFloat(document.getElementById('dur').value);
   var intake=parseFloat(document.getElementById('intake').value);
   var urine=parseFloat(document.getElementById('urine').value);
+  var intakeMissing=String(document.getElementById('intake').value).trim()==='';
+  var urineMissing=String(document.getElementById('urine').value).trim()==='';
   setInvalid(document.getElementById('pre'),isNaN(pre)||pre<=0);
   setInvalid(document.getElementById('post'),isNaN(post)||post<=0);
   setInvalid(document.getElementById('dur'),isNaN(dur)||dur<=0);
@@ -306,7 +308,7 @@ function calc(){
   // 也不得给出「轻微脱水 / 注意补水」与每小时补液建议——否则把增重误判成脱水。
   if(netLoss===0){zone='体重未变';zoneColor='#60A5FA';zoneDesc='运动前后体重相同（净变化 0 kg），既非增重也非减轻；本次出汗量来自补液/排尿修正，请核对称重与补液记录。';}
   else if(netLoss<0){zone='净增重';zoneColor='#60A5FA';zoneDesc='体重净增加（后−前 > 0），无法判定脱水；出汗率估算仅供参考，请核对称重与补液记录。';}
-  else if(Math.abs(dehyPct)<2){zone='良好';zoneColor='#34D399';zoneDesc='水合状态良好，继续保持。';}
+  else if(Math.abs(dehyPct)<2){zone='良好';zoneColor='#34D399';zoneDesc='净体重变化在 ±2% 内，未见明显脱水迹象；这是称重估算，不等于水合状态诊断。';}
   else if(dehyPct<3){zone='注意';zoneColor='#FBBF24';zoneDesc='轻微脱水，注意补水。';}
   else if(dehyPct<5){zone='警告';zoneColor='#FB923C';zoneDesc='中度脱水，运动表现下降，需及时补水。';}
   else{zone='危险';zoneColor='#F87171';zoneDesc='严重脱水，应立即停止运动并补液降温；是否发生热射病须结合症状由专业人员判断。';}
@@ -321,7 +323,8 @@ function calc(){
     :(netLoss===0)?('0.00 kg（体重未变）')
     :('+'+Math.abs(netLoss).toFixed(2)+' kg（净增重）');
   html+='<p>运动前后体重差：<strong>'+wtChange+'</strong></p>';
-  html+='<p>计入补液('+intake+'ml)与排尿('+urine+'ml)后，实际出汗量：<strong>'+(sweatKg*1000).toFixed(0)+' ml</strong>（'+sweatKg.toFixed(3)+' kg）</p>';
+  html+='<p>计入补液('+intake+'ml)与排尿('+urine+'ml)后，称重法<strong>估算出汗量</strong>：<strong>'+(sweatKg*1000).toFixed(0)+' ml</strong>（'+sweatKg.toFixed(3)+' kg）；该值为模型估算，不是直接测量。</p>';
+if(intakeMissing||urineMissing){html+='<p style="font-size:12px;color:var(--text-muted);">缺失项按 0 计入：'+(intakeMissing?'补液量未填；':'')+(urineMissing?'排尿量未填；':'')+'若实际有补液或排尿，估算汗量会相应偏差。</p>';}
   html+='<p>出汗速率：<strong>'+sweatRate.toFixed(2)+' L/h</strong>（'+(sweatRate*1000/60).toFixed(0)+' ml/min）</p>';
   html+='<p>净脱水率：<strong>'+dehyPct.toFixed(2)+'%</strong> | 估算出汗量占体重比：'+trueDehyPct.toFixed(2)+'%（模型估算汗量占比，不等于净脱水率）</p>';
   html+='<div class="bar-row" style="margin-top:10px;"><div class="bar-lbl">脱水程度</div>'+

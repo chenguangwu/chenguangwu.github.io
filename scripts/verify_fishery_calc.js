@@ -978,6 +978,17 @@ const CASES = [
     expect: ["DENSCLR OK"],
     ref: "无效输入时 calcValid=false，复制按钮拦截、不复制错误提示；公式说明不再称非数/≤0 按 0 计算。旧实现 copyRes 只判内容非空 ⇒ 会复制错误提示。"
   },
+  {
+    slug: "fishery/density-1",
+    clicks: [
+      "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fishery/density-1.html','utf8');"
+      + "var e=h.indexOf('function __density_1Extras()'),x=h.indexOf('function __density_1Export()');"
+      + "var ok=e>0&&x>e&&h.slice(e,x).indexOf('if (!calcValid) return;')>=0&&h.slice(x,x+700).indexOf('if (!calcValid)')>=0;"
+      + "document.getElementById('__tbProbe').textContent='DENSGATE '+(ok?'OK':'BAD');"
+    ],
+    expect: ["DENSGATE OK"],
+    ref: "复核失败：辅助历史 __density_1Extras 与导出 __density_1Export 曾经不检查 calcValid，错误提示与无效输入仍可写入 TBKit 历史并导出辅助表；现两处共用主计算有效状态，无效时拦截并清空辅助表/图。"
+  },
   // —— 第十九波桶4：英文态复制报告走英文（oxygen / salinity / fry）——
   { slug: "fishery/oxygen-machine",
     clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},preset:{bar:function(){}}};calc();var cap='';var _o=ToolBox.copyText;ToolBox.copyText=function(t){cap=t;};copyResult();ToolBox.copyText=_o;var bad=/增氧机配置|鱼载量|水体体积|总需氧量|推荐数量/.test(cap);document.getElementById('__tbProbe').textContent='OXCOPY '+(cap.indexOf('Aerator sizing')>=0&&!bad?'OK':'BAD:'+cap);"],
