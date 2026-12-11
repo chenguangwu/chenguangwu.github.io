@@ -278,7 +278,8 @@ const CASES = [
     "ref": "旧实现 parseFloat('5_X') 会静默截成 5 继续统计，非法记号被悄悄吞掉；改为逐项校验有限正数并显式拒绝。默认合法数据不触发。"
   }
 ,
-  { slug: "forestry/concentration-5", inputs: { conc:"200" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/forestry/concentration-5.html','utf8'));var ok=s.indexOf('有效性趋势')<0&&s.indexOf('Verdict')<0&&s.indexOf('__concentration_5Score(res)<1')>=0&&s.indexOf('concentration-5-current.csv')>=0;document.getElementById('__tbProbe').textContent='CONCSTAT '+(ok?'OK':'BAD');"], expect:["CONCSTAT OK"], ref:"第369批：历史不再用通过/未通过或有效性趋势；无效结果不入历史；导出改为当前浓度与完整结果说明，而非历史表。" }
+  { slug: "forestry/concentration-5", inputs: { conc:"200" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/forestry/concentration-5.html','utf8'));var ok=s.indexOf('有效性趋势')<0&&s.indexOf('Verdict')<0&&s.indexOf('__concentration_5Score(res)<1')>=0&&s.indexOf('concentration-5-current.csv')>=0;document.getElementById('__tbProbe').textContent='CONCSTAT '+(ok?'OK':'BAD');"], expect:["CONCSTAT OK"], ref:"第369批：历史不再用通过/未通过或有效性趋势；无效结果不入历史；导出改为当前浓度与完整结果说明，而非历史表。" },
+  { slug:"forestry/yield", inputs:{area:"150",density:"55",yield:"15",price:"8",rate:"85"}, clicks:["var d=document.getElementById;var k='tb_history_'+location.pathname;localStorage.removeItem(k);d('area').value='150';calc();var a=localStorage.getItem(k)||'';__yieldSave();var b=localStorage.getItem(k)||'';var ok=a===''&&b.indexOf('84.14')>=0;document.getElementById('__tbProbe').textContent='YSAVE '+(ok?'OK':'BAD');"], expect:["YSAVE OK"], ref:"第416批：预览不再自动写历史，只有显式保存才记录；历史保留 20 条。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

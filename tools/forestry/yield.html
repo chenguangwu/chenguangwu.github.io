@@ -151,7 +151,7 @@
       <div><label for="rate">盛果期投产率（%）</label><input type="number" id="rate" value="85" min="0" max="100" step="any" oninput="calc()" enterkeyhint="done" aria-label="投产率" placeholder="如 85（0–100）"></div>
     </div>
     <div class="toolbar">
-      <div id="yieldPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 预测</button><button class="btn" type="button" onclick="__yieldExport()">导出明细 CSV</button>
+      <div id="yieldPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 预测</button><button class="btn" type="button" onclick="__yieldExport()">导出当前明细 CSV</button><button class="btn" type="button" onclick="__yieldSave()">💾 保存本次结果</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
@@ -216,7 +216,7 @@ function calc(){
   var vPerMuText=area>0?(totalV/area).toFixed(0):'不适用（面积为 0）';
   var yldTon=totalY/1000;
   var vWan=totalV/10000;
-  lastResult='总株数：'+totalN+' 株（按面积×密度向下取整）\n有效投产株数：'+effN+' 株\n总产量：'+totalY.toFixed(0)+' kg（'+yldTon.toFixed(2)+' 吨）\n总产值：'+totalV.toFixed(2)+' 元（'+vWan.toFixed(2)+' 万元）\n亩产：'+yldPerMuText+(area>0?' kg/亩':'')+'\n亩产值：'+vPerMuText+(area>0?' 元/亩':'')+'\n注：产值未扣除成本；株数为整数估算';
+  lastResult='总株数：'+totalN+' 株（按面积×密度向下取整）\n有效投产株数：'+effN+' 株\n总产量：'+totalY.toFixed(0)+' kg（'+yldTon.toFixed(2)+' 吨）\n总产值：'+totalV.toFixed(2)+' 元（'+vWan.toFixed(2)+' 万元）\n亩产：'+yldPerMuText+(area>0?' kg/亩':'')+'\n亩产值：'+vPerMuText+(area>0?' 元/亩':'')+'\n注：产值未扣除成本；总株数=⌊面积×密度⌋，有效株数=⌊总株数×投产率⌋，均向下取整';
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+totalN+'</div><div class="label">总株数（株）</div></div>'+
     '<div class="data-card"><div class="num">'+effN+'</div><div class="label">有效投产株数</div></div>'+
@@ -229,8 +229,14 @@ function calc(){
     '<div class="data-card"><div class="num">'+yldPerMuText+'</div><div class="label">亩产（kg/亩）</div></div>'+
     '<div class="data-card"><div class="num">'+vPerMuText+'</div><div class="label">亩产值（元/亩）</div></div>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  saveHistory('产量 '+yldTon.toFixed(2)+' 吨，产值 '+vWan.toFixed(2)+' 万元', {area:area,density:density,yield:yld,price:price,rate:rate});
+  window.__yieldCurrent={summary:'产量 '+yldTon.toFixed(2)+' 吨，产值 '+vWan.toFixed(2)+' 万元',inputs:{area:area,density:density,yield:yld,price:price,rate:rate},rows:[
+    ['项目','数值','单位'],['总株数',String(totalN),'株'],['有效投产株数',String(effN),'株'],
+    ['总产量',totalY.toFixed(0),'kg'],['总产量',yldTon.toFixed(2),'吨'],
+    ['总产值',totalV.toFixed(2),'元'],['总产值',vWan.toFixed(2),'万元'],
+    ['亩产',yldPerMuText,area>0?'kg/亩':'（面积为0不适用）'],['亩产值',vPerMuText,area>0?'元/亩':'（面积为0不适用）']
+  ]};
 }
+function __yieldSave(){var c=window.__yieldCurrent;if(!c||!lastResult){ToolBox.showToast('请先完成一次有效预测，再保存结果','warning');return;}saveHistory(c.summary,c.inputs);ToolBox.showToast('已保存本次结果','info');}
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){
   document.getElementById('area').value=100;document.getElementById('density').value=55;
@@ -242,7 +248,7 @@ function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){retur
 function saveHistory(summary,inputs){
   try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');var now=new Date();
   list.unshift({time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),summary:summary,inputs:inputs});
-  if(list.length>5)list=list.slice(0,5);localStorage.setItem(historyKey(),JSON.stringify(list));renderHistory();}catch(e){}
+  if(list.length>20)list=list.slice(0,20);localStorage.setItem(historyKey(),JSON.stringify(list));renderHistory();}catch(e){}
 }
 function renderHistory(){
   var box=document.getElementById('historyBox');if(!box)return;
@@ -361,15 +367,9 @@ function __yieldExtras(){
 }
 function __yieldExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#yieldTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__yieldSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __yieldRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#yieldTable','yield.csv'); } catch(e){}
+    var c=window.__yieldCurrent;
+    if(!c||!lastResult){ToolBox.showToast('请先完成一次有效预测，再导出当前明细','warning');return;}
+    try { TBKit.util.exportCsv('yield-current.csv',c.rows); } catch(e){}
 }
 function __yieldPresets(){
     if (typeof TBKit === 'undefined') return;

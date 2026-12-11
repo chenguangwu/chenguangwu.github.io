@@ -435,7 +435,8 @@ const CASES = [
 { slug: "dynamics/moment-of-inertia-point",
   clicks: ["var h=globalThis.__tbFs.readFileSync('tools/dynamics/moment-of-inertia-point.html','utf8');var ok=h.indexOf('Math.max(m,1e-12)')<0&&h.indexOf('Math.max(r,1e-9)')<0&&h.indexOf('m>0?Math.sqrt(I/m)')>=0&&h.indexOf('rm<0||rr<0')>=0&&h.indexOf('\"r\": \"半径 r (m)\"')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='MOI '+(ok?'OK':'BAD');"],
   expect: ["MOI OK"],
-  ref: "复核失败：零分母钳制使零质量回转半径显示 0、极小质量被放大；负质量仍写入明细。现零分母显示不适用、非零用真实分母、半径负数与全零被校验拦截，非法时清空明细。" }
+  ref: "复核失败：零分母钳制使零质量回转半径显示 0、极小质量被放大；负质量仍写入明细。现零分母显示不适用、非零用真实分母、半径负数与全零被校验拦截，非法时清空明细。" },
+  { slug:"dynamics/terminal-velocity", inputs:{m:"80",g:"9.81",rho:"1.2",cd:"1",A:"0.7"}, clicks:["var d=document.getElementById;calcTool();var c=d('tmvChart');d('m').value='';calcTool();var ok=c.style.display==='none'&&d('terminal_velocityTable').innerHTML===''&&window.__tmvValid===false;document.getElementById('__tbProbe').textContent='TMVCLEAR '+(ok?'OK':'BAD');"], expect:["TMVCLEAR OK"], ref:"第416批：空输入无效态旧图未清；现统一 __tmvInvalidate 隐藏并清空图表/明细。" }
 ];
 
 async function main() {
