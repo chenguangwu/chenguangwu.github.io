@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="综合增氧能力与水体容量，推荐合理放养密度（尾/亩），降低风险">Optimize shrimp stocking density from pond area and target survival.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">池塘放养密度（本页代码口径）：单位增氧功率=总功率÷面积（kW/亩）；功率承载=单位功率×每 kW 载鱼量（精养 700、半精养 450、粗养 200 kg/亩），仅当总功率 &gt;0 时参与取小（功率为 0 时改用自然生产力口径）；水体承载=单位水体载鱼量（精养 6、半精养 3、粗养 1 kg/m³）×面积×水深×666.67÷面积；存塘上限=两者取较小值；放养密度=上限÷(收获规格 g÷1000)÷成活率（尾/亩）；总放苗量=密度×面积四舍五入、总收成=上限×面积（kg）。校验：面积、水深、目标规格、成活率均需 &gt;0，功率 ≥0，成活率 ≤100，否则提示并中止。判据（单位功率 kW/亩）：≥0.8 低风险、≥0.5 中等风险、其余高风险，各档附增氧与水质建议；未配增氧时另给自然生产力提示。</div>
+      <div class="formula-eq">池塘放养密度（本页代码口径）：单位增氧功率=总功率÷面积（kW/亩）；功率承载=单位功率×每 kW 载鱼量（精养 700、半精养 450、粗养 200 kg/亩），仅当总功率 &gt;0 时参与取小；功率为 0 时不输出推荐密度，提示配置增氧或做现场承载评估；水体承载=单位水体载鱼量（精养 6、半精养 3、粗养 1 kg/m³）×面积×水深×666.67÷面积；存塘上限=两者取较小值；放养密度=上限÷(收获规格 g÷1000)÷成活率（尾/亩）；总放苗量=密度×面积四舍五入、总收成=上限×面积（kg）。校验：面积、水深、目标规格、成活率均需 &gt;0，功率 ≥0，成活率 ≤100，否则提示并中止。判据（单位功率 kW/亩）：≥0.8 低风险、≥0.5 中等风险、其余高风险，各档附增氧与水质建议；功率为 0 时直接判为不可评估，不输出推荐密度。</div>
       <p class="formula-desc">综合增氧能力与水体容量，推荐合理放养密度（尾/亩），降低风险</p>
     </div>
 
@@ -162,7 +162,7 @@
 <div id="resultRefBar" style="margin-top:12px"></div> <div id="stocking_densityTable"></div> <div id="stocking_densityDiff"></div> <div id="stocking_densityChart"></div> <div id="stocking_densityHist"></div>
 
     <div class="tip-box tip-info">
-      <strong>计算依据：</strong>载鱼量按增氧功率估算（精养每 kW 约支撑 700 kg/亩产量，半精养 450，粗养 200；功率为 0 时不启用该约束，仅按水体承载估算）；同时按水体容量设安全上限（精养 6、半精养 3、粗养 1 kg/m³ 存塘量，换算：kg/m³ × 水深 × 666.67 = kg/亩）。推荐密度取两者较小值，密度=载鱼量÷(规格×成活率)。
+      <strong>计算依据：</strong>载鱼量按增氧功率估算（精养每 kW 约支撑 700 kg/亩产量，半精养 450，粗养 200；功率为 0 时不输出推荐密度，提示配置增氧或做现场承载评估）；同时按水体容量设安全上限（精养 6、半精养 3、粗养 1 kg/m³ 存塘量，换算：kg/m³ × 水深 × 666.67 = kg/亩）。推荐密度取两者较小值，密度=载鱼量÷(规格×成活率)。
     </div>
   </div>
 
@@ -303,6 +303,12 @@ const area=+document.getElementById('area').value;
   const surv=+document.getElementById('surv').value;
   const mode=document.getElementById('mode').value;
   if([area,depth,power,size,surv].some(isNaN)||area<=0||depth<=0||power<0||size<=0||surv<=0||surv>100){ToolBox.showToast(i18nText('toast.msg721'),'error');lastResult='';document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Please check inputs: area, depth, target size, survival must be >0 (survival ≤100); aeration power ≥0.':'请检查输入：面积、水深、目标规格、成活率须 &gt;0（成活率 ≤100），增氧功率须 ≥0。')+'</p>';return;}
+  if(power===0){
+    lastResult='';
+    ['resultRefBar','stocking_densityTable','stocking_densityDiff','stocking_densityChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'No aeration configured: this page does not output an executable stocking recommendation. The built-in coefficients are for aerated systems; without a verified natural-productivity model, add aeration or obtain a site-specific carrying-capacity assessment.':'未配增氧：本页不输出可执行推荐密度。内置载鱼系数基于增氧养殖；缺少经核验的自然生产力模型，请配置增氧或另行做现场承载能力评估。')+'</p>';
+    return;
+  }
   const kPerKw={intensive:700,semi:450,extensive:200}[mode];
   const powerPerMu=power/area; // kW/亩
   const hasPower=power>0;

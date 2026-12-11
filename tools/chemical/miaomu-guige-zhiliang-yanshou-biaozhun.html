@@ -146,13 +146,19 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入抽检总数、合格株数与规格符合株数，计算合格率、规格符合率与示例综合得分">Reference standards for seedling specification, quality and acceptance.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">合格率 = 合格株数 ÷ 抽检总株数 × 100%；规格符合率 = 规格符合株数 ÷ 抽检总株数 × 100%；综合得分 = 合格率×0.5 + 规格符合率×0.5（本页固定等权示例，不提供权重配置；项目规则不同请改用项目自定表核算）。所有株数须为非负整数，合格/规格株数不得超过总数；等级阈值 90/80 为示例，不是法定标准。</div>
+      <div class="formula-eq">合格率 = 合格株数 ÷ 抽检总株数 × 100%；规格符合率 = 规格符合株数 ÷ 抽检总株数 × 100%；综合得分 = 合格率×w1/(w1+w2) + 规格符合率×w2/(w1+w2)，w1/w2 默认 50/50 且可调整；等级阈值默认 90/80，也可调整。所有株数须为非负整数，合格/规格株数不得超过总数；权重与阈值为示例口径，项目规则不同请按合同或适用标准设置，本页不是法定标准。</div>
       <p class="formula-desc">输入抽检总数、合格株数与规格符合株数，计算合格率、规格符合率与示例综合得分</p>
     </div>
         <div class="input-row">
       <div><label for="v0">抽检总株数 (株)</label><input type="number" id="v0" value="100" step="any" oninput="calc()" enterkeyhint="done" aria-label="抽检总株数 (株)" placeholder="如 100"></div>
       <div><label for="v1">合格株数 (株)</label><input type="number" id="v1" value="92" step="any" oninput="calc()" enterkeyhint="done" aria-label="合格株数 (株)" placeholder="如 92"></div>
       <div><label for="v2">规格符合株数 (株)</label><input type="number" id="v2" value="88" step="any" oninput="calc()" enterkeyhint="done" aria-label="规格符合株数 (株)" placeholder="如 88"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="w1">合格率权重 (%)</label><input type="number" id="w1" value="50" step="any" min="0" max="100" oninput="calc()" aria-label="合格率权重 (%)"></div>
+      <div><label for="w2">规格率权重 (%)</label><input type="number" id="w2" value="50" step="any" min="0" max="100" oninput="calc()" aria-label="规格率权重 (%)"></div>
+      <div><label for="t1">优良阈值 (分)</label><input type="number" id="t1" value="90" step="any" min="0" max="100" oninput="calc()" aria-label="优良阈值 (分)"></div>
+      <div><label for="t2">合格阈值 (分)</label><input type="number" id="t2" value="80" step="any" min="0" max="100" oninput="calc()" aria-label="合格阈值 (分)"></div>
     </div>
     <div class="toolbar">
       <div id="miaomu_guige_zhiliang_yanshou_biaozhunPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__miaomu_guige_zhiliang_yanshou_biaozhunExport()">导出明细 CSV</button>
@@ -180,7 +186,7 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="综合评分">Score</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="加权合格率与规格率">score = 50%·okRate + 50%·specRate; grade≥90/80</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="按权重 w1/w2 加权合格率与规格率">score = w1·okRate + w2·specRate (default 50/50); grade ≥ t1/t2 (default 90/80)</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Weighted quality score</td>
         </tr>
       </tbody>
@@ -223,15 +229,24 @@ function calc(){
   var raw1=String(document.getElementById('v1').value||'').trim();
   var raw2=String(document.getElementById('v2').value||'').trim();
   var total=parseFloat(raw0), ok=parseFloat(raw1), spec=parseFloat(raw2);
+  var rawW1=String((document.getElementById('w1')||{}).value||'').trim();
+  var rawW2=String((document.getElementById('w2')||{}).value||'').trim();
+  var rawT1=String((document.getElementById('t1')||{}).value||'').trim();
+  var rawT2=String((document.getElementById('t2')||{}).value||'').trim();
+  var w1=parseFloat(rawW1), w2=parseFloat(rawW2), t1=parseFloat(rawT1), t2=parseFloat(rawT2);
   var box=document.getElementById('res');
   if(!box)return;
   if(raw0===''||raw1===''||raw2===''||!isFinite(total)||!isFinite(ok)||!isFinite(spec)){box.innerHTML='<div class="info-box">请填写抽检总株数、合格株数与规格符合株数；空缺不等于 0。</div>';return;}
   if(total<=0||Math.floor(total)!==total||ok<0||spec<0||Math.floor(ok)!==ok||Math.floor(spec)!==spec){box.innerHTML='<div class="info-box">株数须为非负整数，抽检总数须大于 0。</div>';return;}
   if(ok>total||spec>total){box.innerHTML='<div class="info-box">合格株数与规格符合株数均不能超过抽检总株数（'+total+' 株）。</div>';return;}
+  if(rawW1===''||rawW2===''||rawT1===''||rawT2===''||[w1,w2,t1,t2].some(function(v){return !isFinite(v);})||w1<0||w2<0||(w1+w2)<=0||t1<0||t1>100||t2<0||t2>100||t1<t2){
+    box.innerHTML='<div class="info-box">权重须为非负数且合计大于 0（默认 50/50）；阈值须在 0–100 分之间且优良阈值不低于合格阈值（默认 90/80）。</div>';return;
+  }
+  var wSum=w1+w2;
   var okRate=ok/total*100;
   var specRate=spec/total*100;
-  var score=okRate*0.5+specRate*0.5;
-  var grade=score>=90?'优良（示例阈值）':(score>=80?'合格（示例阈值）':'不合格（示例阈值）');
+  var score=okRate*w1/wSum+specRate*w2/wSum;
+  var grade=score>=t1?'优良（按当前阈值）':(score>=t2?'合格（按当前阈值）':'不合格（按当前阈值）');
   var items=[
     [okRate.toFixed(1)+'%','合格率'],
     [specRate.toFixed(1)+'%','规格符合率'],
@@ -239,7 +254,7 @@ function calc(){
     [grade,'验收判定']
   ];
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
-  html+='💡 合格率 = 合格株数÷抽检总数；规格符合率 = 符合规格株数÷总数；综合得分按 50%:50% 示例权重计算，90/80 为示例阈值。正式验收须按合同、设计规格与适用苗木标准，并明确抽样方案。';
+  html+='💡 合格率 = 合格株数÷抽检总数；规格符合率 = 符合规格株数÷总数；综合得分按当前权重 '+w1+':'+w2+' 计算，等级按当前阈值 '+t1+'/'+t2+'。权重与阈值均为示例口径，正式验收须按合同、设计规格与适用苗木标准，并明确抽样方案。';
   const __g2=html;box.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   if(typeof saveHistory==='function'){try{saveHistory(total,ok,spec);}catch(e){}}
 }
@@ -251,7 +266,7 @@ function copyRes(){
 }
 function resetAll(){
   var a=document.getElementById('v0'),b=document.getElementById('v1'),c=document.getElementById('v2');
-  if(a)a.value='100';if(b)b.value='92';if(c)c.value='88';calc();
+  if(a)a.value='100';if(b)b.value='92';if(c)c.value='88';var w1=document.getElementById('w1'),w2=document.getElementById('w2'),t1=document.getElementById('t1'),t2=document.getElementById('t2');if(w1)w1.value='50';if(w2)w2.value='50';if(t1)t1.value='90';if(t2)t2.value='80';calc();
 }
 
 function swapValues(){

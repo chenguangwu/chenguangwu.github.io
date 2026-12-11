@@ -990,7 +990,14 @@ const CASES = [
   { slug: "fishery/fry-transport-survival", inputs: { density: "80", duration: "8", temp: "18", target: "95", oxy: "pure" },
     clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},preset:{bar:function(){}}};calc();var cap='';var _o=ToolBox.copyText;ToolBox.copyText=function(t){cap=t;};copyResult();ToolBox.copyText=_o;var bad=/鱼苗运输|增氧：|纯氧充氧|建议密度/.test(cap);document.getElementById('__tbProbe').textContent='FRYCOPY '+(cap.indexOf('Fry transport survival estimate')>=0&&cap.indexOf('Pure oxygen')>=0&&!bad?'OK':'BAD:'+cap);"],
     expect: ["FRYCOPY OK"],
-    ref: "根4卡20：英文态鱼苗运输复制报告增氧方式须显示可读英文 Pure oxygen（不再暴露内部值 pure），状态/建议密度走英文。" }
+    ref: "根4卡20：英文态鱼苗运输复制报告增氧方式须显示可读英文 Pure oxygen（不再暴露内部值 pure），状态/建议密度走英文。" },
+  {
+    slug: "fishery/stocking-density",
+    inputs: { area:"5", depth:"1.2", power:"0", size:"15", surv:"75" },
+    clicks: ["var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='FISHP0 '+((r.indexOf('未配增氧')>=0&&r.indexOf('总放苗量')<0)?'OK':'BAD');"],
+    expect: ["FISHP0 OK"],
+    ref: "第371批：功率为 0 时不再用精养水体系数输出数十万尾/亩的推荐密度，改为不可评估提示并清除旧表/标尺/图。"
+  },
 ];
 
 async function main() {

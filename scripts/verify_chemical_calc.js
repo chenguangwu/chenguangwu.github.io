@@ -491,8 +491,12 @@ const CASES = [
   "expect": ["BRACELEM OK"],
   "ref": "括号后紧跟元素/下标：Cu2(OH)2CO3 须正确解析为 Cu2 O5 H2 C1，括号倍数与括号后 C、O 不得被跳过。"
 }  ,
-  { slug:"chemical/calc-pipeline-pressure-drop", inputs:{v0:"200",v1:"100",v2:"1.5",v3:"1000",v4:"0.001",v5:"0.05"}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/calc-pipeline-pressure-drop.html','utf8');var ok=h.indexOf('过渡区结果仅作工程参考')>=0&&h.indexOf('Re≥2300（含 2300≤Re&lt;4000 过渡区）')>=0;document.getElementById('__tbProbe').textContent='PDPTRANS '+(ok?'OK':'BAD');"], expect:["PDPTRANS OK"], ref:"公式说明只列 Re<2300 层流、Re<4000 过渡区，但计算分支对 Re≥2300 统一切 Haaland；需明确过渡区也按 Haaland 估算且仅供工程参考。旧说明缺此边界，修复后命中。" }
+  { slug:"chemical/calc-pipeline-pressure-drop", inputs:{v0:"200",v1:"100",v2:"1.5",v3:"1000",v4:"0.001",v5:"0.05"}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/calc-pipeline-pressure-drop.html','utf8');var ok=h.indexOf('过渡区结果仅作工程参考')>=0&&h.indexOf('Re≥2300（含 2300≤Re&lt;4000 过渡区）')>=0;document.getElementById('__tbProbe').textContent='PDPTRANS '+(ok?'OK':'BAD');"], expect:["PDPTRANS OK"], ref:"公式说明只列 Re<2300 层流、Re<4000 过渡区，但计算分支对 Re≥2300 统一切 Haaland；需明确过渡区也按 Haaland 估算且仅供工程参考。旧说明缺此边界，修复后命中。" },
 
+  { slug: "chemical/miaomu-guige-zhiliang-yanshou-biaozhun", inputs: { v0:"100", v1:"100", v2:"0", w1:"100", w2:"0", t1:"95", t2:"80" }, expect: ["100.0","0.0","100.0","优良（按当前阈值）"], ref: "第371批：权重可配置为 100:0，综合得分取合格率 100.0，按阈值 95 判优良。" },
+  { slug: "chemical/miaomu-guige-zhiliang-yanshou-biaozhun", inputs: { v0:"100", v1:"80", v2:"80", w1:"100", w2:"0", t1:"90", t2:"80" }, expect: ["80.0","合格（按当前阈值）"], ref: "第371批：权重 100:0 时得分 80.0，落在 80–90 区间判合格，不误判优良。" },
+  { slug: "chemical/miaomu-guige-zhiliang-yanshou-biaozhun", inputs: { v0:"100", v1:"92", v2:"88", w1:"0", w2:"0", t1:"90", t2:"80" }, expect: ["权重须为非负数且合计大于 0"], ref: "第371批：权重合计为 0 须拒绝，不得回落默认 50/50 出分。" },
+  { slug: "chemical/miaomu-guige-zhiliang-yanshou-biaozhun", inputs: { v0:"100", v1:"92", v2:"88", w1:"50", w2:"50", t1:"70", t2:"80" }, expect: ["优良阈值不低于合格阈值"], ref: "第371批：优良阈值低于合格阈值属矛盾配置，须提示并阻断计算。" },
 ];
 async function main() {
   const only = process.argv.slice(2);
