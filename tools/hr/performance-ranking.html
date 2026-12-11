@@ -344,7 +344,8 @@ function __performance_rankingSnap(){
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+        if(v==null) v='';
+        out[e.id]=v;
     }
     return out;
 }
@@ -383,8 +384,15 @@ function __performance_rankingRender(keys,rk,en){
         TBKit.history.mount('#performance_rankingHist',function(rec){
             __performance_ranking_skip=true;
             try{
+                if(!rec.__tbv){
+                    ['v0','v1','v2','v3','v4'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
+                    var rb=document.getElementById('res');
+                    if(rb)rb.innerHTML='<div class="info-box" style="border-color:rgba(245,158,11,.4);color:var(--warning);">该共享历史来自旧版快照，统计参数不完整，已清空五项输入；请补齐后重新计算，未混合当前输入。</div>';
+                    __performance_ranking_skip=false;
+                    return;
+                }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k.indexOf('__')===0) continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -430,6 +438,7 @@ function __performance_rankingExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__tbv='2';
     rec.__tbScore=__performance_rankingScore(res);
     TBKit.history.record(rec);
     __performance_rankingRender(keys,rk,en);

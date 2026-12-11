@@ -518,6 +518,7 @@ const CASES = [
     ref: "非法（负人数）状态下导出不得生成 CSV：旧导出独立读取阶段数据、不复用计算校验，错误状态仍导出含负流失/负人数的表；现导出前复用同一校验并拦截。"
   }
   ,{ slug:"hr/performance-ranking", inputs:{v0:"20",v1:"100",v2:"50",v3:"10",v4:"1"}, expect:["团队仅 1 人时，本人得分、团队最高分与平均分应相同且标准差为 0"], ref:"第404批：一人团队的本人/最高/平均/标准差必须自洽，不能对不可能组合继续估算名次。" }
+  ,{ slug:"hr/performance-ranking", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hr/performance-ranking.html','utf8');var ok=h.indexOf(\"rec.__tbv='2'\")>0&&h.indexOf('该共享历史来自旧版快照')>0;document.getElementById('__tbProbe').textContent='PRHIST '+((ok)?'OK':'BAD');"], expect:["PRHIST OK"], ref:"第405批：共享历史保存版本并完整收集空值；旧记录清空五项并提示，不混用当前输入。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

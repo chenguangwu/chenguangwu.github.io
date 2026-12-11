@@ -4222,6 +4222,7 @@ const CASES = [
 },
   { slug: "general/temp-pressure-3", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/general/temp-pressure-3.html','utf8');var ok=h.indexOf('≥ 且属薄壁范围')<0&&h.indexOf('适用条件为薄壁范围；厚壁、外压、开孔补强等工况须另按规范核算')>=0;document.getElementById('__tbProbe').textContent='TPWALL '+(ok?'OK':'BAD');"], expect: ["TPWALL OK"], ref: "壁厚方法原残句「Di/[2(δn−C₂)] ≥ 且属薄壁范围」缺少阈值，现改为不臆造具体界限的薄壁适用范围，并明确厚壁/外压/开孔补强另按规范。" },
 
+  ,{ slug:"general/calc-stats-1", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/general/calc-stats-1.html','utf8');var ok=h.indexOf('泊松均值 λ')>0&&h.indexOf('泊松事件次数 k')>0;document.getElementById('__tbProbe').textContent='POISLAB '+(ok?'OK':'BAD');"], expect:["POISLAB OK"], ref:"第405批：泊松均值与事件次数须各有独立准确的名称，不再共用‘均值 λ / 事件次数 k’。" }
 ];
 
 // ---------------------------------------------------------------- main
