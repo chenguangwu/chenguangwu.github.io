@@ -84,13 +84,17 @@
     var labels = cfg.labels || [], values = cfg.values || [];
     var padL = 40, padR = 12, padT = 14, padB = 26;
     var cw = w - padL - padR, ch = h - padT - padB;
-    var max = niceMax(Math.max.apply(null, values.concat([1])));
-    var min = cfg.min != null ? cfg.min : 0;
+    var dataMax = Math.max.apply(null, values.concat([0]));
+    var dataMin = Math.min.apply(null, values.concat([0]));
+    var min = cfg.min != null ? cfg.min : dataMin;
+    var max = cfg.max != null ? cfg.max : niceMax(Math.max(dataMax, 0) || 1);
+    if (!(max > min)) max = min + 1;
+    var span = max - min;
     ctx.strokeStyle = t.grid; ctx.fillStyle = t.muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (var i = 0; i <= 4; i++) {
       var y = padT + ch - (ch * i / 4);
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
-      ctx.fillText(fmt(max * i / 4), padL - 4, y);
+      ctx.fillText(fmt(min + span * i / 4), padL - 4, y);
     }
     var n = values.length;
     if (!n) return;
@@ -105,7 +109,7 @@
       if (xmax === xmin) return padL + cw / 2;
       return padL + cw * ((xv[i] - xmin) / (xmax - xmin));
     }
-    function py(v) { return padT + ch - ch * ((v - min) / (max - min || 1)); }
+    function py(v) { return padT + ch - ch * ((v - min) / span); }
     // area
     var grad = ctx.createLinearGradient(0, padT, 0, padT + ch);
     grad.addColorStop(0, hexA(t.primary, 0.25)); grad.addColorStop(1, hexA(t.primary, 0.02));

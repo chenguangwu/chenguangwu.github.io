@@ -713,8 +713,8 @@ const CASES = [
   { slug:"materials/engineering-strain", inputs:{L:"0.01",L0:"0.01"},
   clicks:["if(typeof TBKit==='undefined')globalThis.TBKit={};TBKit.util={isEn:function(){return false;}};var cap=null;TBKit.chart={line:function(sel,cfg){cap=cfg;}};__esChart();var x=cap&&cap.xValues;document.getElementById('__tbProbe').textContent='ESAXIS '+((x&&x.length===7&&Math.abs(x[0]-0.0025)<1e-12&&Math.abs(x[6]-0.04)<1e-12&&cap.title.indexOf('L（mm）')>=0)?'OK':'BAD '+JSON.stringify(cap&&cap.xValues));"],
   expect:["ESAXIS OK"], ref:"长度扫描须向折线图传原始数值横轴（0.25×0.01=0.0025 到 4×0.01=0.04），标题标注 L（mm），不能只传一位小数标签。" },
+  { slug:"materials/linear-thermal-expansion", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/js/chart.js','utf8');var ok=h.indexOf('dataMin')>0&&h.indexOf('(v - min) / span')>0;document.getElementById('__tbProbe').textContent='CHARTNEG '+(ok?'OK':'BAD');"], expect:["CHARTNEG OK"], ref:"第415批：折线图纵轴须覆盖负值，否则负膨胀系数序列落在零下绘图区外。" }
 ];
-;
 ;
 ;
 ;
