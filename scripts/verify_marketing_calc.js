@@ -1801,8 +1801,19 @@ const CASES = [
 { slug:"marketing/marketing-keyword-density", inputs:{keyword:"营销工具",content:"营销工具介绍营销工具的用法。"}, clicks:["calc();var h=__tbFs.readFileSync(process.cwd()+'/tools/marketing/marketing-keyword-density.html','utf8');var ok=h.indexOf('kd-hit-jump')>=0&&h.indexOf('__kdJump(this)')>=0&&h.indexOf('setSelectionRange(start,start+len)')>=0;document.getElementById('__tbProbe').textContent='KDJUMP '+((ok)?'OK':'BAD');"], expect:["KDJUMP OK"], ref:"命中位置须可点击跳转：首处命中渲染为按钮并携带原文偏移，点击后在 textarea 选中该片段。" },
 { slug:"marketing/marketing-keyword-density", inputs:{keyword:"工具",content:"工具"}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/marketing/marketing-keyword-density.html','utf8');var ok=h.indexOf('if(!opt||!opt.checked){')>=0&&h.indexOf('clearTimeout(__kdHistTimer); __kdHistTimer=null;')>=0;document.getElementById('__tbProbe').textContent='KDHCANCEL '+((ok)?'OK':'BAD');"], expect:["KDHCANCEL OK"], ref:"取消勾选本机保存后必须撤销已排队的尾随保存计时器，否则正文仍会写入历史。" },
 { slug:"marketing/marketing-keyword-density", inputs:{keyword:"Tool",content:"tool Tool toolbox"}, clicks:["__kdCase=true;calc();"], expect:["1 关键词出现次数"], ref:"区分大小写开关：开启后仅精确匹配大写 Tool，小写 tool 与 toolbox 内片段不计；默认关闭即不区分大小写。" },
-{ slug:"marketing/marketing-keyword-density", inputs:{keyword:"tool",content:"toolbox tool Tool"}, clicks:["__kdWhole=false;calc();"], expect:["3 关键词出现次数"], ref:"整词开关：关闭后 toolbox 内的 tool 也算命中；整词开启时只命中独立词。判别：开启态 toolbox 不计、关闭态计。" }
-
+{ slug:"marketing/marketing-keyword-density", inputs:{keyword:"tool",content:"toolbox tool Tool"}, clicks:["__kdWhole=false;calc();"], expect:["3 关键词出现次数"], ref:"整词开关：关闭后 toolbox 内的 tool 也算命中；整词开启时只命中独立词。判别：开启态 toolbox 不计、关闭态计。" },
+{
+  slug: "marketing/marketing-nps-calculator",
+  clicks: ["localStorage.removeItem(STORAGE_KEY);var msgs=[];var oldToast=ToolBox.showToast;ToolBox.showToast=function(m){msgs.push(String(m));};var oldSet=localStorage.setItem;localStorage.setItem=function(){throw new Error('quota')};document.getElementById('promoters').value='10';document.getElementById('passives').value='5';document.getElementById('detractors').value='2';saveHistory();localStorage.setItem=oldSet;ToolBox.showToast=oldToast;var h=getHistory();document.getElementById('__tbProbe').textContent='NPSSTORE '+((msgs.join('|').indexOf('保存失败')>=0&&h.length===0)?'OK':'BAD '+msgs.join('|')+' n='+h.length)"],
+  expect: ["NPSSTORE OK"],
+  ref: "本地存储写入抛错（配额/禁用）时，保存必须提示「保存失败…历史未写入」且不得提示成功、不得留下半条历史；存储恢复后历史仍为空。"
+},
+{
+  slug: "marketing/marketing-cpc-calculator",
+  clicks: ["localStorage.removeItem(STORAGE_KEY);var msgs=[];var oldToast=ToolBox.showToast;ToolBox.showToast=function(m){msgs.push(String(m));};var oldSet=localStorage.setItem;localStorage.setItem=function(){throw new Error('quota')};document.getElementById('spend').value='100';document.getElementById('clicks').value='10';document.getElementById('impressions').value='1000';saveHistory();localStorage.setItem=oldSet;ToolBox.showToast=oldToast;var h=getHistory();document.getElementById('__tbProbe').textContent='CPCSTORE '+((msgs.join('|').indexOf('保存失败')>=0&&h.length===0)?'OK':'BAD '+msgs.join('|')+' n='+h.length)"],
+  expect: ["CPCSTORE OK"],
+  ref: "与 NPS 同口径：CPC 历史写入异常时提示保存失败并保持历史为空，不能先报「已保存到历史记录」。"
+}
 ];
 
 async function main() {

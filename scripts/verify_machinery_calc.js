@@ -841,6 +841,12 @@ const CASES = [
   "ref": "卡「螺栓扭矩-历史记录未保存预紧比例」：历史须保存并恢复预紧比例；0.5 保存后改 0.7，恢复应回填 0.5 并重算一致。"
 },
 {
+  "slug": "machinery/torque",
+  "clicks": ["localStorage.setItem(historyKey(),JSON.stringify([{size:'10',grade:'640',mu:0.15,time:'旧记录'}]));var lc=localStorage.getItem(historyKey());restoreHistory(0);var t=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='TQOLD '+((t.indexOf('旧记录未保存预紧比例')>=0&&String(document.getElementById('vRatio').value)==='0.7')?'OK':'BAD ratio='+document.getElementById('vRatio').value+' res='+t.slice(0,120)+' lc='+String(lc).slice(0,80))"],
+  "expect": ["TQOLD OK"],
+  "ref": "旧记录缺 ratio 时不能静默按 0.7 重算：恢复须显式提示「旧记录未保存预紧比例，本次按 0.7 假设恢复」，并回填 0.7；新记录仍保存真实比例，不受影响。"
+},
+{
   "slug": "machinery/strength-34",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/strength-34.html','utf8');var ok=h.split(\"(pass?'≤':'>')\").length-1>=3;document.getElementById('__tbProbe').textContent='STR34 '+(ok?'OK':'BAD')"],
   "expect": ["STR34 OK"],

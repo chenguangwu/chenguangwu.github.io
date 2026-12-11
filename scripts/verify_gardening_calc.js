@@ -359,6 +359,12 @@ const CASES = [
     "ref": "历史快照保存 currentStyle（__style），恢复历史时按 rec.__style 还原 currentStyle 并重绘风格卡片后再 calc；探针核验快照写入与恢复还原两处源码位点。"
   },
   {
+    "slug": "gardening/garden-layout",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-layout.html','utf8');var ok=h.indexOf('missingStyle')>=0&&h.indexOf('该历史记录未保存花园风格')>=0&&h.indexOf('has no saved garden style')>=0;document.getElementById('__tbProbe').textContent='LAYOUTOLDSTYLE '+(ok?'OK':'BAD')"],
+    "expect": ["LAYOUTOLDSTYLE OK"],
+    "ref": "旧记录缺 __style 或取值无效时，不得静默沿用当前风格当作历史值：恢复后须在结果区提示「该历史记录未保存花园风格…请重新选择风格并保存」，并覆盖英文提示。"
+  },
+  {
     "slug": "gardening/compost-calculator",
     "clicks": ["materials.forEach(function(m){m.weight=0;});calc();var box=document.getElementById('result');document.getElementById('__tbProbe').textContent='COMPOSTEMPTY '+((box.innerHTML.trim()==='')?'OK':'BAD:'+box.innerHTML.slice(0,40))"],
     "expect": ["COMPOSTEMPTY OK"],
