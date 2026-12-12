@@ -1538,6 +1538,17 @@ const CASES = [
     "已扩展曲线范围"
   ],
   "ref": "第528批：63.43° 陡坡按实际角绘制并提示范围已扩展，不把 45° 边界点当作对应点。"
+},
+{
+  "slug": "surveying/coordinate-distance-2d",
+  "inputs": {},
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync('tools/surveying/coordinate-distance-2d.html','utf8');var ok=h.indexOf('α=atan2(Δx,Δy)，自北顺时针')>=0&&h.indexOf('Δx = D·sinα、Δy = D·cosα')>=0&&h.indexOf('Δx = D·cosα')<0;document.getElementById('__tbProbe').textContent='AZAXIS '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "AZAXIS OK"
+  ],
+  "ref": "第536批：明确 +X 东/+Y 北、方位角自北顺时针 atan2(Δx,Δy)，反算改为 Δx=D·sinα、Δy=D·cosα，删除与 90° 输出矛盾的 cos/sin 旧式。"
 }
 ];
 
