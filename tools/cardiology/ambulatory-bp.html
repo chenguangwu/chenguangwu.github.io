@@ -146,7 +146,7 @@
     <h2 data-zh="📊 动态血压昼夜节律与晨峰分析器">Ambulatory Blood Pressure Analysis</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据24h ABPM数据分析昼夜节律分型(杓型/非杓型/反杓型/极度杓型)及晨峰现象">Ambulatory Bp</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">动态血压(ABPM)分析：夜间SBP下降率 =（白昼SBP − 夜间SBP）÷ 白昼SBP × 100% — 分型：反杓型&lt;0%、非杓型&lt;10%、杓型(正常)10–20%、极度杓型&gt;20%；简化晨峰差值 = 起床后2h平均SBP − 夜间最低单次SBP（&lt;23正常、23–35轻度、≥35显著，本页估算）。ABPM 高血压阈值（2023 ESH / 2018 ESC-ESH）：24h ≥130/80、白昼 ≥135/85、夜间 ≥120/70 mmHg。</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">动态血压(ABPM)分析：夜间SBP下降率 =（白昼SBP − 夜间SBP）÷ 白昼SBP × 100% — 分型：反杓型&lt;0%、非杓型&lt;10%、杓型(正常)10%–&lt;20%、极度杓型≥20%；简化晨峰差值 = 起床后2h平均SBP − 夜间最低单次SBP（&lt;23、23–&lt;35、≥35 仅为提示档，不作个体风险判定，本页估算）。ABPM 高血压阈值（2023 ESH / 2018 ESC-ESH）：24h ≥130/80、白昼 ≥135/85、夜间 ≥120/70 mmHg。</div>
       <div class="formula-desc tb-bi"><span class="t-zh">根据24h ABPM数据分析昼夜节律分型(杓型/非杓型/反杓型/极度杓型)及晨峰现象</span><span class="t-en">Analyze 24-hour ambulatory blood pressure patterns including morning surge</span></div>
     </div>
 
@@ -193,9 +193,9 @@
     <table>
       <thead><tr><th scope="col">分型</th><th scope="col">夜间SBP下降率</th><th scope="col">临床意义</th></tr></thead>
       <tbody>
-        <tr><td style="color:var(--success);font-weight:600;">杓型(正常)</td><td>10–20%</td><td>正常昼夜节律</td></tr>
-        <tr><td style="color:var(--info);font-weight:600;">非杓型</td><td>0–10%</td><td>昼夜节律减弱，靶器官损害风险增加</td></tr>
-        <tr><td style="color:var(--warning);font-weight:600;">极度杓型</td><td>&gt;20%</td><td>夜间过度下降，缺血性卒中风险增加</td></tr>
+        <tr><td style="color:var(--success);font-weight:600;">杓型(正常)</td><td>10%–&lt;20%</td><td>正常昼夜节律</td></tr>
+        <tr><td style="color:var(--info);font-weight:600;">非杓型</td><td>&lt;10%</td><td>昼夜节律减弱，靶器官损害风险增加</td></tr>
+        <tr><td style="color:var(--warning);font-weight:600;">极度杓型</td><td>≥20%</td><td>夜间过度下降，缺血性卒中风险增加</td></tr>
         <tr><td style="color:var(--danger);font-weight:600;">反杓型</td><td>&lt;0%(夜间&gt;白昼)</td><td>昼夜节律消失，预后最差</td></tr>
       </tbody>
     </table>
@@ -307,6 +307,14 @@ function calc(){
   var dayS=vals.day_sbp, dayD=vals.day_dbp;
   var nightS=vals.night_sbp, nightD=vals.night_dbp;
   var lowestS=vals.lowest_sbp, morningS=vals.morning_sbp;
+  var __pairs=[['avg24_sbp','avg24_dbp','24h'],['day_sbp','day_dbp','白昼'],['night_sbp','night_dbp','夜间']];
+  for(var __pi=0;__pi<__pairs.length;__pi++){
+    var __sp=vals[__pairs[__pi][0]], __dp=vals[__pairs[__pi][1]];
+    if(__sp<__dp){
+      document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'In the '+__pairs[__pi][2]+' period, systolic BP ('+__sp+') is lower than diastolic BP ('+__dp+'); this is internally inconsistent. Recheck the ABPM record before any pattern, surge or BP-stage interpretation.':'“'+__pairs[__pi][2]+'”时段收缩压（'+__sp+'）低于舒张压（'+__dp+'），数值自相矛盾；请先核对 ABPM 原始记录，再判读节律、晨峰或血压分级。')+'</p>';
+      return;
+    }
+  }
   if(lowestS>nightS){
     document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'The lowest nighttime SBP ('+lowestS+') is higher than the nighttime mean SBP ('+nightS+'); a minimum cannot exceed its own period mean. Recheck the ABPM values before any pattern or surge grading.':'夜间最低收缩压（'+lowestS+'）高于夜间平均收缩压（'+nightS+'）。最低值不可能高于同时段均值，请先核对 ABPM 原始记录，再判读节律或晨峰。')+'</p>';
     return;
@@ -342,7 +350,8 @@ function calc(){
 
   var html='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val" style="color:'+dipColor+';font-size:16px;">'+dipMap[dipType]+'</div><div class="lbl">'+(en?'Circadian pattern':'昼夜节律分型')+'</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+dipColor+';">'+dipRatio.toFixed(1)+'%</div><div class="lbl">'+(en?'Nighttime SBP dip':'夜间SBP下降率')+'</div></div>';
+  var __dipShow=(Math.abs(dipRatio-10)<0.05||Math.abs(dipRatio-20)<0.05)?dipRatio.toFixed(2):dipRatio.toFixed(1);
+  html+='<div class="stat-card"><div class="val" style="color:'+dipColor+';">'+__dipShow+'%</div><div class="lbl">'+(en?'Nighttime SBP dip':'夜间SBP下降率')+'</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:'+surgeColor+';">'+surge+'</div><div class="lbl">'+(en?'Morning surge (mmHg)':'简化晨峰差值(mmHg)')+'</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:'+surgeColor+';font-size:16px;">'+surgeMap[surgeLevel]+'</div><div class="lbl">'+(en?'Morning surge grade':'差值提示（非标准分级）')+'</div></div>';
   html+='</div>';
