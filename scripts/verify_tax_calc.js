@@ -184,6 +184,19 @@ const CASES = [
     inputs: { tax: "25", gdp: "120" },
     expect: ["20.83"],
     ref: "宏观税负=25/120×100=20.83%（默认 18/100→18.00%，避开）" },
+  { slug: "tax/tax-to-gdp",
+    inputs: { tax: "18", gdp: "0" },
+    expect: ["不能为 0"],
+    ref: "GDP=0 时主结果不得进入除法或把 Infinity 替换成破折号；辅助表也不得记录/导出非有限值。" },
+  { slug: "tax/tax-to-gdp",
+    inputs: { tax: "18", gdp: "100" },
+    clicks: ["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/tax/tax-to-gdp.html','utf8'));var ok=h.indexOf('不适用')>=0&&h.indexOf('Math.max(r,1e-9)')<0;document.getElementById('result').textContent='TAXZERO '+(ok?'OK':'BAD');"],
+    expect: ["TAXZERO OK"],
+    ref: "税收 0 时比例合法为 0%，但 GDP/税收 不存在；源码须显示「不适用」，且彻底移除 max(r,1e-9) 编造 1e9 倒数的写法。" },
+  { slug: "tax/tax-to-gdp",
+    inputs: { tax: "18", gdp: "100" },
+    expect: ["GDP÷税收 (倍)", "5.5556", "GDP−税收 (万亿)", "82.00"],
+    ref: "指标命名改为可直接验算的 GDP÷税收（100/18=5.5556 倍）与 GDP−税收（82.00 万亿），不再称「非税 GDP 部分」。" },
 
   { slug: "tax/vat-from-exclusive",
     inputs: { ex: "250", r: "6" },
@@ -523,9 +536,9 @@ const CASES = [
       "gdp": "42"
     },
     "expect": [
-      "负 (%) 0.0100 宏观税负倒数 0"
+      "100.00 宏观税负 (%) 1.0000 GDP÷税收 (倍) 0.00 GDP−税收 (万亿)"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"tax\":\"42\",\"gdp\":\"42\"}，输出区含「负 (%) 0.0100 宏观税负倒数 0」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入 42/42 ⇒ 税负 100.00%、GDP÷税收 1.0000 倍、GDP−税收 0.00 万亿；默认 18/100 不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "tax/vat-inclusive-to-exclusive",
