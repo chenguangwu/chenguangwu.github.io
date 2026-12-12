@@ -2068,6 +2068,13 @@ const CASES = [
   "expect": ["CROPFOCUS OK"],
   "ref": "第522批：恢复历史后切回计算页并将焦点移到作物选择/面积输入，滚动到可见区并 toast 反馈。"
 }
+,
+{
+  "slug": "agriculture/machinery-efficiency",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync('tools/agriculture/machinery-efficiency.html','utf8');var ok=h.indexOf('导出当前明细 CSV')>=0&&h.indexOf('导出历史 CSV')>=0&&h.indexOf(\"exportTable('#result table','machinery-current-detail.csv')\")>=0&&h.indexOf('machinery-history.csv')>=0;document.getElementById('__tbProbe').textContent='MACHEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["MACHEXPORT OK"],
+  "ref": "第524批：当前明细导出基于 #result 有效机table—逐机参数/成本，历史导出单独命名，避免用历史摘要代替当前明细。"
+}
 ];;
 
 // ---------------------------------------------------------------- main
@@ -2095,4 +2102,5 @@ async function main() {
   if (fails.length) process.exit(1);
 }
 if (require.main === module) main();
+
 
