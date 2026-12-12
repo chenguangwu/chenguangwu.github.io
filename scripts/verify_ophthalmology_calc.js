@@ -545,6 +545,12 @@ const CASES = [
   "expect": ["顺规(WTR)", "按负柱镜轴 90° 判定"],
   "ref": "S−2.00/C+1.00/ax180 等价于 S−1.00/C−1.00/ax90，属顺规；旧版只看 +C 的轴 180，误判逆规(ATR)。"
 },
+{
+  "slug": "ophthalmology/refraction-error",
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/ophthalmology/refraction-error.html','utf8');var ok=h.indexOf('J0 = −(−0.5)cos360 = +0.5')>=0&&h.indexOf('J0 = −(−0.5)cos360 = −0.5')<0&&h.indexOf('顺规（WTR，负柱镜轴近 180°）')>=0&&h.indexOf('逆规（ATR，轴近 180°）')<0;document.getElementById('__tbProbe').textContent='REFEX '+(ok?'OK':'BAD');})();"],
+  "expect": ["REFEX OK"],
+  "ref": "深度示例自洽：C=−1.00、轴 180 ⇒ cos360=1，J0=−(−0.5)×1=+0.5；负柱镜轴近 180° 按页面判定规则为顺规(WTR)。旧示例写成 J0=−0.5 且标逆规(ATR)，算术与分类自相矛盾。"
+},
 
 ];
 async function main() {
