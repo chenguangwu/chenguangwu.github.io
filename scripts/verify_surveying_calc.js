@@ -271,7 +271,7 @@ const CASES = [
   {
     slug: "surveying/grade-angle",
     inputs: { a: "90" },
-    expect: ["坡度角须在 0° 与 90° 之间（不含端点）。"],
+    expect: ["坡度角须在 -90° 与 90° 之间（不含端点）"],
     ref: "θ=90° 时 tan 无定义：旧代码输出 1.63e16 % 量级的伪坡度与 0.000 坡比；新增 0<θ<90 守卫后须输出错误提示。默认 5° 不命中。",
   },
   {
@@ -1549,7 +1549,9 @@ const CASES = [
     "AZAXIS OK"
   ],
   "ref": "第536批：明确 +X 东/+Y 北、方位角自北顺时针 atan2(Δx,Δy)，反算改为 Δx=D·sinα、Δy=D·cosα，删除与 90° 输出矛盾的 cos/sin 旧式。"
-}
+},
+{"slug": "surveying/grade-angle", "inputs": {"a": "0"}, "expect": ["0.00", "水平（n 无定义）", "水平坡：0°"], "ref": "第542批：0° 水平坡应正常输出 0% 与 n 无定义说明，不再按“须大于 0”拒绝。"},
+{"slug": "surveying/grade-angle", "inputs": {"a": "-5"}, "expect": ["-8.75", "-11.430", "下坡"], "ref": "第542批：-5° 表示下坡，输出负坡度 -8.75% 与负坡比 -11.430，并提示下坡方向。"}
 ];
 
 async function main() {
@@ -1575,4 +1577,5 @@ async function main() {
   if (fails.length) process.exit(1);
 }
 if (require.main === module) main();
+
 
