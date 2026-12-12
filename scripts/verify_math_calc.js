@@ -1325,7 +1325,37 @@ const CASES = [
     "clicks": ["document.getElementById('order').value='3.9';stepUp();var i=document.getElementById('order');var a=i.value==='3.9'&&document.getElementById('output').innerHTML.indexOf('整数')>=0;i.value='';stepUp();var o2=document.getElementById('output').innerHTML;var b=i.value===''&&o2.indexOf('请输入阶数')>=0;document.getElementById('__tbProbe').textContent='MSSTEP '+((a&&b)?'OK':'BAD '+i.value+'|'+o2.slice(0,40));"],
     "expect": ["MSSTEP OK"],
     "ref": "第487批：步进按钮不再 parseInt 截断/空值回退 5；3.9 保持原值并提示整数，空值保持空并提示输入，不生成新阶数。"
-  }
+  },
+{
+  "slug": "math/permutation",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync('tools/math/permutation.html','utf8');var ok=h.indexOf('结果超长已截断')>=0&&h.indexOf('历史摘要不可当完整值')>=0&&h.indexOf('return t.slice(0, 2000);')<0;document.getElementById('__tbProbe').textContent='TCLIPPER '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "TCLIPPER OK"
+  ],
+  "ref": "第521批：历史结果超过 2000 字符时追加截断提示，完整值只在当前结果/明细 CSV，不把摘要当完整整数。"
+},
+{
+  "slug": "math/combination",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync('tools/math/combination.html','utf8');var ok=h.indexOf('结果超长已截断')>=0&&h.indexOf('历史摘要不可当完整值')>=0&&h.indexOf('return t.slice(0, 2000);')<0;document.getElementById('__tbProbe').textContent='TCLIPCOM '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "TCLIPCOM OK"
+  ],
+  "ref": "第521批：历史结果超过 2000 字符时追加截断提示，完整值只在当前结果/明细 CSV，不把摘要当完整整数。"
+},
+{
+  "slug": "math/combination-repetition",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync('tools/math/combination-repetition.html','utf8');var ok=h.indexOf('结果超长已截断')>=0&&h.indexOf('历史摘要不可当完整值')>=0&&h.indexOf('return t.slice(0, 2000);')<0;document.getElementById('__tbProbe').textContent='TCLIPREP '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "TCLIPREP OK"
+  ],
+  "ref": "第521批：历史结果超过 2000 字符时追加截断提示，完整值只在当前结果/明细 CSV，不把摘要当完整整数。"
+}
 
 ];
 
