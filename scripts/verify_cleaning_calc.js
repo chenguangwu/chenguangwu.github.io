@@ -335,7 +335,9 @@ const CASES = [
     "AHEXPORT OK"
   ],
   "ref": "第539批：人天/工期导出改用 __fmtDays 有效数字，极小非零工期不再以 toFixed(2) 导出为 0.00 天，与主结果/复制一致。"
-}
+},
+{"slug": "cleaning/supply-usage", "inputs": {}, "clicks": ["var h=globalThis.__tbFs.readFileSync('tools/cleaning/supply-usage.html','utf8');var ok=h.indexOf('清洁频率（次/天）')>=0&&h.indexOf('统计周期（天）')>=0&&h.indexOf('安全库存天数')>=0&&h.indexOf('freq:freq, periodDays:pv.v, safetyDays:sv.v')>=0;document.getElementById('__tbProbe').textContent='SUPPLYEXP '+(ok?'OK':'BAD');"], "expect": ["SUPPLYEXP OK"], "ref": "第547批：清洁耗材明细 CSV 增加清洁频率、统计周期、安全库存天数三列，每行带当次计算参数，可还原周期用量与安全库存依据。"},
+{"slug": "cleaning/dilution-ratio", "inputs": {}, "clicks": ["setMode('target',document.getElementById('tab-target'));document.getElementById('conc').value='100';document.getElementById('targetConc').value='99.6';document.getElementById('totalVol').value='10';calc();var r=(typeof __lastResult!=='undefined'?__lastResult:null);var ok=!!r&&r.conc===100&&r.targetConc===99.6&&r.ratioText==='1 : 0.00402'&&r.pName.indexOf('原液 100%')>=0;document.getElementById('__tbProbe').textContent='DILNEAR '+(ok?'OK':'BAD '+JSON.stringify(r));"], "expect": ["DILNEAR OK"], "ref": "第547批：目标浓度 99.6%、原液 100% 时结果卡显示实际原液浓度与目标浓度，比例以三位有效数字显示 1:0.004，不再出现 1:0。"}
 ]
 
 async function main() {
@@ -362,3 +364,9 @@ async function main() {
   if (fails.length) process.exit(1);
 }
 if (require.main === module) main();
+
+
+
+
+
+
