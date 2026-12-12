@@ -258,8 +258,8 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="策略对比">Strategy comparison</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="穿越式/S 形/分区 三种策略">Traversal, S-shape and zone strategies</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">routing strategies</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="本页仅比较 S 型（穿越式）与 U 型（最远点折返）两种示意策略">This page compares only S-shape and U-shape (return) schematic strategies</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">schematic model (not an industry standard)</td>
         </tr>
       </tbody>
     </table>
@@ -291,7 +291,8 @@ function calc(){
   var pickDepthPct=Number(__raw.pickDepth), exitReturn=Number(__raw.exitReturn);
   if(__empty||![aisles,aisleLen,aisleGap,speed,pickTime,picksPerAisle,pickDepthPct,exitReturn].every(function(v){return isFinite(v);})||aisles<1||aisleLen<=0||speed<=0||aisleGap<0||pickTime<0||picksPerAisle<0||!Number.isInteger(aisles)||!Number.isInteger(picksPerAisle)||pickDepthPct<0||pickDepthPct>100||exitReturn<0){
     ToolBox.showToast(i18nText('toast.msg723'), 'error');
-    document.getElementById('result').style.display = 'none';
+    var __bad=document.getElementById('result');
+    if(__bad){__bad.style.display='none';__bad.innerHTML='';__bad.setAttribute('data-valid','0');}
     return;
   }
 
@@ -362,6 +363,7 @@ function calc(){
   var el = document.getElementById('result');
   const __g1=html;el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__loTr(__g1)).replace(/Infinity|NaN/g,'—'));
   el.style.display = 'block';
+  el.setAttribute('data-valid','1');
 }
 
 calc();
@@ -413,10 +415,10 @@ calc();
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes">
-      <li>旅行规划与时间管理</li>
-      <li>时区转换与行程安排</li>
-      <li>出行费用计算与预算</li>
-      <li>旅行知识学习</li>
+      <li>仓库拣货路径长度与耗时对比</li>
+      <li>S 型与 U 型策略的示意测算</li>
+      <li>拣货参数变化对路径的影响</li>
+      <li>仓储物流教学与方案讨论</li>
     </ul>
     </div>
 </div>
@@ -506,6 +508,8 @@ function __picking_routeRender(keys,rk,en){
 function __picking_routeExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__picking_route_skip) return;
+    var __r=document.getElementById('result');
+    if(!__r||__r.getAttribute('data-valid')==='0'||__r.style.display==='none') return;
     var snap=__picking_routeSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -534,6 +538,10 @@ function __picking_routeExtras(){
 }
 function __picking_routeExport(){
     if (typeof TBKit === 'undefined') return;
+    var r=document.getElementById('result');
+    if(r&&r.getAttribute('data-valid')!=='0'&&r.style.display!=='none'&&r.querySelector('table')){
+        if(TBKit.util.exportTable('#result table','picking-route-current.csv')) return;
+    }
     try{
         var box=document.querySelector('#picking_routeTable');
         if(!box||!box.querySelector('tr')){
@@ -542,11 +550,11 @@ function __picking_routeExport(){
             __picking_routeRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#picking_routeTable','picking-route.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#picking_routeTable','picking-route-history.csv'); } catch(e){}
 }
 function __picking_routePresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#picking_routePresets',[{label:'默认参数',labelEn:'Default',values:{'aisles':'8', 'aisleLen':'20', 'aisleGap':'3', 'speed':'1.2', 'pickTime':'10', 'picksPerAisle':'3'}},{"label":"小规模","labelEn":"Small scale","values":{"aisles":"4"}},{"label":"大规模","labelEn":"Large scale","values":{"aisles":"12"}},{"label":"极端工况","labelEn":"Extreme case","values":{"aisles":"16"}}],function(){ calc(); });
+    TBKit.preset.bar('#picking_routePresets',[{label:'默认参数',labelEn:'Default',values:{'aisles':'8', 'aisleLen':'20', 'aisleGap':'3', 'speed':'1.2', 'pickTime':'10', 'picksPerAisle':'3', 'pickDepth':'60', 'exitReturn':'0'}},{"label":"小规模","labelEn":"Small scale","values":{"aisles":"4"}},{"label":"大规模","labelEn":"Large scale","values":{"aisles":"12"}},{"label":"极端工况","labelEn":"Extreme case","values":{"aisles":"16"}}],function(){ calc(); });
 }
 var __picking_route_f0=(typeof calc==='function')?calc:null;
 if(__picking_route_f0){

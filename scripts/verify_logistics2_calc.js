@@ -283,8 +283,15 @@ const CASES = [
       "PICKD hidden=none"
     ],
     "ref": "最远拣货点比例限定0–100%；120%拒绝并隐藏结果。"
-  }
-  ,
+  },
+  {
+    "slug": "logistics2/picking-route",
+    "clicks": [
+      "var s=__tbFs.readFileSync(process.cwd()+'/tools/logistics2/picking-route.html','utf8');var ok=s.indexOf(\"'pickDepth':'60'\")>=0&&s.indexOf(\"'exitReturn':'0'\")>=0&&s.indexOf(\"setAttribute('data-valid','0')\")>=0&&s.indexOf(\"getAttribute('data-valid')==='0'\")>=0&&s.indexOf(\"'#result table','picking-route-current.csv'\")>=0&&s.indexOf('本页仅比较 S 型（穿越式）与 U 型（最远点折返）两种示意策略')>=0&&s.indexOf('三种策略')<0;document.getElementById('__tbProbe').textContent='PICKFIX '+(ok?'OK':'BAD');"
+    ],
+    "expect": ["PICKFIX OK"],
+    "ref": "第501批：默认预设必须覆盖 pickDepth/exitReturn 全部 8 项；无效态清空并标 data-valid=0，extras 不得读旧结果入历史；导出优先当前 #result table（picking-route-current.csv）；引据改为两种示意策略，删除三种策略表述。"
+  },
   {
     "slug": "logistics2/loading-utilization",
     "clicks": [

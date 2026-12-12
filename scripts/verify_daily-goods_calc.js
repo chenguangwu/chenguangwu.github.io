@@ -100,6 +100,12 @@ const CASES = [
     "ref": "第1098批·快照一致：输入桶口长改为 60 并触发 input 后，输入桶口长改为 60 并触发 input 后，屏幕必须立即从默认 60 L 更新为 90 L；exportCSV 只读 lastCalc 快照，不再按当前输入二次重算。"
   },
   {
+    "slug": "daily-goods/trash-bag-size",
+    "clicks": ["var s=__tbFs.readFileSync(process.cwd()+'/tools/daily-goods/trash-bag-size.html','utf8');var ok=s.indexOf('const bagNow=bagCode(d.flat,d.bagLen,en)')>=0&&s.indexOf('bagNow.code')>=0&&s.indexOf('bagNow.spec')>=0&&s.indexOf(\"attributeFilter:['lang']\")>=0&&s.indexOf('new MutationObserver')>=0;document.getElementById('__tbProbe').textContent='TBLANG '+(ok?'OK':'BAD');"],
+    "expect": ["TBLANG OK"],
+    "ref": "第500批：CSV 导出按 d.flat/d.bagLen 以当前语言即时重算袋型，不再沿用 lastCalc 中旧语言的 d.bag.code；语言属性变化时 MutationObserver 重算，刷新图表与错误提示。"
+  },
+  {
     "slug": "daily-goods/shoe-size",
     "inputs": {},
     "clicks": [

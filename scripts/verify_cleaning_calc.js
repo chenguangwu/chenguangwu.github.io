@@ -137,7 +137,12 @@ const CASES = [
   slug: "cleaning/appliance-cycle",
   clicks: ["globalThis.prompt=function(){return '2024-06-15';};globalThis.confirm=function(){return true;};var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/appliance-cycle.html','utf8');var ok=src.indexOf('recordClean')>=0&&src.indexOf('addDaysLocal')>=0&&src.indexOf('setDate(d.getDate()+n)')>=0&&src.indexOf('每 60 天')>=0&&src.indexOf(\"__acl('next')\")>=0&&src.indexOf('__acName(a)')>=0&&src.indexOf('后台推送通知')>=0;document.getElementById('__tbProbe').textContent='APPLCYCL '+(ok?'OK':'BAD');"],
   expect: ["APPLCYCL OK"],
-  ref: "三卡合并探针：可补录过去实际清洁日期（recordClean 校验非未来日期）；下次到期按本地日历 setDate 加天（不按固定毫秒，规避 DST），列表与复制计划含下次日期和剩余/超期天数；60 天周期明确显示「每 60 天」而非「每 2 个月」；并注明提醒仅打开页面时显示、无后台推送。"
+  ref: "第500批：周期徽标、复制计划与 CSV 统一由 cycleLabel(a) 生成，按实际天数显示，不再用 bimonthly「每 2 个月」；英文态输出 Every 60 days 等天数文案。" },
+  {
+  slug: "cleaning/appliance-cycle",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/appliance-cycle.html','utf8');var ok=src.indexOf(\"en?'Every 60 days'\")>=0&&src.indexOf(\"en?'Monthly (30 days)'\")>=0&&src.indexOf(\"en?'Quarterly (90 days)'\")>=0&&src.indexOf('cycleLabel(a)')>=0;document.getElementById('__tbProbe').textContent='APPCYCEN '+(ok?'OK':'BAD');"],
+  expect: ["APPCYCEN OK"],
+  ref: "第500批：cycleLabel 必须为 30/60/90/180/365 天提供英文标签，列表、复制与 CSV 均调用同一函数，英文态不得回退中文周期。三卡合并探针：可补录过去实际清洁日期（recordClean 校验非未来日期）；下次到期按本地日历 setDate 加天（不按固定毫秒，规避 DST），列表与复制计划含下次日期和剩余/超期天数；60 天周期明确显示「每 60 天」而非「每 2 个月」；并注明提醒仅打开页面时显示、无后台推送。"
 },
   {
   slug: "cleaning/cycle-20",

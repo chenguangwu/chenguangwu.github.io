@@ -415,6 +415,12 @@ const CASES = [
     expect: ["PDCOMM OK"],
     ref: "RE-本批卡2：佣金率 150% 越界，新守卫拦截提示；佣金率为可选但填写后须在 0–100。默认佣金留空不命中。"
   },
+  {
+    slug: "realestate/price-discount-1",
+    clicks: ["var s=__tbFs.readFileSync(process.cwd()+'/tools/realestate/price-discount-1.html','utf8');var ok=s.indexOf('净回款=实售价（标价×(1−折扣率)）−渠道佣金；本工具不计税费及其他费用')>=0&&s.indexOf('减去折扣与渠道佣金及税费')<0;document.getElementById('__tbProbe').textContent='PDREF '+(ok?'OK':'BAD');"],
+    expect: ["PDREF OK"],
+    ref: "第500批：参考表口径须与公式一致——净回款=实售价（已扣折扣）−渠道佣金，且明确本工具不计税费；删除“减去折扣与佣金及税费”的重复扣减/税费误述。"
+  },
   // ── RE-N8：收益还原负净收益/负资本化率守卫 ──────────────────────────
   {
     slug: "realestate/return-1",

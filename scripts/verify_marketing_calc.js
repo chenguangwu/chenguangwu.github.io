@@ -283,6 +283,18 @@ const CASES = [
     ref: "本批卡：新销量 Q2=0 是合法输入（中点法 avgQ=(100+0)/2=50>0），ped=(-100/50)/(10/105)=-21.000，|PED|=21.000，新收入=0；旧守卫 q2<=0 直接拒绝、结果区只出提示。默认 q2=1300 ⇒ 不命中。",
   },
   {
+    slug: "marketing/price-elasticity",
+    clicks: ["window.TBKit=window.TBKit||{util:{isEn:function(){return false;}}};var __t=[];var __o=ToolBox.showToast;ToolBox.showToast=function(s){__t.push(String(s));};document.getElementById('q2').value='';window.__peExported=0;var __e=TBKit.util.exportTable;TBKit.util.exportTable=function(){window.__peExported=1;};__peExport();TBKit.util.exportTable=__e;ToolBox.showToast=__o;var ok=__t.join('|').indexOf('新销量可填 0，但不能留空')>=0&&window.__peExported===0;document.getElementById('__tbProbe').textContent='PEBLANK '+((ok)?'OK':'BAD:['+__t.join('|')+']');"],
+    expect: ["PEBLANK OK"],
+    ref: "第500批：导出必须复用主计算的原始值校验；新销量清空时提示「可填 0，但不能留空」，不得以 +value||0 按零导出。"
+  },
+  {
+    slug: "marketing/marketing-price-elasticity",
+    clicks: ["var s=__tbFs.readFileSync(process.cwd()+'/tools/marketing/marketing-price-elasticity.html','utf8');var ok=s.indexOf('这是两期数据的关联，不是因果结论')>=0&&s.indexOf('这是观察到的关联，不是因果结论')>=0&&s.indexOf('raised total revenue; continue on a small scale')<0&&s.indexOf('This adjustment lowered total revenue')<0;document.getElementById('__tbProbe').textContent='PECAUS '+(ok?'OK':'BAD');"],
+    expect: ["PECAUS OK"],
+    ref: "第500批：收入上升/下降/持平三个分支均须说明是同期观察而非因果，删除「本次调价使总收入上升」「调价导致下降并回退」等因果断言。"
+  },
+  {
     slug: "marketing/calc-price-elasticity",
     inputs: { p1: "100", q1: "100", p2: "110", q2: "0" },
     expect: ["-21.000"],

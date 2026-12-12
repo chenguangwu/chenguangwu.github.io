@@ -1066,6 +1066,11 @@ const CASES = [
     "expect": ["短通道（11mm）", "建议改用 长通道（17mm）"],
     "ref": "选择与计算一致性：用户选短通道、ADD=3.00 时，旧实现偷偷用 17mm 计算而单选仍显示短通道；修复后按 11mm 实际计算，并仅提示建议改 17mm 长通道。"
   },{
+    "slug": "optical/progressive-corridor",
+    "clicks": ["var s=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/optical/progressive-corridor.html','utf8');var ok=s.indexOf('不是镜圈高度合格线')>=0&&s.indexOf('瞳高 ≥ 通道长度 + 5mm')>=0&&s.indexOf('不是配镜合格判定')>=0&&s.indexOf('所需最低镜圈高度 = 瞳高 + 近用区余量')<0&&s.indexOf('装配高度充足')<0;document.getElementById('__tbProbe').textContent='PCHT '+(ok?'OK':'BAD');"],
+    "expect": ["PCHT OK"],
+    "ref": "第501批：统一高度方向定义——近用区中心在瞳孔下 corridor、其下再留 5mm，故 ph ≥ corridor+5；装配参考高度 ph+5 明确不是镜圈合格线，结果不得写“装配高度充足/配镜合格”。"
+  },{
   "slug": "optical/coating-design",
   "inputs": { "wavelength": "550", "lensN": "1.60", "arMat": "1.46" },
   "expect": ["SiO₂单层使反射率", "变为"],
