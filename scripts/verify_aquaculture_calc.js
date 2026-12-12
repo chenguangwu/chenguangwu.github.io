@@ -137,6 +137,8 @@ const CASES = [
     "ref": "桶1 卡8：水体体积=0 非法态 __aqValid=false，不出调节量结果，导出拦截当前无效结果，不导出历史摘要。"
   },
 { slug:"aquaculture/density-7", inputs:{hours:"6",temp:"20",density:"150",weight:"100"}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/aquaculture/density-7.html','utf8');var ok=h.indexOf('Model limitation')>=0&&h.indexOf('density-7-current.csv')>=0;document.getElementById('res').textContent='D7EXP '+(ok?'OK':'BAD');"], expect:["D7EXP OK"], ref:"导出改为结构化字段+单位+模型限制，不再把有效计算标成运输安全“通过”。" },
+{ slug:"aquaculture/density-7", inputs:{hours:"12",temp:"26",density:"200",weight:"250"}, clicks:["document.documentElement.lang='en';calc();var h=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='D7EN '+((h.indexOf('Indicative survival')>=0&&h.indexOf('Risk index')>=0&&h.indexOf('Advice:')>=0&&!/风险|建议：|存活率/.test(h))?'OK':'BAD');"], expect:["D7EN OK"], ref:"第509批：英文态结果卡、等级与建议必须整句英文，不再动态拼中文；旧实现中文硬编码 ⇒ BAD。" },
+{ slug:"aquaculture/density-7", inputs:{hours:"",temp:"26",density:"200",weight:"250"}, clicks:["document.documentElement.lang='en';calc();var h=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='D7ENE '+((h.indexOf('Enter valid parameters')>=0&&h.indexOf('请输入有效参数')<0)?'OK':'BAD');"], expect:["D7ENE OK"], ref:"第509批：英文态输入错误提示也须英文，不再固定拼接中文错误。" },
 ];
 async function main() {
   const only = process.argv.slice(2);
@@ -162,3 +164,4 @@ async function main() {
   if (fails.length) process.exit(1);
 }
 if (require.main === module) main();
+
