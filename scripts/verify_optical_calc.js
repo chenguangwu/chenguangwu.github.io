@@ -528,6 +528,13 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"f\":\"42\",\"D\":\"42\"}，输出区含「0 相对孔径 D/f 1385.4424」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "optical/f-number",
+    "inputs": { "f": "1e308", "D": "0.1" },
+    "clicks": ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},matrix:{table:function(){}},history:{record:function(){throw new Error('recorded');},mount:function(){}},preset:{bar:function(){}}};var t=document.getElementById('f_numberTable');t.innerHTML='old';__f_numberExtras();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/optical/f-number.html','utf8');var ok=t.innerHTML===''&&__fnumSweep()===null&&h.indexOf('相对 f/1')>=0&&h.indexOf('!isFinite(N)||N<=0')>=0;document.getElementById('__tbProbe').textContent='FNOOVF '+(ok?'OK':'BAD t='+t.innerHTML);"],
+    "expect": ["FNOOVF OK"],
+    "ref": "f/D 溢出为 Infinity 时不得写明细或历史，扫描返回 null；级差须说明以 f/1 为零点。旧实现只查输入有限，仍会把 Infinity 写入附表。"
+  },
+  {
     "slug": "optical/edge-bevel",
     "inputs": {
       "thickness": "42",

@@ -393,24 +393,28 @@ function __mgoSweep(){
   if(!isFinite(do_)||do_<=0)return null;
   var diRaw=String((document.getElementById('di')||{}).value||'').trim(), diCur=parseFloat(diRaw);
   if(diRaw===''||!isFinite(diCur))return null; // 像距无效时清图，保留主结果错误提示
-  var labels=[], dM=[], dT=[];
+  var labels=[], dM=[], dT=[], dCur=[];
   var dis=[-1.5,-1.0,-0.75,-0.5,-0.3,-0.15,-0.1,-0.05,0.05,0.1,0.15,0.3,0.5,0.75,1.0,1.5];
+  var cur=dis.indexOf(diCur);
+  if(cur<0){ dis.push(diCur); dis.sort(function(a,b){return a-b;}); cur=dis.indexOf(diCur); }
   for(var k=0;k<dis.length;k++){
     var dv=dis[k], M=-dv/do_;
+    if(!isFinite(M))return null;
     labels.push(dv.toFixed(2));
     dM.push(Math.round(M*1000)/1000);
     dT.push(Math.round(Math.abs(M)*1000)/1000);
+    dCur.push(k===cur?Math.round(M*1000)/1000:null);
   }
   var vals=dM.concat(dT).filter(function(v){return v!=null&&isFinite(v);});
   var lo=vals.length?Math.min.apply(null,vals.concat([0])):0;
   var hi=vals.length?Math.max.apply(null,vals.concat([0])):1;
-  return {labels:labels,dM:dM,dT:dT,min:lo,max:hi};
+  return {labels:labels,dM:dM,dT:dT,dCur:dCur,cur:cur,min:lo,max:hi};
 }
 function __mgoChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__mgoSweep(); if(!s){var _c=document.getElementById('mgoChart');if(_c)_c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#mgoChart',{title:en?'Magnification vs Image Distance (negative = virtual, positive = real; M=-dᵢ/dₒ)':'放大率随像距线性变化（负像距=虚像，正像距=实像；M=-dᵢ/dₒ）',min:s.min,max:s.max,labels:s.labels,series:[{name:en?'Magnification M':__optLabel('放大率 M'),data:s.dM},{name:en?'|M| (absolute)':__optLabel('放大率绝对值 |M|'),data:s.dT}]});
+  TBKit.chart.line('#mgoChart',{title:(en?'Magnification vs Image Distance (negative = virtual, positive = real; M=-dᵢ/dₒ)':'放大率随像距线性变化（负像距=虚像，正像距=实像；M=-dᵢ/dₒ）')+(en?' Current dᵢ = ':' 当前 dᵢ = ')+s.labels[s.cur],min:s.min,max:s.max,labels:s.labels,series:[{name:en?'Magnification M':__optLabel('放大率 M'),data:s.dM},{name:en?'|M| (absolute)':__optLabel('放大率绝对值 |M|'),data:s.dT},{name:en?'Current input':__optLabel('当前输入'),data:s.dCur}]});
 }
 
 function __mgoShow(which){

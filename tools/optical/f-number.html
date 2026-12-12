@@ -298,11 +298,12 @@ function calcTool(){
 const f=num('f'), D=num('D');
             if(f<=0||D<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 焦距与有效孔径必须为正数。</p>');return;}
             const N = f/D;
+            if(!isFinite(N)||N<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 计算结果超出数值范围，请检查焦距与孔径。</p>');return;}
             const __g2=dataGrid([ [N.toFixed(1), '光圈数 N = f/D'],
                 [(D/f).toFixed(6), '相对孔径 D/f'],
                 [(Math.PI*Math.pow(D/2,2)).toFixed(4), '有效孔径面积 (mm²)'],
-                [(Math.log(N*N)/Math.LN2).toFixed(4), '相对光圈级差 log₂(N²)（仅孔径）']
-            ])+'<div class="tip-box tip-info" style="margin-top:10px;">该级差仅由光圈决定，是相对值；完整曝光 EV 还须结合快门速度与 ISO 基准共同确定。</div>';
+                [(Math.log(N*N)/Math.LN2).toFixed(4), '相对光圈级差 log₂(N²)（相对 f/1，仅孔径）']
+            ])+'<div class="tip-box tip-info" style="margin-top:10px;">该级差以 f/1（N=1）为零点，只反映孔径变化，并假设快门速度与 ISO 不变；完整曝光 EV 还须结合快门速度与 ISO 基准共同确定。</div>';
             ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('f').value = 50;
@@ -315,17 +316,21 @@ function __f_numberExtras(){
     function __f_numberRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var f=num('f'), D=num('D');
-    var N = f/D;
+    var N = f/D, rel = D/f, area = Math.PI*Math.pow(D/2,2), stops = Math.log(N*N)/Math.LN2;
     var tt=document.getElementById('f_numberTable');
-    if (!isFinite(__f_numberNum('f')) || !isFinite(__f_numberNum('D')) || f<=0 || D<=0){ if(tt)tt.innerHTML=''; return; }
+    if (!isFinite(__f_numberNum('f')) || !isFinite(__f_numberNum('D')) || f<=0 || D<=0
+        || !isFinite(N) || !isFinite(rel) || !isFinite(area) || !isFinite(stops)){
+      if(tt)tt.innerHTML='';
+      return;
+    }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#f_numberTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['光圈数 N = f/D', N.toFixed(1)],
-            ['相对孔径 D/f', (D/f).toFixed(6)],
-            ['有效孔径面积 (mm²)', (Math.PI*Math.pow(D/2,2)).toFixed(4)],
-            ['相对光圈级差 log₂(N²)（仅孔径）', (Math.log(N*N)/Math.LN2).toFixed(4)],
+            ['相对孔径 D/f', rel.toFixed(6)],
+            ['有效孔径面积 (mm²)', area.toFixed(4)],
+            ['相对光圈级差 log₂(N²)（相对 f/1，仅孔径）', stops.toFixed(4)],
         ]
     });
     TBKit.history.record({f:__f_numberRaw('f'), D:__f_numberRaw('D'), N:N});
@@ -382,9 +387,12 @@ function __fnumSweep(){
   var labels=[], dN=[], dA=[];
   for(var k=0;k<=10;k++){
     var dk=D0*(0.5+0.15*k);
+    if(!isFinite(dk)||dk<=0)return null;
+    var nk=f/dk, ak=Math.PI*(dk/2)*(dk/2);
+    if(!isFinite(nk)||!isFinite(ak))return null;
     labels.push((Math.round(dk*100)/100)+'');
-    dN.push(Math.round(f/dk*1000)/1000);
-    dA.push(Math.round(Math.PI*(dk/2)*(dk/2)*100)/100);
+    dN.push(Math.round(nk*1000)/1000);
+    dA.push(Math.round(ak*100)/100);
   }
   return {labels:labels,dN:dN,dA:dA};
 }
