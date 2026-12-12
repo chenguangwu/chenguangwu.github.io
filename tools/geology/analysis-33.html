@@ -221,19 +221,20 @@ S-03,7.6,7.5</textarea>
 <!-- /注意事项区块 -->
 </div>
 <script>
+function strictNum(t){var x=String(t).trim();if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(x))return NaN;var v=Number(x);return isFinite(v)?v:NaN;}
 function escText(t){return String(t).replace(/[<>&"]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});}
 function calc(){
 var dataEl=document.getElementById("data"),limEl=document.getElementById("lim");
-var lim=parseFloat(limEl.value);
+var lim=strictNum(limEl.value);
 var arr=[],rejected=[];
 var rawLines=dataEl.value.split("\n");
 rawLines.forEach(function(ln,idx){
 var s=ln.trim();
 if(!s)return;
-var p=s.split(/[,，\t ]+/);
-if(p.length<3){rejected.push({no:idx+1,text:s,reason:'列数不足，需「样品编号,基本分析值,检查分析值」'});return;}
-var a=parseFloat(p[1]),b=parseFloat(p[2]);
-if(isNaN(a)||isNaN(b)||!isFinite(a)||!isFinite(b)){rejected.push({no:idx+1,text:s,reason:'分析值不是有效数字'});return;}
+var p=s.split(/[,，\t]+/).map(function(x){return x.trim();});
+if(p.length!==3){rejected.push({no:idx+1,text:s,reason:'列数应为 3（样品编号、基本分析值、检查分析值），当前 '+p.length+' 列'});return;}
+var a=strictNum(p[1]),b=strictNum(p[2]);
+if(isNaN(a)||isNaN(b)||!isFinite(a)||!isFinite(b)){rejected.push({no:idx+1,text:s,reason:'分析值须为完整数字（如 1abc 不接受）'});return;}
 if(a<0||b<0){rejected.push({no:idx+1,text:s,reason:'分析值不能为负'});return;}
 if((a+b)===0){rejected.push({no:idx+1,text:s,reason:'两值之和为 0，相对偏差分母为 0，无法计算'});return;}
 arr.push({name:p[0],a:a,b:b});

@@ -354,15 +354,23 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 // 升温倍数在对数域直接计算：ln(k2/k1)=Ea/R·(1/T−1/(T+10))，避免 k(T)、k(T+10) 双双下溢为 0 后 0/0=NaN。
 function __arrRatio(Ea,T){ var lnR=Ea/8.314*(1/T-1/(T+10)); return Math.exp(lnR); }
+// k 在双精度下可能下溢为 0；用对数域保留可表示的指数并明确标注，不把下溢写成精确零。
+function __arrKInfo(A,Ea,T){
+  var lnk=Math.log(A)-Ea/(8.314*T), k=Math.exp(lnk), under=!isFinite(k)||k===0;
+  var text;
+  if(under||lnk>709){var lg=lnk/Math.LN10,e=Math.floor(lg),m=Math.pow(10,lg-e);text=m.toFixed(3)+'e'+e;}
+  else{text=k.toExponential(3);}
+  return {k:k,text:text,underflow:under,label:under?'速率常数 k（超出双精度范围，按对数显示）':'速率常数 k'};
+}
 function __arrRatioFmt(r){ if(!isFinite(r)) return '—'; return (Math.abs(r)>=1e6||Math.abs(r)<0.001)?r.toExponential(3):r.toFixed(3); }
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
               var __ig=__tbInputGuard(['A', 'Ea', 'T'],["指前因子 A (s⁻¹)", "活化能 Ea (J/mol)", "温度 T (K)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const A=num('A'),Ea=num('Ea'),T=num('T');
             if(!(A>0)||!(Ea>=0)||!(T>0)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 指前因子 A 须大于 0，活化能 Ea 须 ≥0，绝对温度 T 须大于 0；当前输入无物理意义。</p>');return;}
-            const k=A*Math.exp(-Ea/(8.314*T));
+            const ki=__arrKInfo(A,Ea,T);
             const __g2=dataGrid([
-                [k.toExponential(3),'速率常数 k'],
+                [ki.text,ki.label],
                 [(-Ea/(8.314*T)).toFixed(2),'指数项 (−Ea/RT)'],
                 [__arrRatioFmt(__arrRatio(Ea,T)), '升温 10 K 的速率倍数 k(T+10)/k(T)'],
                 [Ea>0?(8.314*T*T/Ea).toFixed(2):'—（Ea=0，无温度依赖）', '温度敏感区间宽窄 T²R/Ea (K)']
@@ -380,19 +388,19 @@ function __arrheniusExtras(){
     if (typeof TBKit === 'undefined') return;
     var A=num('A'),Ea=num('Ea'),T=num('T');
     if(!(A>0)||!(Ea>=0)||!(T>0))return;
-    var k=A*Math.exp(-Ea/(8.314*T));
+    var ki=__arrKInfo(A,Ea,T);
     if (!isFinite(__arrheniusNum('A')) || !isFinite(__arrheniusNum('Ea')) || !isFinite(__arrheniusNum('T'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#arrheniusTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['速率常数 k', k.toExponential(3)],
+            [ki.label, ki.text],
             ['指数项 (−Ea/RT)', (-Ea/(8.314*T)).toFixed(2)],
             ['升温 10 K 的速率倍数 k(T+10)/k(T)', __arrRatioFmt(__arrRatio(Ea,T))],
             ['温度敏感区间宽窄 T²R/Ea (K)', Ea>0?(8.314*T*T/Ea).toFixed(2):'—（Ea=0，无温度依赖）'],
         ]
     });
-    TBKit.history.record({A:__arrheniusRaw('A'), Ea:__arrheniusRaw('Ea'), T:__arrheniusRaw('T'), k:k});
+    TBKit.history.record({A:__arrheniusRaw('A'), Ea:__arrheniusRaw('Ea'), T:__arrheniusRaw('T'), k:ki.text});
     function __arrheniusRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#arrheniusHist',function(rec){ __arrheniusRestore(rec); calcTool(); });
     TBKit.util.diffBox('#arrheniusDiff',['k']);

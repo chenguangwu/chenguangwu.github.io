@@ -808,6 +808,7 @@ const CASES = [
 ,
   { slug: "chemistry/molality", clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/chemistry/molality.html','utf8'));var ok=s.indexOf('理想稀溶液')>=0&&s.indexOf('i·c·R·T')>=0&&s.indexOf('活度系数')>=0;document.getElementById('__tbProbe').textContent='MOLALOSM '+(ok?'OK':'BAD');"], expect:["MOLALOSM OK"], ref:"第367批：渗透压说明须标明理想稀溶液、绝对温度与单位，并给出电解质粒子数因子与高浓度活度修正；不得把 b 直接当 c。" }
   ,{ slug: "chemistry/nernst-equation", clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/chemistry/nernst-equation.html','utf8'));var i=s.indexOf('function __neClearExtras');var seg=i<0?'':s.slice(i,i+260);var ok=seg.indexOf('nernst_equationDiff')>=0&&(s.match(/__neClearExtras\(\)/g)||[]).length>=4;document.getElementById('__tbProbe').textContent='NECLR '+(ok?'OK':'BAD');"], expect:["NECLR OK"], ref:"第391批：无效输入（空值、Q=0、T=0、n=1.5）必须同时清空数据表、图表与差异区；旧 __neClearExtras 只清表和图，nernst_equationDiff 会残留上次成功结果。" }
+  ,{ slug: "chemistry/arrhenius", inputs: { A: "1", Ea: "2000000", T: "300" }, expect: ["超出双精度范围"], ref: "第486批：A=1、Ea=2e6、T=300 时 k 在双精度下下溢为 0；主结果须按对数域给出可表示指数并标注“超出双精度范围”，不得写成精确 0.000e+0。" }
 ];
 
 async function main() {

@@ -1954,8 +1954,8 @@ const CASES = [
     slug: "agriculture/irrigation-calculator",
     inputs: { area: "8", depth: "40", moisture: "100", cycle: "7" },
     dumpIds: ["result"],
-    expect: ["净灌水量为 0", "已停止计算比例与灌溉次数"],
-    ref: "下限 = 田间持水量 ⇒ betaMin=betaMax ⇒ 净定额 0、毛定额 0；旧实现 0/0 得 NaN 比例、并可能用 0 作除数推算次数。默认 60% 不出现两句。"
+    expect: ["合法的零定额结果", "净定额与毛水量均为 0"],
+    ref: "第486批：下限 = 田间持水量 ⇒ betaMin=betaMax ⇒ 净定额 0、毛定额 0，属合法零定额；不再只提示后 return false，而是展示 0 结果卡、0 水费与“合法零定额”说明，并阻止 0 除。默认 60% 不出现该提示。"
   },
   // ── 第822批：地膜按行距铺设，行距 ≥ 膜宽时不得扣搭接 ──
   {
