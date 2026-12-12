@@ -330,7 +330,8 @@ function __bearing_pressureExtras(){
     var N = num('N'), A = num('A');
     var rN=__bearing_pressureRaw('N'), rA=__bearing_pressureRaw('A');
     var Nn=__bearing_pressureNum('N'), An=__bearing_pressureNum('A');
-    if (rN===''||rA===''||!isFinite(Nn)||!isFinite(An)||An<=0) { var tb=document.getElementById('bearing_pressureTable'); if(tb)tb.innerHTML=''; return; }
+    if (rN===''||rA===''||!isFinite(Nn)||!isFinite(An)||An<=0) { __bearing_pressureSnap=null; var tb=document.getElementById('bearing_pressureTable'); if(tb)tb.innerHTML=''; return; }
+    __bearing_pressureSnap={N:rN,A:rA};
     var p = N / A;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#bearing_pressureTable',{
@@ -347,8 +348,17 @@ function __bearing_pressureExtras(){
     TBKit.history.mount('#bearing_pressureHist',function(rec){ __bearing_pressureRestore(rec); calcTool(); });
     TBKit.util.diffBox('#bearing_pressureDiff',['p']);
 }
+var __bearing_pressureSnap=null;
 function __bearing_pressureExport(){
     if (typeof TBKit === 'undefined') return;
+    function __bpRaw(id){var e=document.getElementById(id);if(!e)return '';return e.value==null?'':String(e.value).trim();}
+    var rN=__bpRaw('N'), rA=__bpRaw('A');
+    var Nn=__bearing_pressureNum('N'), An=__bearing_pressureNum('A');
+    var stale=!__bearing_pressureSnap||__bearing_pressureSnap.N!==rN||__bearing_pressureSnap.A!==rA;
+    if(stale||rN===''||rA===''||!isFinite(Nn)||!isFinite(An)||An<=0){
+      if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast('输入已变更或无效，旧明细已失效；请先重新计算再导出。','warning');
+      return;
+    }
     try { TBKit.util.exportTable('#bearing_pressureTable','bearing-pressure.csv'); } catch(e){}
 }
 function __bearing_pressurePresets(){
@@ -364,6 +374,7 @@ calcTool = function(){ __tb_fn0(); try{ __bearing_pressureExtras(); }catch(e){} 
 function __bearing_pressureBoot(){ try{ __bearing_pressurePresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __bearing_pressureBoot();
 else document.addEventListener('DOMContentLoaded', __bearing_pressureBoot);
+['N','A'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('input',function(){__bearing_pressureSnap=null;var tb=document.getElementById('bearing_pressureTable');if(tb)tb.innerHTML='';});});
 </script>
 <div class="bp-tabs" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
 <button type="button" class="tab-btn" data-pane="chart">📊 图表</button>
