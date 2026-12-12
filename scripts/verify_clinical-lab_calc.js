@@ -1353,6 +1353,33 @@ const CASES = [
   },
   {
     slug: "clinical-lab/flow-cytometry-ratio",
+    inputs: { cd4: "0", cd8: "25" },
+    clicks: ["calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='FCRZero '+((h.indexOf('0.00')>=0&&h.indexOf('分母为零')<0&&h.indexOf('比值降低')>=0)?'OK':'BAD');"],
+    expect: ["FCRZero OK"],
+    ref: "第507批：CD4=0、CD8=25 时分母非零，比值按 0.00 计算并判为降低，不再误报分母为零。旧实现 ratioValid 要求 cd4>0 ⇒ BAD。"
+  },
+  {
+    slug: "clinical-lab/flow-cytometry-ratio",
+    inputs: { cd4: "10", cd8: "0" },
+    clicks: ["calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='FCRDen '+((h.indexOf('分母为零')>=0&&h.indexOf('0.00')<0)?'OK':'BAD');"],
+    expect: ["FCRDen OK"],
+    ref: "第507批：仅 CD8=0 时报「分母为零，比值不可计算」且不显示数值；CD4=0 不再触发该提示。"
+  },
+  {
+    slug: "clinical-lab/flow-cytometry-ratio",
+    inputs: { cd4: "0", cd8: "0" },
+    clicks: ["calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='FCRBoth '+((h.indexOf('分母为零')>=0)?'OK':'BAD');"],
+    expect: ["FCRBoth OK"],
+    ref: "第507批：CD4、CD8 同时为 0 仍按分母为零处理，不输出 0/0。"
+  },
+  {
+    slug: "clinical-lab/flow-cytometry-ratio",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/flow-cytometry-ratio.html','utf8');var ok=h.indexOf('hasCd4 && hasCd8 && cd8>0')>=0&&h.indexOf('hasCd4 && hasCd8 && cd8===0')>=0&&h.indexOf('isFinite(c4)&&isFinite(c8)&&c8>0')>=0&&h.indexOf('(cd4===0 || cd8===0)')<0;document.getElementById('__tbProbe').textContent='FCRZ '+((ok)?'OK':'BAD');"],
+    expect: ["FCRZ OK"],
+    ref: "第507批源码守卫：比值有效条件仅要求 CD8>0，零分母仅在 CD8=0 成立；历史趋势回退也允许 CD4=0 且 CD8>0 得到 0。"
+  },
+  {
+    slug: "clinical-lab/flow-cytometry-ratio",
     inputs: { wbc: "" },
     expect: ["请先填写有效的白细胞计数（>0）与淋巴细胞百分比（0–100%）"],
     ref: "L-N28 核销：WBC 空值不再连乘出 cd4Abs=0 并提示「CD4<200，AIDS 分期」，改为整块拦截提示补全。"
