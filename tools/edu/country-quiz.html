@@ -354,7 +354,7 @@ function regionOf(name){
   for(var r in REGION_OF){ if(REGION_OF[r].indexOf(name)>=0) return r; }
   return '其他';
 }
-let queue,qNo,score,cur,advanceTimer=null,gameToken=0,countryFlagReady=false,skippedCount=0,skipDone=false;
+let queue,qNo,score,cur,advanceTimer=null,gameToken=0,countryFlagReady=false,countryFlagFailed=false,countryFlagToken=0,skippedCount=0,skipDone=false;
 var __countryQuizNoValid=false;
 let wrongThisRound=[];
 let lastWrongNames=[];
@@ -395,6 +395,8 @@ function reset(){
 function renderCountryFlag(flag){
   const flagBox=document.getElementById('flag');
   const en=/^en/i.test(document.documentElement.lang||'');
+  const myToken=++countryFlagToken;
+  const myCur=cur;
   countryFlagFailed=false;
   countryFlagReady=false;
   flagBox.innerHTML='';
@@ -403,8 +405,13 @@ function renderCountryFlag(flag){
   var d=FLAG_DESC[cname];
   flagImg.alt=d?(en?('Flag: '+d.en):('国旗：'+d.zh)):(en?'Country flag':'国旗图像');
   flagImg.src='/assets/country-flags/'+Array.from(flag, c=>c.codePointAt(0).toString(16)).join('-')+'.svg';
-  flagImg.onload=function(){ countryFlagReady=true; document.querySelectorAll('.opt').forEach(function(b){b.disabled=false;}); };
+  flagImg.onload=function(){
+    if(myToken!==countryFlagToken||cur!==myCur)return;
+    countryFlagReady=true;
+    document.querySelectorAll('.opt').forEach(function(b){b.disabled=false;});
+  };
   flagImg.onerror=function(){
+    if(myToken!==countryFlagToken||cur!==myCur)return;
     countryFlagFailed=true;
     flagBox.innerHTML='<p style="font-size:13px;color:var(--text-muted);margin:8px 0;">'+(en?'Flag image failed to load. Retry or skip (no score).':'国旗图片加载失败。可重试，或跳过本题（不计分）。')+'</p><button type="button" class="btn" onclick="retryCountryFlag()">'+(en?'Retry':'重试')+'</button> <button type="button" class="btn" onclick="skipCountryFlag()">'+(en?'Skip':'跳过本题')+'</button>';
     document.querySelectorAll('.opt').forEach(function(b){b.disabled=true;});

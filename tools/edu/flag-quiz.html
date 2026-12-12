@@ -270,7 +270,7 @@ const data=[
   {name:'瑞士',en:'Switzerland',flag:'🇨🇭'},{name:'瑞典',en:'Sweden',flag:'🇸🇪'},{name:'挪威',en:'Norway',flag:'🇳🇴'},
   {name:'希腊',en:'Greece',flag:'🇬🇷'},{name:'土耳其',en:'Türkiye',flag:'🇹🇷'},{name:'泰国',en:'Thailand',flag:'🇹🇭'}
 ];
-let queue,qNo,score,skipped,cur,mode='normal',timer=null,timeLeft=0,advanceTimer=null,gameToken=0,timerDeadline=0;
+let queue,qNo,score,skipped,cur,mode='normal',timer=null,timeLeft=0,advanceTimer=null,gameToken=0,timerDeadline=0,timeoutHandled=false;
 function isEnUi(){try{return /^en/i.test(document.documentElement.lang||'')||(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
 function L(zh,en){return isEnUi()?en:zh;}
 function DN(d){return d?(isEnUi()?(d.en||d.name):d.name):'';}
@@ -449,6 +449,7 @@ function skipFlagQuestion(){
 }
 function startTimer(){
   stopTimer();
+  timeoutHandled=false;
   timeLeft=PER_Q_SEC;
   timerDeadline=Date.now()+PER_Q_SEC*1000;
   const tEl=document.getElementById('timeLeft');
@@ -492,6 +493,9 @@ function scheduleNext(){
   },900);
 }
 function onTimeout(){
+  if(timeoutHandled)return;
+  timeoutHandled=true;
+  stopTimer();
   const opts=document.querySelectorAll('.opt');
   opts.forEach(b=>{b.onclick=null;b.disabled=true;if(b.dataset.name===cur.name)b.classList.add('correct');});
   addWrong(cur.name);
@@ -499,7 +503,7 @@ function onTimeout(){
   scheduleNext();
 }
 function choose(o,el){
-  if(timerDeadline && Date.now()>timerDeadline){ onTimeout(); return; }
+  if(timerDeadline && Date.now()>=timerDeadline){ stopTimer(); onTimeout(); return; }
   stopTimer();
   const opts=document.querySelectorAll('.opt');
   opts.forEach(b=>{b.onclick=null;b.disabled=true;});

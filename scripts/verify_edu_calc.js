@@ -3587,6 +3587,20 @@ const CASES = [
   clicks: ["var d=document.getElementById('tzDst');d.checked=true;document.getElementById('tzDate').value='2026-11-01';document.getElementById('val').value='01:30';document.getElementById('from').value='-5';document.getElementById('to').value='0';calc();document.getElementById('__tbProbe').textContent='JAMB';"],
   expect: ["较早实例", "较晚实例", "JAMB"],
   ref: "纽约 2026-11-01 回拨时 01:30 出现两次，页面须同时列出较早/较晚两个实际瞬间及源偏移，不能只取较早一次并建议加 1 小时。",
+},
+{
+  slug: "edu/flag-quiz",
+  inputs: {},
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var ok=h.indexOf('Date.now()>=timerDeadline')>=0&&h.indexOf('stopTimer(); onTimeout();')>=0&&h.indexOf('if(timeoutHandled)return;')>=0&&h.indexOf('timeoutHandled=false;')>=0;document.getElementById('__tbProbe').textContent='FQTIME '+(ok?'OK':'BAD');"],
+  expect: ["FQTIME OK"],
+  ref: "点击时恰好到截止（>=）也必须走超时；超时入口须先停表并由 timeoutHandled 幂等去重，避免 interval 再次 onTimeout 安排第二个切题回调。"
+},
+{
+  slug: "edu/country-quiz",
+  inputs: {},
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/country-quiz.html','utf8');var ok=h.indexOf('countryFlagToken')>=0&&h.indexOf('myToken!==countryFlagToken||cur!==myCur')>=0;document.getElementById('__tbProbe').textContent='CQFLAG '+(ok?'OK':'BAD');"],
+  expect: ["CQFLAG OK"],
+  ref: "国旗图片 onload/onerror 必须校验请求代次和当前题目；旧图晚到不得启用新题选项或覆盖新题图片。"
 }
 ];
 
