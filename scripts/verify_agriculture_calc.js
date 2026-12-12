@@ -2061,6 +2061,13 @@ const CASES = [
 }
 ,{ slug:"agriculture/fertilizer-efficiency", inputs:{fertUptake:"150",fertInput:"100",ckUptake:"0",nutrientType:"N"}, clicks:["calc()"], expect:["超100%需核查","不宜直接判定为录入错误"], ref:"第393批：差减法超过 100% 不得一律标数据异常；应提示土壤养分动员、取样或单位口径可能，要求结合试验复核。" }
   ,{ slug:"agriculture/fertilizer-efficiency", inputs:{fertUptake:"5",fertInput:"100",ckUptake:"20",nutrientType:"N"}, clicks:["calc()"], expect:["负差需核查"], ref:"第393批：施肥区吸收低于对照区时应展示负差及不确定性，不得直接停止计算或断言肥料无效。" }
+,
+{
+  "slug": "agriculture/crop-yield",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync('tools/agriculture/crop-yield.html','utf8');var ok=h.indexOf(\"var focusEl=$('crop')||$('area')\")>=0&&h.indexOf('已恢复历史记录')>=0&&h.indexOf('focusEl.focus()')>=0;document.getElementById('__tbProbe').textContent='CROPFOCUS '+(ok?'OK':'BAD');"],
+  "expect": ["CROPFOCUS OK"],
+  "ref": "第522批：恢复历史后切回计算页并将焦点移到作物选择/面积输入，滚动到可见区并 toast 反馈。"
+}
 ];;
 
 // ---------------------------------------------------------------- main
@@ -2088,3 +2095,4 @@ async function main() {
   if (fails.length) process.exit(1);
 }
 if (require.main === module) main();
+
