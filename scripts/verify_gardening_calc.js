@@ -557,6 +557,7 @@ const CASES = [
     ref: "第374批：新增阶段筛选与仅显示季节月份；复制/导出带阶段口径，春播预设限定播种期。"
   },
   { slug:"gardening/watering-schedule", inputs:{}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/gardening/watering-schedule.html','utf8');var ok=h.indexOf('盆容积 × 浇透系数')<0&&h.indexOf('花盆直径(cm) × 植物基础系数 × 季节系数 × 环境系数 × 10')>=0&&h.indexOf('不是标准定额')>=0;document.getElementById('__tbProbe').textContent='WATERFORM '+(ok?'OK':'BAD');"], expect:["WATERFORM OK"], ref:"第484批：单次水量引据不再写“盆容积 × 浇透系数”，与盆径、植物/季节/环境系数及 ×10 的实际计算一致，并注明系数为经验值。" },
+  { slug:"gardening/watering-schedule", inputs:{}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/gardening/watering-schedule.html','utf8');var ok=h.indexOf(\"'Water per session: '\")>=0&&h.indexOf('createdAt:new Date().toISOString()')>=0&&h.indexOf('SEASONS_EN[p.season]')>=0&&h.indexOf(\"toLocaleString('zh-CN')\")<0;document.getElementById('__tbProbe').textContent='WATERI18N '+(ok?'OK':'BAD');"], expect:["WATERI18N OK"], ref:"第485批：复制文本按当前语言输出英文标签与 en-US 时间；保存记录改存植物/季节/环境键与 ISO 时间，渲染按当前语言解析，兼容旧中文记录。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

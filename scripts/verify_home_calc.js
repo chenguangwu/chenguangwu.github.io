@@ -372,6 +372,12 @@ const CASES = [
 },
 {
   "slug": "home/repair-or-replace",
+  "inputs": { "type": "fridge", "age": "8", "repair": "500", "newPrice": "3000", "newLife": "10", "repairLife": "2", "saving": "400", "risk": "none" },
+  "expect": ["节省覆盖折旧", "¥-100 元/年"],
+  "ref": "第485批：新机 3000/10−400=−100 元/年，零/负年成本不再套用 ×0.8/×1.2 阈值；应判换新并说明节省覆盖折旧，图表柱高按 0 显示，避免负柱被裁剪误导。"
+},
+{
+  "slug": "home/repair-or-replace",
   "inputs": { "type": "microwave", "age": "8", "repair": "-100" },
   "expect": ["已用年限与维修报价不能为负；新机价格、新机寿命与维修后可用年限需大于 0。"],
   "ref": "负维修报价非法，必须提示；不能按负成本算出维修永远更划算。"
