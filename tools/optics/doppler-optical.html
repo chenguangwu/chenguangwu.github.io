@@ -123,11 +123,11 @@
 </div>
 
   <div class="card">
-    <h2 data-zh="由源频率、相对速度与光速求观测频率">Optical Doppler Shift Calculator (f′ = f·(1 + v/c))</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入源频率 f、相对速度 v 与光速 c，求观测频率（近似非相对论）。">Compute the observed frequency from source frequency, relative velocity and the speed of light, using the non-relativistic approximation.</p>
+    <h2 data-zh="由源频率、相对速度与光速求观测频率">Optical Doppler Shift Calculator (relativistic longitudinal one-way)</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入源频率 f、相对速度 v 与光速 c，求观测频率（相对论纵向单程精确式，并给一阶近似误差）。">Compute the observed frequency from source frequency, relative velocity and the speed of light, using the relativistic longitudinal one-way formula and showing the first-order approximation error.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-  <div class="formula-eq">光学多普勒效应：观测频率 f prime = f*(1 + v/c)，v 为光源与观察者的相对速度（接近为正、远离为负），c 为光速；频移量 Δf = f prime − f = f*v/c；相对频移 Δf/f = v/c；|v/c|≥0.1 时提示经典一阶近似误差明显，应改用相对论纵向多普勒公式。c 默认取真空光速近似 3×10⁸ m/s，可在输入框修改；速度原始字段为空时不绘制对比曲线。</div>
+  <div class="formula-eq">单程纵向光学多普勒：相对论精确式 f′=f·√((1+β)/(1−β))，β=v/c，v 以接近为正、远离为负；同时给出一阶近似 f′≈f·(1+β) 及两式差异百分比，便于判断近似是否够用。频移量 Δf=f′−f，相对频移 Δf/f。本页仅单程模型，不含反射往返/雷达的 2v/λ 模型；c 默认取真空光速近似 3×10⁸ m/s，可修改。</div>
   
 </div>
 
@@ -312,13 +312,18 @@ const f=Number(num('f')),v=Number(num('v')),c=Number(num('c'));
             if(!isFinite(f)||f<=0||!isFinite(v)||!isFinite(c)||c<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 源频率 f 与光速 c 必须 &gt; 0，相对速度 v 须为有限数</p>');return;}
             const beta=v/c;
             if(Math.abs(beta)>=1){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ |v/c| 必须小于 1：相对速度不能达到或超过光速</p>');return;}
-            const fp=f*(1+beta);
+            const gamma=Math.sqrt((1+beta)/(1-beta));
+            const fp=f*gamma;
+            const fpClassic=f*(1+beta);
+            const __err=Math.abs(fp-fpClassic)/Math.abs(fp)*100;
             const __g2=dataGrid([
-                [fp.toExponential(3),__optLabel('观测频率 f′ (Hz)')],
+                [fp.toExponential(6),__en?'Relativistic f′ (Hz)':'相对论精确 f′ (Hz)'],
+                [fpClassic.toExponential(6),__en?'First-order f′ (Hz)':'一阶近似 f′ (Hz)'],
+                [__err.toFixed(4),__en?'Difference (%)':'两式差异 (%)'],
                 [(fp-f).toExponential(4), __optLabel('频移量 (Hz)')],
                 [(((fp-f)/f)*100).toFixed(4), __optLabel('相对频移 (%)')],
                 [__en?(fp>f?'Blueshift (approaching)':fp<f?'Redshift (receding)':'No shift'):(fp>f?'蓝移（接近）':fp<f?'红移（远离）':'无频移'), __optLabel('频移方向')],
-                [__en?(Math.abs(beta)>=0.1?'⚠ |v/c|≥0.1: the classical first-order approximation is inaccurate; use the relativistic longitudinal Doppler formula':'Classical first-order approximation is adequate (|v/c|<0.1)'):(Math.abs(beta)>=0.1?'⚠ |v/c|≥0.1，经典一阶近似误差明显，请改用相对论纵向多普勒公式':'经典一阶近似适用（|v/c|<0.1）'), __optLabel('适用性')]
+                [__en?('One-way longitudinal model; |β|='+Math.abs(beta).toFixed(6)+'; difference '+__err.toFixed(4)+'%'):('单程纵向模型；|β|='+Math.abs(beta).toFixed(6)+'，两式差异 '+__err.toFixed(4)+'%'), __optLabel('适用性')]
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('f').value = '5e14';
@@ -337,12 +342,15 @@ function __doppler_opticalExtras(){
     var f=Number(__doppler_opticalRaw('f')),v=Number(__doppler_opticalRaw('v')),c=Number(__doppler_opticalRaw('c'));
     if (!isFinite(f)||f<=0||!isFinite(v)||!isFinite(c)||c<=0||Math.abs(v/c)>=1) { __dopClear(); __dopSetExport(false); return; }
     __dopSetExport(true);
-    var fp=f*(1+v/c);
+    var beta=v/c, gamma=Math.sqrt((1+beta)/(1-beta));
+    var fp=f*gamma, fpClassic=f*(1+beta), err=Math.abs(fp-fpClassic)/Math.abs(fp)*100;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#doppler_opticalTable',{
         head: en?['Item','Value']:[__optLabel('项目'),__optLabel('数值')],
         rows: [
-            [__optLabel('观测频率 f′ (Hz)'), fp.toExponential(3)],
+            [en?'Relativistic f′ (Hz)':'相对论精确 f′ (Hz)', fp.toExponential(6)],
+            [en?'First-order f′ (Hz)':'一阶近似 f′ (Hz)', fpClassic.toExponential(6)],
+            [en?'Difference (%)':'两式差异 (%)', err.toFixed(4)],
             [__optLabel('频移量 (Hz)'), (fp-f).toExponential(4)],
             [__optLabel('相对频移 (%)'), (((fp-f)/f)*100).toFixed(4)],
         ]
@@ -419,7 +427,7 @@ function __dopSweep(){
   var labels=[], dS=[], dZ=[];
   var vs=[-0.006,-0.003,-0.001,0,0.001,0.003,0.006,0.01];
   for(var k=0;k<vs.length;k++){
-    var bv=vs[k], fp=f*(1+bv);
+    var bv=vs[k], fp=f*Math.sqrt((1+bv)/(1-bv));
     labels.push((bv*100).toFixed(1)+'%');
     dS.push(Math.round(fp/1e14*10000)/10000);
     dZ.push(Math.round((fp-f)/1e12*100)/100);
@@ -430,7 +438,7 @@ function __dopChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__dopSweep(); if(!s){var _c=document.getElementById('dopChart');if(_c)_c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#dopChart',{title:en?'Observed frequency vs β=v/c (classical first-order approximation)':'观测频率随 β=v/c 变化（经典一阶近似）',labels:s.labels,series:[{name:en?'Observed frequency (×10¹⁴ Hz)':'观测频率 (×10¹⁴ Hz)',data:s.dS}]});
+  TBKit.chart.line('#dopChart',{title:en?'Observed frequency vs β=v/c (relativistic longitudinal one-way)':'观测频率随 β=v/c 变化（相对论纵向单程）',labels:s.labels,series:[{name:en?'Observed frequency (×10¹⁴ Hz)':'观测频率 (×10¹⁴ Hz)',data:s.dS}]});
 }
 
 function __dopShow(which){
