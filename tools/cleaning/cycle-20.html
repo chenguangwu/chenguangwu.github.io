@@ -481,6 +481,26 @@ function editCarpet(id){
   if(!saveCarpets()){ carpets[cidx]=cbackup; return; }
   render(); ToolBox.showToast(en?'Carpet updated':'地毯资料已更新');
 }
+function relinkLog(id){
+  var l=logs.find(function(x){return x.id===id;}); if(!l) return;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  if(!carpets.length){ToolBox.showToast(en?'Add a carpet before relinking':'请先添加地毯再关联','error');return;}
+  var current=carpets.find(function(c){return String(c.id)===String(l.carpetId);});
+  var choices=carpets.map(function(c){return c.id+'='+c.name+(TYPE_FACTOR[c.type]?'/'+TYPE_FACTOR[c.type].name:'')+'/'+(en?(USAGE_EN[c.usage]||c.usage):({high:'高',medium:'中',low:'低'}[c.usage]||c.usage));}).join(', ');
+  var input=prompt((en?'Relink this record to carpet id ('+choices+')':'把这条记录关联到地毯 id（'+choices+'）'),current?String(current.id):'');
+  if(input===null) return;
+  input=String(input||'').trim();
+  var target=carpets.find(function(c){return String(c.id)===input;});
+  if(!target){ToolBox.showToast(en?'Carpet id not found':'未找到该地毯 id','error');return;}
+  if(current&&String(current.id)===String(target.id)){ToolBox.showToast(en?'Already linked to this carpet':'该记录已关联到此地毯');return;}
+  var msg=(en?'Relink ':'重新关联 ')+(l.date||'')+' · '+(l.typeName||'')+'\n'+(en?'From: ':'从：')+(current?current.name:(l.carpetName||'?')+(en?' (archived)':'（已归档）'))+'\n'+(en?'To: ':'到：')+target.name+'\n'+(en?'Schedule will be recalculated. Continue?':'排期将按新关联重算，确定继续？');
+  if(!confirm(msg)) return;
+  var backup=logs.slice(), lidx=logs.indexOf(l);
+  logs[lidx]=Object.assign({},l,{carpetId:target.id,carpetName:target.name,carpetType:target.type});
+  if(!saveLogs()){logs=backup;return;}
+  render();
+  ToolBox.showToast(en?'Record relinked; schedule recalculated':'记录已重新关联，排期已重算');
+}
 function delLog(id) {
   var l=logs.find(function(x){return x.id===id;}); if(!l) return;
   var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
@@ -545,8 +565,11 @@ function renderLogList() {
   if (!logs.length) { const __h3='<div class="empty">暂无维护记录</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h3; return; }
   var sorted = logs.slice().sort(function(a, b){ return new Date(b.date) - new Date(a.date); });
   var html = '<table><thead><tr><th>日期</th><th>地毯</th><th>类型</th><th>面积</th><th>备注</th><th>操作</th></tr></thead><tbody>';
+  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
   sorted.forEach(function(l) {
-    html += '<tr><td>' + l.date + '</td><td>' + ToolBox.escHtml(l.carpetName) + (l.carpetType&&TYPE_FACTOR[l.carpetType]?' · '+TYPE_FACTOR[l.carpetType].name:'') + '</td><td>' + l.typeName + '</td><td>' + (l.area==='-'||l.area==null?'-':l.area) + '</td><td>' + ToolBox.escHtml(l.note) + '</td><td><button class="mini-btn" onclick="editLog(' + l.id + ')">编辑</button> <button class="mini-btn" onclick="delLog(' + l.id + ')" style="color:var(--danger);">删除</button></td></tr>';
+    var archived=!carpets.some(function(c){return String(c.id)===String(l.carpetId);});
+    var rel=archived?(en?' <span style="font-size:11px;color:var(--warning);">(archived)</span>':' <span style="font-size:11px;color:var(--warning);">（已归档）</span>'):'';
+    html += '<tr><td>' + l.date + '</td><td>' + ToolBox.escHtml(l.carpetName) + rel + (l.carpetType&&TYPE_FACTOR[l.carpetType]?' · '+TYPE_FACTOR[l.carpetType].name:'') + '</td><td>' + l.typeName + '</td><td>' + (l.area==='-'||l.area==null?'-':l.area) + '</td><td>' + ToolBox.escHtml(l.note) + '</td><td><button class="mini-btn" onclick="editLog(' + l.id + ')">编辑</button> <button class="mini-btn" onclick="relinkLog(' + l.id + ')">' + (archived?(en?'Relink':'重新关联'):(en?'Change link':'改关联')) + '</button> <button class="mini-btn" onclick="delLog(' + l.id + ')" style="color:var(--danger);">删除</button></td></tr>';
   });
   html += '</tbody></table>';
   list.innerHTML=html;

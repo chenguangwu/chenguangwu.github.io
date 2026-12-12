@@ -630,7 +630,9 @@ const CASES = [
 { slug:"fire-rescue/fire-investigation", inputs:{burnArea:"75"}, checkIds:["c3","c4"], clicks:["calc()"], expect:["存在疑似助燃/多点起火线索（待物证鉴定）","以检测结果为准"], ref:"线索只能提示待核实，不得直接认定纵火：旧实现输出「人为纵火（高度怀疑）」并提示立即移交刑侦；修复后改为疑似线索、以物证鉴定与正式认定为准。" },
 { slug:"fire-rescue/fire-investigation", inputs:{burnArea:"-1"}, checkIds:["t1"], clicks:["calc()"], expect:["过火面积须为不小于 0 的有效数值。"], ref:"负过火面积不是 0：旧实现 parseFloat(-1)||0 保留 -1 并继续计算；新增范围守卫必须拦截。" },
 { slug:"fire-rescue/time-evacuation", inputs:{aset:"120",tdet:"0",tpre:"0",tmove:"60"}, clicks:["calc()"], expect:["充裕区间（参考）","不代表工程合规"], ref:"比值 2.0 只能给出参考区间，不能声称“安全（充裕）/满足重要场所要求”；旧实现对 ≥1.5 直接判安全达标。" },
-{ slug:"fire-rescue/rescue-route", inputs:{"floors":"","entrances":"","roadWidth":"","vehicles":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
+{ slug:"fire-rescue/rescue-route", inputs:{"floors":"","entrances":"","roadWidth":"","vehicles":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug:"fire-rescue/post-fire-assessment", inputs:{fireTemp:"",duration:""}, clicks:["calc()"], expect:["缺测不会按 0 计算"], ref:"第490批：火灾温度/持续时间缺测必须拒绝，不得 parseFloat||0 后输出损伤等级和继续使用结论。" },
+{ slug:"fire-rescue/post-fire-assessment", inputs:{fireTemp:"0",duration:"0"}, clicks:["calc()"], expect:["损伤评估分（0~100）","须经专业鉴定确认后方可继续使用"], ref:"第490批：真实 0 仍可计算，与缺测区分；轻微损伤也不再直接写“可继续使用”，改为须专业鉴定确认。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

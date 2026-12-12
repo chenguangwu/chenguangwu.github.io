@@ -646,7 +646,10 @@ const CASES = [
 ,
   { slug: "geology/analysis-33", inputs: { data: "S01,1abc,1\nS02,2,2.1", lim: "5" }, expect: ["完整数字", "列数应为 3"], ref: "第486批：parseFloat('1abc') 会得到 1 并混入合格率；现要求整字段有限数字，1abc 整行拒绝并提示，存在无效行时不输出批次结论。" },
   { slug: "geology/dip-strike", inputs: {}, clicks: ["var k='tb_history_'+location.pathname;localStorage.setItem(k,'[]');function sv(id,v){document.getElementById(id).value=v;}sv('x1','0');sv('y1','0');sv('z1','0');sv('x2','10');sv('y2','0');sv('z2','10');sv('x3','20');sv('y3','0');sv('z3','20');calc();var n0=JSON.parse(localStorage.getItem(k)||'[]').length;sv('x3','0');sv('y3','40');sv('z3','30');calc();var h=document.getElementById('dip_strikeTable').innerHTML;var ok=n0===0&&h.indexOf('结论')<0&&h.indexOf('Verdict')<0;document.getElementById('__tbProbe').textContent='DIPSTATE '+(ok?'OK':'BAD n0='+n0);"], expect:["DIPSTATE OK"], ref:"第368批：共线退化结果不得写入历史；历史表移除无专业依据的通过/未通过列，只保留时间、输入与结果。成功计算恰好新增 1 条。" }
-];
+,{ slug:"geology/huanjingdizhipingjia", inputs:{"n0":"水质-化学需氧量","c0":"18","s0":"20","n1":"水质-氨氮","c1":"1","s1":"1","n2":"土壤-镉","c2":"0.4","s2":"0.3","n3":"土壤-铅","c3":"60","s3":"90","n4":"噪声-昼间","c4":"65","s4":"60"}, clicks:["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('不计算跨介质合成 P')>=0&&h.indexOf('跨介质合成 P（仅演示）')<0&&h.indexOf('不输出')>=0;document.getElementById('__tbProbe').textContent='GEOMIX '+(ok?'OK':'BAD '+h.slice(0,120));"], expect:["GEOMIX OK"], ref:"第490批：默认同时含水质/土壤/噪声时不再计算或展示跨介质合成 P，也不给统一等级，只按介质给参考 P。" }
+,{ slug:"geology/huanjingdizhipingjia", inputs:{"n0":"水质-化学需氧量","c0":"18","s0":"20","n1":"水质-氨氮","c1":"1","s1":"1","n2":"水质-总磷","c2":"0.2","s2":"0.2","n3":"水质-总氮","c3":"1","s3":"1","n4":"水质-pH","c4":"7","s4":"6"}, clicks:["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('演示 P（单一介质）')>=0&&h.indexOf('跨介质合成 P（仅演示）')<0;document.getElementById('__tbProbe').textContent='GEOSINGLE '+(ok?'OK':'BAD '+h.slice(0,120));"], expect:["GEOSINGLE OK"], ref:"第490批：仅保留同一介质时仍给演示 P，但明确是单一介质、非跨介质合成。" }
+]
+
 
 async function main() {
   const only = process.argv.slice(2);

@@ -80,7 +80,7 @@ const CASES = [
   expect:["ESSMAX OK"],
   ref:"第261批·卡1：页面可计上限按现有选项计算为 117（全身/腺体/生化最高 2 档），展示位与预设同步；旧实现标示 123、预设还写入不存在的 3 档导致 NaN。" },
 { slug:"rheumatology/essdai",
-  clicks:["globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){},refBar:function(){}}};document.getElementById('d4').value='2';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('ESSDAI total')>=0&&t.indexOf('Active domains')>=0&&t.indexOf('Articular domain — moderate activity')>=0&&!/[\u4e00-\u9fa5]/.test(t);if(!ok) throw new Error('ESSEN BAD '+t.slice(0,100));"],
+  clicks:["globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){},refBar:function(){}}};for(var __i=1;__i<=12;__i++)document.getElementById('d'+__i).value='0';document.getElementById('d4').value='2';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('ESSDAI total')>=0&&t.indexOf('Active domains')>=0&&t.indexOf('Articular domain — moderate activity')>=0&&!/[\u4e00-\u9fa5]/.test(t);if(!ok) throw new Error('ESSEN BAD '+t.slice(0,100));"],
   expect:["ESSDAI total"],
   ref:"第261批·卡2：英文态动态结果（统计标题、域明细、活动度、建议）全部英文；旧实现直接拼中文，仅有静态字典覆盖标题。" },
 { slug:"rheumatology/essdai",
@@ -88,7 +88,7 @@ const CASES = [
   expect:["Assessment not complete"],
   ref:"第261批·卡2：英文态「尚未完成评估」提示不得混中文；旧实现该守卫提示硬编码中文。" },
 { slug:"rheumatology/essdai",
-  clicks:["globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('d4').value='2';calc();__essdaiExportCurrent();var t=(document.getElementById('essdaiCurrentTable')||{}).innerHTML||'';var ok=t.indexOf('域')>=0&&t.indexOf('权重')>=0&&t.indexOf('得分')>=0&&t.indexOf('完整性')>=0&&t.indexOf('>4<')>=0;if(!ok) throw new Error('ESSEXP BAD '+t.slice(0,80));"],
+  clicks:["globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};for(var __i=1;__i<=12;__i++)document.getElementById('d'+__i).value='0';document.getElementById('d4').value='2';calc();__essdaiExportCurrent();var t=(document.getElementById('essdaiCurrentTable')||{}).innerHTML||'';var ok=t.indexOf('域')>=0&&t.indexOf('权重')>=0&&t.indexOf('得分')>=0&&t.indexOf('完整性')>=0&&t.indexOf('>4<')>=0;if(!ok) throw new Error('ESSEXP BAD '+t.slice(0,80));"],
   expect:["ESSDAI"],
   ref:"第261批·卡3：当前明细导出为结构化逐域表（域/档位/权重/得分/总分/完整性），旧实现导出最近十条历史表且带通用结论列。" },
 // ===== 第260批：免疫性血小板减少 导出与历史表 =====
@@ -351,7 +351,8 @@ const CASES = [
 {
   "slug": "rheumatology/essdai",
   "inputs": {
-    "d1": "1"
+    "d1": "1", "d2": "0", "d3": "0", "d4": "0", "d5": "0", "d6": "0",
+    "d7": "0", "d8": "0", "d9": "0", "d10": "0", "d11": "0", "d12": "0"
   },
   "expect": [
     "+3分"
@@ -370,7 +371,8 @@ const CASES = [
 {
   "slug": "rheumatology/essdai",
   "inputs": {
-    "d3": "2", "d12": "1"
+    "d1": "0", "d2": "0", "d3": "2", "d4": "0", "d5": "0", "d6": "0",
+    "d7": "0", "d8": "0", "d9": "0", "d10": "0", "d11": "0", "d12": "1"
   },
   "expect": ["5 ESSDAI 总分", "中等活动度"],
   "ref": "切点回归：腺体低 2×2=4 + 生化低 1×1=1 = 5 → 原版 5–13 为中等活动度（旧实现 total<=5 会误判低活动度）；回退默认（0 分）不命中。"
@@ -551,7 +553,10 @@ const CASES = [
   { slug:"rheumatology/anti-ccp", inputs:{ccp:"120",ccpUln:"20",rf:"45",rfUln:"20",jointCategory:"small1to3",duration6w:"yes",acutePhase:"abnormal"}, expect:["分类前提尚未确认","不会判定"], ref:"未确认临床滑膜炎或未排除更合理解释时，即使得分字段齐全也不得宣称符合分类标准。" },
   { slug:"rheumatology/sledai", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/sledai.html','utf8');var ok=h.indexOf('window.__sledaiState')>=0&&h.indexOf(\"en?'Inactive'\")>=0&&h.indexOf('请先完成逐项核对')>=0&&h.indexOf('<th scope=\"col\">项目')>=0;document.getElementById('__tbProbe').textContent='SLEDAIEXPORT '+(ok?'OK':'BAD');"], expect:["SLEDAIEXPORT OK"], ref:"SLEDAI 导出与页面共用 __sledaiState，未确认完整性拒绝导出；CSV 表头非空，英文态结论来自同一状态。" },
   { slug:"rheumatology/bvas", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/bvas.html','utf8');var ok=h.indexOf('window.__bvasState')>=0&&h.indexOf(\"en?'Inactive'\")>=0&&h.indexOf('请先完成逐项核对')>=0&&h.indexOf('<th scope=\"col\">系统')>=0;document.getElementById('__tbProbe').textContent='BVASEXPORT '+(ok?'OK':'BAD');"], expect:["BVASEXPORT OK"], ref:"BVAS 导出复用 __bvasState，未确认完整性拒绝导出；CSV 表头非空，英文态结论来自同一状态。" }
-];
+,{ slug:"rheumatology/essdai", inputs:{d1:"1"}, expect:["还有 11 个为「未评估」","不输出活动度分级"], ref:"第490批：只选一个域为活动、其余 11 域未评估时，旧实现会按已选域给总分和分级；现要求 12 域全部明确选择后才出结论。" }
+,{ slug:"rheumatology/essdai", inputs:{d1:"0",d2:"0",d3:"0",d4:"0",d5:"0",d6:"0",d7:"0",d8:"0",d9:"0",d10:"0",d11:"0",d12:"0"}, expect:["尚未完成评估","确认无活动"], ref:"第490批：12 域均明确选“无活动”但未勾确认时，仍提示需确认，避免把逐项默认值当成核对结果。" }
+]
+
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;

@@ -319,7 +319,9 @@ const CASES = [
 , { slug:"cleaning/dilution-ratio", clicks:["var v=__fmtMl(0.0009901);document.getElementById('__tbProbe').textContent='DILML '+(v==='0.00099'?'OK':'BAD '+v);"], expect:["DILML OK"], ref:"第426批：亚毫升原液 0.0009901 L（约 0.99 μL）不得按两位小数显示为 0.00 ml；<0.01 用两位有效数字。" },
 { slug:"cleaning/area-hours", clicks:["var v=__fmtDays(0.002);document.getElementById('__tbProbe').textContent='AHDAY '+(v==='0.0020'?'OK':'BAD '+v);"], expect:["AHDAY OK"], ref:"第426批：0.002 天这类极小工期保留两位有效数字，不得显示 0.00 天。" },
 { slug:"cleaning/appliance-cycle", clicks:["document.documentElement.lang='en';var n=__acName({id:'fridge',name:'冰箱内部'}),m=__acMethod({id:'fridge',method:'断电除霜，小苏打水擦拭'}),c=cycleLabel({cycle:30});document.getElementById('__tbProbe').textContent='ACEN '+((n==='Fridge interior'&&m.indexOf('Defrost')===0&&c==='Monthly (30 days)')?'OK':'BAD '+n+'|'+m+'|'+c);"], expect:["ACEN OK"], ref:"第426批：英文态设备名/清洁方法/周期标签走 AC_EN_NAME/AC_EN_METHOD/cycleLabel 双语映射，不再硬编码中文。" },
-];
+,{ slug:"cleaning/cycle-20", clicks:["window.prompt=function(){return '1';};window.confirm=function(){return true;};carpets=[{id:1,name:'新地毯',type:'wool',usage:'high',start:'2026-01-01'}];logs=[{id:2,carpetId:99,carpetName:'旧地毯',carpetType:'synthetic',type:'vacuum',typeName:'吸尘',date:'2026-12-01',area:'-',note:'x'}];relinkLog(2);var l=logs[0];document.getElementById('__tbProbe').textContent='CARPRELINK '+((String(l.carpetId)==='1'&&l.carpetName==='新地毯'&&l.carpetType==='wool')?'OK':'BAD '+l.carpetId+'|'+l.carpetName+'|'+l.carpetType);"], expect:["CARPRELINK OK"], ref:"第490批：删除地毯后的归档维护记录可重新关联到现有地毯，确认后同步 carpetId/名称/材质并重算排期；同名地毯用 id 选择，避免误关联。" }
+]
+
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;

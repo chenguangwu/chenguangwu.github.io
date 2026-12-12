@@ -226,9 +226,9 @@ function calc(){
   }
   function __mediumOf(name){
     var n=String(name||'');
-    if(/水|COD|化学需氧量|氨氮|总磷|总氮|pH|溶解氧|重金属|砷|汞|铅|镉|铬/i.test(n)) return '水环境';
-    if(/土壤|土|镉|铅|砷|汞|铬|镍|铜|锌/i.test(n)) return '土壤环境';
+    if(/土壤|土环境/i.test(n)) return '土壤环境';
     if(/噪声|声环境|dB|分贝/i.test(n)) return '声环境';
+    if(/^水质|水环境|^水|COD|化学需氧量|氨氮|总磷|总氮|pH|溶解氧/i.test(n)) return '水环境';
     return '其他介质';
   }
   var groups={},order=[];
@@ -243,23 +243,37 @@ function calc(){
     groupHtml+='<div class="info-box" style="margin-top:8px;border-left:4px solid '+gg.color+';">'+ToolBox.escHtml(k)+'（'+g.length+' 项）：P='+gP.toFixed(3)+' · '+(gInc?'参考分级（指标不完整）':'分级')+' <strong style="color:'+gg.color+';">'+gg.level+' '+gg.grade+'</strong></div>';
   });
   var multi=order.length>1;
-  var gradeLabel='';
-  var html='<div class="data-grid">'+
-    '<div class="data-card"><div class="num" style="color:var(--text-muted);">'+P.toFixed(3)+'</div><div class="label">跨介质合成 P（仅演示）</div></div>'+
-    '<div class="data-card"><div class="num">'+max.toFixed(3)+'</div><div class="label">最大单项指数</div></div>'+
-    '<div class="data-card"><div class="num">'+avg.toFixed(3)+'</div><div class="label">平均单项指数</div></div>'+
-    '<div class="data-card"><div class="num">'+items.length+'</div><div class="label">有效指标数</div></div>'+
-    '</div>'+warnHtml+
-    '<div class="info-box" style="margin-top:8px;font-size:12px;color:var(--text-muted);">'+(multi?'已按介质拆分分级，不输出跨介质统一等级；各介质量纲与限值标准不同，须分别选用对应标准。':'单一介质，按内梅罗指数分级。')+'</div>'+
-    groupHtml+
-    '<div class="info-box" style="margin-top:6px;font-size:12px;color:var(--text-muted);">水质、土壤、噪声指标量纲与限值标准不同；跨介质合成 P 仅作演示，正式评价须按介质分别选用对应标准版本、单位与分级方法，由环境专业人员核验。</div>';
+  var overall=!multi&&!incomplete;
+  var html;
+  if(overall){
+    var og=__gradeOf(P);
+    html='<div class="data-grid">'+
+      '<div class="data-card"><div class="num">'+P.toFixed(3)+'</div><div class="label">演示 P（单一介质）</div></div>'+
+      '<div class="data-card"><div class="num">'+max.toFixed(3)+'</div><div class="label">最大单项指数</div></div>'+
+      '<div class="data-card"><div class="num">'+avg.toFixed(3)+'</div><div class="label">平均单项指数</div></div>'+
+      '<div class="data-card"><div class="num">'+items.length+'</div><div class="label">有效指标数</div></div>'+
+      '</div>'+warnHtml+
+      '<div class="info-box" style="margin-top:8px;border-left:4px solid '+og.color+';">演示分级：<strong style="color:'+og.color+';">'+og.level+' '+og.grade+'</strong>（按页面内置内梅罗分级，标准版本与限值须环境专业人员核定）</div>'+groupHtml;
+  }else{
+    html='<div class="data-grid">'+
+      '<div class="data-card"><div class="num" style="color:var(--text-muted);">不输出</div><div class="label">跨介质合成 P</div></div>'+
+      '<div class="data-card"><div class="num">'+items.length+'</div><div class="label">有效指标数</div></div>'+
+      '<div class="data-card"><div class="num">'+order.length+'</div><div class="label">介质数</div></div>'+
+      '<div class="data-card"><div class="num">'+skipped.length+'</div><div class="label">未纳入项</div></div>'+
+      '</div>'+warnHtml+
+      '<div class="info-box" style="margin-top:8px;font-size:12px;color:var(--danger);">'+(multi?'已按介质拆分，不计算跨介质合成 P，也不给统一等级；各介质限值与量纲不同，须分别选用标准并由环境专业人员核定。':'存在未纳入项，不输出整体等级；以下仅列各介质参考 P，补全监测数据后再评价。')+'</div>'+groupHtml+
+      '<div class="info-box" style="margin-top:6px;font-size:12px;color:var(--text-muted);">水质、土壤、噪声指标量纲与限值标准不同；页面仅作演示，正式评价须按介质分别选用对应标准版本、单位与分级方法。</div>';
+  }
   lastResult='环境地质评价（按介质拆分，有效项 '+items.length+' 项）\n';
   items.forEach(function(it){lastResult+=it.name+'：Ci='+it.c+' / Si='+it.s+' → Pi='+it.p.toFixed(3)+'\n';});
   skipped.forEach(function(x){lastResult+='未纳入：'+x.name+'（'+x.reason+'）\n';});
-  lastResult+='跨介质合成 P（仅演示）= '+P.toFixed(3)+'\n';
-  order.forEach(function(k){var g=groups[k],gsum=0,gmax=0;g.forEach(function(it){gsum+=it.p;if(it.p>gmax)gmax=it.p;});var gP=Math.sqrt((gmax*gmax+(gsum/g.length)*(gsum/g.length))/2),gg=__gradeOf(gP);lastResult+=k+'（'+g.length+' 项）：P='+gP.toFixed(3)+'，'+gg.level+' '+gg.grade+(skipped.length?'（参考分级，指标不完整）':'')+'\n';});
-  const __g3=html;try{ if(typeof P==='number'&&isFinite(P)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:P,unit:'',bands:[{"lo":0,"hi":0.7,"label":{"zh":"清洁","en":"Clean"},"color":"#065F46"},{"lo":0.7,"hi":1,"label":{"zh":"轻污染","en":"Light pollution"},"color":"#92400E"},{"lo":1,"hi":2,"label":{"zh":"中污染","en":"Moderate pollution"},"color":"#B91C1C"},{"lo":2,"hi":null,"label":{"zh":"重污染","en":"Heavy pollution"},"color":"#991B1B"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
-  document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  if(overall){lastResult+='演示 P（单一介质）= '+P.toFixed(3)+'\n';}
+  else{lastResult+=(multi?'跨介质不合成 P，不输出统一等级。':'存在未纳入项，不输出整体等级。')+'\n';}
+  order.forEach(function(k){var g=groups[k],gsum=0,gmax=0;g.forEach(function(it){gsum+=it.p;if(it.p>gmax)gmax=it.p;});var gP=Math.sqrt((gmax*gmax+(gsum/g.length)*(gsum/g.length))/2),gg=__gradeOf(gP);lastResult+=k+'（'+g.length+' 项）：参考 P='+gP.toFixed(3)+'，'+gg.level+' '+gg.grade+(skipped.length?'（指标不完整）':'')+'\n';});
+  var __rb=document.getElementById('resRefBar');
+  if(overall){try{ if(typeof P==='number'&&isFinite(P)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:P,unit:'',bands:[{"lo":0,"hi":0.7,"label":{"zh":"清洁","en":"Clean"},"color":"#065F46"},{"lo":0.7,"hi":1,"label":{"zh":"轻污染","en":"Light pollution"},"color":"#92400E"},{"lo":1,"hi":2,"label":{"zh":"中污染","en":"Moderate pollution"},"color":"#B91C1C"},{"lo":2,"hi":null,"label":{"zh":"重污染","en":"Heavy pollution"},"color":"#991B1B"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+  }else if(__rb){__rb.innerHTML='';}
+  const __g3=html;document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 const GEO_GRADE_EN={'清洁':'Clean','轻污染':'Light pollution','中污染':'Moderate pollution','重污染':'Heavy pollution'};

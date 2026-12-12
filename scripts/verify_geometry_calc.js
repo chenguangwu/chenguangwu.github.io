@@ -672,6 +672,7 @@ const CASES = [
   expect: ["GEOMGUIDE OK"],
   ref: "弧长/弦长/扇形三份指南字典必须只含 slug+map，且“度，内部换算为弧度”新键位于 map 内；guide-i18n 只读 map，放外层等于未翻译。"
 }
+,{ slug:"geometry/torus-volume", clicks:["var s=__tbFs.readFileSync(process.cwd()+'/tools/geometry/torus-volume.html','utf8');var ok=s.indexOf('无强校验')<0&&s.indexOf('分母兜底')<0&&s.indexOf('V/R=2π²×r²')>=0&&s.indexOf('管截面积 πr² (m²)')>=0&&s.indexOf('Value (m for length, m² for area)')>=0;document.getElementById('__tbProbe').textContent='TORUSUNIT '+(ok?'OK':'BAD');"], expect:["TORUSUNIT OK"], ref:"第490批：公式说明改为真实 R>r>0 校验与 V/R=2π²r²，删掉“无强校验/空值按 0/分母兜底”；面积行与英文表头均明确 m²。" }
 
 ];
 
