@@ -684,6 +684,7 @@ async function main() {
 { slug:"eco/ecological-footprint", inputs:{"meat":"-1","car":"100","elec":"200","flights":"2"}, expect:["不能为负值"], ref:"消费数据为负应被非负守卫拦截。" },
 { slug:"eco/solar-output", inputs:{"area":"-5","eff":"0.2","irr":"4","days":"30","factor":"0.581"}, expect:["不能为负值"], ref:"面积为负应被非负守卫拦截。" },
 { slug:"eco/solar-output", inputs:{"area":"20","eff":"0.5","irr":"4","days":"30","factor":"0.581"}, expect:["0–35%"], ref:"效率 0.5（50%）超出组件合理上限 35%，应被区间守卫拦截。" },
+{ slug:"eco/solar-output", inputs:{"area":"20","eff":"0","irr":"4","days":"30","factor":"0.581"}, expect:["0.0 kWh","0.00 kgCO₂"], ref:"效率 0 是合法的零发电场景：发电量 0.0 kWh、减排 0.00 kgCO₂，不应报错拒绝；旧实现要求 eff>0。" },
 { slug:"eco/waste-calculator", inputs:{"people":"25"}, expect:["1–20"], ref:"人口 25 超出 1–20 区间应被拦截。" },
 { slug:"eco/eco-6", inputs:{"green":"30000","total":"20000","tree":"1000"}, expect:["不能大于区域总面积"], ref:"绿化：绿地面积 30000 > 总用地 20000，面积守恒校验拦截，不输出覆盖率与负未绿化比例。" },
 { slug:"eco/eco-6", inputs:{"green":"15000","total":"20000","tree":"12000"}, expect:["重叠部分不应重复计入"], ref:"绿化：绿地 15000 + 投影 12000 已超用地 20000，提示投影重叠/重复计入，覆盖率按投影并集复核。" },
