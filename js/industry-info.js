@@ -153,7 +153,7 @@ window.INDUSTRY_INFO = {
   'museum'               : { name: '文博展陈', icon: '🏛️', hot: 69725 },
   'quality'              : { name: '质量管理', icon: '✅', hot: 69334 },
   'parenting'            : { name: '育儿亲子', icon: '👶', hot: 69252 },
-  'wedding'              : { name: '婚礼策划', icon: '💒', hot: 69215 },
+  'wedding'              : { name: '婚礼策划', icon: '💒', hot: 69214 },
   'road'                 : { name: '道路工程', icon: '🛣️', hot: 68884 },
   'rental'               : { name: '租赁管理', icon: '🔑', hot: 67778 },
   'packaging'            : { name: '包装工程', icon: '📦', hot: 67267 },

@@ -606,6 +606,7 @@ const CASES = [
   { slug:"materials/huanbaonaimopinggu", inputs:{"v0":"stainless","v1":"60","v2":"65"}, expect:["综合评分","示例评分（非实测、非认证）"], ref:"合法工况仍输出示例评分，但结论已降级为非实测、非认证。" },
   { slug:"materials/huanbaonaimopinggu", inputs:{"v0":"stainless","v1":"60","v2":"150"}, expect:["超出范围"], ref:"湿度 150% 超出 0–100，旧实现仍生成评分与选材建议；修复后拒绝。" },
   { slug:"materials/huanbaonaimopinggu", inputs:{"v0":"stainless","v1":"","v2":"65"}, expect:["超出范围"], ref:"空温度旧 getNum 转 0 后仍评分；修复后提示填写。" },
+  { slug:"materials/huanbaonaimopinggu", inputs:{"v0":"stainless","v1":"60","v2":"65"}, clicks:["var s=__tbFs.readFileSync(process.cwd()+'/tools/materials/huanbaonaimopinggu.html','utf8');var ok=s.indexOf('当前没有有效评分，不能导出旧表')>=0&&s.indexOf(\"__tb.innerHTML=''\")>=0&&s.indexOf('非实测、非认证，不能作为工程选材')>=0;document.getElementById('__tbProbe').textContent='HBEXPORT '+(ok?'OK':'BAD');"], expect:["HBEXPORT OK"], ref:"第488批：无效输入清空结果表并禁止以当前结果导出旧表；复制文本首行带“教学示例、非实测、非认证”边界。" },
   { slug:"materials/poisson-lateral", inputs:{"nu":"0.3","el":"0"}, expect:["0.000000","无法确定（ε_long=0）"], ref:"轴向应变 0 时横向应变确定为 0；旧守卫把 el 当分母直接报错，明细仍会 0/0。" },
   { slug:"materials/hardness-14", inputs:{"hvVal":"10","hvUnit":"HRC","procType":"rough"}, expect:["无法可靠换算"], ref:"HRC 10 低于对照表下限 20，旧实现钳到 238 HV 仍称等效；修复后拒绝。" },
   { slug:"materials/hardness-14", inputs:{"hvVal":"60","hvUnit":"HRC","procType":"fine"}, expect:["697","60 HRC"], ref:"HRC 60 在表内，换算 697 HV，结果同时标注 HRC 近似值。" },

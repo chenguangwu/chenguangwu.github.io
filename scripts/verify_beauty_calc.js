@@ -318,7 +318,9 @@ const CASES = [
   clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/beauty/nail-color-harmony.html','utf8');var ok=h.indexOf('<span class=\"swatch-name\"')>=0&&h.indexOf('aria-hidden=\"true\">${nm}</span>')>=0&&h.indexOf('const nm=')>=0;document.getElementById('__tbProbe').textContent='NAILNAME '+(ok?'OK':'BAD');"],
   expect: ["NAILNAME OK"],
   ref: "色块不能只靠颜色辨认：每个按钮内须有可见颜色名，同时 aria-label 提供同一名称；旧实现按钮内容为空、名称只在 title/aria-label。"
-}
+},
+{ slug:"beauty/recommender-cycle", inputs:{cnt:"1e0"}, expect:["1–8 的整数"], ref:"第488批：严格整数写法，1e0 不再被 Number 转成 1 后通过；小数、科学计数法与 0/9 均拒绝。" },
+{ slug:"beauty/recommender-cycle", inputs:{cnt:"8"}, expect:["随机参考条目"], ref:"第488批：8 是合法上限，能生成 8 条；预设改为 2/5/8，不再提供超上限的 10/20/30。" }
 
 ];
 async function main() {
