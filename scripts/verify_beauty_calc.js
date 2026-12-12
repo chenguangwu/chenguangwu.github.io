@@ -321,7 +321,18 @@ const CASES = [
 },
 { slug:"beauty/recommender-cycle", inputs:{cnt:"1e0"}, expect:["1–8 的整数"], ref:"第488批：严格整数写法，1e0 不再被 Number 转成 1 后通过；小数、科学计数法与 0/9 均拒绝。" },
 { slug:"beauty/recommender-cycle", inputs:{cnt:"8"}, expect:["随机参考条目"], ref:"第488批：8 是合法上限，能生成 8 条；预设改为 2/5/8，不再提供超上限的 10/20/30。" }
-
+,
+{
+  "slug": "beauty/hair-dye-ratio",
+  "inputs": {
+    "colorAmt": "1e308",
+    "ratioSelect": "1:1"
+  },
+  "expect": [
+    "超出可表示范围"
+  ],
+  "ref": "第538批：色膏 1e308 与 1:1 调配总量溢出时停止生成结果并清空可复制快照，不再复制含 Infinity 的旧/伪结果。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
