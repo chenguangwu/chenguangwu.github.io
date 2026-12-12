@@ -161,7 +161,7 @@
           <label for="startTemp">起始温度（°C）</label>
           <input type="number" id="startTemp" value="30" step="1" min="0" oninput="calc()" placeholder="如 30">
         </div>
-        <div>
+        <div id="targetTempField">
           <label for="targetTemp">目标温度（°C）</label>
           <input type="number" id="targetTemp" value="130" step="1" min="0" oninput="calc()" placeholder="如 130">
         </div>
@@ -171,7 +171,7 @@
           <label for="rate">升温速率（°C/min）</label>
           <input type="number" id="rate" value="1.5" step="0.1" min="0.1" oninput="calc()" placeholder="如 1.5">
         </div>
-        <div>
+        <div id="holdTimeField">
           <label for="holdTime">保温时间（min）</label>
           <input type="number" id="holdTime" value="60" step="1" min="0" oninput="calc()" placeholder="如 60">
         </div>
@@ -417,6 +417,8 @@ function calcTime(){
   var rate=getNum('rate',en?'Ramp rate':'升温速率',0.01,20,true);
   var st=getStages();
   var hasStages=st.stages.length>0;
+  ['targetTemp','holdTime'].forEach(function(id){var el=document.getElementById(id);if(el){el.disabled=hasStages;el.setAttribute('aria-disabled',hasStages?'true':'false');}});
+  ['targetTempField','holdTimeField'].forEach(function(id){var box=document.getElementById(id);if(box){box.style.opacity=hasStages?'0.45':'1';box.title=hasStages?'多段工艺使用各段温度与保温时间；单段目标温度/保温时间不参与计算。':'单段工艺参数';}});
   var target,hold;
   if(!hasStages){
     target=getNum('targetTemp',en?'Target temp':'目标温度',0,150,true);
@@ -547,16 +549,16 @@ function calcRate(){
   var tempDiff=targetTemp-startTemp;
   if(tempDiff<0){showTimeError([en?'Target temp is below start temp: this tool back-calculates ramp rate only; cooling is not supported and a negative rate has no process meaning.':'目标温度低于起始温度：本工具只反算升温速率，不支持降温；负速率无工艺意义']);return;}
   if(tempDiff===0){
-    var totalHold=holdTime;
+    var totalHold=reqTime+holdTime;
     var statHtml0='<div class="stat-card"><div class="val">0 min</div><div class="lbl">'+(en?'Ramp time':'升温时间')+'</div></div>'
-      +'<div class="stat-card"><div class="val">'+reqTime+' min</div><div class="lbl">'+(en?'Waiting time (non-ramp)':'等待时间（非升温）')+'</div></div>'
+      +'<div class="stat-card"><div class="val">'+reqTime+' min</div><div class="lbl">'+(en?'Waiting time (counted in total)':'等待时间（计入总时间）')+'</div></div>'
       +'<div class="stat-card"><div class="val">'+holdTime+' min</div><div class="lbl">'+(en?'Hold time':'保温时间')+'</div></div>'
       +'<div class="stat-card"><div class="val">'+ToolBox.formatNumber(totalHold,0)+' min</div><div class="lbl">'+(en?'Total dyeing time':'总染色时间')+'</div></div>';
     document.getElementById('statGrid').innerHTML=(typeof statHtml0==='number'?(isFinite(statHtml0)?statHtml0:'—'):String(statHtml0).replace(/Infinity|NaN/g,'—'));
     var html0='<h3 style="margin-bottom:10px;font-size:15px;">'+(en?'📋 Ramp rate calculation':'📋 升温速率计算')+'</h3>';
     html0+='<p>'+(en?'Start temp:':'起始温度：')+'<strong>'+startTemp+' °C</strong>　'+(en?'Target temp:':'目标温度：')+'<strong>'+targetTemp+' °C</strong></p>';
-    html0+='<div class="tip-box tip-info">'+(en?'Start and target temperatures are the same; there is no ramp. The required ramp time is listed separately as waiting time only and does not count toward ramp time; ramp rate is not applicable (0÷0). Total dyeing time is based on hold time.':'起始与目标温度相同，无升温过程；要求升温时间仅作为等待时间单列，不计入升温耗时，升温速率不适用（0÷0）。总染色时间按保温时间计算。')+'</div>';
-    html0+='<p style="font-size:18px;font-weight:700;">'+(en?'Total dyeing time = hold ':'总染色时间 = 保温 ')+'<strong>'+holdTime+' min</strong>（'+(holdTime/60).toFixed(2)+(en?' hours）':' 小时）')+'</p>';
+    html0+='<div class="tip-box tip-info">'+(en?'Start and target temperatures are the same; there is no ramp. The required ramp time is listed separately as waiting time only and does not count toward ramp time; ramp rate is not applicable (0÷0). Total dyeing time = waiting time + hold time.':'起始与目标温度相同，无升温过程；要求升温时间仅作为等待时间单列，不计入升温耗时，升温速率不适用（0÷0）。总染色时间 = 等待时间 + 保温时间。')+'</div>';
+    html0+='<p style="font-size:18px;font-weight:700;">'+(en?'Total dyeing time = wait ':'总染色时间 = 等待 ')+'<strong>'+reqTime+' min</strong>'+(en?' + hold ':' + 保温 ')+'<strong>'+holdTime+' min</strong>'+(en?' = ':' = ')+ToolBox.formatNumber(totalHold,0)+(en?' min (':' 分钟（')+(totalHold/60).toFixed(2)+(en?' hours）':' 小时）')+'</p>';
     document.getElementById('result').innerHTML=(typeof html0==='number'?(isFinite(html0)?html0:'—'):String(html0).replace(/Infinity|NaN/g,'—'));
     return;
   }

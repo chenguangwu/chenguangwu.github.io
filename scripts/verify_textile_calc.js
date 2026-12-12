@@ -223,10 +223,10 @@ const CASES = [
 {
   "slug": "textile/dyeing-time",
   "clicks": [
-    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dyeing-time.html','utf8');var seg=h.slice(h.indexOf('function calcRate()'),h.indexOf('function copyResult'));var ok=seg.indexOf('tempDiff===0')>=0&&seg.indexOf('无升温过程')>=0&&seg.indexOf('等待时间（非升温）')>=0;document.getElementById('__tbProbe').textContent='DT-B '+(ok?'OK':'BAD');"
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dyeing-time.html','utf8');var seg=h.slice(h.indexOf('function calcRate()'),h.indexOf('function copyResult'));var ok=seg.indexOf('tempDiff===0')>=0&&seg.indexOf('无升温过程')>=0&&seg.indexOf('等待时间（计入总时间）')>=0;document.getElementById('__tbProbe').textContent='DT-B '+(ok?'OK':'BAD');"
   ],
   "expect": ["DT-B OK"],
-  "ref": "反算模式源码守卫：零温差（起始=目标）单列等待时间、升温耗时按 0，要求升温时间不计入升温与总升温耗时；旧实现仍把 reqTime 计入总时间并按 0/0 出速率。"
+  "ref": "反算模式源码守卫：零温差（起始=目标）单列等待时间、升温耗时按 0，零温差时要求时间作为等待时间单列并计入总时间；升温耗时为 0，按 0/0 不出速率。"
 },
 {
   "slug": "textile/dyeing-time",
@@ -588,7 +588,8 @@ const CASES = [
 
 ,{ slug:"textile/pattern-calculator", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/textile/pattern-calculator.html','utf8');var ok=h.indexOf('__cands.sort')>=0&&h.indexOf('比较 4 种排序')>=0&&h.indexOf('算法未找到可行布局')>=0;document.getElementById('__tbProbe').textContent='PATHEUR '+(ok?'OK':'BAD');"], expect:["PATHEUR OK"], ref:"第518批：排料比较 4 种排序取未排最少方案，并在未排入提示中说明可能只是启发式未找到布局，不等于尺寸不足。" }
 ,
-{"slug": "textile/dye-mixer", "inputs": {}, "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dye-mixer.html','utf8');var ok=h.indexOf('导出当前配方 CSV')>=0&&h.indexOf('导出历史 CSV')>=0&&h.indexOf('当前没有有效配方可导出')>=0&&h.indexOf('dye-mixer-current.csv')>=0;document.getElementById('__tbProbe').textContent='DYEEXPORT '+((ok)?'OK':'BAD');"], "expect": ["DYEEXPORT OK"], "ref": "第545批：全零份额时“导出当前配方 CSV”被 _lastCalc 守卫拦截并提示，历史导出独立为“导出历史 CSV”，不再把旧历史表当作当前配方导出。"}
+{"slug": "textile/dye-mixer", "inputs": {}, "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dye-mixer.html','utf8');var ok=h.indexOf('导出当前配方 CSV')>=0&&h.indexOf('导出历史 CSV')>=0&&h.indexOf('当前没有有效配方可导出')>=0&&h.indexOf('dye-mixer-current.csv')>=0;document.getElementById('__tbProbe').textContent='DYEEXPORT '+((ok)?'OK':'BAD');"], "expect": ["DYEEXPORT OK"], "ref": "第545批：全零份额时“导出当前配方 CSV”被 _lastCalc 守卫拦截并提示，历史导出独立为“导出历史 CSV”，不再把旧历史表当作当前配方导出。"},
+{"slug": "textile/dyeing-time", "inputs": {}, "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dyeing-time.html','utf8');var ok=h.indexOf('id=\"targetTempField\"')>=0&&h.indexOf('id=\"holdTimeField\"')>=0&&h.indexOf('el.disabled=hasStages')>=0&&h.indexOf('不参与计算')>=0;document.getElementById('__tbProbe').textContent='DTUI '+(ok?'OK':'BAD');"], "expect": ["DTUI OK"], "ref": "第546批：存在多段工艺时单段目标温度与保温时间控件 disabled、aria-disabled=true 并降透明度说明不参与计算；删除最后一段后恢复可编辑。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
