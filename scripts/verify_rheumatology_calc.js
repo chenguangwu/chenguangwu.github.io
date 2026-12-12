@@ -104,6 +104,10 @@ const CASES = [
   clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/itp-immune.html','utf8');var ok=h.indexOf('__itp_immuneExportCurrent')>=0&&h.indexOf('itp-immune-current.csv')>=0&&h.indexOf('itp-immune-history.csv')>=0&&h.indexOf('__itp_immuneFlush()')>=0;document.getElementById('__tbProbe').textContent='ITPEXP '+((ok)?'OK':'BAD');"],
   expect:["ITPEXP OK"],
   ref:"第260批：导出按钮拆分「当前评估」与「历史记录」，历史导出前先冲刷 1 秒防抖，文件名区分 current/history。" },
+{ slug:"rheumatology/itp-immune",
+  clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/itp-immune.html','utf8');var ok=h.indexOf('仅为<strong>按血小板计数的参考分层')>=0&&h.indexOf('不能单独用于判断“无风险”')>=0&&h.indexOf('出现颅内/消化道等严重出血时立即按极高风险处理')>=0;document.getElementById('__tbProbe').textContent='ITPTBL '+((ok)?'OK':'BAD');"],
+  expect:["ITPTBL OK"],
+  ref:"第499批：固定分级表须标注“仅按计数的参考分层、不能单独判无风险”，并在 ≥100 行明确严重出血独立升级；避免与动态评估的颅内/消化道高风险结论矛盾。" },
 {
   // 完整前提 + 低阳性血清学（CCP 120/ULN20 高阳性 3、RF 45/ULN20 低阳性取较高档 3）
   // 关节 1–3 小关节 2 + 病程 1 + 急性相 1 = 7，且前提确认 → 达到分类标准。

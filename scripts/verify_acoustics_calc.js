@@ -101,6 +101,16 @@ const CASES = [
     expect: ["1.288", "0.1250"],
     ref: "T₆₀=0.161×200/25=1.288；吸声面密度=A/V=25/200=0.1250（默认 100/10→1.610，避开）" },
 
+  { slug: "acoustics/reverberation-time",
+    clicks: ["var s=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/acoustics/reverberation-time.html','utf8');var ok=s.indexOf('window.__rvBands=bands')>=0&&s.indexOf('不同频带不能相加')>=0&&s.indexOf('total+=bandA')<0&&s.indexOf('window.__rvHelperTotal!==null')>=0&&s.indexOf('__rvHelperTotal>0')<0;document.getElementById('__tbProbe').textContent='RVPERBAND '+(ok?'OK':'BAD');"],
+    expect: ["RVPERBAND OK"],
+    ref: "第499批：辅助表须按频带保存 A（__rvBands），文案明确不同频带不能相加，源码不再出现跨频带 total+=bandA；应用条件改为 !==null，允许合法零吸声。" },
+
+  { slug: "acoustics/reverberation-time",
+    inputs: { V: "100", A: "0" },
+    expect: ["总吸声量为 0 时混响时间理论上无限大"],
+    ref: "第499批：A=0 是合法零吸声，应显示无限混响极限，不得当作无效输入或保留旧的正 A 结果。" },
+
   { slug: "acoustics/room-axial-mode",
     inputs: { L: "4", n: "2", c: "340" },
     expect: ["85.00"],
