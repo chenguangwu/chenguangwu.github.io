@@ -5506,6 +5506,12 @@ const CASES = [
     ref: "分布图守卫：① 参数输入变化后旧图按新参数重绘、无效时清空旧图（invalidatePlot 绑定 input/change）；② 二项 n>2000、泊松幅度过大时省略分布图，避免 O(n²) PMF 循环阻塞主线程。源码守卫断言两处守卫存在。",
   },
   {
+    slug: "science/probability-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/probability-calculator.html','utf8');var ok=h.indexOf('function numPrecise')>=0&&h.indexOf(\"x.toExponential(14)\")>=0&&h.indexOf('15 位有效数字')>=0&&h.indexOf('结果保留 10 位小数')<0;document.getElementById('__tbProbe').textContent='PROBPREC '+(ok?'OK':'BAD');"],
+    expect: ["PROBPREC OK"],
+    ref: "μ=1e6、σ=1、p=0.975 的分位数约 1000001.9599639845；旧 numPrecise 用 toExponential(6) 只得 7 位有效数字并显示 1.000002e+6，且文案误称保留 10 位小数。现大/小量级用 15 位有效数字并同步说明。",
+  },
+  {
     slug: "science/calculator",
     clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/science/calculator.html','utf8');var ok=h.indexOf('mode = h.mode')>=0&&h.indexOf(\"dataset.mode === h.mode\")>=0&&h.indexOf(\"e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')\")>=0&&h.indexOf('navigator.clipboard.writeText')>=0;document.getElementById('display').textContent='CALCHK '+(ok?'OK':'BAD');"],
     expect: ["CALCHK OK"],

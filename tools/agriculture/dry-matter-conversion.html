@@ -129,7 +129,7 @@
         <label for="moisture1">含水率(%)</label>
         <input type="number" id="moisture1" value="75" min="0" max="100" step="0.1" oninput="calc()" placeholder="如 75（0–100）">
       </div>
-      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__dry_matter_conversionExport()">导出明细 CSV</button></div><div class="result-box" id="result0"></div> <div id="dry_matter_conversionTable"></div> <div id="dry_matter_conversionDiff"></div> <div id="dry_matter_conversionChart"></div> <div id="dry_matter_conversionHist"></div>
+      <div class="result-box" id="result0"></div> <div id="dry_matter_conversionTable"></div> <div id="dry_matter_conversionDiff"></div> <div id="dry_matter_conversionChart"></div> <div id="dry_matter_conversionHist"></div>
     </div>
 
     <div class="tab-content" id="tab1">
@@ -161,6 +161,7 @@
     </div>
 
     <div class="toolbar" style="margin-top:16px;">
+      <button type="button" class="btn" onclick="__dry_matter_conversionExport()">导出当前模式明细 CSV</button>
       <button type="button" class="btn" onclick="copyResult()">复制当前结果</button>
     </div>
 
@@ -319,7 +320,7 @@ function copyResult(){
   var el = document.getElementById('result'+currentTab);
   if(!el){ToolBox.showToast(i18nText('toast.copy_target_missing'),'warning');return;}
   var text=String(el.innerText||'').trim();
-  if(!text||/danger|无效|错误|请填写|请输入|请检查|须|不能|Invalid|Please|must be/i.test(text)){ToolBox.showToast(i18nText('toast.copy_target_missing'),'warning');return;}
+  if(!text||__dry_matter_conversionScore(text)<1){ToolBox.showToast(i18nText('toast.copy_target_missing'),'warning');return;}
   ToolBox.copyText(text,'tool.copy_ok');
 }
 calc();
@@ -492,23 +493,35 @@ function __dry_matter_conversionExtras(){
     __dry_matter_conversionRender(keys,rk,en);
 }
 function __dry_matter_conversionExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#dry_matter_conversionTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__dry_matter_conversionSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __dry_matter_conversionRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#dry_matter_conversionTable','dry-matter-conversion.csv'); } catch(e){}
+    if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportTable) return;
+    var res=__dry_matter_conversionResText();
+    if(!res || __dry_matter_conversionScore(res)<1){
+        if(ToolBox&&ToolBox.showToast) ToolBox.showToast(i18nText('toast.copy_target_missing'),'warning');
+        return;
+    }
+    var en=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+    var mode=en?(['Fresh → dry matter','Dry matter → fresh','Standard moisture'][currentTab]||'Current mode'):(['鲜重→干物质','干重→鲜重','标准含水折算'][currentTab]||'当前模式');
+    var fields=currentTab===0?['freshWeight','moisture1']:currentTab===1?['dryWeight','moisture2']:['actualWeight','actualMoisture','standardMoisture'];
+    var labels={freshWeight:en?'Fresh weight (kg)':'鲜重 (kg)',moisture1:en?'Moisture (%)':'含水率 (%)',dryWeight:en?'Dry weight (kg)':'干重 (kg)',moisture2:en?'Target moisture (%)':'目标含水率 (%)',actualWeight:en?'Actual weight (kg)':'实际重量 (kg)',actualMoisture:en?'Actual moisture (%)':'实际含水率 (%)',standardMoisture:en?'Standard moisture (%)':'目标标准含水率 (%)'};
+    var tmp=document.createElement('table'); tmp.id='__dry_matter_export_table';
+    var head=document.createElement('thead'), hr=document.createElement('tr');
+    [en?'Item':'项目',en?'Value':'数值'].forEach(function(x){var th=document.createElement('th');th.textContent=x;hr.appendChild(th);});
+    head.appendChild(hr); tmp.appendChild(head);
+    var body=document.createElement('tbody');
+    function add(a,b){var tr=document.createElement('tr');var td1=document.createElement('td');td1.textContent=a;var td2=document.createElement('td');td2.textContent=b;tr.appendChild(td1);tr.appendChild(td2);body.appendChild(tr);}
+    add(en?'Mode':'模式',mode);
+    fields.forEach(function(k){var el=document.getElementById(k);add(labels[k]||k,el?String(el.value):'');});
+    add(en?'Result':'结果',res);
+    tmp.appendChild(body); document.body.appendChild(tmp);
+    try { TBKit.util.exportTable('#__dry_matter_export_table','dry-matter-conversion-'+(currentTab+1)+'.csv'); } catch(e){}
+    try { document.body.removeChild(tmp); } catch(e){}
 }
 function __dry_matter_conversionPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#dry_matter_conversionPresets',[{label:'默认参数',labelEn:'Default',values:{'freshWeight':'100', 'moisture1':'75', 'dryWeight':'25', 'moisture2':'14', 'actualWeight':'1000', 'actualMoisture':'20', 'standardMoisture':'14'}},
-  {"label":"玉米 湿基 80% → 14%","labelEn":"Corn 80% to 14% moisture","values":{"freshWeight":100,"moisture1":80,"dryWeight":20,"moisture2":14}},
-  {"label":"稻谷 1000kg 20% → 14%","labelEn":"Paddy 1000kg 20% to 14%","values":{"actualWeight":1000,"actualMoisture":20,"standardMoisture":14}},
-  {"label":"小麦 800kg 18% → 13%","labelEn":"Wheat 800kg 18% to 13%","values":{"actualWeight":800,"actualMoisture":18,"standardMoisture":13}}],function(){ calc(); });
+    TBKit.preset.bar('#dry_matter_conversionPresets',[{label:'默认参数',labelEn:'Default',tab:0,values:{'freshWeight':'100', 'moisture1':'75', 'dryWeight':'25', 'moisture2':'14', 'actualWeight':'1000', 'actualMoisture':'20', 'standardMoisture':'14'}},
+  {"label":"玉米 湿基 80% → 14%","labelEn":"Corn 80% to 14% moisture",tab:0,"values":{"freshWeight":100,"moisture1":80,"dryWeight":20,"moisture2":14}},
+  {"label":"稻谷 1000kg 20% → 14%","labelEn":"Paddy 1000kg 20% to 14%",tab:2,"values":{"actualWeight":1000,"actualMoisture":20,"standardMoisture":14}},
+  {"label":"小麦 800kg 18% → 13%","labelEn":"Wheat 800kg 18% to 13%",tab:2,"values":{"actualWeight":800,"actualMoisture":18,"standardMoisture":13}}],function(p){ if(p&&p.tab!=null) switchTab(Number(p.tab)); calc(); });
 }
 var __dry_matter_conversion_f0=(typeof calc==='function')?calc:null;
 if(__dry_matter_conversion_f0){

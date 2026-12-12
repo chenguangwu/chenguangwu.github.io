@@ -90,6 +90,12 @@ const CASES = [
     expect: ["鲜重须为不小于 0 的数值"],
     ref: "含水率 120% 旧实现算得干物质 −200.00 kg 仍照常输出；修复后拦截。默认 75% 不出现该提示。",
   },
+  {
+    slug: "agriculture/dry-matter-conversion",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/agriculture/dry-matter-conversion.html','utf8');var common=h.indexOf('导出当前模式明细 CSV')>=0&&h.indexOf('dry-matter-conversion-')>=0&&h.indexOf('__dry_matter_export_table')>=0;var preset=h.indexOf('tab:2')>=0&&h.indexOf('switchTab(Number(p.tab))')>=0;var tab0Pos=h.indexOf('id=\\\"tab0\\\"'),tab1Pos=h.indexOf('id=\\\"tab1\\\"');var tab0=tab0Pos>=0&&tab1Pos>tab0Pos&&h.slice(tab0Pos,tab1Pos).indexOf('__dry_matter_conversionExport')<0;var outside=h.slice(h.indexOf('id=\\\"tab2\\\"')).indexOf('__dry_matter_conversionExport')>=0;var ok=common&&preset&&tab0&&outside;document.getElementById('__tbProbe').textContent='DRYEXP '+(ok?'OK':'BAD common='+common+' preset='+preset+' tab0='+tab0+' outside='+outside);"],
+    expect: ["DRYEXP OK"],
+    ref: "稻谷预设应切到标准含水折算（tab2）；导出按钮在公共工具栏，导出当前模式明细（模式+3 个输入+结果=6 行）且文件名带 -3，不能导出历史表或留在 tab0。",
+  },
   // ── 光照积分 DLI（PPFD × 小时 × 3600 ÷ 1e6）────────────────────
   {
     slug: "agriculture/dli-calculator",
