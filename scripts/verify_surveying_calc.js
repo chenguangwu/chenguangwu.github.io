@@ -81,6 +81,13 @@ const CASES = [
     ref: "d=√(2²+3²+6²)=7.000（默认 0,0,0/100,100,50 避开）",
   },
   {
+    slug: "surveying/coordinate-distance-3d",
+    inputs: { x1: "0", y1: "0", z1: "0", x2: "2", y2: "3", z2: "6" },
+    clicks: ["calc();var e=document.getElementById('x2');e.value='';e.dispatchEvent(new Event('input'));"],
+    expect: ["输入已变更，请重新点击“计算”。"],
+    ref: "第501批：输入变化即清空旧结果与辅助图表，避免把上一组坐标的距离当成当前结果；导出在 stale 态拒绝。"
+  },
+  {
     slug: "surveying/bearing-from-coordinates",
     inputs: { dN: "100", dE: "173.205" },
     expect: ["60.00"],

@@ -126,7 +126,7 @@
      <h2 data-zh="🔄 科学记数法转换（标准↔小数）">🔄 Scientific Notation Converter</h2>
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="普通数字 ↔ 科学记数法（标准 ↔ 十进制指数）">Converts plain decimal numbers to scientific notation and back, handling both standard power-of-ten form and E-notation such as 1.5e6.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 原理与输出格式</div> <div class="formula-eq">科学记数法与工程记数法<br>科学记数法：a × 10^n，1 ≤ |a| &lt; 10，n = floor(log₁₀|num|)，a 保留 sig 位有效数字<br>工程记数法：指数取 3 的倍数（如 1.23×10³），便于加工程单位词头（k、M、m、μ）<br>标准小数：按有效数字规则直接展开<br>数量级 = floor(log₁₀|num|)；0 无数量级（特殊输出）</div>
+  <div class="formula-title">📐 原理与输出格式</div> <div class="formula-eq">科学记数法与工程记数法<br>科学记数法：a × 10^n，1 ≤ |a| &lt; 10，n = floor(log₁₀|num|)，a 保留 sig 位有效数字<br>工程记数法：指数取 3 的倍数（如 1.23×10³），便于加工程单位词头（k、M、m、μ）<br>标准小数：按十进制展开，最多 15 位有效数字；|x| ≥ 10³⁰ 或 &lt; 10⁻³⁰ 超出展开上限时明确提示，不再回退指数形式<br>数量级 = floor(log₁₀|num|)；0 无数量级（特殊输出）</div>
   <div class="formula-desc">科学记数法把任意实数写成 a × 10ⁿ（1 ≤ |a| &lt; 10，n 为整数），便于表示极大或极小量级；<strong>工程记数法</strong>要求指数 n 为 3 的倍数（对应 SI 词头 k / M / G …）。本工具同时输出科学记数法、工程记数法、标准小数与数量级，并按指定的有效数字位数四舍五入。纯前端本地处理，数据不上传。</div>
 </div>
 
@@ -183,8 +183,15 @@
 </div>
 <script>
 function fmtSci(num,sig){return num.toExponential(sig-1);}
-function fmtEng(num,sig){if(num===0||!isFinite(num))return String(num);var e3=Math.floor(Math.log10(Math.abs(num))/3)*3;var m=num/Math.pow(10,e3);m=Number(m.toPrecision(sig));if(Math.abs(m)>=1000){m/=1000;e3+=3;}else if(Math.abs(m)>0&&Math.abs(m)<1){m*=1000;e3-=3;}return Number(m.toPrecision(sig))+'e'+e3;}
-function fmtPlain(num){return (Math.abs(num)>=1e21||(num!==0&&Math.abs(num)<1e-6))?num.toExponential():String(num);}
+function fmtEng(num,sig){if(num===0||!isFinite(num))return String(num);var e3=Math.floor(Math.log10(Math.abs(num))/3)*3;var m=num/Math.pow(10,e3);var mm=Math.abs(m);var digits=Math.max(1,Math.floor(Math.log10(mm))+1);var dec=Math.max(0,sig-digits);var ms=mm.toFixed(dec);if(parseFloat(ms)>=1000){mm/=1000;e3+=3;digits=Math.max(1,Math.floor(Math.log10(mm))+1);dec=Math.max(0,sig-digits);ms=mm.toFixed(dec);}return (m<0?'-':'')+ms+'e'+e3;}
+function fmtPlain(num){
+  var a=Math.abs(num);
+  if(a===0)return '0';
+  if(a>=1e30||a<1e-30)return '超出标准小数展开上限（|x| ≥ 10³⁰ 或 < 10⁻³⁰），请用科学/工程记数法';
+  var s=a.toLocaleString('en-US',{useGrouping:false,maximumSignificantDigits:15});
+  if(s.indexOf('e')>=0)s=a.toFixed(30).replace(/0+$/,'').replace(/\.$/,'');
+  return (num<0?'-':'')+s;
+}
 function sciText(str){return str.replace('e+',' × 10^').replace('e-',' × 10^-').replace('e',' × 10^');}
 function calc(){var v=(document.getElementById('val').value||'').trim();var sig=parseInt(document.getElementById('sig').value,10);if(!(sig>=1&&sig<=15))sig=4;var el=document.getElementById('res');var num=Number(v);if(v===''||!isFinite(num)){el.innerHTML='<p>请输入有效数字（如 12345 或 1.2345e4）</p>';return;}if(num===0){el.innerHTML='<p>科学记数法：<strong style="color:var(--primary);font-size:1.1em;">0</strong></p><p>工程记数法：<strong>0</strong></p><p>标准小数：<strong>0</strong></p><p>数量级：<strong>无（0 没有数量级）</strong></p>';return;}var exp=Math.floor(Math.log10(Math.abs(num)));const __g3='<p>科学记数法：<strong style="color:var(--primary);font-size:1.1em;">'+sciText(fmtSci(num,sig))+'</strong></p><p>工程记数法：<strong>'+sciText(fmtEng(num,sig))+'</strong></p><p>标准小数：<strong>'+fmtPlain(num)+'</strong></p><p>数量级：<strong>10^'+exp+'</strong></p>';el.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));}
 function copyRes(){ToolBox.copyText(document.getElementById('res').innerText);}calc();

@@ -495,6 +495,12 @@ const CASES = [
     "ref": "无有效推荐时复制必须拦截：清空 __recommenderRows 后 copyRes 不得调用 copyText（旧实现直接复制 res.innerText，空态会把提示文案写入剪贴板）。探针先注入合法 2 条确认生成路径正常，再清空行桩掉 copyText 断言未被调用。"
   },
   {
+    "slug": "gardening/recommender",
+    "clicks": ["var s=__tbFs.readFileSync(process.cwd()+'/tools/gardening/recommender.html','utf8');var ok=s.indexOf('该历史记录为旧格式，仅存摘要，无法还原完整结果')>=0&&s.indexOf('页面不会把新结果冒充为原记录')>=0&&s.indexOf('} else {\\n                    gen();')<0;document.getElementById('__tbProbe').textContent='RCOLD '+(ok?'OK':'BAD');"],
+    "expect": ["RCOLD OK"],
+    "ref": "第501批：无 __rows 的旧历史不得调用 gen() 随机重生成冒充原记录；应显示“仅存摘要、无法还原，请重新生成”的明确提示。"
+  },
+  {
     "slug": "gardening/pot-capacity",
     "inputs": { "diameter": "20", "height": "2" },
     "clicks": ["calc();var copied='';var orig=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};copyResult();ToolBox.copyText=orig;var txt=buildResultText();document.getElementById('__tbProbe').textContent='POTSHORTCOPY '+((copied===''&&txt===null)?'OK':'BAD copied='+(copied?'Y':'N')+' txt='+(txt===null?'null':'str'))"],

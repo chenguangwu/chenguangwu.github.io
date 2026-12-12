@@ -286,6 +286,13 @@ const CASES = [
     expect: ["p = 0.046"],
     ref: "O=[35,25,25,15]、E 留空 → 等概率 E=25：χ² = Σ(O−E)²/E = 4+0+0+4 = 8，df = k−1 = 3，右尾 p = P(χ²₃>8) = 0.0460（精确不完全 Gamma）。原 Wilson–Hilferty 近似漏括号得 p≈0.604（χ²=12.5/df=4 更极端：0.994 vs 真值 0.014）",
   },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: { chiIn: "1000", dfIn: "200" },
+    clicks: ["setMode(1);calculate();"],
+    expect: ["p = P(χ² ≥ 1,000 | df=200) = 1.50087941e-106"],
+    ref: "第501批：df=200、χ²=1000 的右尾必须直接走正则化上不完全 Gamma，不能经 1−CDF 相消为 0；断言 p 为非零远尾值（gammq 确定性输出）。"
+  },
   // ── 效应量（Cohen's d → U₃）──────────────────────────────────
   {
     slug: "science/chi-square-calculator",

@@ -2657,6 +2657,12 @@ const CASES = [
     ref: "本卡：1 分钟分 7 天、高强度总量 0，旧版仍排出多个高强度/低强度 0 分钟日并称 80/20 极化；现校验每个训练日与高强度日至少 1 分钟，不足即停算提示。"
   },
   {
+    slug: "sports/strength-5",
+    inputs: { total: "3", days: "2" },
+    expect: ["实际高强度 33%（目标 20%，受整数分钟取整影响偏离）", "不把短时计划称为 80/20 极化"],
+    ref: "第501批：3 分钟/2 天 ⇒ 高强度 1、低强度 2，实际 33%；不得仍固定标 80/20，应按实际占比标注并说明取整偏离。"
+  },
+  {
     slug: "sports/sports-calculator",
     inputs: { "cyc-chainring": "50", "cyc-cassette": "11", "cyc-wheel": "0", "cyc-cadence": "90" },
     expect: ["牙盘/飞轮齿数须为正整数，轮周长与踏频须为有效正数"],
@@ -2708,9 +2714,9 @@ const CASES = [
   },
   {
     slug: "sports/rehab-motion",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/rehab-motion.html','utf8');var ok=h.indexOf('旧记录仅保存体重与次数')>=0&&h.indexOf('记录参数不完整')>=0&&h.indexOf('避免混用当前参数')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HIST '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/rehab-motion.html','utf8');var ok=h.indexOf('已清空缺失项且未进行计算')>=0&&h.indexOf('缺少必要参数')>=0&&h.indexOf('if(missing.length){__rehabIncomplete(missing);return;}')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HIST '+(ok?'OK':'BAD');"],
     expect: ["HIST OK"],
-    ref: "P5 卡片24：历史保存/恢复覆盖体重、次数、组数、周频、疼痛评分全部影响结果的输入；旧格式或缺参记录恢复时明确提示缺失项为页面现有值、需核对，不静默混用当前参数；恢复走 calc(false) 不重复写历史。源码探针断言三处提示在位。"
+    ref: "第501批：历史保存覆盖全部影响结果的输入；旧格式或缺参记录恢复时清空缺失项、停止计算并提示补齐，不再先按混合参数出结果；完整记录仍走 calc(false) 不重复写历史。"
   },
   {
     slug: "sports/rouren-qianqu-cequ-jinbu",

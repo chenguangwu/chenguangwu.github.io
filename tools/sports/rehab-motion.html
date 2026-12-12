@@ -269,20 +269,22 @@ function restoreHistory(idx){
   var item=list[idx];if(!item)return;
   var labelMap={v0:'体重',v1:'每组次数',v2:'组数',v3:'每周天数',v4:'疼痛评分'};
   var needed=['v0','v1','v2','v3','v4'];
+  function __rehabIncomplete(missing){
+    missing.forEach(function(k){var el=document.getElementById(k);if(el)el.value='';});
+    var r=document.getElementById('res');
+    if(r)r.innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">该历史记录缺少：'+missing.map(function(k){return labelMap[k];}).join('、')+'。已清空缺失项且未进行计算，请补齐后重新点击“计算”。</div>';
+    ToolBox.showToast('记录参数不完整：'+missing.map(function(k){return labelMap[k];}).join('、')+' 未随记录保存；已清空缺失项并停止计算，请补齐后重算。', 'warning');
+  }
   if(item.values){
     var missing=needed.filter(function(k){return item.values[k]===undefined;});
     needed.forEach(function(id){var el=document.getElementById(id);if(el&&item.values[id]!==undefined)el.value=item.values[id];});
+    if(missing.length){__rehabIncomplete(missing);return;}
     calc(false);
-    if(missing.length){
-      ToolBox.showToast('记录参数不完整：'+missing.map(function(k){return labelMap[k];}).join('、')+' 未随记录保存，当前为页面现有值，请核对后再计算，避免混用当前参数', 'warning');
-    }else{
-      ToolBox.showToast(i18nText(), 'info');
-    }
+    ToolBox.showToast(i18nText(), 'info');
   }else{
     document.getElementById('v0').value=item.a;
     document.getElementById('v1').value=item.b;
-    calc(false);
-    ToolBox.showToast('旧记录仅保存体重与次数；组数、每周天数、疼痛评分未随记录保存，当前为页面现有值，请核对后再计算，避免混用当前参数', 'warning');
+    __rehabIncomplete(['v2','v3','v4']);
   }
 }
 function clearHistory(){
@@ -411,6 +413,16 @@ function __rehab_motionRender(keys,rk,en){
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
+                }
+                var __need=['v0','v1','v2','v3','v4'];
+                var __miss=__need.filter(function(id){return !Object.prototype.hasOwnProperty.call(rec,id);});
+                if(__miss.length){
+                    __miss.forEach(function(id){var e2=document.getElementById(id);if(e2)e2.value='';});
+                    var __r=document.getElementById('res');
+                    if(__r)__r.innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">该历史记录缺少必要参数（'+__miss.join('、')+'）。已清空缺失项且未进行计算，请补齐后重新点击“计算”。</div>';
+                    ToolBox.showToast('历史记录缺项，已停止计算；请补齐后再算。', 'warning');
+                    __rehab_motion_skip=false;
+                    return;
                 }
                 calc();
             }catch(e2){}
