@@ -1831,7 +1831,18 @@ const CASES = [
   ,{ slug:"clinical-lab/autoantibody-interpretation", clicks:["var d=document.getElementById('ena_sm').value;document.getElementById('__tbProbe').textContent='ABDEF '+((d==='unk')?'OK':'BAD');"], expect:["ABDEF OK"], ref:"第399批：ENA 默认值必须是未检测，不能把未操作项目当作阴性。" }
   ,{ slug:"clinical-lab/autoantibody-interpretation", clicks:["document.getElementById('ena_sm').value='pos';updateRow('sm');var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='ABNOANA '+((r.indexOf('ANA 效价/核型未提供')>=0&&r.indexOf('系统性红斑狼疮')>=0&&r.indexOf('未填写')>=0)?'OK':'BAD');"], expect:["ABNOANA OK"], ref:"第399批：不强制填写 ANA 效价/核型，单独阳性抗 Sm 也应解释并列出未填项目。" }
 ,{ slug:"clinical-lab/urinalysis-interpretation", clicks:["var h=globalThis.__tbFs.readFileSync('tools/clinical-lab/urinalysis-interpretation.html','utf8');var ok=h.indexOf('报告数值与单位（可选，仅记录不参与判读）')>=0&&h.indexOf('不再把加号与固定数字绑定')>=0&&h.indexOf('String(o[k]).replace')>=0;document.getElementById('__tbProbe').textContent='UALEVEL '+(ok?'OK':'BAD');"], expect:["UALEVEL OK"], ref:"第520批：等级选项只显示阴性/±/1+…，不再绑定(30)/(5.5)等无单位数字；新增可选报告数值与单位仅记录不判读。" }
-
+,
+{
+  "slug": "clinical-lab/coagulation-inr",
+  "inputs": {},
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync('tools/clinical-lab/coagulation-inr.html','utf8');var ok=h.indexOf('该历史记录缺少有效抗凝适应症，无法可靠恢复判读')>=0&&h.indexOf('请先选择适应症')>=0&&h.indexOf('不沿用当前选择')>=0;document.getElementById('__tbProbe').textContent='INRLEGACY '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "INRLEGACY OK"
+  ],
+  "ref": "第526批：旧历史缺少/无效适应症时不再直接 calc 沿用当前选择，清空目标并提示重新选择；有效记录仍正常回放。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
