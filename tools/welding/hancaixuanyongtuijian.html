@@ -133,7 +133,7 @@
 <div class="card tool-card-accent" style="--tool-accent:#B91C1C;--tool-accent-dark:#991B1B;">
     <h2 data-zh="🛡️ 焊材选用推荐">Welding Consumable Recommender</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入母材材料、板厚与焊接位置，推荐焊条/焊丝型号及直径">Recommend welding consumables for base metals (Q235/Q345/304/316).</p>
-    <div class="input-row"><div><label for="material">母材材料</label><select id="material" class="calc-input" onchange="calc()"><option value="Q235">Q235 碳钢</option><option value="Q345">Q345 低合金钢</option><option value="304">304 不锈钢</option><option value="316">316 不锈钢</option><option value="20">20 钢</option></select></div><div><label for="thickness">板厚（mm）</label><input type="number" id="thickness" class="calc-input" value="8" step="any" oninput="calc()" enterkeyhint="done" aria-label="板厚" placeholder="如 8"></div><div><label for="position">焊接位置</label><select id="position" class="calc-input" onchange="calc()"><option value="PA">平焊</option><option value="PF">立焊</option><option value="PE">仰焊</option></select></div></div>
+    <div class="input-row"><div><label for="material">母材材料</label><select id="material" class="calc-input" onchange="calc(false)"><option value="Q235">Q235 碳钢</option><option value="Q345">Q345 低合金钢</option><option value="304">304 不锈钢</option><option value="316">316 不锈钢</option><option value="20">20 钢</option></select></div><div><label for="thickness">板厚（mm）</label><input type="number" id="thickness" class="calc-input" value="8" step="any" oninput="calc(false)" enterkeyhint="done" aria-label="板厚" placeholder="如 8"></div><div><label for="position">焊接位置</label><select id="position" class="calc-input" onchange="calc(false)"><option value="PA">平焊</option><option value="PF">立焊</option><option value="PE">仰焊</option></select></div></div>
     <div class="toolbar">
       <div id="hancaixuanyongtuijianPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__hancaixuanyongtuijianExport()">导出明细 CSV</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
@@ -175,7 +175,7 @@
   </div>
 </div>
 <script>
-function calc(){
+function calc(commit){
   var thRaw=String(document.getElementById('thickness').value==null?'':document.getElementById('thickness').value).trim();
   var th=parseFloat(thRaw);
   if(thRaw===''||!isFinite(th)||th<=0){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">板厚须为有限正值；0 或负数没有选材意义，请核对后再计算。</div>';return;}
@@ -201,7 +201,7 @@ function calc(){
   html+=grid(cards)+'<div class="tip-box tip-info" style="margin-top:10px;">以上型号、直径与参考电流为常用母材、常规板厚与典型焊接位置下的参考，未计入具体接头形式、服役环境（腐蚀/低温/动载）、电源条件与焊材规格；"等强匹配"是常用原则之一，不锈钢以成分匹配为主，并非所有工况一律等强。最终选用应以合格工艺规程（WPS/PQR）及焊材制造商资料为准。立焊、仰焊位置焊条直径不宜大于 4mm。</div>';
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   lastResult=mat+' 焊条'+data.electrode.split('/')[0].trim()+' 焊丝'+data.wire+' 直径'+dia+'mm';
-  saveHistory(mat+' 板厚'+th+'mm 焊条直径'+dia+'mm');
+  if(commit!==false)saveHistory(mat+' 板厚'+th+'mm 焊条直径'+dia+'mm');
 }
 var lastResult='';
 function num(id){var el=document.getElementById(id);if(!el)return NaN;var v=parseFloat(el.value);return v;}
@@ -212,18 +212,17 @@ function clearErr(){var n=document.querySelectorAll('.calc-input');for(var i=0;i
 function checkNum(ids){var ok=true;for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(!el)continue;var v=parseFloat(el.value);setInvalid(ids[i],isNaN(v));if(isNaN(v))ok=false;}return ok;}
 function grid(cards){var h='<div class="data-grid">';for(var i=0;i<cards.length;i++){h+='<div class="data-card"><div class="num">'+cards[i].n+'</div><div class="label">'+cards[i].l+'</div></div>';}return h+'</div>';}
 function copyRes(){var text=document.getElementById('res').innerText;if(!text||text.trim()===''){ToolBox.showToast(i18nText() ,'warning');return;}ToolBox.copyText(text);}
-function resetAll(){var defs={"material": "Q235", "thickness": 8, "position": "PA"};Object.keys(defs).forEach(function(id){var el=document.getElementById(id);if(el)el.value=defs[id];});clearErr();calc();ToolBox.showToast(i18nText() ,'info');}
+function resetAll(){var defs={"material": "Q235", "thickness": 8, "position": "PA"};Object.keys(defs).forEach(function(id){var el=document.getElementById(id);if(el)el.value=defs[id];});clearErr();calc(false);ToolBox.showToast(i18nText() ,'info');}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}}
 function snapshotInputs(){var s={};var n=document.querySelectorAll('.calc-input');for(var i=0;i<n.length;i++){s[n[i].id]=n[i].value;}return s;}
 function saveHistory(summary){try{var key=historyKey();var list=JSON.parse(localStorage.getItem(key)||'[]');var now=new Date();var item={snap:snapshotInputs(),summary:summary,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};list.unshift(item);if(list.length>8)list=list.slice(0,8);localStorage.setItem(key,JSON.stringify(list));renderHistory();}catch(e){}}
 function renderHistory(){var box=document.getElementById('historyBox');if(!box)return;try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}var html='';for(var i=0;i<list.length;i++){html+='<div class="history-item" data-idx="'+i+'"><div><div class="time">'+ToolBox.escHtml(list[i].time)+'</div><div class="summary">'+ToolBox.escHtml(list[i].summary)+'</div></div><span style="font-size:12px;color:var(--primary);">恢复</span></div>';}const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));var its=box.querySelectorAll('.history-item');for(var j=0;j<its.length;j++){its[j].addEventListener('click',function(){restoreHistory(+this.getAttribute('data-idx'));});}}catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}}
-function restoreHistory(idx){try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=list[idx];if(!h)return;Object.keys(h.snap).forEach(function(id){var el=document.getElementById(id);if(el)el.value=h.snap[id];});clearErr();calc();ToolBox.showToast(i18nText() ,'info');}catch(e){}}
+function restoreHistory(idx){try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=list[idx];if(!h)return;Object.keys(h.snap).forEach(function(id){var el=document.getElementById(id);if(el)el.value=h.snap[id];});clearErr();calc(false);ToolBox.showToast(i18nText() ,'info');}catch(e){}}
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText() ,'info');}catch(e){}}
 function bindKeys(){var n=document.querySelectorAll('.calc-input');for(var i=0;i<n.length;i++){n[i].addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();calc();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'&&!window.getSelection().toString()){e.preventDefault();copyRes();}});}var intro=document.getElementById('toolIntro');if(intro){var hdr=intro.querySelector('.tool-intro-header');if(hdr)hdr.addEventListener('click',function(){intro.classList.toggle('open');});}}
-document.addEventListener('DOMContentLoaded',function(){renderHistory();bindKeys();calc();});
+document.addEventListener('DOMContentLoaded',function(){renderHistory();bindKeys();calc(false);});
 
-calc();
-
+calc(false);
 var __hancaixuanyongtuijian_last=0,__hancaixuanyongtuijian_skip=false;
 function __hancaixuanyongtuijianSnap(){
     var out={};
@@ -280,7 +279,7 @@ function __hancaixuanyongtuijianRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                calc();
+                calc(false);
             }catch(e2){}
             __hancaixuanyongtuijian_skip=false;
         });
@@ -344,7 +343,7 @@ function __hancaixuanyongtuijianPresets(){
 }
 var __hancaixuanyongtuijian_f0=(typeof calc==='function')?calc:null;
 if(__hancaixuanyongtuijian_f0){
-    calc=function(){ var __r=__hancaixuanyongtuijian_f0.apply(null,arguments); try{ __hancaixuanyongtuijianExtras(); }catch(e){} return __r; };
+    calc=function(commit){ var __r=__hancaixuanyongtuijian_f0.apply(null,arguments); try{ if(commit!==false && !window.__histRestoring) __hancaixuanyongtuijianExtras(); }catch(e){} return __r; };
 }
 function __hancaixuanyongtuijianBoot(){ try{ __hancaixuanyongtuijianPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __hancaixuanyongtuijianBoot();

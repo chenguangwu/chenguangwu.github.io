@@ -137,8 +137,8 @@
       <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">发尘量 = 焊材消耗量(kg/h) × 产尘系数 × 10⁶（mg/h）；所需通风量 Q = 发尘量 ÷ 允许浓度（m³/h）；需求换气次数 = Q ÷ 车间体积；日焊烟总量 = 发尘量 × 每日焊接时长（mg）。校验：焊材消耗量与车间体积须 &gt;0、时长 ≥0，否则标红中止。仅当输入现有有效风量时，才按 有效风量/需求风量 做供需粗比较；未输入时只估算需求风量，不判断现场达标。</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：fumeMass÷allowConc；con×coef×1000000×hs；con×coef×1000000">Key formulas: fumeMass÷allowConc; con×coef×1000000×hs; con×coef×1000000</p>
     </div>
-    <div class="input-row"><div><label for="consume">焊材消耗量（kg/h）</label><input type="number" id="consume" class="calc-input" value="2" step="0.1" oninput="calc()" enterkeyhint="done" aria-label="焊材消耗量" placeholder="如 2"></div><div><label for="volume">车间体积（m³）</label><input type="number" id="volume" class="calc-input" value="500" step="any" oninput="calc()" enterkeyhint="done" aria-label="车间体积" placeholder="如 500"></div><div><label for="type">焊材类型</label><select id="type" class="calc-input" onchange="calc()"><option value="covered">药皮焊条</option><option value="solid">实心焊丝</option><option value="flux">药芯焊丝</option></select></div><div><label for="hours">每日焊接时长（h）</label><input type="number" id="hours" class="calc-input" value="8" step="any" oninput="calc()" enterkeyhint="done" aria-label="每日焊接时长" placeholder="如 8"></div></div>
-    <div class="input-row"><div><label for="effective">现场实测/设计有效风量（m³/h，选填）</label><input type="number" id="effective" class="calc-input" step="any" oninput="calc()" enterkeyhint="done" aria-label="现有有效风量" placeholder="留空则只估算需求风量，不判断现场达标"></div></div>
+    <div class="input-row"><div><label for="consume">焊材消耗量（kg/h）</label><input type="number" id="consume" class="calc-input" value="2" step="0.1" oninput="calc(false)" enterkeyhint="done" aria-label="焊材消耗量" placeholder="如 2"></div><div><label for="volume">车间体积（m³）</label><input type="number" id="volume" class="calc-input" value="500" step="any" oninput="calc(false)" enterkeyhint="done" aria-label="车间体积" placeholder="如 500"></div><div><label for="type">焊材类型</label><select id="type" class="calc-input" onchange="calc(false)"><option value="covered">药皮焊条</option><option value="solid">实心焊丝</option><option value="flux">药芯焊丝</option></select></div><div><label for="hours">每日焊接时长（h）</label><input type="number" id="hours" class="calc-input" value="8" step="any" oninput="calc(false)" enterkeyhint="done" aria-label="每日焊接时长" placeholder="如 8"></div></div>
+    <div class="input-row"><div><label for="effective">现场实测/设计有效风量（m³/h，选填）</label><input type="number" id="effective" class="calc-input" step="any" oninput="calc(false)" enterkeyhint="done" aria-label="现有有效风量" placeholder="留空则只估算需求风量，不判断现场达标"></div></div>
     <div class="toolbar">
       <div id="ventilation_protectionPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__ventilation_protectionExport()">导出明细 CSV</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
@@ -238,7 +238,7 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 
-function calc(){
+function calc(commit){
     var __ig=__tbInputGuard(['consume', 'volume', 'hours'],["焊材消耗量（kg/h）", "车间体积（m³）", "每日焊接时长（h）"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 if(!checkNum(['consume','volume','hours'])){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">请输入有效数值</div>';return;}
   var con=num('consume'),vol=num('volume'),type=sel('type'),hs=num('hours');
@@ -277,7 +277,7 @@ if(!checkNum(['consume','volume','hours'])){document.getElementById('res').inner
   }
   const __g3=html;document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   lastResult='焊烟'+fumeMass.toFixed(0)+'mg/h 通风量'+Q.toFixed(0)+'m³/h '+summary;
-  saveHistory(typeName+con+'kg/h 车间'+vol+'m³ '+summary);
+  if(commit!==false)saveHistory(typeName+con+'kg/h 车间'+vol+'m³ '+summary);
 }
 var lastResult='';
 function num(id){var el=document.getElementById(id);if(!el)return NaN;var v=parseFloat(el.value);return v;}
@@ -288,18 +288,17 @@ function clearErr(){var n=document.querySelectorAll('.calc-input');for(var i=0;i
 function checkNum(ids){var ok=true;for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(!el)continue;var v=parseFloat(el.value);setInvalid(ids[i],isNaN(v));if(isNaN(v))ok=false;}return ok;}
 function grid(cards){var h='<div class="data-grid">';for(var i=0;i<cards.length;i++){h+='<div class="data-card"><div class="num">'+cards[i].n+'</div><div class="label">'+cards[i].l+'</div></div>';}return h+'</div>';}
 function copyRes(){var text=document.getElementById('res').innerText;if(!text||text.trim()===''){ToolBox.showToast(i18nText() ,'warning');return;}ToolBox.copyText(text);}
-function resetAll(){var defs={"consume": 2, "volume": 500, "type": "covered", "hours": 8, "effective": ""};Object.keys(defs).forEach(function(id){var el=document.getElementById(id);if(el)el.value=defs[id];});clearErr();calc();ToolBox.showToast(i18nText() ,'info');}
+function resetAll(){var defs={"consume": 2, "volume": 500, "type": "covered", "hours": 8, "effective": ""};Object.keys(defs).forEach(function(id){var el=document.getElementById(id);if(el)el.value=defs[id];});clearErr();calc(false);ToolBox.showToast(i18nText() ,'info');}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}}
 function snapshotInputs(){var s={};var n=document.querySelectorAll('.calc-input');for(var i=0;i<n.length;i++){s[n[i].id]=n[i].value;}return s;}
 function saveHistory(summary){try{var key=historyKey();var list=JSON.parse(localStorage.getItem(key)||'[]');var now=new Date();var item={snap:snapshotInputs(),summary:summary,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};list.unshift(item);if(list.length>8)list=list.slice(0,8);localStorage.setItem(key,JSON.stringify(list));renderHistory();}catch(e){}}
 function renderHistory(){var box=document.getElementById('historyBox');if(!box)return;try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}var html='';for(var i=0;i<list.length;i++){html+='<div class="history-item" data-idx="'+i+'"><div><div class="time">'+ToolBox.escHtml(list[i].time)+'</div><div class="summary">'+ToolBox.escHtml(list[i].summary)+'</div></div><span style="font-size:12px;color:var(--primary);">恢复</span></div>';}const __g5=html;box.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));var its=box.querySelectorAll('.history-item');for(var j=0;j<its.length;j++){its[j].addEventListener('click',function(){restoreHistory(+this.getAttribute('data-idx'));});}}catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}}
-function restoreHistory(idx){try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=list[idx];if(!h)return;Object.keys(h.snap).forEach(function(id){var el=document.getElementById(id);if(el)el.value=h.snap[id];});clearErr();calc();ToolBox.showToast(i18nText() ,'info');}catch(e){}}
+function restoreHistory(idx){try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=list[idx];if(!h)return;Object.keys(h.snap).forEach(function(id){var el=document.getElementById(id);if(el)el.value=h.snap[id];});clearErr();calc(false);ToolBox.showToast(i18nText() ,'info');}catch(e){}}
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText() ,'info');}catch(e){}}
 function bindKeys(){var n=document.querySelectorAll('.calc-input');for(var i=0;i<n.length;i++){n[i].addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();calc();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'&&!window.getSelection().toString()){e.preventDefault();copyRes();}});}var intro=document.getElementById('toolIntro');if(intro){var hdr=intro.querySelector('.tool-intro-header');if(hdr)hdr.addEventListener('click',function(){intro.classList.toggle('open');});}}
-document.addEventListener('DOMContentLoaded',function(){renderHistory();bindKeys();calc();});
+document.addEventListener('DOMContentLoaded',function(){renderHistory();bindKeys();calc(false);});
 
-calc();
-
+calc(false);
 var __ventilation_protection_last=0,__ventilation_protection_skip=false;
 function __ventilation_protectionSnap(){
     var out={};
@@ -356,7 +355,7 @@ function __ventilation_protectionRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                calc();
+                calc(false);
             }catch(e2){}
             __ventilation_protection_skip=false;
         });
@@ -420,7 +419,7 @@ function __ventilation_protectionPresets(){
 }
 var __ventilation_protection_f0=(typeof calc==='function')?calc:null;
 if(__ventilation_protection_f0){
-    calc=function(){ var __r=__ventilation_protection_f0.apply(null,arguments); try{ __ventilation_protectionExtras(); }catch(e){} return __r; };
+    calc=function(commit){ var __r=__ventilation_protection_f0.apply(null,arguments); try{ if(commit!==false && !window.__histRestoring) __ventilation_protectionExtras(); }catch(e){} return __r; };
 }
 function __ventilation_protectionBoot(){ try{ __ventilation_protectionPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __ventilation_protectionBoot();
