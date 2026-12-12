@@ -287,7 +287,7 @@
 </div>
 
 <script>
-var __cureLastText='';
+var __cureLastText='';var __cureValid=false;
 function __cureValidate(){
   var defs=[['refTemp','参考温度'],['refTime','基准硫化时间'],['actEnergy','活化能'],['targetTemp','目标温度']];
   var vals={};
@@ -302,7 +302,7 @@ function __cureValidate(){
   return {ok:true,refT:vals.refTemp,refTime:vals.refTime,Ea:vals.actEnergy,targetT:vals.targetTemp};
 }
 function __cureFail(msg){
-  __cureLastText='';
+  __cureLastText='';__cureValid=false;
   var rt=document.getElementById('refTable'); if(rt) rt.innerHTML='';
   ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+msg+'</p>');
 }
@@ -324,12 +324,19 @@ function calc() {
   html+='<p>温度差：<strong>'+(deltaT>=0?'+':'')+deltaT.toFixed(1)+' °C</strong></p>';
   html+='<p style="font-size:12px;color:var(--text-muted);">以上仅为等效时间换算预估，不表示欠硫、过硫或效率高低；须用硫化曲线、制品厚度、配方与实测验证。</p>';
   ToolBox.setResult('result',html);
+  __cureValid=true;
   __cureLastText='等效硫化时间: '+arrheniusTime.toFixed(1)+' min（目标 '+v.targetT+'°C；基准 '+v.refT+'°C/'+v.refTime+' min；Ea '+v.Ea+' kJ/mol）；范德霍夫近似 '+vanhoffTime.toFixed(1)+' min。仅作预估，不判定欠硫/过硫。';
   var temps=[];
-  for(var i=v.refT-30;i<=v.refT+30;i+=5){ if(i>0) temps.push(i); }
+  for(var k=0;k<=12;k++){
+    var t=v.refT-30+5*k;
+    if(t>-273.15) temps.push(t);
+  }
   var rows=temps.map(function(t){
     var Tk=t+273.15;
     var tm=v.refTime*Math.exp((EaJ/R)*(1/Tk-1/T1));
+    if(!isFinite(tm)||tm<=0||!isFinite(v.refTime/tm)){
+      return [t.toFixed(0)+'°C','超出模型有效范围','—'];
+    }
     var ratio=(v.refTime/tm).toFixed(2);
     return [t.toFixed(0)+'°C',tm.toFixed(1)+' min',ratio+'×'];
   });
@@ -433,6 +440,7 @@ function __cure_timeSnap(){
     return out;
 }
 function __cure_timeResText(){
+    if(!__cureValid) return '';
     var r=document.getElementById('result');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();

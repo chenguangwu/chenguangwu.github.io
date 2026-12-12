@@ -316,7 +316,10 @@ const CASES = [
   }
 ,
   { slug: "forestry/concentration-5", inputs: { conc:"200" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/forestry/concentration-5.html','utf8'));var ok=s.indexOf('有效性趋势')<0&&s.indexOf('Verdict')<0&&s.indexOf('__concentration_5Score(res)<1')>=0&&s.indexOf('concentration-5-current.csv')>=0;document.getElementById('__tbProbe').textContent='CONCSTAT '+(ok?'OK':'BAD');"], expect:["CONCSTAT OK"], ref:"第369批：历史不再用通过/未通过或有效性趋势；无效结果不入历史；导出改为当前浓度与完整结果说明，而非历史表。" },
-  { slug:"forestry/yield", inputs:{area:"150",density:"55",yield:"15",price:"8",rate:"85"}, clicks:["var d=document.getElementById;var k='tb_history_'+location.pathname;localStorage.removeItem(k);d('area').value='150';calc();var a=localStorage.getItem(k)||'';__yieldSave();var b=localStorage.getItem(k)||'';var ok=a===''&&b.indexOf('84.14')>=0;document.getElementById('__tbProbe').textContent='YSAVE '+(ok?'OK':'BAD');"], expect:["YSAVE OK"], ref:"第416批：预览不再自动写历史，只有显式保存才记录；历史保留 20 条。" }
+  { slug:"forestry/yield", inputs:{area:"150",density:"55",yield:"15",price:"8",rate:"85"}, clicks:["var d=document.getElementById;var k='tb_history_'+location.pathname;localStorage.removeItem(k);d('area').value='150';calc();var a=localStorage.getItem(k)||'';__yieldSave();var b=localStorage.getItem(k)||'';var ok=a===''&&b.indexOf('84.14')>=0;document.getElementById('__tbProbe').textContent='YSAVE '+(ok?'OK':'BAD');"], expect:["YSAVE OK"], ref:"第416批：预览不再自动写历史，只有显式保存才记录；历史保留 20 条。" },
+  { slug:"forestry/area-18", inputs:{coords:"0,0\n2,2\n0,2\n2,0"}, expect:["多边形自交"], ref:"第511批：蝴蝶结边界必须报自交并停止计算，不得把 0 面积当正常结果写历史。" },
+  { slug:"forestry/area-18", inputs:{coords:"1e2,0\n0,1e2\n0,0"}, expect:["5000.00"], ref:"第511批：坐标解析支持科学计数法，100,0/0,100/0,0 三角形面积 5000.00 m²。" },
+  { slug:"forestry/area-18", inputs:{coords:"0,0\n0,0\n10,0\n0,10"}, expect:["重复顶点"], ref:"第511批：重复顶点必须报错并停止计算。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

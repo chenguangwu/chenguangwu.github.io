@@ -184,25 +184,61 @@
 var lastResult='';
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function setInvalid(el,invalid){if(!el)return;if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
+var __a18ParseErr='';
 function parseCoords(){
   var raw=document.getElementById('coords').value.trim();
   var el=document.getElementById('coords');
-  if(!raw){setInvalid(el,true);return null;}
+  __a18ParseErr='';
+  if(!raw){setInvalid(el,true);__a18ParseErr='请输入坐标，每行一个 x,y。';return null;}
   var lines=raw.split(/\n+/).map(function(s){return s.trim();}).filter(Boolean);
   var pts=[];
+  var numRe=/^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
   for(var i=0;i<lines.length;i++){
     var toks=lines[i].split(/[,\s，；;]+/).filter(function(x){return x!=='';});
-    var numRe=/^-?\d+(\.\d+)?$/;
-    if(toks.length!==2||!numRe.test(toks[0].trim())||!numRe.test(toks[1].trim())){setInvalid(el,true);return null;}
+    var bad='';
+    if(toks.length!==2) bad='需要恰好两个坐标，实际 '+toks.length+' 个字段';
+    else if(!numRe.test(toks[0].trim())||!numRe.test(toks[1].trim())) bad='坐标须为有限数值（支持科学计数法）';
+    if(bad){setInvalid(el,true);__a18ParseErr='第 '+(i+1)+' 行“'+lines[i]+'”：'+bad+'。';return null;}
     pts.push([parseFloat(toks[0]),parseFloat(toks[1])]);
+  }
+  if(pts.length>1){
+    var a=pts[0],b=pts[pts.length-1];
+    if(a[0]===b[0]&&a[1]===b[1]) pts.pop();
   }
   setInvalid(el,false);
   return pts;
 }
+function __a18Orient(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+function __a18Cross(a,b,c,d){
+  var o1=__a18Orient(a,b,c),o2=__a18Orient(a,b,d),o3=__a18Orient(c,d,a),o4=__a18Orient(c,d,b);
+  return o1*o2<0&&o3*o4<0;
+}
+function __a18PolyError(pts){
+  var n=pts.length;
+  if(n<3) return '至少需要 3 个不重合顶点。';
+  for(var i=0;i<n;i++){if(!isFinite(pts[i][0])||!isFinite(pts[i][1])) return '每个顶点都须有有限的 X、Y。';}
+  for(var i=0;i<n;i++)for(var j=i+1;j<n;j++){
+    if(pts[i][0]===pts[j][0]&&pts[i][1]===pts[j][1]) return '存在重复顶点：两个顶点坐标相同。';
+  }
+  for(var i=0;i<n;i++)for(var j=i+1;j<n;j++){
+    if(j===i||j===(i+1)%n||i===(j+1)%n)continue;
+    if(__a18Cross(pts[i],pts[(i+1)%n],pts[j],pts[(j+1)%n])) return '多边形自交：边与边相交，请检查顶点顺序。';
+  }
+  var a2=0;
+  for(var i=0;i<n;i++){var j=(i+1)%n;a2+=pts[i][0]*pts[j][1]-pts[j][0]*pts[i][1];}
+  if(!(Math.abs(a2)/2>1e-9)) return '多边形面积为 0：顶点共线或边界退化。';
+  return '';
+}
 function calc(){
   var pts=parseCoords();
   if(!pts||pts.length<3){
-    document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入至少 3 个有效顶点坐标（每行：x,y）。</div>';
+    document.getElementById('res').innerHTML='<div class="tip-box tip-error">'+(__a18ParseErr||'请输入至少 3 个有效顶点坐标（每行：x,y）。')+'</div>';
+    lastResult='';
+    return;
+  }
+  var __polyErr=__a18PolyError(pts);
+  if(__polyErr){
+    document.getElementById('res').innerHTML='<div class="tip-box tip-error">'+__polyErr+' 已停止计算，不写入历史。</div>';
     lastResult='';
     return;
   }
