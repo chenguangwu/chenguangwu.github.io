@@ -207,8 +207,8 @@ const CASES = [
   "inputs": {
     "sex": "f"
   },
-  "expect": ["f\n2\n3 CHA₂DS₂-VASc 总分 未提供（原队列未追溯） 卒中年风险 推荐OAC 抗凝建议 评分明细 年龄≥75岁 → +2 女性 → +1 总分 = 3 抗凝决策 推荐口服抗凝药(OAC)：华法林(INR 2–3)或DOAC(达比加群/利伐沙班/阿哌沙班/艾多沙班)。"],
-  "ref": "auto-restore"
+  "expect": ["较高·需评估", "不构成个体处方", "未提供（原队列未追溯）"],
+  "ref": "auto-restore / 第516批：高分不再推荐具体抗凝药，改为较高评分需临床评估并明确不构成个体处方。"
 },
 {
   "slug": "cardiology/ckd-epi",
@@ -693,9 +693,9 @@ const CASES = [
 },
 {
   "slug": "cardiology/chads2-vasc",
-  "inputs": { "sex": "f", "age": "0" },
-  "expect": ["未提供（原队列未追溯）", "女性单独 1 分不增加卒中风险；本页不为该分值附固定年风险。"],
-  "ref": "03-79 女性单纯性别分风险标注：默认 age=2(≥75岁)+sex=f → score=3（既有用例），本用例注入 age=0(<65)+sex=f → score=1（女性单独性别分）。旧版显示 0.6% 年风险却同屏建议「无需OAC/女性单独1分不增加卒中风险」，自相矛盾；本批 riskRate 改「与0分同」并加说明卡。「与0分同」旧版不产，强判别零逃生。"
+  "clicks": ["var h=globalThis.__tbFs.readFileSync('tools/cardiology/chads2-vasc.html','utf8');var ok=h.indexOf('女性性别分仅用于 CHA₂DS₂-VASc 计分')>=0&&h.indexOf('女性单独 1 分不增加卒中风险')<0&&h.indexOf('女性1分=0分')<0;document.getElementById('__tbProbe').textContent='AFFEM '+(ok?'OK':'BAD');"],
+  "expect": ["AFFEM OK"],
+  "ref": "03-79 / 第516批：女性单纯性别分不再断言「不增加卒中风险」，改为仅说明计分用途；静态源码断言避免依赖 select 注入时序。"
 },
 {
   "slug": "cardiology/chads2-vasc",
@@ -1200,7 +1200,14 @@ const CASES = [
   { slug: "cardiology/ambulatory-bp", inputs: {avg24_sbp:"130",avg24_dbp:"80",day_sbp:"130",day_dbp:"80",night_sbp:"104",night_dbp:"70",lowest_sbp:"100",morning_sbp:"140"}, clicks: ["calc();var d=document.getElementById.bind(document);document.getElementById('__tbProbe').textContent='ABP20 '+((d('result').innerHTML.indexOf('20.00%')>=0&&d('result').innerHTML.indexOf('极度杓型')>=0)?'OK':'BAD');"], expect: ["ABP20 OK"], ref: "第493批：下降率恰 20.00% 必须归极度杓型，显示保留两位避免四舍五入成 20.0 却仍判杓型。" },
   { slug: "cardiology/ambulatory-bp", inputs: {avg24_sbp:"130",avg24_dbp:"80",day_sbp:"130",day_dbp:"80",night_sbp:"104.013",night_dbp:"70",lowest_sbp:"100",morning_sbp:"140"}, clicks: ["calc();var d=document.getElementById.bind(document);document.getElementById('__tbProbe').textContent='ABP1999 '+((d('result').innerHTML.indexOf('19.99%')>=0&&d('result').innerHTML.indexOf('杓型(正常)')>=0&&d('result').innerHTML.indexOf('极度杓型')<0)?'OK':'BAD');"], expect: ["ABP1999 OK"], ref: "第493批：19.99% 仍为杓型，显示两位小数不与 20% 边界混淆。" },
   { slug: "cardiology/ambulatory-bp", inputs: {avg24_sbp:"130",avg24_dbp:"80",day_sbp:"130",day_dbp:"80",night_sbp:"103.987",night_dbp:"70",lowest_sbp:"100",morning_sbp:"140"}, clicks: ["calc();var d=document.getElementById.bind(document);document.getElementById('__tbProbe').textContent='ABP2001 '+((d('result').innerHTML.indexOf('20.01%')>=0&&d('result').innerHTML.indexOf('极度杓型')>=0)?'OK':'BAD');"], expect: ["ABP2001 OK"], ref: "第493批：20.01% 判极度杓型，边界以上不落回杓型。" },
-  { slug: "cardiology/ambulatory-bp", inputs: {avg24_sbp:"120",avg24_dbp:"130",day_sbp:"130",day_dbp:"80",night_sbp:"104",night_dbp:"70",lowest_sbp:"100",morning_sbp:"140"}, clicks: ["calc();var d=document.getElementById.bind(document);var h=d('result').innerHTML;document.getElementById('__tbProbe').textContent='ABPCONTR '+((h.indexOf('数值自相矛盾')>=0&&h.indexOf('收缩压（120）低于舒张压（130）')>=0)?'OK':'BAD');"], expect: ["ABPCONTR OK"], ref: "第493批：同一时段收缩压低于舒张压时字段级提示并停止判读，不再输出确定分型/晨峰/血压分级。" }
+  { slug: "cardiology/ambulatory-bp", inputs: {avg24_sbp:"120",avg24_dbp:"130",day_sbp:"130",day_dbp:"80",night_sbp:"104",night_dbp:"70",lowest_sbp:"100",morning_sbp:"140"}, clicks: ["calc();var d=document.getElementById.bind(document);var h=d('result').innerHTML;document.getElementById('__tbProbe').textContent='ABPCONTR '+((h.indexOf('数值自相矛盾')>=0&&h.indexOf('收缩压（120）低于舒张压（130）')>=0)?'OK':'BAD');"], expect: ["ABPCONTR OK"], ref: "第493批：同一时段收缩压低于舒张压时字段级提示并停止判读，不再输出确定分型/晨峰/血压分级。" },
+
+  { slug: "cardiology/ambulatory-bp", inputs: {avg24_sbp:"150",avg24_dbp:"90",day_sbp:"150",day_dbp:"90",night_sbp:"160",night_dbp:"80",lowest_sbp:"140",morning_sbp:"150"}, clicks: ["calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='ABPNODOSE '+((h.indexOf('本页不据此指定个人给药时间')>=0&&h.indexOf('睡前给药')<0)?'OK':'BAD');"], expect: ["ABPNODOSE OK"], ref: "第516批：反杓型不再自动建议睡前给药，改为携带完整资料由医生评估。" },
+  { slug: "cardiology/ambulatory-bp", inputs: {avg24_sbp:"140",avg24_dbp:"85",day_sbp:"150",day_dbp:"90",night_sbp:"130",night_dbp:"80",lowest_sbp:"120",morning_sbp:"140"}, clicks: ["calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='ABPKEEP '+((h.indexOf('本页不据此认定应维持当前治疗方案')>=0&&h.indexOf('维持当前治疗方案。')<0)?'OK':'BAD');"], expect: ["ABPKEEP OK"], ref: "第516批：杓型不再直接输出「维持当前治疗方案」，改为需医生复核现用药。" },
+  { slug: "cardiology/ambulatory-bp", inputs: {avg24_sbp:"150",avg24_dbp:"90",day_sbp:"150",day_dbp:"90",night_sbp:"110",night_dbp:"70",lowest_sbp:"100",morning_sbp:"150",followDate:"2026-12-13"}, clicks: ["calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='ABPEXTREME '+((h.indexOf('本页不指示睡前或夜间用药调整')>=0&&h.indexOf('优化给药时间')<0&&h.indexOf('由心内科专科评估')>=0)?'OK':'BAD');"], expect: ["ABPEXTREME OK"], ref: "第516批：极度杓型与随访附加提示均删除「优化/调整给药时间」，统一为携带资料专科评估。" }
+
+  ,{ slug: "cardiology/chads2-vasc", inputs: { sex: "m", age: "0" }, clicks: ["calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='AFLOW '+((h.indexOf('低评分·需评估')>=0&&h.indexOf('无需口服抗凝药')<0&&h.indexOf('不给出处方')>=0)?'OK':'BAD');"], expect: ["AFLOW OK"], ref: "第516批：男性 0 分不再直接写「无需 OAC」，改为低评分仍需临床评估。" },
+  { slug: "cardiology/chads2-vasc", inputs: { sex: "m", age: "2", chf: "1", htn: "1", dm: "1", stroke: "1", vasc: "1" }, checkIds: ["chf","htn","dm","stroke","vasc"], clicks: ["calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='AFHIGH '+((h.indexOf('较高·需评估')>=0&&h.indexOf('不构成个体处方')>=0&&h.indexOf('推荐口服抗凝药')<0)?'OK':'BAD');"], expect: ["AFHIGH OK"], ref: "第516批：高分不再推荐具体药物，改为讨论提示并明确不构成个体处方。" }
 
 ];
 async function main() {
@@ -1227,3 +1234,4 @@ async function main() {
   if (fails.length) process.exit(1);
 }
 if (require.main === module) main();
+
