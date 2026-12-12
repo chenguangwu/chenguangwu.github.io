@@ -352,12 +352,12 @@ function resetAll(){
 function historyKey(){
   try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}
 }
-function saveHistory(a,b){
+function saveHistory(a,b,eff){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={a:a,b:b,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={a:a,b:b,eff:eff,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -372,18 +372,23 @@ function renderHistory(){
     if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
     var html='<div class="history-list">';
     list.forEach(function(h){
-      html+='<div class="history-item" onclick="restoreHistory('+h.a+','+h.b+')">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">A='+h.a+' &nbsp; B='+h.b+'</div></div>'+
+      html+='<div class="history-item" onclick="restoreHistory('+h.a+','+h.b+','+h.eff+')">'+
+        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">A='+h.a+' &nbsp; B='+h.b+' &nbsp; η='+(h.eff==null?'—':h.eff+'%')+'</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
     html+='</div>';
     const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
 }
-function restoreHistory(a,b){
+function restoreHistory(a,b,eff){
   document.getElementById('v0').value=a;
   document.getElementById('v1').value=b;
+  var ee=document.getElementById('eff');
+  if(eff==null||eff===''){ToolBox.showToast('该记录较早，未保存传动效率；请核对效率后重新计算','warning');}
+  else if(ee)ee.value=eff;
+  window.__histRestoring=true;
   calc();
+  window.__histRestoring=false;
   ToolBox.showToast(i18nText(), 'info');
 }
 function clearHistory(){
@@ -434,11 +439,11 @@ var e0=document.getElementById('v0'),e1=document.getElementById('v1'),e2=documen
   html+='<div class="info-box" style="margin-top:12px;">'+(__en?'Estimate wheel-rim power from the entered continuous-regime tractive effort and speed, then back-calculate required diesel rated power using the entered efficiency. Starting regime, continuous tractive-effort curve, auxiliary load and altitude/temperature corrections are not checked, so this alone cannot determine locomotive matching. Efficiency used: '+E+'% (assumption for this calculation).':'按输入的持续工况牵引力与速度估算轮周功率，并按输入效率反推所需柴油机标定功率；未校核起动工况、持续牵引曲线、辅助用电与海拔/温度修正，不能仅凭此判定机型匹配。效率取 '+E+'%（仅本算例假设）。')+'</div>';
   const __g8=html;box.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
   __tbOk=true;
-  if(typeof saveHistory==='function'){try{saveHistory(A,B);}catch(e){}}
+  if(!window.__histRestoring&&typeof saveHistory==='function'){try{saveHistory(A,B,E);}catch(e){}}
 }
 function resetAll(){
-  var a=document.getElementById('v0'),b=document.getElementById('v1');
-  if(a)a.value='200';if(b)b.value='60';calc();
+  var a=document.getElementById('v0'),b=document.getElementById('v1'),c=document.getElementById('eff');
+  if(a)a.value='200';if(b)b.value='60';if(c)c.value='85';calc();
 }
 try{calc();}catch(e){}
 
@@ -498,7 +503,7 @@ function __power_5Render(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                calc();
+                window.__histRestoring=true;calc();window.__histRestoring=false;
             }catch(e2){}
             __power_5_skip=false;
         });

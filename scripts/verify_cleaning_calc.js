@@ -129,7 +129,7 @@ const CASES = [
 },
   {
   slug: "cleaning/appliance-cycle",
-  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/appliance-cycle.html','utf8');var ok=src.indexOf('var __old=records[id]')>=0&&src.indexOf('records[id]=__old')>=0&&src.indexOf('var __backup = records')>=0&&src.indexOf('records = __backup')>=0;document.getElementById('__tbProbe').textContent='APPLSAVE '+(ok?'OK':'BAD');"],
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/appliance-cycle.html','utf8');var ok=src.indexOf('var __old=records[id]')>=0&&src.indexOf('records[id]=__old')>=0&&src.indexOf('var __backup = records')>=0&&src.indexOf('records = __backup')>=0;var idx=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/index.html','utf8');ok=ok&&idx.indexOf('Record each appliance last cleaned')>=0&&idx.indexOf('by type and usage')<0;document.getElementById('__tbProbe').textContent='APPLSAVE '+(ok?'OK':'BAD');"],
   expect: ["APPLSAVE OK"],
   ref: "记录/重置在 localStorage 写入失败时须回滚到改动前内存状态，不能保留已变更的 records 让后续操作读到未持久化数据。"
 },
@@ -318,7 +318,7 @@ const CASES = [
 { slug:"cleaning/dilution-ratio", inputs:{conc:"100",targetConc:"99.99",totalVol:"10",ratioN:"50"}, clicks:["setMode('custom',document.getElementById('tab-custom'));calc();var t=document.getElementById('bigResult').innerHTML.replace(/<[^>]+>/g,'');var ok=t.indexOf('1 : 0.0001')>=0&&!/(?:^|\s)1 : 0(?![\d.])/.test(t);document.getElementById('__tbProbe').textContent='DILTGT '+(ok?'OK':'BAD '+t.slice(0,120));"], expect:["DILTGT OK"], ref:"第364批：目标浓度 99.99%、原液 100%、总量 10 L 时比例约 1:0.0001，toFixed(2) 会显示 1:0；末尾零不得丢成零比例。" }
 , { slug:"cleaning/dilution-ratio", clicks:["var v=__fmtMl(0.0009901);document.getElementById('__tbProbe').textContent='DILML '+(v==='0.00099'?'OK':'BAD '+v);"], expect:["DILML OK"], ref:"第426批：亚毫升原液 0.0009901 L（约 0.99 μL）不得按两位小数显示为 0.00 ml；<0.01 用两位有效数字。" },
 { slug:"cleaning/area-hours", clicks:["var v=__fmtDays(0.002);document.getElementById('__tbProbe').textContent='AHDAY '+(v==='0.0020'?'OK':'BAD '+v);"], expect:["AHDAY OK"], ref:"第426批：0.002 天这类极小工期保留两位有效数字，不得显示 0.00 天。" },
-{ slug:"cleaning/appliance-cycle", clicks:["document.documentElement.lang='en';var n=__acName({id:'fridge',name:'冰箱内部'}),m=__acMethod({id:'fridge',method:'断电除霜，小苏打水擦拭'}),c=cycleLabel({cycle:30});document.getElementById('__tbProbe').textContent='ACEN '+((n==='Fridge interior'&&m.indexOf('Defrost')===0&&c==='Monthly (30 days)')?'OK':'BAD '+n+'|'+m+'|'+c);"], expect:["ACEN OK"], ref:"第426批：英文态设备名/清洁方法/周期标签走 AC_EN_NAME/AC_EN_METHOD/cycleLabel 双语映射，不再硬编码中文。" }
+{ slug:"cleaning/appliance-cycle", clicks:["document.documentElement.lang='en';var n=__acName({id:'fridge',name:'冰箱内部'}),m=__acMethod({id:'fridge',method:'断电除霜，小苏打水擦拭'}),c=cycleLabel({cycle:30});document.getElementById('__tbProbe').textContent='ACEN '+((n==='Fridge interior'&&m.indexOf('Defrost')===0&&c==='Monthly (30 days)')?'OK':'BAD '+n+'|'+m+'|'+c);"], expect:["ACEN OK"], ref:"第426批：英文态设备名/清洁方法/周期标签走 AC_EN_NAME/AC_EN_METHOD/cycleLabel 双语映射，不再硬编码中文。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

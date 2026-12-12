@@ -86,6 +86,7 @@ const CASES = [
   expect: ["BRAKESYNC OK"],
   ref: "复核失败重做·列车制动导出不同步与英文缺失：导出须读取已验证结果快照（80 km/h 总停车距离 353.1 m），输入改为 90 未重算时结果标记过期并禁用导出、仍导出旧快照而不按新值另算；重算后恢复导出；英文态表头与模型限制须英文。旧版另算当前表单且表头固定中文 ⇒ 本用例必红。"
 },
+{ slug:"railway/power-5", inputs:{v0:"200",v1:"60",eff:"50"}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/railway/power-5.html','utf8');var ok=h.indexOf('saveHistory(A,B,E)')>=0&&h.indexOf('eff:eff')>=0&&h.indexOf('h.eff')>=0&&h.indexOf('c.value=')>=0;document.getElementById('res').textContent='PWRHIST '+(ok?'OK':'BAD');"], expect:["PWRHIST OK"], ref:"原生历史保存/恢复须包含传动效率，旧记录缺效率时提示；重置同时恢复 85%。" },
 ]; // end cases
 async function main() {
   const only = process.argv.slice(2);

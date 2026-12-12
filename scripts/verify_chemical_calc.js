@@ -499,6 +499,7 @@ const CASES = [
   { slug: "chemical/miaomu-guige-zhiliang-yanshou-biaozhun", inputs: { v0:"100", v1:"92", v2:"88", w1:"0", w2:"0", t1:"90", t2:"80" }, expect: ["权重须为非负数且合计大于 0"], ref: "第371批：权重合计为 0 须拒绝，不得回落默认 50/50 出分。" },
   { slug: "chemical/miaomu-guige-zhiliang-yanshou-biaozhun", inputs: { v0:"100", v1:"92", v2:"88", w1:"50", w2:"50", t1:"70", t2:"80" }, expect: ["优良阈值不低于合格阈值"], ref: "第371批：优良阈值低于合格阈值属矛盾配置，须提示并阻断计算。" },
   { slug: "chemical/miaomu-guige-zhiliang-yanshou-biaozhun", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/miaomu-guige-zhiliang-yanshou-biaozhun.html','utf8');var ok=h.indexOf('按地径/胸径与苗高判定苗木所属等级')<0&&h.indexOf('判定为Ⅱ级苗')<0&&h.indexOf('不输入地径、苗高、冠幅')>=0&&h.indexOf('输入抽检总株数、合格株数与规格符合株数')>=0;document.getElementById('__tbProbe').textContent='MIAOMUDESC '+((ok)?'OK':'BAD');"], expect:["MIAOMUDESC OK"], ref:"深度解析与简介只描述实际能力（三项株数→两项比率+加权得分），不得再声称输入胸径/苗高/冠幅并判定Ⅱ级苗；正式验收免责声明保留。" },
+{ slug:"chemical/mixture-ratio", inputs:{}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/chemical/mixture-ratio.html','utf8');var ok=h.indexOf('理想体积差')>=0&&h.indexOf('定容')>=0&&h.indexOf('加水量 = 终体积')<0;document.getElementById('result').textContent='MIXVOL '+(ok?'OK':'BAD');"], expect:["MIXVOL OK"], ref:"酒精降度差值统一标为理想体积差，说明体积可加假设与混合收缩，实际需定容。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

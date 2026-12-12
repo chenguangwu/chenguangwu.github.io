@@ -135,7 +135,8 @@ const CASES = [
     "clicks": ["document.getElementById('vol').value='0';calc();var h=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='AHWINV '+((window.__aqValid===false&&h.indexOf('水体体积需为 >0')>=0&&h.indexOf('需提升')<0)?'OK':'BAD v='+window.__aqValid);"],
     "expect": ["AHWINV OK"],
     "ref": "桶1 卡8：水体体积=0 非法态 __aqValid=false，不出调节量结果，导出拦截当前无效结果，不导出历史摘要。"
-  }
+  },
+{ slug:"aquaculture/density-7", inputs:{hours:"6",temp:"20",density:"150",weight:"100"}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/aquaculture/density-7.html','utf8');var ok=h.indexOf('Model limitation')>=0&&h.indexOf('density-7-current.csv')>=0;document.getElementById('res').textContent='D7EXP '+(ok?'OK':'BAD');"], expect:["D7EXP OK"], ref:"导出改为结构化字段+单位+模型限制，不再把有效计算标成运输安全“通过”。" },
 ];
 async function main() {
   const only = process.argv.slice(2);
