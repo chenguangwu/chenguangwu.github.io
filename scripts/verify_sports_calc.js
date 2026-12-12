@@ -2815,6 +2815,12 @@ const CASES = [
     ref: "起始 1.5 用 parseInt 会被截成 1 并通过整数校验，生成错误计划；现用 Number 解析后再判整数，1.5 必须拒绝。"
   },
   {
+    slug: "sports/altitude-acclimatization",
+    inputs: { "start-alt": "1000", "target-alt": "3000", "daily-gain": "300" },
+    expect: ["1000m 2500m 3000m"],
+    ref: "第498批：1000→3000 m 只应显示区间内及端点刻度，文本顺序须为「1000m 2500m 3000m」；旧实现固定插入 3500m/5500m，顺序会变为 1000m 2500m 3500m 5500m 3000m，故该锚点可判别。"
+  },
+  {
     slug: "sports/time-31",
     inputs: { total: "6", rounds: "3", rest: "30" },
     clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('示例节奏档')>=0&&h.indexOf('建议强度')<0&&h.indexOf('不构成经专业验证的强度处方')>=0;document.getElementById('res').innerHTML+='<div>T31 '+(ok?'OK':'BAD')+'</div>';"],
