@@ -321,31 +321,37 @@
     </div>
 
     <div class="section-title collapsible" onclick="toggleSection('cumulative')">
-      <span>🧾 累计预扣（可选，按当前月薪回推）</span>
+      <span>🧾 累计预扣（可选，填实际前期值）</span>
     </div>
     <div id="cumulativeSection" class="collapse-content">
       <div class="input-row">
         <div>
           <label for="currentMonth" data-zh="当前月份（1–12）">Current month (1–12)</label>
-          <input type="number" id="currentMonth" value="1" min="1" max="12" step="1" oninput="calculate();__salaryCumulative()" placeholder="如 6" data-zh-ph="如 6">
+          <input type="number" id="currentMonth" value="1" min="1" max="12" step="1" oninput="calculate()" placeholder="如 6" data-zh-ph="如 6">
         </div>
         <div>
           <label for="ytdIncome" data-zh="本月初累计收入（元，不含本月）">YTD income before this month (CNY)</label>
-          <input type="number" id="ytdIncome" value="0" min="0" oninput="calculate();__salaryCumulative()" placeholder="如 100000">
+          <input type="number" id="ytdIncome" value="0" min="0" oninput="calculate()" placeholder="如 100000">
         </div>
       </div>
       <div class="input-row">
         <div>
           <label for="ytdTaxWithheld" data-zh="本月初已预扣个税（元）">Tax withheld before this month (CNY)</label>
-          <input type="number" id="ytdTaxWithheld" value="0" min="0" oninput="calculate();__salaryCumulative()" placeholder="如 3000">
+          <input type="number" id="ytdTaxWithheld" value="0" min="0" oninput="calculate()" placeholder="如 3000">
         </div>
         <div>
           <label for="ytdInsurance" data-zh="本月初累计五险一金（元，不含本月）">YTD social insurance before this month (CNY)</label>
-          <input type="number" id="ytdInsurance" value="0" min="0" oninput="calculate();__salaryCumulative()" placeholder="如 20000">
+          <input type="number" id="ytdInsurance" value="0" min="0" oninput="calculate()" placeholder="如 20000">
+        </div>
+      </div>
+      <div class="input-row">
+        <div>
+          <label for="ytdSpecial" data-zh="本月初累计专项附加扣除（元，1 月至上月；留空按本月额 × 月份估算）">YTD itemized deductions before this month (CNY; blank = this month × month)</label>
+          <input type="number" id="ytdSpecial" value="" min="0" oninput="calculate()" placeholder="如 9000；留空按固定月额估算">
         </div>
       </div>
       <div class="info-box" style="margin-top:10px;">
-        <strong>说明：</strong>按累计预扣法，累计应纳税所得额 = 本月初累计收入 + 本月收入 − 累计五险一金 − 累计减除费用（起征点 × 月份）− 累计专项附加扣除；本月应预扣 = 累计应纳税额 − 本月初已预扣。累计社保与专项附加扣除默认按本月金额 × 月份回推，若前期金额不同请直接填写累计值。
+        <strong>说明：</strong>按累计预扣法，累计应纳税所得额 = 本月初累计收入 + 本月收入 − 累计五险一金 − 累计减除费用（起征点 × 月份）− 累计专项附加扣除；本月应预扣 = 累计应纳税额 − 本月初已预扣。累计五险一金须填 1 月至上月的实际累计（默认 0 表示此前未缴，不再按本月额回推）；前期专项附加扣除可填实际累计，留空时才按本月固定月额 × 月份估算。
       </div>
       <div class="stat-grid" style="margin-top:12px;" id="cumulativeResult">
         <div class="stat-card"><div class="val" id="cumTaxable">¥0</div><div class="lbl">累计应纳税所得额</div></div>
@@ -845,11 +851,13 @@ function calculate(){
   const annualTaxable = Math.max(0, annualSalary - annualInsurance - threshold * monthsPerYear - totalSpecialMonthly * monthsPerYear);
   let annualTax = 0;
   let annualMarginalRate = 0;
+  let annualBracketIndex = 0;
   for(let i = 0; i < annualBrackets.length; i++){
     if(annualTaxable <= annualBrackets[i].max || i === annualBrackets.length - 1){
       annualTax = annualTaxable * annualBrackets[i].rate - annualBrackets[i].deduction;
       annualTax = Math.max(0, annualTax);
       annualMarginalRate = annualBrackets[i].rate;
+      annualBracketIndex = i;
       break;
     }
   }
@@ -862,7 +870,7 @@ function calculate(){
 
   // F-N98：缴费基数沿用旧值（或高于月薪）导致税后收入为负时，明确拒绝并给出修正示例，
   // 绝不再静默输出「税后年收入 −40.80万」这类不可能的结论。
-  if(annualNet < 0 || netMonthly < 0){
+  if((__annual && annualNet < 0) || netMonthly < 0){
     if(__baseNote) __baseNote.innerHTML = '<div style="font-size:13px;color:var(--danger);padding:8px 0;">' + (__en
       ? '⚠ The social-insurance base ' + fmt(baseSalary) + '/mo exceeds pre-tax salary ' + fmt(monthlySalary) + '/mo, which would make net pay negative. Calculation stopped. In annual mode the base is a MONTHLY amount (about annual salary ÷ ' + monthsPerYear + ' = ' + fmt(salaryInput / monthsPerYear) + '/mo); enter 0 if no social insurance is paid.'
       : '⚠ 五险一金缴费基数 ' + fmt(baseSalary) + '/月 高于税前工资 ' + fmt(monthlySalary) + '/月，计算出的税后收入为负，已停止计算。年薪模式下缴费基数按「月薪」填写（约 年薪÷' + monthsPerYear + ' = ' + fmt(salaryInput / monthsPerYear) + '/月）；如无需缴纳社保请填 0。') + '</div>';
@@ -921,7 +929,7 @@ function calculate(){
   document.getElementById('annualNet').textContent = fmtShort(annualNet);
 
   renderBarChart(displaySalary, displayInsurance, displayTax, displayNet);
-  renderBracketTable(taxableMonthly, bracketIndex);
+  renderBracketTable(displayTaxable, __annual ? annualBracketIndex : bracketIndex);
   __salaryCumulative();
 }
 
@@ -938,6 +946,9 @@ function __salaryCumulative(){
   var ytdIncome=__ytdRaw('ytdIncome');
   var ytdTax=__ytdRaw('ytdTaxWithheld');
   var ytdIns=__ytdRaw('ytdInsurance');
+  var __spEl=document.getElementById('ytdSpecial');
+  var __spRaw=__spEl?String(__spEl.value==null?'':__spEl.value).trim():'';
+  var ytdSpecial=(__spRaw===''?null:Number(__spRaw));
   var note=document.getElementById('cumulativeNote');
   var ids=['cumTaxable','cumTax','cumWithheld','cumCurrentDue','cumNet','cumMonths'];
   function blank(){ids.forEach(function(id){var e=document.getElementById(id);if(e)e.textContent='--';});}
@@ -945,8 +956,8 @@ function __salaryCumulative(){
   if(monthRaw===''||!Number.isInteger(month)||month<1||month>12){
     blank(); if(note) note.innerHTML='<span style="color:var(--danger)">'+(en?'Current month must be an integer from 1 to 12.':'当前月份须为 1–12 的整数，累计预扣不计算。')+'</span>'; return;
   }
-  if(ytdIncome===null||ytdTax===null||ytdIns===null){
-    blank(); if(note) note.innerHTML='<span style="color:var(--danger)">'+(en?'YTD income, withheld tax and insurance must be non-negative numbers.':'累计收入、已预扣税额与累计五险一金须为非负数字。')+'</span>'; return;
+  if(ytdIncome===null||ytdTax===null||ytdIns===null||(ytdSpecial!==null&&(!isFinite(ytdSpecial)||ytdSpecial<0))){
+    blank(); if(note) note.innerHTML='<span style="color:var(--danger)">'+(en?'YTD income, withheld tax, insurance and prior itemized deductions must be non-negative numbers.':'累计收入、已预扣税额、累计五险一金与前期专项附加扣除须为非负数字。')+'</span>'; return;
   }
   // 累计预扣独立入口（累计字段 oninput 会直接调用）：必须复用主输入范围校验，避免主结果已清空后仍按负工资/非法比例重算。
   var __cumBad=false;
@@ -977,7 +988,8 @@ function __salaryCumulative(){
   const monthlySpecial=childrenEdu+continuingEdu+housingDed+getNum('elderly')+getNum('infant');
   const cumIncome=ytdIncome+monthlySalary;
   const cumIns=ytdIns+monthlyIns;
-  const cumSpecial=monthlySpecial*month;
+  // 第492批：有前期累计专项附加扣除时用「前期实际累计 + 本月」，留空才按固定月额 × 月份估算
+  const cumSpecial=(ytdSpecial===null?monthlySpecial*month:ytdSpecial+monthlySpecial);
   const cumThreshold=threshold*month;
   const cumTaxable=Math.max(0,cumIncome-cumIns-cumThreshold-cumSpecial);
   let cumTax=0;
@@ -990,7 +1002,7 @@ function __salaryCumulative(){
   if(eTaxable)eTaxable.textContent=fmtShort(cumTaxable); if(eTax)eTax.textContent=fmt(cumTax); if(eWith)eWith.textContent=fmt(ytdTax); if(eDue)eDue.textContent=fmt(due); if(eNet)eNet.textContent=fmt(net); if(eMon)eMon.textContent=String(month);
   if(note){
     var credit=cumTax<ytdTax;
-    note.innerHTML=credit?(en?'Cumulative tax is lower than tax already withheld: current withholding is 0; the excess is settled in the annual reconciliation.':'累计应纳税额低于已预扣税额，本月应预扣为 0；多缴部分在年度汇算时处理。'):(en?'Cumulative income, withheld tax and insurance can use actual prior amounts; itemized deductions are estimated as this month\'s amount × month.':'累计收入、已预扣税额与累计五险一金可填写实际前期金额；专项附加扣除按本月金额 × 月份回推。');
+    note.innerHTML=credit?(en?'Cumulative tax is lower than tax already withheld: current withholding is 0; the excess is settled in the annual reconciliation.':'累计应纳税额低于已预扣税额，本月应预扣为 0；多缴部分在年度汇算时处理。'):(en?'Cumulative income, withheld tax and insurance can use actual prior amounts; itemized deductions are estimated as this month\'s amount × month.':'累计收入、已预扣税额与累计五险一金可填写实际前期金额；前期专项附加扣除填实际累计，留空才按本月固定月额 × 月份估算。');
   }
 }
 

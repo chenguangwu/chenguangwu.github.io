@@ -282,6 +282,13 @@ const CASES = [
     ref: "第124批 F-N101 计薪月数 0 明确拒绝：旧版 `|| 12` 静默兜底，0 还会让年薪折算除零。修复后写出带业务口径的拒绝提示并清空数值区（不残留上一次结果、不产生 Infinity/NaN）。探针同时锁提示与清空；默认 12 月为正常结果 ⇒ BAD ⇒ 强判别、零逃生。"
   },
   {
+    slug: "finance/salary-calculator",
+    inputs: { salary: "20000", baseSalary: "20000", housingBase: "20000", threshold: "5000", monthsPerYear: "12", childrenEdu: "3000", continuingEdu: "0", housingLoan: "0", housingRent: "0", elderly: "0", infant: "0", currentMonth: "3", ytdIncome: "100000", ytdTaxWithheld: "2730", ytdInsurance: "22500", ytdSpecial: "9000" },
+    clicks: ["var d=document.getElementById.bind(document);d('salaryMode').value='monthly';__salarySyncMode();calculate();var ok=d('cumTax').textContent==='¥4,080.00';d('ytdSpecial').value='';calculate();var fb=d('cumTax').textContent==='¥4,380.00';var s=__tbFs.readFileSync(process.cwd()+'/tools/finance/salary-calculator.html','utf8');var ok2=s.indexOf('id=\"ytdSpecial\"')>=0&&s.indexOf('renderBracketTable(displayTaxable, __annual ? annualBracketIndex : bracketIndex)')>=0&&s.indexOf('oninput=\"calculate();__salaryCumulative()\"')<0;d('__tbProbe').textContent='SALYTD '+((ok&&fb&&ok2)?'OK':'BAD '+ok+'/'+fb+'/'+ok2);"],
+    expect: ["SALYTD OK"],
+    ref: "第492批：新增前期累计专项附加扣除输入——第 3 月本月专项 3000、前期实际 9000 ⇒ 累计专项 12000，累计所得 66000、累计税 4080；留空才按 3000×3=9000 估算（累计税 4380）。累计字段事件统一改走 calculate()，年税档表按年度所得与年度索引高亮。"
+  },
+  {
     slug: "finance/loan-amortization",
     inputs: { loanAmount: "1000000", annualRate: "4.9", loanYears: "30", prepayMonth: "24", prepayAmount: "100000", repayMethod: "equal" },
     clicks: ["document.getElementById('prepayCard').style.display='block';calc();var ok=scheduleData.length<360&&document.getElementById('prepayResult').innerHTML.indexOf('还款后剩余本金')>=0&&document.getElementById('yearlyTable').innerHTML.length>0;document.getElementById('__tbProbe').textContent='PREPAYOK '+(ok?'OK':'BAD');"],

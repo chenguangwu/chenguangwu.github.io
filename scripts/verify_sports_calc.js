@@ -3159,6 +3159,7 @@ async function main() {
 }
 ,
 ,{ slug:"sports/tester-7", inputs:{vo2max:"50",atHr:"150",maxHr:"190",age:"30",rhr:"60"}, clicks:["calc();document.getElementById('age').value='';calc();copyResult();var s=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/tester-7.html','utf8'));document.getElementById('__tbProbe').textContent='TCOPY '+((document.getElementById('res').dataset.copyValue===''&&s.indexOf(\"copyValue||e.textContent\")<0)?'OK':'BAD');"], expect:["TCOPY OK"], ref:"第392批：无效输入后复制缓存为空时不得回退复制错误提示或旧结果，应提示没有有效结果；旧 copyResult 用 copyValue||textContent。" }
+,{ slug:"sports/altitude-acclimatization", clicks:["var s=__tbFs.readFileSync(process.cwd()+'/tools/sports/altitude-acclimatization.html','utf8');var ok=s.indexOf('elevSinceRest = 0;')>=0&&s.indexOf('elevSinceRest -= restInterval')<0&&s.indexOf('距上次休息')>=0;document.getElementById('__tbProbe').textContent='ALTRESET '+(ok?'OK':'BAD');"], expect:["ALTRESET OK"], ref:"第492批：休息日后累计值清零重新计数，不再保留超额（旧实现 -= restInterval 导致下一次报 400m 而实际只升 300m）；说明同步为距上次休息。" }
 ];
   for (const c of cases) {
     try {

@@ -633,6 +633,8 @@ const CASES = [
 { slug:"fire-rescue/rescue-route", inputs:{"floors":"","entrances":"","roadWidth":"","vehicles":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"fire-rescue/post-fire-assessment", inputs:{fireTemp:"",duration:""}, clicks:["calc()"], expect:["缺测不会按 0 计算"], ref:"第490批：火灾温度/持续时间缺测必须拒绝，不得 parseFloat||0 后输出损伤等级和继续使用结论。" },
 { slug:"fire-rescue/post-fire-assessment", inputs:{fireTemp:"0",duration:"0"}, clicks:["calc()"], expect:["损伤评估分（0~100）","须经专业鉴定确认后方可继续使用"], ref:"第490批：真实 0 仍可计算，与缺测区分；轻微损伤也不再直接写“可继续使用”，改为须专业鉴定确认。" }
+,{ slug:"fire-rescue/fire-risk-assessment", inputs:{height:"24",area:"5000",density:"0.5",btype:"3"}, checkIds:["f1","f2","f3","f5"], clicks:["calc()"], expect:["18","低风险"], ref:"第492批：默认参数基础 47、四项设施减免 29、综合 18 低风险；深读示例曾写减免 0、综合 47、建议增设已勾选喷淋报警，与实际不符。" }
+,{ slug:"fire-rescue/fire-risk-assessment", clicks:["var s=__tbFs.readFileSync(process.cwd()+'/tools/fire-rescue/fire-risk-assessment.html','utf8');var ok=s.indexOf('输入有效性')>=0&&s.indexOf(\"en?'Pass':'通过'\")<0&&s.indexOf('__fire_risk_assessmentRender(allKeys,rk,en)')>=0;document.getElementById('__tbProbe').textContent='FIREHIST '+(ok?'OK':'BAD');"], expect:["FIREHIST OK"], ref:"第492批：历史表头改“输入有效性/有效/无效”，不再用通过/未通过冒充风险结论；表头取全量字段，缺记录显示未记录。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

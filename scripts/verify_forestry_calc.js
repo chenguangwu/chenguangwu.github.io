@@ -48,6 +48,13 @@ const CASES = [
   "ref": "独立复算：单株断面积 g = π/4×D² = 0.7854×0.16² = 0.020106 m²；样地 900 m² 内 80 株 ⇒ 公顷断面积 = 80×0.020106÷900×10000 = 17.872 ⇒ 17.87 m²/ha。默认态（n 60 / dbh 14）为 10.26。"
 },
 {
+  "slug": "forestry/density-5",
+  "inputs": { "area": "600", "n": "80", "dbh": "16" },
+  "clicks": ["calc();var s=__tbFs.readFileSync(process.cwd()+'/tools/forestry/density-5.html','utf8');var ok=s.indexOf('Math.pow(dbh/25,1.605)')>=0&&s.indexOf('平方平均胸径 D_q')>=0&&s.indexOf('不能据此单独判定结构合理或生长良好')>=0;document.getElementById('__tbProbe').textContent='DEN5Q '+(ok?'OK':'BAD');"],
+  "expect": ["651", "偏密", "DEN5Q OK"],
+  "ref": "第492批：Reineke 指数统一为 1.605，输入明确为平方平均胸径 D_q；600㎡/80株/16cm ⇒ N=1333、SDI≈651.4 偏密。适中档不再断言结构合理、生长良好。"
+},
+{
   "slug": "forestry/density-6",
   "inputs": {
     "sp": "2",
