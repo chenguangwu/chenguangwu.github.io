@@ -162,10 +162,11 @@
     </div>
 
     <p style="font-size:13px;margin:16px 0 8px;">预算项目分配（页面内置示例比例，不是行业统计；可直接修改分项金额）</p>
+    <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px;">修改总预算不会自动覆盖分项金额；点“按示例比例重新分配”会先确认再重算，并把取整尾差补到第一项，保证分项合计等于总预算。</p>
     <div id="itemList"></div>
 
     <div class="toolbar">
-      <div id="wedding_budget_plannerPresets"></div><button type="button" class="btn primary" onclick="calc()">💰 计算预算</button><button class="btn" type="button" onclick="__wedding_budget_plannerExport()">导出明细 CSV</button>
+      <div id="wedding_budget_plannerPresets"></div><button type="button" class="btn primary" onclick="calc()">💰 计算预算</button><button class="btn" type="button" onclick="redistributeBudget()" data-zh="按示例比例重新分配">Redistribute by example shares</button><button class="btn" type="button" onclick="__wedding_budget_plannerExportCurrent()" data-zh="导出当前分配 CSV">Export current allocation CSV</button><button class="btn" type="button" onclick="__wedding_budget_plannerExport()" data-zh="导出历史记录 CSV">Export history CSV</button>
       <button type="button" class="btn" onclick="resetBudget()">重置参考</button>
       <button type="button" class="btn" onclick="copyResult()">复制结果</button>
     </div>
@@ -361,6 +362,64 @@ function resetBudget(){
   calc();
 }
 
+function __bdgFmtCents(cents){
+  return cents%100===0?String(cents/100):(cents/100).toFixed(2);
+}
+function redistributeBudget(){
+  var en=__bdgIsEn();
+  var raw=String(document.getElementById('totalBudget').value==null?'':document.getElementById('totalBudget').value).trim();
+  var total=raw===''?NaN:Number(raw);
+  if(raw===''||!isFinite(total)||total<0){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">'+(en?'Enter a finite total budget (≥0) before redistributing.':'请先填写有限非负的总预算（≥0），再重新分配。')+'</p>';
+    return;
+  }
+  if(!confirm(en?'This will overwrite all manually edited category amounts with the page example shares. Continue?':'这会用页面示例比例覆盖所有手工修改的分项金额，确定继续？')) return;
+  var cents=Math.round(total*100);
+  var bases=CATEGORIES.map(function(c){return Math.floor(cents*c.pct);});
+  var sum=bases.reduce(function(a,b){return a+b;},0);
+  bases[0]+=cents-sum;
+  CATEGORIES.forEach(function(c,i){
+    var el=document.getElementById('cat-'+i);
+    if(el) el.value=__bdgFmtCents(bases[i]);
+  });
+  calc();
+}
+
+function __wedding_budget_plannerExportCurrent(){
+  var en=__bdgIsEn();
+  var miss=__need();
+  if(miss.length){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">'+(en?'Please fill in ':'请填写 ')+miss.join(en?', ':'、')+(en?' before exporting.':' 后再导出')+'</p>';
+    return;
+  }
+  function num(id){var v=String(document.getElementById(id).value==null?'':document.getElementById(id).value).trim();return v===''?0:parseFloat(v);}
+  var total=num('totalBudget'),spent=num('spent');
+  if(!isFinite(total)||total<0||!isFinite(spent)||spent<0){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">'+(en?'Total budget and spent must be finite non-negative numbers.':'总预算和已花费须为有限非负数。')+'</p>';
+    return;
+  }
+  var rows=[],allocated=0;
+  rows.push([en?'Category':'分项',en?'Amount':'预算金额',en?'Share of total':'占总预算']);
+  CATEGORIES.forEach(function(c,i){
+    var v=num('cat-'+i);
+    if(!isFinite(v)||v<0) v=0;
+    allocated+=v;
+    rows.push([en?c.nameEn:c.name,v,total>0?(v/total*100).toFixed(1)+'%':(en?'n/a':'不适用')]);
+  });
+  rows.push([en?'Total budget':'总预算',total,'100%']);
+  rows.push([en?'Allocated':'已分配',allocated,total>0?(allocated/total*100).toFixed(1)+'%':(en?'n/a':'不适用')]);
+  rows.push([en?'Spent':'已花费',spent,total>0?(spent/total*100).toFixed(1)+'%':(en?'n/a':'不适用')]);
+  rows.push([en?'Remaining (total - spent)':'剩余（总预算−已花费）',total-spent,total>0?((total-spent)/total*100).toFixed(1)+'%':(en?'n/a':'不适用')]);
+  var cell=(typeof csvCell==='function')?csvCell:function(v){var t=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;};
+  var csv=rows.map(function(r){return r.map(cell).join(',');}).join('\n');
+  var name='wedding-budget-current-allocation.csv';
+  if(typeof downloadText==='function'){downloadText(name,csv,'text/csv;charset=utf-8');return;}
+  var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1000);
+}
+
 function copyResult(){
   try{ if(typeof calc==="function") calc(); }catch(e){}
   if(!__budgetValid||!__budgetSummary){
@@ -410,7 +469,7 @@ ToolBox.initToolTheme();
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p data-zh="预算项目分配（页面内置示例比例，不是行业统计；可直接修改分项金额）。定总预算后按示例比例分配到婚宴、礼服、布置等分项，作为预算参考；录入总已花费可看剩余额度，当前版本不记录分项实际支出。">预算项目分配（页面内置示例比例，不是行业统计；可直接修改分项金额）。定总预算后按示例比例分配到婚宴、礼服、布置等分项，作为预算参考；录入总已花费可看剩余额度，当前版本不记录分项实际支出。</p>
+    <p data-zh="预算项目分配（页面内置示例比例，不是行业统计；可直接修改分项金额）。定总预算后可点“按示例比例重新分配”覆盖分项并处理尾差；修改总预算本身不会自动改分项。录入总已花费可看剩余额度，当前版本不记录分项实际支出；可单独导出当前分项 CSV，历史记录另表导出。">Budget allocation with page example shares (not industry statistics; category amounts are editable). Changing the total budget does not overwrite categories; use "Redistribute by example shares" to confirm and reallocate, with rounding residual added to the first category. Enter total spent to see the remaining amount; per-category actual spending is not tracked. Export the current allocation separately from the history table.</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>贴近生活，实用便捷</li>
