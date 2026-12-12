@@ -360,6 +360,12 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"L\":\"42\",\"n\":\"42\",\"c\":\"42\"}，输出区含「42\n42\n42\n21.0」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "acoustics/room-axial-mode",
+    "clicks": ["var s=__tbFs.readFileSync(process.cwd()+'/tools/acoustics/room-axial-mode.html','utf8');var ok=/function\\s+__fullModesDebounced\\s*\\(/.test(s)&&s.indexOf('__fullModesTimer=setTimeout(calcFullModes,180)')>=0;document.getElementById('__tbProbe').textContent='AXDEB '+(ok?'OK':'BAD');"],
+    "expect": ["AXDEB OK"],
+    "ref": "第501批：内联 oninput 调用的 __fullModesDebounced 必须有全局定义（180ms 防抖转 calcFullModes），否则浏览器抛 Can't find variable 且 inline handler 门禁失败。"
+  },
+  {
     "slug": "acoustics/sound-intensity-spherical",
     "inputs": {
       "P": "42",
