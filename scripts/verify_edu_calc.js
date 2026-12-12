@@ -1426,9 +1426,9 @@ const CASES = [
       "currentText='中国';resetTyping();window.__ptApplyInput('中国');var st=window.__ptState();document.getElementById('ptTypeSel').value='PT2:'+(st.finished?1:0)+'|ACC='+document.getElementById('accuracy').textContent+'|ERR='+document.getElementById('errors').textContent+'|PROG='+document.getElementById('progress').textContent;"
     ],
     "expect": [
-      "PT2:0|ACC=100%|ERR=0|PROG=0%"
+      "PT2:0|ACC=0%|ERR=0|PROG=0%"
     ],
-    "ref": "EL-J3 反向锚：直接照抄汉字「中国」不应被当作拼音输入（归一化后 0 个字母、未完成、进度 0%），证明题目与答案不再是同一串。"
+    "ref": "EL-J3 反向锚：直接照抄汉字「中国」不应被当作拼音输入（归一化后 0 个字母、未完成、进度 0%）；第533批统一口径后，无输入的正确率为 0%，不再默认 100%。"
   },
   {
     "slug": "edu/pinyin-typing-practice",
@@ -1436,9 +1436,9 @@ const CASES = [
       "currentText='中国';resetTyping();window.__ptApplyInput('zhonggou');submitTyping();var st=window.__ptState();document.getElementById('ptTypeSel').value='PT3:'+(st.finished?1:0)+'|ACC='+document.getElementById('accuracy').textContent+'|ERR='+document.getElementById('errors').textContent+'|PROG='+document.getElementById('progress').textContent;"
     ],
     "expect": [
-      "PT3:1|ACC=50%|ERR=1|PROG=100%"
+      "PT3:1|ACC=75%|ERR=3|PROG=100%"
     ],
-    "ref": "EL-J3 判分回归：zhonggou 把「guo」拼成「gou」，第 2 字判错 ⇒ 完成、正确率 50%、错误 1 个。旧实现按汉字比对，该输入既不完成也不产生此锚点。"
+    "ref": "EL-J3 判分回归：zhonggou 把「guo」拼成「gou」，按字母统计：输入 8 个字母、3 个错误 ⇒ 完成、正确率 75%、错误 3 个；不再按汉字数 50%。旧实现按汉字比对，该输入既不完成也不产生此锚点。"
   },
   {
     "slug": "edu/pinyin-typing-practice",

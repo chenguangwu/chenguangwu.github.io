@@ -979,7 +979,7 @@ const CASES = [
   { slug: "photo/bracketing-plan", inputs: { range:"0.000000001", step:"0.0000000001", base:"0" }, expect: ["-0.0000000005","0.0000000000","0.0000000005"], ref:"第358批：极小步进 1e-10 不得被 8 位小数上限压成同一值；半步 −5e-10 与 +5e-10 均须可分辨。" }
 ,
 { slug: "photo/photo-5", inputs: { focal:"85", aperture:"4", coc:"0.025" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/photo/photo-5.html','utf8'));var ok=s.indexOf('同阶近似')>=0&&s.indexOf('省略精确式中的 +f')>=0&&s.indexOf('几何结果')<0;document.getElementById('__tbProbe').textContent='P5APPROX '+(ok?'OK':'BAD');"], expect:["P5APPROX OK"], ref:"第365批：FAQ 与结构化 FAQ 必须说明本页 H′=f²/(Nc) 省略 +f、近界 H′/2 为同阶近似，不得再称精确几何结果。" },
-{"slug": "photo/calc-exposure-aperture", "inputs": {"ev": "10", "iso": "100", "shutter": "1.54"}, "clicks": ["var v=fmtShutterExact(1.54),w=fmtShutterExact(0.008);document.getElementById('__tbProbe').textContent='EXPOEXACT '+((v==='1.54 s'&&w==='1/125 s')?'OK':'BAD '+v+'|'+w);"], "expect": ["EXPOEXACT OK"], "ref": "第541批：长快门 1.54 s 精确值输出 1.54 s（四位有效数字），不再四舍五入为 1.5 s 后仍标为精确值；标准档另列。"}
+{"slug": "photo/calc-exposure-aperture", "clicks": ["var v=fmtShutterExact(1.54),w=fmtShutterExact(0.008);document.getElementById('__tbProbe').textContent='EXPOEXACT '+((v==='1.54 s'&&w==='1/125 s')?'OK':'BAD '+v+'|'+w);"], "expect": ["EXPOEXACT OK"], "ref": "第541批：长快门 1.54 s 精确值输出 1.54 s（四位有效数字），不再四舍五入为 1.5 s 后仍标为精确值；标准档另列。"}
 ];
 
 async function main() {
