@@ -181,16 +181,13 @@ const CASES = [
 {
   "slug": "gardening/recommender",
   "inputs": {
-    "cnt": "12"
+    "plantSel": "虎皮兰", "seasonSel": "冬季", "weatherSel": "阴雨", "soilSel": "排水快", "cnt": "3"
   },
-  "clicks": ["var __r=Math.random;Math.random=function(){return 0.1;};gen();Math.random=__r"],
+  "clicks": ["gen()"],
   "expect": [
-    "12. 吊兰 | 春季·晴天·疏松透气 → 建议每3-5天1次，保持土壤微润，避免积水"
+    "3. 虎皮兰 | 冬季·阴雨·排水快 → 建议盆土完全干透后浇透（不按固定天数），宁干勿湿，盆土完全干透再浇"
   ],
-  "ref": "纯随机页：clicks 内钉死 Math.random=0.1 并**用完即恢复**（进程级全局，不恢复会污染后续用例默认态）。"
-     + "PLANTS/SEASONS/WEATHERS/SOILS 长度分别为 12/4/4/4 ⇒ floor(0.1×len) 依次取索引 1/0/0/0"
-     + "=吊兰/春季/晴天/疏松透气；freq 判 weather=晴天 ⇒ 每3-5天1次；tips 判 plant=吊兰 ⇒ 保持土壤微润，避免积水。"
-     + "cnt=12 ⇒ 末条编号为 12.，默认态（5 条）不可能出现。原 expect「建议每10-14天1次」是随机档位文案（默认态亦命中）。",
+  "ref": "第510批：植物/季节/天气/盆土改为用户选择，生成条数 1–5 同条件重复；虎皮兰等旱生植物覆盖为“干透后浇透”，避免夏季勤浇与干透再浇并存。旧实现随机取条件且按季节给固定天数。",
   },
 {
   "slug": "gardening/recommender",
@@ -499,6 +496,12 @@ const CASES = [
     "clicks": ["var s=__tbFs.readFileSync(process.cwd()+'/tools/gardening/recommender.html','utf8');var ok=s.indexOf('该历史记录为旧格式，仅存摘要，无法还原完整结果')>=0&&s.indexOf('页面不会把新结果冒充为原记录')>=0&&s.indexOf('} else {\\n                    gen();')<0;document.getElementById('__tbProbe').textContent='RCOLD '+(ok?'OK':'BAD');"],
     "expect": ["RCOLD OK"],
     "ref": "第501批：无 __rows 的旧历史不得调用 gen() 随机重生成冒充原记录；应显示“仅存摘要、无法还原，请重新生成”的明确提示。"
+  },
+  {
+    "slug": "gardening/recommender",
+    "clicks": ["var s=__tbFs.readFileSync(process.cwd()+'/tools/gardening/recommender.html','utf8');var rec=s.slice(s.indexOf('function recommend()'),s.indexOf('var __recommenderRows'));var ok=rec.indexOf('Math.random')<0&&rec.indexOf('plantSel')>=0&&rec.indexOf('seasonSel')>=0&&rec.indexOf('weatherSel')>=0&&rec.indexOf('soilSel')>=0&&s.indexOf('按所选条件顺序取首个匹配区间，不做系数连乘')>=0&&s.indexOf('季节系数')<0;document.getElementById('__tbProbe').textContent='RCSEL '+((ok)?'OK':'BAD');"],
+    "expect": ["RCSEL OK"],
+    "ref": "第510批：随机条件改为用户实际选择，公式/依据表与 recommend() 的条件优先规则一致，删除未执行的系数连乘与“季节系数”表述。"
   },
   {
     "slug": "gardening/pot-capacity",

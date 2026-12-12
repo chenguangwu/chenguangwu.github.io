@@ -626,6 +626,7 @@ const CASES = [
   { slug:"materials/lame-lambda", inputs:{"E":"200e9","nu":"-1"}, expect:["ν 在 −1 到 0.5 之间"], ref:"ν=-1 使 (1+ν)=0，旧实现输出 Infinity；修复后拒绝。" },
   { slug:"materials/lame-lambda", inputs:{"E":"200e9","nu":"0.5"}, expect:["ν 在 −1 到 0.5 之间"], ref:"ν=0.5 使 (1−2ν)=0，旧实现输出无穷；修复后拒绝。" },
   { slug:"materials/lame-lambda", inputs:{"E":"200e9","nu":"-0.3"}, expect:["-53.57"], ref:"负泊松比（拉胀）在 −1<ν<0 内合法，λ=-53.57 GPa，不应仅凭 λ 负号判无效。" },
+  { slug:"materials/lame-lambda", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/materials/lame-lambda.html','utf8');var seg=h.slice(h.indexOf('function __llChart'),h.indexOf('function __llShow'));var ok=h.indexOf('rows:rows,cur:cur')>=0&&seg.indexOf('var cur=s.cur')>=0&&seg.indexOf('+cur.toFixed')<0&&seg.indexOf('curTxt')>=0;document.getElementById('__tbProbe').textContent='LLCUR '+((ok)?'OK':'BAD');"], expect:["LLCUR OK"], ref:"第510批：当前泊松比由 __llSweep 返回并由图表读取，修复 __llChart 直接引用局部 cur 导致的 ReferenceError；旧实现 seg 含 '+cur.toFixed' 且无 cur=s.cur。" },
   { slug:"materials/brinell-hardness", inputs:{"F":"3000","D":"10","d":"4.2"}, expect:["21.0"], ref:"ISO 6506 例：F=3000 N、D=10 mm、d=4.2 mm，A=πD h≈1.863 mm²，HBW=0.102×3000/A≈164? 这里按页面实算核对 0.102 系数。" },
   { slug:"materials/brinell-hardness", inputs:{"F":"3000","D":"10","d":"10"}, expect:["必须小于球径 D"], ref:"d=D 时球冠深度为 D/2 但压痕直径等于球径，根号为零；d>D 时无实数解，旧实现仍算占位。" },
   { slug:"materials/brinell-hardness", inputs:{"F":"-3000","D":"10","d":"4.2"}, expect:["须为正"], ref:"负载荷会得负硬度；修复后拒绝并清明细。" },
