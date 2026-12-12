@@ -252,6 +252,7 @@ function calcTool(){
             if(!v.ok){ToolBox.setResult('result','<p class="tip-error">'+v.msg+'</p>');var tt=document.getElementById('optical_path_lengthTable');if(tt)tt.innerHTML='';return;}
             const n=v.n, L=v.L;
             const op = n*L;
+            if(!isFinite(op)){ToolBox.setResult('result','<p class="tip-error">计算结果超出数值范围，请减小折射率或几何路程。</p>');var tt0=document.getElementById('optical_path_lengthTable');if(tt0)tt0.innerHTML='';return;}
             const __g1=dataGrid([ [op.toFixed(1)+' mm', '光程 = n·L'],
                 [(n*L/1000).toFixed(6), '光程 (m)'],
                 [(n-1).toFixed(6), '折射率增量'],
@@ -272,14 +273,15 @@ function __optical_path_lengthExtras(){
     if(!v.ok){ if(tt)tt.innerHTML=''; return; }
     var n=v.n, L=v.L;
     var op = n*L;
+    if(!isFinite(op)){ if(tt)tt.innerHTML=''; return; }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#optical_path_lengthTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['光程 = n·L', op.toFixed(1)+' mm'],
-            ['光程 (m)', (n*L/1000).toFixed(6)],
+            ['光程 (m)', (op/1000).toFixed(6)],
             ['折射率增量', (n-1).toFixed(6)],
-            ['光程与（n+1）之比', (op/Math.max(n+1,1e-9)).toFixed(4)],
+            ['光程与（n+1）之比', (op/(n+1)).toFixed(4)],
         ]
     });
     TBKit.history.record({n:__optical_path_lengthRaw('n'), L:__optical_path_lengthRaw('L'), op:op});
@@ -353,9 +355,11 @@ function __opplSweep(){
   var labels=[], dO=[], dR=[];
   for(var k=0;k<=10;k++){
     var nk=1+0.1*k;
+    var ok_=nk*L, rk=ok_/(nk+1);
+    if(!isFinite(ok_)||!isFinite(rk))return null;
     labels.push((Math.round(nk*100)/100)+'');
-    dO.push(Math.round(nk*L*100)/100);
-    dR.push(Math.round(nk*L/(nk+1)*100)/100);
+    dO.push(Math.round(ok_*100)/100);
+    dR.push(Math.round(rk*100)/100);
   }
   return {labels:labels,dO:dO,dR:dR};
 }

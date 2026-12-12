@@ -535,6 +535,27 @@ const CASES = [
     "ref": "f/D 溢出为 Infinity 时不得写明细或历史，扫描返回 null；级差须说明以 f/1 为零点。旧实现只查输入有限，仍会把 Infinity 写入附表。"
   },
   {
+    "slug": "optical/optical-path-length",
+    "inputs": { "n": "2", "L": "1e308" },
+    "clicks": ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},matrix:{table:function(){}},history:{record:function(){throw new Error('recorded');},mount:function(){}},preset:{bar:function(){}}};var t=document.getElementById('optical_path_lengthTable');t.innerHTML='old';__optical_path_lengthExtras();var ok=t.innerHTML===''&&__opplSweep()===null;document.getElementById('__tbProbe').textContent='OPLOVF '+(ok?'OK':'BAD t='+t.innerHTML);"],
+    "expect": ["OPLOVF OK"],
+    "ref": "n=2、L=1e308 使 n·L 溢出为 Infinity：明细不得写入、历史不得记录，扫描返回 null；旧实现只查输入有限。"
+  },
+  {
+    "slug": "optical/optical-path-length",
+    "inputs": { "n": "1.5", "L": "0" },
+    "clicks": ["var v=__oplRead(),s=__opplSweep();var ok=!!(v.ok&&s&&s.dO.every(function(x){return x===0;}));document.getElementById('__tbProbe').textContent='OPLZERO '+(ok?'OK':'BAD');"],
+    "expect": ["OPLZERO OK"],
+    "ref": "几何路程 L=0 是合法边界（光程为 0），新增溢出守卫不得把它误判为空值或无效。"
+  },
+  {
+    "slug": "optical/microscope-magnification",
+    "inputs": { "fo": "1", "fe": "25", "L": "1e308", "D": "250" },
+    "clicks": ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},matrix:{table:function(){}},history:{record:function(){throw new Error('recorded');},mount:function(){}},preset:{bar:function(){}}};var t=document.getElementById('microscope_magnificationTable');t.innerHTML='old';__microscope_magnificationExtras();var ok=t.innerHTML===''&&__mcmpSweep()===null;document.getElementById('__tbProbe').textContent='MCMOVF '+(ok?'OK':'BAD t='+t.innerHTML);"],
+    "expect": ["MCMOVF OK"],
+    "ref": "fo=1、fe=25、L=1e308、D=250 使总放大率溢出为 Infinity：不得写明细/历史，扫描返回 null。"
+  },
+  {
     "slug": "optical/edge-bevel",
     "inputs": {
       "thickness": "42",

@@ -312,6 +312,7 @@ const fo=num('fo'), fe=num('fe'), L=num('L'), D=num('D');
             if(L<=0){ToolBox.setResult('result','<p style="color:var(--danger);">光学筒长 L 须大于 0。</p>');return;}
             if(D<=0){ToolBox.setResult('result','<p style="color:var(--danger);">明视距离 D 须大于 0。</p>');return;}
             const M = (L/fo)*(D/fe);
+            if(!isFinite(M)){ToolBox.setResult('result','<p style="color:var(--danger);">计算结果超出数值范围，请检查焦距、筒长与明视距离。</p>');return;}
             const __g2=dataGrid([ [M.toFixed(0)+' ×', '总放大率 M = (L/f₀)(D/fₑ)'],
                 [(L/fo).toFixed(1)+' ×', '物镜放大率'],
                 [(D/fe).toFixed(1)+' ×', '目镜放大率']
@@ -333,13 +334,15 @@ function __microscope_magnificationExtras(){
     var valid=isFinite(fo)&&isFinite(fe)&&isFinite(L)&&isFinite(D)&&fo>0&&fe>0&&L>0&&D>0;
     if(!valid){ if(tt)tt.innerHTML=''; return; }
     var M = (L/fo)*(D/fe);
+    var obj = L/fo, eye = D/fe;
+    if(!isFinite(M)||!isFinite(obj)||!isFinite(eye)){ if(tt)tt.innerHTML=''; return; }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#microscope_magnificationTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['总放大率 M = (L/f₀)(D/fₑ)', M.toFixed(0)+' ×'],
-            ['物镜放大率', (L/fo).toFixed(1)+' ×'],
-            ['目镜放大率', (D/fe).toFixed(1)+' ×'],
+            ['物镜放大率', obj.toFixed(1)+' ×'],
+            ['目镜放大率', eye.toFixed(1)+' ×'],
         ]
     });
     TBKit.history.record({fo:__microscope_magnificationRaw('fo'), fe:__microscope_magnificationRaw('fe'), L:__microscope_magnificationRaw('L'), D:__microscope_magnificationRaw('D'), M:M});
@@ -396,9 +399,12 @@ function __mcmpSweep(){
   var labels=[], dM=[], dE=[];
   for(var k=0;k<=10;k++){
     var fok=fo0*(0.5+0.15*k);
+    if(!isFinite(fok)||fok<=0)return null;
+    var mk=(L/fok)*(D/fe), ek=D/fe;
+    if(!isFinite(mk)||!isFinite(ek))return null;
     labels.push((Math.round(fok*100)/100)+'');
-    dM.push(Math.round((L/fok)*(D/fe)*100)/100);
-    dE.push(Math.round(D/fe*100)/100);
+    dM.push(Math.round(mk*100)/100);
+    dE.push(Math.round(ek*100)/100);
   }
   return {labels:labels,dM:dM,dE:dE};
 }
