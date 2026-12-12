@@ -7457,7 +7457,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     expect: ["NIEMASK OK"],
     ref: "第372批：结果默认脱敏，完整 NIE 与七位数字不回显；历史与导出复用脱敏后的结果文本。"
   },
-  ,{ slug:"finance/curp-validator", inputs:{input:"BOXA100820HMNRRNB2"}, clicks:["validate();"], expect:["BOXA••••••••B2","出生年份（脱敏）： 2010"], ref:"第519批：结果与快照均不含完整 CURP；号码中段、生日月日、性别与辅音脱敏，仅保留校验所需州码与校验位。" }
+  { slug:"finance/curp-validator", inputs:{input:"BOXA100820HMNRRNB2"}, clicks:["validate();"], expect:["BOXA••••••••B2","出生年份（脱敏）： 2010"], ref:"第519批：结果与快照均不含完整 CURP；号码中段、生日月日、性别与辅音脱敏，仅保留校验所需州码与校验位。" }
 
 ];
 
@@ -7466,7 +7466,9 @@ async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   let pass = 0; const fails = [];
-  for (const c of cases) {
+  for (let ci=0; ci<cases.length; ci++) {
+    const c = cases[ci];
+    if (!c) { console.log("⚠️ HOLE_AT "+ci+" prev="+((cases[ci-1]||{}).slug)+" next="+((cases[ci+1]||{}).slug)); continue; }
     try {
       const r = await runCase(c);
       if (r.ok) { pass++; }
