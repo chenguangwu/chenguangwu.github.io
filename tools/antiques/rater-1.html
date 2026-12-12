@@ -319,8 +319,9 @@ function calc(){
     totalDeduct+=d;
     if(d>0) detail.push(it.label+'：'+SEV_LABEL[sev]+'（-'+d+'）');
   });
-  var score=base-totalDeduct;
-  if(score<1) score=1;
+  var rawScore=base-totalDeduct;
+  var clipped=rawScore<1;
+  var score=clipped?1:rawScore;
   var gr=type==='coin'?coinGrade(score):stampGrade(score);
 
   var detailHtml=detail.length?detail.join('；'):'未发现明显瑕疵';
@@ -328,7 +329,9 @@ function calc(){
       '<div class="stat-card"><div class="val" style="color:'+gr.c+';">'+score+'</div><div class="lbl">品相得分 / '+base+'</div></div>'+
       '<div class="stat-card"><div class="val" style="color:'+gr.c+';">'+gr.g+'</div><div class="lbl">自定义档（不是机构等级）</div></div>'+
       '<div class="stat-card"><div class="val" style="color:var(--text-secondary);">'+totalDeduct+'</div><div class="lbl">累计扣分</div></div>'+
+      '<div class="stat-card"><div class="val" style="color:var(--text-secondary);">'+rawScore+'</div><div class="lbl">原始分（截断前）</div></div>'+
     '</div>'+
+    (clipped?'<p class="tip-box tip-warn"><strong>已触发下限：</strong>原始分 '+rawScore+' 低于 1，最终分按 1 展示；这是自定义下限，不是机构评级规则。</p>':'<p style="font-size:13px;color:var(--text-muted);">原始分 '+rawScore+'，未低于下限 1，未发生截断。</p>')+
     '<p><strong>自定义档：</strong><strong style="color:'+gr.c+';font-size:16px;">'+gr.g+'（'+gr.l+'）</strong></p>'+
     '<p><strong>扣分明细：</strong>'+detailHtml+'</p>'+
     '<p style="margin-top:6px;"><strong>评估参考：</strong>'+(type==='coin'?'纪念币以“无录入扣分”为满分基准，磨损、划痕、原光流失等只在本自定义模型内扣分；分数与自定义档不映射 MS/AU 等机构等级，也不能据此判断是否未流通。':'邮票以齿孔、背胶、居中与无折痕为全品核心要素；本模型对严重瑕疵单设较重扣分，但最终等级仍由六项合计决定，严重项未必单独把总分压到中品以下，且不等同于机构「任一严重瑕疵即降级」的规则。')+'</p>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -346,13 +349,14 @@ function copyResult(){
     totalDeduct+=d;
     if(d>0) detail.push((en?(labelEn[it.label]||it.label):it.label)+'：'+(en?SEV_LABEL_EN[sev]:SEV_LABEL[sev])+(en?' (-'+d+')':'（-'+d+'）'));
   });
-  var score=Math.max(1,base-totalDeduct);
+  var rawScore=base-totalDeduct,clipped=rawScore<1;
+  var score=clipped?1:rawScore;
   var gr=type==='coin'?coinGrade(score):stampGrade(score);
   var txt;
   if(en){
-    txt='Condition score (custom estimate, not an institutional grade)\nType: '+(type==='coin'?'Coin':'Stamp')+'\nScore: '+score+'/'+base+'  Custom tier: '+gr.g+' ('+(gr.lEn||gr.l)+')\nTotal deductions: '+totalDeduct+'\nFlaws: '+(detail.length?detail.join('; '):'None')+'\nNote: this is a custom flaw-deduction model and does not represent NGC/PCGS/PSE grading.';
+    txt='Condition score (custom estimate, not an institutional grade)\nType: '+(type==='coin'?'Coin':'Stamp')+'\nScore: '+score+'/'+base+'  Raw score before any floor: '+rawScore+'  Floor applied: '+(clipped?'yes':'no')+'  Custom tier: '+gr.g+' ('+(gr.lEn||gr.l)+')\nTotal deductions: '+totalDeduct+'\nFlaws: '+(detail.length?detail.join('; '):'None')+'\nNote: this is a custom flaw-deduction model and does not represent NGC/PCGS/PSE grading.';
   }else{
-    txt='品相评分（自定义估算，非机构评级）\n类型：'+(type==='coin'?'纪念币':'邮票')+'\n得分：'+score+'/'+base+'  自定义档：'+gr.g+'（'+gr.l+'）\n累计扣分：'+totalDeduct+'\n瑕疵：'+(detail.length?detail.join('；'):'无')+'\n说明：本结果为自定义扣分模型，不代表 NGC/PCGS/PSE 等机构评级。';
+    txt='品相评分（自定义估算，非机构评级）\n类型：'+(type==='coin'?'纪念币':'邮票')+'\n得分：'+score+'/'+base+'  截断前原始分：'+rawScore+'  是否触发下限：'+(clipped?'是':'否')+'  自定义档：'+gr.g+'（'+gr.l+'）\n累计扣分：'+totalDeduct+'\n瑕疵：'+(detail.length?detail.join('；'):'无')+'\n说明：本结果为自定义扣分模型，不代表 NGC/PCGS/PSE 等机构评级。';
   }
   ToolBox.copyText(txt, i18nText('msg197'));
 }
@@ -547,11 +551,11 @@ function __rater_1Export(){
       var sev=parseInt(el.value)||0,d=items[i].deduct[sev];td+=d;
       rows.push([items[i].label, SEV_LABEL[sev], d]);
     }
-    var score=Math.max(1,base-td),gr=type==='coin'?coinGrade(score):stampGrade(score);
+    var rawScore=base-td,clipped=rawScore<1,score=clipped?1:rawScore,gr=type==='coin'?coinGrade(score):stampGrade(score);
     var tbl=document.createElement('table'),hr=document.createElement('tr');
     (en?['Type','Flaw item','Severity','Deduction']:['类型','瑕疵项','程度','扣分']).forEach(function(x){var th=document.createElement('th');th.textContent=x;hr.appendChild(th);});tbl.appendChild(hr);
     rows.forEach(function(r){var tr=document.createElement('tr');[type==='coin'?(en?'Coin':'纪念币'):(en?'Stamp':'邮票'),r[0],r[1],String(r[2])].forEach(function(x){var td=document.createElement('td');td.textContent=x;tr.appendChild(td);});tbl.appendChild(tr);});
-    var tr2=document.createElement('tr');[en?'Summary':'汇总',en?('Score '+score+'/'+base+' · tier '+gr.g):('得分 '+score+'/'+base+' · 自定义档 '+gr.g),en?'Custom estimate, not institutional grade':'自定义估算，非机构评级',''].forEach(function(x){var td=document.createElement('td');td.textContent=x;tr2.appendChild(td);});tbl.appendChild(tr2);
+    var tr2=document.createElement('tr');[en?'Summary':'汇总',en?('Score '+score+'/'+base+' · raw '+rawScore+' · floor '+(clipped?'applied':'not applied')+' · tier '+gr.g):('得分 '+score+'/'+base+' · 截断前 '+rawScore+' · 下限'+(clipped?'已触发':'未触发')+' · 自定义档 '+gr.g),en?'Custom estimate, not institutional grade':'自定义估算，非机构评级',''].forEach(function(x){var td=document.createElement('td');td.textContent=x;tr2.appendChild(td);});tbl.appendChild(tr2);
     TBKit.util.exportTable(tbl,'rater-current.csv');
 }
 function __rater_1Presets(){
