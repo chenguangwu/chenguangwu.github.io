@@ -140,7 +140,7 @@
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="长度、重量、面积、体积、时间、角度等单位转换">Convert common education units such as length, weight, area, volume, time and angle.</p>
 
 <div class="tabs">
-  <div id="edu_unit_converterPresets"></div><button type="button" class="tab-btn active" onclick="switchTab('calc',this)">转换</button><button class="btn" type="button" onclick="__edu_unit_converterExport()">导出明细 CSV</button>
+  <div id="edu_unit_converterPresets"></div><button type="button" class="tab-btn active" onclick="switchTab('calc',this)">转换</button><button class="btn" type="button" onclick="__edu_unit_converterExportCurrent()">导出当前结果 CSV</button><button class="btn" type="button" onclick="__edu_unit_converterExport()">导出历史记录 CSV</button>
   <button type="button" class="tab-btn" onclick="switchTab('guide',this)">使用说明</button>
   <button type="button" class="tab-btn" onclick="switchTab('reference',this)">参考数据</button>
   <button type="button" class="tab-btn" onclick="switchTab('history',this)">历史记录</button>
@@ -389,7 +389,9 @@ function swapUnits(){
   // 交换后保留同一物理量：用当前结果的未舍入值作为新源值，而不是保留原数值。
   if(hadResult&&__lastResult!==null&&__lastResult!==undefined){
     fromVal.value=toVal.value;
-    pendingRaw=__lastResult;
+    // 用可见结果（已按页面规则舍入）回算，保证输入框显示与后续计算口径一致。
+    pendingRaw=parseFloat(toVal.value);
+    if(!Number.isFinite(pendingRaw)) pendingRaw=__lastResult;
   }else{
     pendingRaw=null;
   }
@@ -410,6 +412,7 @@ function convert(silent){
   const v=(pendingRaw!==null)?pendingRaw:parseFloat(raw);
   pendingRaw=null;
   if(!Number.isFinite(v)){
+    cancelHistorySave();
     window.__lastResult=null;
     document.getElementById('toVal').value='';
     document.getElementById('info').textContent=/^en/i.test(document.documentElement.lang||'')?'Please enter a valid finite number.':'请输入有效数值（有限数）后再换算。';
@@ -418,6 +421,7 @@ function convert(silent){
   const base=v*u[f].v;
   const res=base/u[t].v;
   if(!Number.isFinite(res)){
+    cancelHistorySave();
     window.__lastResult=null;
     document.getElementById('toVal').value='';
     document.getElementById('info').textContent=/^en/i.test(document.documentElement.lang||'')?'Result is out of range; check the units and value.':'结果超出可表示范围，请检查单位与数值。';
@@ -560,7 +564,7 @@ document.addEventListener('DOMContentLoaded',function(){
 
 var __edu_unit_converter_last=0,__edu_unit_converter_skip=false;
 function __edu_unit_converterSnap(){
-    var out={};
+    var out={__cat:curCat};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){
         var e=els[i];
@@ -606,6 +610,12 @@ function __edu_unit_converterRender(keys,rk,en){
         TBKit.history.mount('#edu_unit_converterHist',function(rec){
             __edu_unit_converter_skip=true;
             try{
+                if(!rec.__cat||!cats[rec.__cat]){
+                    ToolBox.showToast('该历史记录未保存换算类别，无法安全还原；请重新选择类别后换算。','warning');
+                    __edu_unit_converter_skip=false;
+                    return;
+                }
+                setCat(rec.__cat,true);
                 // 恢复前先清空未记录的勾选：旧记录是稀疏的（只存勾选中的项），
                 // 不清理会把当前多勾的权限带过来（600→777→恢复 600 仍显示 777）。
                 var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');
@@ -640,7 +650,7 @@ function __edu_unit_converterExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__edu_unit_converter_skip) return;
     var snap=__edu_unit_converterSnap();
-    var keys=Object.keys(snap);
+    var keys=Object.keys(snap).filter(function(k){return k!=='__cat';});
     if(!keys.length) return;
     var res=__edu_unit_converterResText();
     if(!res) return;
@@ -660,17 +670,30 @@ function __edu_unit_converterExtras(){
     __edu_unit_converter_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec.__cat=snap.__cat;
     rec[rk]=res;
     rec.__tbScore=__edu_unit_converterScore(res);
     TBKit.history.record(rec);
     __edu_unit_converterRender(keys,rk,en);
+}
+function __edu_unit_converterExportCurrent(){
+    if (typeof TBKit === 'undefined') return;
+    var res=__edu_unit_converterResText();
+    if(!res){ToolBox.showToast('当前没有有效换算结果；历史记录请用“导出历史记录 CSV”。','warning');return;}
+    var snap=__edu_unit_converterSnap(); var keys=Object.keys(snap).filter(function(k){return k!=='__cat';});
+    var en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    var cc=(typeof csvCell==='function')?csvCell:function(v){var t=String(v==null?'':v);return /[\",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;};
+    var head=keys.concat([en?'Result':'结果']).map(cc).join(',');
+    var row=keys.map(function(k){return cc(snap[k]);}).concat([cc(res)]).join(',');
+    var dl=(TBKit.util&&TBKit.util.downloadText)||window.downloadText;
+    if(dl)dl('edu-unit-converter-current.csv',head+'\n'+row,'text/csv');
 }
 function __edu_unit_converterExport(){
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#edu_unit_converterTable');
         if(!box||!box.querySelector('tr')){
-            var snap=__edu_unit_converterSnap(); var keys=Object.keys(snap);
+            var snap=__edu_unit_converterSnap(); var keys=Object.keys(snap).filter(function(k){return k!=='__cat';});
             var en=(TBKit.util&&TBKit.util.isEn())?true:false;
             __edu_unit_converterRender(keys,en?'Result':'结果',en);
         }

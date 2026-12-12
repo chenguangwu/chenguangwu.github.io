@@ -343,6 +343,13 @@ const CASES = [
     ref: "复核重做：清空历史、原生历史回放、共享历史回放三条路径都必须取消 800ms 待保存定时器（旧码仅 convert 静默/清空输入时取消）；共享回放路径取消计时、静默重算并切回转换页，不再无参调 switchTab 命中 tab-undefined。桩内 setTimeout 立即执行，待保存回调不可捕获，故按源码调用点断言：cancelHistorySave() 调用 ≥4 处，mount 回调块内含 cancelHistorySave/convert(true)/switchTabByName 且无裸 switchTab()。旧码调用仅 1 处 ⇒ calls=1 转红。",
   },
   {
+    slug: "edu/edu-unit-converter",
+    inputs: { fromVal: "7" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/edu-unit-converter.html','utf8');var ok=h.indexOf(\"out={__cat:curCat}\")>=0&&h.indexOf('rec.__cat=snap.__cat')>=0&&h.indexOf('setCat(rec.__cat,true)')>=0&&h.indexOf(\"未保存换算类别\")>=0&&h.indexOf('pendingRaw=parseFloat(toVal.value)')>=0&&h.indexOf('导出当前结果 CSV')>=0&&h.indexOf('导出历史记录 CSV')>=0;document.getElementById('__tbProbe').textContent='UNITCAT '+(ok?'OK':'BAD');"],
+    expect: ["UNITCAT OK"],
+    ref: "第501批：历史快照显式保存类别并先恢复类别再回填单位；旧记录缺类别明确提示不猜；交换用可见结果回算；当前结果与历史记录导出分列两个按钮。"
+  },
+  {
     slug: "edu/study-planner",
     inputs: { dailyHours: "7" },
     clicks: ["var mk=document.getElementById('dailyHours').value;var t=document.getElementById('statToday').textContent;document.getElementById('__tbProbe').textContent='INIT0 '+(mk==='7'&&String(t).trim()==='0'?'OK':'BAD');"],
