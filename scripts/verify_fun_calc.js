@@ -1973,6 +1973,12 @@ const CASES = [
   expect:["BREAKMOD OK"],
   ref:"第352批：打砖块 keydown 须先放行修饰键组合，Ctrl/Meta+A 等快捷键不得被左移逻辑吞掉。"
 }
+,{
+  slug:"fun/daily-riddle",
+  clicks:["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/daily-riddle.html','utf8'));var ok=h.indexOf('var html=drT(\\'已使用')>=0&&h.indexOf('Hints used: <b>')>=0&&h.indexOf('(fully revealed)')>=0&&h.indexOf(\"var html='已使用\")<0;document.getElementById('__tbProbe').textContent='DRHINTEN '+(ok?'OK':'BAD');"],
+  expect:["DRHINTEN OK"],
+  ref:"第513批：提示面板文案按 drT 输出中英文，不再在英文态硬编码中文“已使用 N 级提示”。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
