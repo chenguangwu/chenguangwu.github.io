@@ -269,14 +269,36 @@ calc();
 }
 var pts=[{x:0,y:0},{x:100,y:0},{x:100,y:80},{x:0,y:80}];
 function renderPoints(){
-var n=parseInt($('pointCount').value)||4;if(n<3)n=3;if(n>10)n=10;
-while(pts.length<n)pts.push({x:0,y:0});while(pts.length>n)pts.pop();
+var raw=String($('pointCount').value||'').trim();var n=Number(raw);var enP=__faEn();
+if(!Number.isInteger(n)||n<3||n>10){
+  $('pointsInputs').innerHTML='<div class="tip-box tip-error">'+(enP?'Vertex count must be an integer from 3 to 10; the entered vertices are kept unchanged.':'顶点数须为 3–10 的整数；已录入顶点不会被清空。')+'</div>';
+  $('result').innerHTML='<div class="tip-box tip-error">'+(enP?'Fix the vertex count before calculating.':'请先修正顶点数后再计算。')+'</div>';
+  return;
+}
+while(pts.length<n)pts.push({x:0,y:0});
 var html='<div style="max-height:200px;overflow-y:auto;">';
-var enP=__faEn();
-for(var i=0;i<n;i++){html+='<div class="input-row" style="margin-bottom:4px;"><div><label for="px'+i+'">'+(enP?'Point ':'点')+(i+1)+' X(m)</label><input type="number" id="px'+i+'" value="'+pts[i].x+'" oninput="updatePoint('+i+',this.value,1)" style="font-size:12px;" placeholder="'+(enP?'e.g. ':'如 ')+pts[i].x+'"></div><div><label for="py'+i+'">Y(m)</label><input type="number" id="py'+i+'" value="'+pts[i].y+'" oninput="updatePoint('+i+',this.value,0)" style="font-size:12px;" placeholder="'+(enP?'e.g. ':'如 ')+pts[i].y+'"></div></div>';}
+for(var i=0;i<n;i++){html+='<div class="input-row" style="margin-bottom:4px;"><div><label for="px'+i+'">'+(enP?'Point ':'点')+(i+1)+' X(m)</label><input type="number" id="px'+i+'" value="'+(isFinite(pts[i].x)?pts[i].x:'')+'" oninput="updatePoint('+i+',this.value,1)" style="font-size:12px;" placeholder="'+(enP?'e.g. ':'如 ')+'0"></div><div><label for="py'+i+'">Y(m)</label><input type="number" id="py'+i+'" value="'+(isFinite(pts[i].y)?pts[i].y:'')+'" oninput="updatePoint('+i+',this.value,0)" style="font-size:12px;" placeholder="'+(enP?'e.g. ':'如 ')+'0"></div></div>';}
 html+='</div>';const __g3=html;$('pointsInputs').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));calc();
 }
 function updatePoint(i,v,xy){var pv=parseFloat(v);var p=isFinite(pv)?pv:NaN;if(xy)pts[i].x=p;else pts[i].y=p;calc();}
+function __faOrient(a,b,c){return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);}
+function __faSegCross(a,b,c,d){
+  var o1=__faOrient(a,b,c),o2=__faOrient(a,b,d),o3=__faOrient(c,d,a),o4=__faOrient(c,d,b);
+  return (o1*o2<0&&o3*o4<0);
+}
+function __faPolyError(n){
+  var en=__faEn();
+  if(!Number.isInteger(n)||n<3||n>10)return en?'Vertex count must be an integer from 3 to 10.':'顶点数须为 3–10 的整数。';
+  if(pts.length<n)return en?'Not enough vertices; keep filling the coordinates.':'顶点数量不足，请继续填写坐标。';
+  var arr=pts.slice(0,n);
+  for(var i=0;i<n;i++){if(!isFinite(arr[i].x)||!isFinite(arr[i].y))return en?'Every vertex needs a finite X and Y; blank is not the same as 0.':'每个顶点都须有有限的 X、Y；空值不等于 0。';}
+  for(var i=0;i<n;i++)for(var j=i+1;j<n;j++){if(arr[i].x===arr[j].x&&arr[i].y===arr[j].y)return en?'Duplicate vertex: two vertices share the same coordinates.':'存在重复顶点：两个顶点坐标相同。';}
+  for(var i=0;i<n;i++)for(var j=i+1;j<n;j++){
+    if(j===i||j===(i+1)%n||i===(j+1)%n)continue;
+    if(__faSegCross(arr[i],arr[(i+1)%n],arr[j],arr[(j+1)%n]))return en?'Self-intersecting polygon: edges cross; check the vertex order.':'多边形自交：边与边相交，请检查顶点顺序。';
+  }
+  return '';
+}
 function calc(){
 var en=__faEn();
 var S=0;
@@ -293,7 +315,7 @@ if(curShape===0){var a=parseFloat($('len1').value)||0,b=parseFloat($('len2').val
 else if(curShape===1){var a=parseFloat($('len1').value)||0,h=parseFloat($('len2').value)||0;S=a*h/2;}
 else if(curShape===2){var a=parseFloat($('len1').value)||0,b=parseFloat($('len2').value)||0,h=parseFloat($('len3').value)||0;S=(a+b)*h/2;}
 else if(curShape===3){var r=parseFloat($('len1').value)||0;S=Math.PI*r*r;}
-else if(curShape===4){var n=pts.length;if(n>=3){var s1=0,s2=0;for(var i=0;i<n;i++){var j=(i+1)%n;s1+=pts[i].x*pts[j].y;s2+=pts[j].x*pts[i].y;}S=Math.abs(s1-s2)/2;}}
+else if(curShape===4){var nRaw=String($('pointCount').value||'').trim();var n=Number(nRaw);var polyErr=__faPolyError(n);if(polyErr){$('result').innerHTML='<div class="tip-box tip-error">'+polyErr+'</div>';return;}var s1=0,s2=0;for(var i=0;i<n;i++){var j=(i+1)%n;s1+=pts[i].x*pts[j].y;s2+=pts[j].x*pts[i].y;}S=Math.abs(s1-s2)/2;}
 if(!(S>0)){$('result').innerHTML='<div class="tip-box tip-error">'+(en?'Please enter a valid side length/radius; polygons need at least 3 non-overlapping vertices':'请输入有效的边长/半径；多边形需至少3个不重合顶点')+'</div>';return;}
 var Sflat=(document.getElementById('areaType').value==='flat')?S:S*cosS;var mu=Sflat/666.67;var ha=Sflat/10000;var km2=Sflat/1000000;
 var slopeClass=slope<5?(en?'Flat slope':'平坡'):slope<15?(en?'Gentle slope':'缓坡'):slope<25?(en?'Steep slope':'斜坡'):slope<35?(en?'Very steep slope':'陡坡'):(en?'Very steep slope':'急坡');
@@ -315,10 +337,10 @@ const __g4='<h3 style="text-align:center;margin-bottom:12px;">'+(en?'📐 Area r
 '</table></div>'+
 '<div class="tip-box tip-success" style="margin-top:12px;">'+(en?'💡 At 167 trees per mu, about <strong>':'💡 按每亩167株计算，可造林约 <strong>')+Math.round(mu*167)+(en?'</strong> trees can be planted.':'</strong> 株</div>');$('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
-function saveHistory(){var r={time:new Date().toLocaleString('zh-CN'),shape:curShape,shapeName:__faEn()?(SHAPES[curShape].nameEn||SHAPES[curShape].name):SHAPES[curShape].name,areaType:document.getElementById('areaType').value,aspect:document.getElementById('aspect').value,slope:$('slope').value,len1:$('len1')?$('len1').value:'',len2:$('len2')?$('len2').value:'',len3:$('len3')?$('len3').value:'',pointCount:curShape===4?$('pointCount').value:'',pts:curShape===4?JSON.stringify(pts):''};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
+function saveHistory(){if(curShape===4){var __n=Number(String($('pointCount').value||'').trim());var __e=__faPolyError(__n);if(__e){ToolBox.showToast(__e,'warning');return;}}var r={time:new Date().toLocaleString('zh-CN'),shape:curShape,shapeName:__faEn()?(SHAPES[curShape].nameEn||SHAPES[curShape].name):SHAPES[curShape].name,areaType:document.getElementById('areaType').value,aspect:document.getElementById('aspect').value,slope:$('slope').value,len1:$('len1')?$('len1').value:'',len2:$('len2')?$('len2').value:'',len3:$('len3')?$('len3').value:'',pointCount:curShape===4?$('pointCount').value:'',pts:curShape===4?JSON.stringify(pts):''};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
 function getHistory(){try{return JSON.parse(localStorage.getItem(HK)||'[]');}catch(e){return[];}}
 function renderHistory(){var en=__faEn();var h=getHistory();if(!h.length){$('historyList').innerHTML='<div class="history-empty">'+(en?'No history yet':'暂无历史')+'</div>';return;}const __g6=h.map(function(r,i){return '<div class="history-item" onclick="loadHistory('+i+')"><div class="time">'+r.time+'</div><div class="summary">'+(r.shapeName||r.shape)+'</div></div>';}).join('');$('historyList').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));}
-function loadHistory(i){var h=getHistory();var r=h[i];if(!r)return;curShape=r.shape;switchTab('calc');renderShapes();if($('areaType')&&r.areaType!==undefined)$('areaType').value=r.areaType;if($('aspect')&&r.aspect!==undefined)$('aspect').value=r.aspect;if($('slope'))$('slope').value=r.slope||0;if(curShape===4&&r.pts){try{pts=JSON.parse(r.pts);}catch(e){}if($('pointCount'))$('pointCount').value=r.pointCount||pts.length;renderPoints();}else{if($('len1')&&r.len1!=='')$('len1').value=r.len1;if($('len2')&&r.len2!=='')$('len2').value=r.len2;if($('len3')&&r.len3!=='')$('len3').value=r.len3;calc();}}
+function loadHistory(i){var h=getHistory();var r=h[i];if(!r)return;var __miss=[];if(r.areaType===undefined)__miss.push(__faEn()?'area type':'面积口径');if(r.aspect===undefined)__miss.push(__faEn()?'aspect':'坡向');curShape=r.shape;switchTab('calc');renderShapes();if($('areaType')&&r.areaType!==undefined)$('areaType').value=r.areaType;if($('aspect')&&r.aspect!==undefined)$('aspect').value=r.aspect;if($('slope'))$('slope').value=r.slope||0;if(curShape===4&&r.pts){try{pts=JSON.parse(r.pts);}catch(e){}if($('pointCount'))$('pointCount').value=r.pointCount||pts.length;renderPoints();}else{if($('len1')&&r.len1!=='')$('len1').value=r.len1;if($('len2')&&r.len2!=='')$('len2').value=r.len2;if($('len3')&&r.len3!=='')$('len3').value=r.len3;calc();}if(__miss.length)ToolBox.showToast((__faEn()?'Old record lacks ':'旧记录缺少 ')+__miss.join(__faEn()?', ':'、')+(__faEn()?'; the current page selection is kept. Confirm before using the result.':'；已保留当前页面选择，请确认面积口径后再使用结果。'),'warning');}
 function clearHistory(){if(confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear?":"清空?"))){localStorage.removeItem(HK);renderHistory();}}
 function resetForm(){curShape=0;pts=[{x:0,y:0},{x:100,y:0},{x:100,y:80},{x:0,y:80}];$('slope').value=0;$('aspect').value='flat';$('areaType').value='slope';renderShapes();calc();}
 renderShapes();
@@ -446,10 +468,10 @@ function __forest_areaExport(){
 }
 function __forest_areaPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#forest_areaPresets',[{"label":"默认参数","labelEn":"Default","values":{"slope":"0","aspect":"flat","len1":"100","len2":"50"}},
-  {"label":"平地标准样地·坡改","labelEn":"Flat Standard Plot","values":{"slope":"0","aspect":"flat","len1":"100","len2":"50"}},
-  {"label":"阳坡缓坡·15°样地","labelEn":"Sunny Gentle Slope 15°","values":{"slope":"15","aspect":"sunny","len1":"120","len2":"60"}},
-  {"label":"阴坡陡坡·35°不规则地","labelEn":"Shady Steep Slope 35°","values":{"slope":"35","aspect":"shady","len1":"80","len2":"40"}}],function(){ calc(); });
+    TBKit.preset.bar('#forest_areaPresets',[{"label":"默认参数","labelEn":"Default","values":{"slope":"0","aspect":"flat","areaType":"slope","len1":"100","len2":"50"}},
+  {"label":"平地标准样地·坡改","labelEn":"Flat Standard Plot","values":{"slope":"0","aspect":"flat","areaType":"slope","len1":"100","len2":"50"}},
+  {"label":"阳坡缓坡·15°样地","labelEn":"Sunny Gentle Slope 15°","values":{"slope":"15","aspect":"sunny","areaType":"slope","len1":"120","len2":"60"}},
+  {"label":"阴坡陡坡·35°不规则地","labelEn":"Shady Steep Slope 35°","values":{"slope":"35","aspect":"shady","areaType":"slope","len1":"80","len2":"40"}}],function(){ calc(); });
 }
 var __forest_area_f0=(typeof calc==='function')?calc:null;
 if(__forest_area_f0){

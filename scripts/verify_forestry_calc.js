@@ -114,6 +114,30 @@ const CASES = [
   "ref": "⚠ 输入回显（结构性不可修）：坡度量卡直接回显注入的 slope=7，其余样地顶点由动态键注入、非固定输入，无可独立复算的派生量，维持原断言不制造逃生。"
 },
 {
+  "slug": "forestry/forest-area",
+  "clicks": ["curShape=4;document.getElementById('pointCount').value='2';renderPoints();"],
+  "expect": ["顶点数须为 3–10 的整数"],
+  "ref": "第501批：顶点数 2 不再 parseInt 兜底成 3 并继续算，改为明确报错并保留已录入顶点。"
+},
+{
+  "slug": "forestry/forest-area",
+  "clicks": ["curShape=4;document.getElementById('pointCount').value='4';pts=[{x:0,y:0},{x:1,y:1},{x:1,y:1},{x:0,y:2}];renderPoints();"],
+  "expect": ["存在重复顶点"],
+  "ref": "第501批：重复顶点须阻止面积与造林株数计算。"
+},
+{
+  "slug": "forestry/forest-area",
+  "clicks": ["curShape=4;document.getElementById('pointCount').value='4';pts=[{x:0,y:0},{x:10,y:10},{x:0,y:10},{x:10,y:0}];renderPoints();"],
+  "expect": ["多边形自交"],
+  "ref": "第501批：自交多边形（蝴蝶结）须报错，不能按鞋带公式给出看似有效的面积。"
+},
+{
+  "slug": "forestry/forest-area",
+  "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/forestry/forest-area.html','utf8');var ok=h.indexOf('var __miss=[]')>=0&&h.indexOf('旧记录缺少')>=0&&h.indexOf('已保留当前页面选择')>=0&&(h.match(/areaType.:.slope/g)||[]).length>=4;document.getElementById('__tbProbe').textContent='FOROLD '+(ok?'OK':'BAD');"],
+  "expect": ["FOROLD OK"],
+  "ref": "第501批：旧历史缺面积口径/坡向时提示并保留当前选择；四个预设均显式写 areaType，避免沿用上次口径。"
+},
+{
   "slug": "forestry/log-volume",
   "inputs": {
     "diameter": "30",
