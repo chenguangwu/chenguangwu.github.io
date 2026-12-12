@@ -266,7 +266,19 @@ const CASES = [
   clicks: ["var recs=[],cleared=false;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},history:{list:function(){return[];},record:function(r){recs.push(r);},last:function(){return null;},clear:function(){cleared=true;recs=[];}},matrix:{table:function(){}},chart:{line:function(){}}};var oldQ=document.querySelectorAll;document.querySelectorAll=function(s){if(String(s).indexOf('input[id]')>=0)return [{id:'scoreInput',type:'textarea',value:'90'},{id:'fullScore',type:'text',value:'100'}];return oldQ(s);};var r=document.getElementById('result');r.style=r.style||{};r.textContent='平均分 85.5 · 及格率 90%';r.style.display='block';document.getElementById('saveHistory').checked=false;__exam_analysisExtras(true);var n0=recs.length;document.getElementById('saveHistory').checked=true;__exam_analysisExtras(true);var n1=recs.length;document.querySelectorAll=oldQ;var oldC=window.confirm;window.confirm=function(){return true;};__examClearHistory();window.confirm=oldC;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu2/exam-analysis.html','utf8');var ok=src.indexOf('if(!consent || !consent.checked) return;')>=0&&src.indexOf('saveHistory')>=0&&src.indexOf('function __examClearHistory')>=0&&src.indexOf('清除本地历史')>=0;document.getElementById('__tbProbe').textContent='EXHIST '+((n0===0&&n1>=1&&cleared&&ok)?'OK':'BAD n0='+n0+' n1='+n1+' c='+cleared+' s='+ok);"],
   expect: ["EXHIST OK"],
   ref: "考试成绩默认不写历史：未勾选“保存本次成绩到本机历史”时分析不产生记录；勾选后才记录；提供“清除本地历史”独立入口并清空记录/表/图表。"
-},];
+},
+{
+  "slug": "edu/pinyin-typing-practice",
+  "inputs": {},
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync('tools/edu/pinyin-typing-practice.html','utf8');var ok=h.indexOf('已输入字符数 − 错误字母数')>=0&&h.indexOf('typedCount - wrongLetters')>=0&&h.indexOf('err: errors + letterErrors')>=0&&h.indexOf('不输出净速度或平均击键间隔')>=0;document.getElementById('__tbProbe').textContent='PTSTAT '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "PTSTAT OK"
+  ],
+  "ref": "第533批：实时/提交/快照统一按已输入字符扣除错误字母计速度与正确率，未完成音节不再显示 100%/0%，并移除未实现的净速度/击键间隔承诺。"
+}
+];
 async function main() {
   const only = process.argv.slice(2);
   const cases = (only.length ? CASES.filter((c) => c && only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES).filter(Boolean);
@@ -306,3 +318,4 @@ async function main() {
   if (fails.length) process.exit(1);
 }
 if (require.main === module) main();
+

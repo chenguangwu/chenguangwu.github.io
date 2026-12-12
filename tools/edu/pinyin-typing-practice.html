@@ -131,7 +131,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="中文打字练习，速度统计，正确率，多种文本可选">Practice pinyin typing with guided exercises and speed feedback.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">打字速度按正确字符计：速度 = 正确字数 ÷ 用时(分钟)，中文常以字每分计、英文以 WPM 词每分计；正确率 = 正确字符数 ÷ 总输入字符数 × 100%；净速度 = 速度 × 正确率；平均击键间隔 = 总用时 ÷ 总击键数，用于评估输入熟练度。</div>
+      <div class="formula-eq">速度按已输入字符扣除错误字母后计：速度 = max(0, 已输入字符数 − 错误字母数) ÷ 用时(分钟)，显示为“字/分”的近似值；正确率 = max(0, 已输入字符数 − 错误字母数) ÷ 已输入字符数 × 100%。未输完整音节也计入已输入字符与错误字母；实时、提交、历史与导出共用该口径。本页不输出净速度或平均击键间隔。</div>
   
 </div>
 
@@ -460,15 +460,17 @@ window.__ptState = function(){
 
 function updateStats() {
   const elapsed = startTime ? (Date.now() - startTime) / 1000 / 60 : 0;
-  const correctChars = Math.max(0, currentIndex - errors);
+  const typedCount = Math.max(0, typedLetters);
+  const wrongLetters = Math.max(0, letterErrors);
+  const correctChars = Math.max(0, typedCount - wrongLetters);
   const speed = elapsed > 0 ? Math.round(correctChars / elapsed) : 0;
-  const acc = currentIndex > 0 ? Math.round((currentIndex - errors) / currentIndex * 100) : 100;
+  const acc = typedCount > 0 ? Math.round(correctChars / typedCount * 100) : 0;
   const prog = expectedPinyin.length > 0 ? typedLetters / expectedPinyin.length * 100 : 0;
 
   document.getElementById('speed').textContent = Math.max(0, speed);
   document.getElementById('accuracy').textContent = Math.max(0, acc) + '%';
   document.getElementById('progress').textContent = Math.round(prog) + '%';
-  document.getElementById('errors').textContent = errors;
+  document.getElementById('errors').textContent = Math.max(0, errors + wrongLetters);
   document.getElementById('progBar').style.width = prog + '%';
 }
 
@@ -480,8 +482,11 @@ function finishTyping() {
   
   const elapsedRaw = startTime ? (Date.now() - startTime) / 1000 : 0;
   const elapsed = Math.max(1, elapsedRaw); // 零/极短耗时不得产生 Infinity 或虚高速度
-  const speed = Math.round((currentIndex - errors) / (elapsed / 60));
-  const acc = currentIndex>0 ? Math.round((currentIndex - errors) / currentIndex * 100) : 0;
+  const typedCount = Math.max(0, typedLetters);
+  const wrongLetters = Math.max(0, letterErrors);
+  const correctChars = Math.max(0, typedCount - wrongLetters);
+  const speed = Math.round(correctChars / (elapsed / 60));
+  const acc = typedCount>0 ? Math.round(correctChars / typedCount * 100) : 0;
   
   if(elapsedRaw < 1){
     ToolBox.showToast(`🎉 完成！速度 ${speed} 字/分（按最短 1 秒计），正确率 ${acc}%`);
@@ -492,7 +497,7 @@ function finishTyping() {
   const history = (function(){try{return JSON.parse(localStorage.getItem('typing-history') || '[]')}catch(e){try{localStorage.removeItem('typing-history')}catch(_){}return []}})();
   history.unshift({ speed, accuracy: acc, time: new Date().toLocaleString('zh-CN') });
   localStorage.setItem('typing-history', JSON.stringify(history.slice(0, 30)));
-  __ptSnapshot = { elapsedSec: elapsedRaw, speed: speed, acc: acc, typed: currentIndex, err: errors };
+  __ptSnapshot = { elapsedSec: elapsedRaw, speed: speed, acc: acc, typed: typedLetters, err: errors + letterErrors, completed: currentIndex };
   try{ __ptExtras(); }catch(e){}
 }
 
