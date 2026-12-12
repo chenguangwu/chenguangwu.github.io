@@ -143,10 +143,10 @@ const CASES = [
 {
   "slug": "home/room-calculator",
   "clicks": [
-    "activeShape='L形';renderTabs();renderInput();document.getElementById('l1').value='5';document.getElementById('w1').value='4';document.getElementById('l2').value='3';document.getElementById('w2').value='2';calc();document.getElementById('__tbProbe').textContent='LDIAG '+document.getElementById('diagonal-val').textContent;"
+    "activeShape='矩形';renderTabs();renderInput();document.getElementById('width').value='6';document.getElementById('height').value='8';calc();saveResult();var raw=localStorage.getItem('home_area_history')||'';renderHistory();var h=document.getElementById('history').innerHTML;document.getElementById('width').value='2';document.getElementById('height').value='3';calc();restoreHistory(0);var c1=raw.indexOf('\"width\":6')>=0,c2=raw.indexOf('\"height\":8')>=0,c3=h.indexOf('宽 6 m')>=0,c4=h.indexOf('恢复')>=0,c5=String(document.getElementById('width').value).trim()==='6',c6=String(document.getElementById('height').value).trim()==='8',c7=document.getElementById('area-val').textContent==='48.00';var rhOk=c1&&c2&&c3&&c4&&c5&&c6&&c7;document.getElementById('__tbProbe').textContent='ROOMHIST '+(rhOk?'OK':'BAD '+[c1,c2,c3,c4,c5,c6,c7].join(','));"
   ],
-  "expect": ["LDIAG 6.40（外框参考，非内部最长线段）"],
-  "ref": "复核失败：旧公式 sqrt(max(l1,w1)²+max(l2,w2)²) 既非外框对角线也未说明顶点（5/4/3/2 得 5.83）；现明确显示外接矩形对角线 √(5²+4²)=6.40，并标注可能穿过缺失区域、不是 L 形内部最长线段。"
+  "expect": ["ROOMHIST OK"],
+  "ref": "历史记录须保存原始尺寸并可恢复：保存 6×8 后历史 JSON 含 width/height，列表显示「宽 6 m」与「恢复」；改成 2×3 后点击恢复应回到 6×8、面积 48.00。旧实现只存面积，无法追溯或恢复。"
 },
 {
   "slug": "home/room-calculator",

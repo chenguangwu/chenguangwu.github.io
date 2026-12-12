@@ -1313,6 +1313,13 @@ const CASES = [
     ref: "复核失败：仅靠 localStorage 批次号时，存储不可用的两个标签页都从 0 自增，固定随机编号会生成同名 class。现动画名追加每页唯一 __g10PageTag（crypto.randomUUID/getRandomValues，最后回退时间+随机），保证跨标签合并不撞名。"
   },
   {
+    slug: "design/generator-10",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/generator-10.html','utf8');var d=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=h.indexOf('8种内置模板批量出码')>=0&&d.indexOf('不提供时间点/属性值可视化编排')>=0&&d.indexOf('以可视化方式编排 CSS 关键帧动画')<0;document.getElementById('__tbProbe').textContent='G10SCOPE '+(ok?'OK':'BAD');"],
+    expect: ["G10SCOPE OK"],
+    ref: "工具只能从 8 种固定模板批量出码，不提供时间点/属性值编辑；深挖摘要不得再宣传「可视化方式编排关键帧」。"
+  },
+  {
     slug: "design/generator-11",
     inputs: {},
     clicks: ["document.getElementById('cnt').value='2';gen(true);var a=__g11CssItems.slice();gen(true);var b=__g11CssItems.slice();var n=function(x){return x.join('').match(/\.texture-[\w-]+/g)||[];};var ov=n(a).filter(function(x){return n(b).indexOf(x)>=0;}).length;document.getElementById('__tbProbe').textContent='G11CSS PURE='+(/生成结果|^\d+\./m.test(a.join('')+b.join(''))?'N':'Y')+' OV='+ov+' N='+a.length;"],

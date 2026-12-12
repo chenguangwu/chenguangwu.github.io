@@ -394,7 +394,8 @@ function calc(){
  const __g4=perimeter.toFixed(2);document.getElementById('perimeter-val').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
  if(!diagText) diagText = diag.toFixed(2);
  const __g5=diagText;document.getElementById('diagonal-val').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
- return {area, perimeter, diag, diagText};
+ const inputs={}; __roomParams().forEach(function(p){inputs[p.key]=p.val;});
+ return {area, perimeter, diag, diagText, shape:activeShape, inputs:inputs};
 }
 
 function applyRoomPreset(kind){
@@ -487,7 +488,7 @@ function saveResult(){
  const r = calc();
  if(!r){ return; }
  const list = getHistory();
- list.unshift({shape:activeShape, ...r, at:new Date().toLocaleString('zh-CN')});
+ list.unshift({...r, at:new Date().toLocaleString('zh-CN')});
  setHistory(list);
  renderHistory();
  ToolBox.showToast(i18nText(),'success');
@@ -497,11 +498,27 @@ function getHistory(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)|
 function setHistory(a){ localStorage.setItem(STORAGE_KEY, JSON.stringify(a)); }
 function clearHistory(){ if(confirm('清除全部历史?')){ setHistory([]); renderHistory(); } }
 
+function restoreHistory(i){
+ const h=getHistory()[i];
+ if(!h||!h.inputs)return;
+ activeShape=h.shape||'矩形';
+ renderTabs(); renderInput();
+ Object.keys(h.inputs).forEach(function(k){var el=document.getElementById(k);if(el)el.value=h.inputs[k];});
+ calc();
+}
 function renderHistory(){
  const list = getHistory().filter(function(h){ return h && isFinite(h.area); });
+ const en=__roomIsEn();
  const __g12=list.length === 0
-  ? '<div style="color:var(--text-muted);font-size:13px;">暂无历史</div>'
-  : list.map(h => `<div class="history-item"><span>${h.shape} · ${h.area.toFixed(2)} m²</span><span style="color:var(--text-muted);">${h.at}</span></div>`).join('');document.getElementById('history').innerHTML=(typeof __g12==='number'?(isFinite(__g12)?__g12:'—'):String(__g12).replace(/Infinity|NaN/g,'—'));
+  ? (en?'<div style="color:var(--text-muted);font-size:13px;">No history</div>':'<div style="color:var(--text-muted);font-size:13px;">暂无历史</div>')
+  : list.map(function(h,i){
+    const shapeName=en?(ROOM_SHAPE_EN[h.shape]||h.shape):h.shape;
+    const dims=h.inputs&&typeof h.inputs==='object'
+      ? Object.keys(h.inputs).map(function(k){return (en?(ROOM_LABELS_EN[k]||k):(ROOM_LABELS[k]||k))+' '+h.inputs[k]+' m';}).join(' × ')
+      : (en?'Early record: input dimensions were not saved':'早期记录：未保存原始尺寸');
+    return '<div class="history-item"><span><strong>'+shapeName+' · '+h.area.toFixed(2)+' m²</strong><br><small style="color:var(--text-muted);">'+dims+'</small></span><span style="text-align:right;"><span style="color:var(--text-muted);">'+h.at+'</span>'+(h.inputs?' <button type="button" class="btn" style="padding:2px 8px;font-size:12px;" onclick="restoreHistory('+i+')">'+(en?'Restore':'恢复')+'</button>':'')+'</span></div>';
+  }).join('');
+ document.getElementById('history').innerHTML=(typeof __g12==='number'?(isFinite(__g12)?__g12:'—'):String(__g12).replace(/Infinity|NaN/g,'—'));
 }
 
 var __room0 = calc; calc = function(){ var r = __room0(); try{ __roomExtras(); }catch(e){} return r; };
