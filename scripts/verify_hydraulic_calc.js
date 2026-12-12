@@ -1584,6 +1584,7 @@ const CASES = [
   { slug:"hydraulic/calc-protection", inputs:{"L":"100","v":"1","ts":"1","a":"1200","h0":"0","d":"200"}, expect:["不适用（初始水头为0","20.39"], ref:"h0=0 时 ΔH/h0 无定义，旧页显示 0% 并判可控；修复后百分比不适用，但 ΔH=2×100×1/(9.81×1)=20.39 m 保留。" },
   { slug:"hydraulic/manning-flow", inputs:{"n":"0.001","A":"2","R":"0.5","S":"0.001"}, expect:["0.005~0.5","核对渠道材质"], ref:"n=0.001 超出常见范围但公式仍可算；给出核对提示而非静默接受。默认 n=0.013 不命中。" },
   { slug:"hydraulic/calc-26", inputs:{"b":"2","h":"1.5","m":"1.5","s":"-1","n":"0.025"}, expect:["无效参数不会保存到历史"], ref:"负底坡必须同时阻断计算与历史写入，避免最近计算被污染。" },
+  { slug:"hydraulic/calc-26", inputs:{"b":"2","h":"1.5","m":"1.5","s":"-1","n":"0.025"}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/hydraulic/calc-26.html','utf8');var ok=(h.match(/__calc_26Valid/g)||[]).length>=4&&h.indexOf(\"if(!__calc_26Valid) return '';\")>=0&&h.indexOf('__calc_26Valid=true;')>=0;document.getElementById('__tbProbe').textContent='C26VALID '+(ok?'OK':'BAD');"], expect:["C26VALID OK"], ref:"第512批：主计算维护 __calc_26Valid，失败时 __calc_26ResText 返回空，通用历史不再记录错误提示。" },
   { slug:"hydraulic/minor-head-loss", inputs:{"K":"1","v":"2","g":"10","fitList":""}, expect:["2.000","ρ=1000"], ref:"hL=1×2²/(2×10)=0.2 m；Δp=ρg·hL=1000×10×0.2/1000=2.000 kPa。旧页固定 9.81 得 1.962 kPa，与可编辑 g 不一致。" },
   { slug:"hydraulic/pump-power", inputs:{"rho":"-1000","g":"9.81","Q":"0.05","H":"20","eta":"0.75"}, expect:["须大于 0"], ref:"负密度会算出负轴功率，必须拒绝；默认 ρ=1000 不命中。" },
   { slug:"hydraulic/calc-flow-1", inputs:{"v0":"50","v1":"4","v2":"96","v3":"0.5","v4":"2","v5":"1","v6":"0","v7":"0"}, expect:["0–95%","不会静默按 95%"], ref:"真空度 96% 超出模型范围，旧实现 Math.min(95,..) 静默截断且输入框仍显示 96；修复后明确拒绝。" },
@@ -1606,7 +1607,10 @@ const CASES = [
   { slug:"hydraulic/density-4", inputs:{"rdDesign":"1.75","rdWet":"2.05","w":"12.5","kDesign":"98","wop":"-1","wtol":"2"}, expect:["最优含水量不小于0","允许偏差"], ref:"最优含水量为负值无物理意义；旧实现允许并参与 ±2% 判定。修复后拒绝并说明容差范围。" },
   { slug:"hydraulic/density-4", inputs:{"rdDesign":"1.75","rdWet":"2.05","w":"12.5","kDesign":"98","wop":"13","wtol":"0"}, expect:["超出±0.0%","偏湿"], ref:"允许偏差=0 时 Δw=-0.5% 必超差；旧实现固定 ±2% 会误判合格。容差改为项目可输入。" },
   { slug:"hydraulic/detector-22", inputs:{"iso4":"250000","iso6":"32000","iso14":"4000"}, expect:["16/13/9","换算每 mL"], ref:"输入按每 100 mL，ISO 代码表按每 mL：2500/320/40 → 16/13/9；旧实现直接用 250000 查表得 21/19/16，等级严重偏高。" },
-  { slug:"hydraulic/lifespan", inputs:{p:"1",t:"-55",v:"0"}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/lifespan.html','utf8');var ok=h.indexOf('if(p<0||t<-60||v<0)return;')>=0;document.getElementById('__tbProbe').textContent='HYD60 '+(ok?'OK':'BAD');"], expect:["HYD60 OK"], ref:"主计算允许温度 ≥−60℃，历史保存原仍在 t<−50 处返回，−55℃ 可算却不可存；修复后保存分支与主计算同为 −60℃，探针读源码断言两处门槛一致。" }
+  { slug:"hydraulic/lifespan", inputs:{p:"1",t:"-55",v:"0"}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/lifespan.html','utf8');var ok=h.indexOf('if(p<0||t<-60||v<0)return;')>=0;document.getElementById('__tbProbe').textContent='HYD60 '+(ok?'OK':'BAD');"], expect:["HYD60 OK"], ref:"主计算允许温度 ≥−60℃，历史保存原仍在 t<−50 处返回，−55℃ 可算却不可存；修复后保存分支与主计算同为 −60℃，探针读源码断言两处门槛一致。" },
+  { slug:"hydraulic/lifespan", inputs:{p:"1",t:"20",v:"0",medium:"oil",pos:"piston"}, expect:["只表示静止"], ref:"第512批：零速度不再直接按往复活塞推荐；须选择静密封或填实际速度。" },
+  { slug:"hydraulic/lifespan", inputs:{p:"1",t:"20",v:"0",medium:"oil",pos:"static"}, expect:["静密封首选 O 圈"], ref:"第512批：速度为 0 且选择静密封时按静密封工况正常输出。" },
+  { slug:"hydraulic/lifespan", inputs:{p:"1",t:"20",v:"-1",medium:"oil",pos:"piston"}, expect:["不得为负"], ref:"第512批：负速度提示只说明速度大小不得为负，不再把 0 与静止混在同一句。" }
 
 ];;;;;;;;;;;;;
 

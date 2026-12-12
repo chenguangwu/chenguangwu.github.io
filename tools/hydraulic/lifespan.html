@@ -217,6 +217,7 @@
 var lastResult='';
 function fmt(n,d){d==null?d=0:d;return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function getId(id){return parseFloat(document.getElementById(id).value);}
+var __lifespanValid=false;
 function calc(){
   var p=getId('p'),t=getId('t'),v=getId('v');
   var medium=document.getElementById('medium').value;
@@ -224,8 +225,9 @@ function calc(){
   var resBox=document.getElementById('res');
   var vals={p:p,t:t,v:v};
   for(var k in vals){if(isNaN(vals[k])||!isFinite(vals[k])){resBox.innerHTML='<div class="tip-box tip-error">请输入有效的数字参数</div>';lastResult='';return;}}
-  if(p<0||t<-60){resBox.innerHTML='<div class="tip-box tip-error">压力不能为负；温度低于 -60°C 超出本工具材料范围</div>';lastResult='';return;}
-  if(v<0){resBox.innerHTML='<div class="tip-box tip-error">运动速度为速度大小，不得为负；填 0 表示静止工况</div>';lastResult='';return;}
+  if(p<0||t<-60){resBox.innerHTML='<div class="tip-box tip-error">压力不能为负；温度低于 -60°C 超出本工具材料范围</div>';lastResult='';__lifespanValid=false;return;}
+  if(v<0){resBox.innerHTML='<div class="tip-box tip-error">运动速度为速度大小，不得为负。</div>';lastResult='';__lifespanValid=false;return;}
+  if(v===0&&pos!=='static'){resBox.innerHTML='<div class="tip-box tip-error">速度为 0 只表示静止；请选择“静密封”部位，或填写实际运动速度后再做材料/型式推荐。</div>';lastResult='';__lifespanValid=false;return;}
   // 材料选择
   var mat,matRange,tempOK=true,matMin=-30,matMax=120,tempNote='';
   if(medium==='phosphate'){mat='FKM 氟橡胶';matRange='-20~200℃';matMin=-20;matMax=200;}
@@ -279,7 +281,7 @@ function calc(){
     '<div class="data-card"><div class="num">'+fmt(v,2)+'</div><div class="label">运动速度 (m/s)</div></div>'+
     '<div class="data-card"><div class="num" style="font-size:13px;">'+posName+'</div><div class="label">密封部位</div></div>'+
     '</div>';
-  const __g3=html;resBox.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  const __g3=html;__lifespanValid=true;resBox.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   lastResult='液压密封件选型\n工况：P='+fmt(p,1)+'MPa, T='+fmt(t,0)+'℃, V='+fmt(v,2)+'m/s, '+mediumName+', '+posName+'\n推荐材料：'+mat+'（'+matRange+'）\n推荐型式：'+sealType+'\n选型理由：'+sealReason+'\n估算寿命：'+fmt(estLife,0)+' h（'+lifeLevel+'）';
 }
 function copyRes(){
@@ -357,6 +359,7 @@ function __lifespanSnap(){
     return out;
 }
 function __lifespanResText(){
+    if(!__lifespanValid) return '';
     var r=document.getElementById('res');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();

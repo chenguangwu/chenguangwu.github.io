@@ -229,13 +229,13 @@ function calcTool(){
             const rho = num('rho'), V = num('V');
             var __rawRho=String(document.getElementById('rho').value||'').trim(), __rawV=String(document.getElementById('V').value||'').trim();
             if(__rawRho===''||__rawV===''){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger);">'+(__isEn()?'Please fill in both density and volume before calculating.':'请填写密度与体积后再计算。')+'</div>');return;}
-            if(!(rho>0)||!(V>0)){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger);">'+(__isEn()?'Density and volume must be greater than 0; zero density or zero volume makes specific volume undefined.':'密度与体积须大于 0；密度或体积为 0 时比容无定义，不能代入 1 兜底。')+'</div>');return;}
+            if(!isFinite(rho)||!isFinite(V)||rho<0||V<0){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger);">'+(__isEn()?'Density and volume cannot be negative. Zero is allowed; ratios with a zero denominator are shown as undefined.':'密度与体积不能为负；允许为 0，分母为 0 的比值显示为不可计算。')+'</div>');return;}
             const m = rho * V;
             const __g1=dataGrid([
                 [__mfdFmt(m,3,0.001), '质量 m (kg)'],
                 [__mfdFmt(m*1000,1,0.1), 'm (g)'],
-                [(m/V).toFixed(4), '密度复算 (kg/m3)'],
-                [(V/m).toExponential(4), '比容 V/m (m3/kg)']
+                [V>0?(m/V).toFixed(4):'不可计算（体积为 0）', '密度复算 (kg/m3)'],
+                [rho>0?(V/m).toExponential(4):'不可计算（密度为 0）', '比容 V/m (m3/kg)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('rho').value = '7850';
@@ -250,15 +250,15 @@ function __mass_from_densityExtras(){
     var rho = num('rho'), V = num('V');
     var m = rho * V;
     if (!isFinite(__mass_from_densityNum('rho')) || !isFinite(__mass_from_densityNum('V'))){var __t0=document.getElementById('mass_from_densityTable');if(__t0)__t0.innerHTML='';return;}
-    if (!(rho>0)||!(V>0)){var __t=document.getElementById('mass_from_densityTable');if(__t)__t.innerHTML='';return;}
+    if (!isFinite(rho)||!isFinite(V)||rho<0||V<0){var __t=document.getElementById('mass_from_densityTable');if(__t)__t.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#mass_from_densityTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['质量 m (kg)', __mfdFmt(m,3,0.001)],
             ['m (g)', __mfdFmt(m*1000,1,0.1)],
-            ['密度复算 (kg/m3)', (m/V).toFixed(4)],
-            ['比容 V/m (m3/kg)', (V/m).toExponential(4)],
+            ['密度复算 (kg/m3)', V>0?(m/V).toFixed(4):'不可计算（体积为 0）'],
+            ['比容 V/m (m3/kg)', rho>0?(V/m).toExponential(4):'不可计算（密度为 0）'],
         ]
     });
     TBKit.history.record({rho:__mass_from_densityRaw('rho'), V:__mass_from_densityRaw('V'), m:m});
@@ -329,7 +329,7 @@ function __mfdFmt(v,d,small){if(v===0)return '0';if(Math.abs(v)<small)return v.t
 function __mfdFmtV(v){var a=Math.abs(v);if(v===0)return '0';if(a<1e-4||a>=1e6)return v.toExponential(3);return String(Number(v.toPrecision(4)));}
 function __mfdSweep(){
   var rho=num('rho'), V0=num('V');
-  if(!isFinite(rho)||!isFinite(V0)||rho<=0||V0<=0)return null;
+  if(!isFinite(rho)||!isFinite(V0)||rho<0||V0<0)return null;
   var labels=[],dM=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var k=0;k<mults.length;k++){
