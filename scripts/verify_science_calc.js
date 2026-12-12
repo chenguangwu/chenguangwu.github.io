@@ -5694,7 +5694,38 @@ const CASES = [
   ,{ slug:"science/power-calculator", inputs:{base:"1.2345678912345",exp:"1"}, clicks:["var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=t;};copyFullResult();ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='PWCOPY '+(got.indexOf('1.2345678912345')>=0?'OK':'BAD '+got);"], expect:["PWCOPY OK"], ref:"第512批：复制入口使用未截断结果 String(result)，不再只给 10 位有效数字显示值。" }
   ,{ slug:"science/power-calculator", inputs:{base:"-8",exp:"0.3333333333333333"}, expect:["这是本页实现限制，不是数学结论"], ref:"第512批：负底数非整数指数提示按浮点实现限制表述，不再说成实数域全部无定义。" }
   ,{ slug:"science/power-calculator", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/science/power-calculator.html','utf8');var p=fs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=h.indexOf('9.7656250000e-4')>=0&&p.indexOf('9.7656250000e-4')>=0&&h.indexOf('保留最多 3 位小数')<0&&p.indexOf('保留最多 3 位小数')<0;document.getElementById('__tbProbe').textContent='PWSYNC '+(ok?'OK':'BAD');"], expect:["PWSYNC OK"], ref:"第512批：页面与深挖数据的 2^-10 显示口径同步为 <1e-3 科学计数法，删除三位小数旧说法。" }
-,{ slug:"science/newtons-second", inputs:{solveFor:"m",f:"-30",a:"-3"}, expect:["10 kg","质量 m = F / a"], ref:"第521批：F=-30 N、a=-3 m/s² 同号输入求质量得 10 kg，不再因 a<=0 拒绝；异号仍判质量为负。" }
+,{ slug:"science/newtons-second", inputs:{solveFor:"m",f:"-30",a:"-3"}, expect:["10 kg","质量 m = F / a"], ref:"第521批：F=-30 N、a=-3 m/s² 同号输入求质量得 10 kg，不再因 a<=0 拒绝；异号仍判质量为负。" },
+{
+  "slug": "science/root-calculator",
+  "inputs": {
+    "x": "2"
+  },
+  "expect": [
+    "√2 ≈"
+  ],
+  "ref": "第527批：非完全平方根主结果用 ≈，√2 不得写成 √2 = 1.414…。"
+},
+{
+  "slug": "science/root-calculator",
+  "inputs": {
+    "x": "144"
+  },
+  "expect": [
+    "√144 = 12"
+  ],
+  "ref": "第527批：完全平方数仍用等号，√144 = 12，不能被统一改成近似。"
+},
+{
+  "slug": "science/root-calculator",
+  "inputs": {
+    "x": "-2"
+  },
+  "expect": [
+    "√-2 ≈",
+    "（近似）"
+  ],
+  "ref": "第527批：负数虚数分支同样对非精确模长标 ≈ 与“（近似）”，不把近似值写成精确等式。"
+}
 
 ];
 
