@@ -132,7 +132,8 @@ const CASES = [
   expect: ["GOFIELDS OK"],
   ref: "复核失败：历史快照省略空字段，旧记录回放时沿用当前活子值且无提示。现快照保留全部空值，旧记录缺失字段按空值回放并提示，回放仍先同步规则显隐再计算。" },
   { slug:"chess/bridge-scoring", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/chess/bridge-scoring.html','utf8');var ok=h.indexOf('Contract not made; no contract score or bonus.')>=0&&h.indexOf('Contract failed</strong>: ')>=0&&h.indexOf('定约失败</strong>：宕')>=0&&h.indexOf('+10 first trick')>=0;document.getElementById('__tbProbe').textContent='BRENFAIL '+(ok?'OK':'BAD');"], expect:["BRENFAIL OK"], ref:"第356批：英文宕墩与完成分支标点独立；英文含 Contract failed/Contract not made，中文保留定约失败，无将首墩含 +10 first trick。" }
-
+,
+{"slug": "chess/bridge-scoring", "inputs": {}, "clicks": ["var h=globalThis.__tbFs.readFileSync('tools/chess/bridge-scoring.html','utf8');var ok=h.indexOf('id=\"suitLegend\"')>=0&&h.indexOf('role=\"group\" aria-labelledby=\"suitLegend\"')>=0&&h.indexOf('花色（互斥单选）')>=0;document.getElementById('__tbProbe').textContent='BRSUITGRP '+(ok?'OK':'BAD');"], "expect": ["BRSUITGRP OK"], "ref": "第540批：花色按钮组增加可访问分组角色与名称（role=group + aria-labelledby 指向“花色（互斥单选）”），读屏可识别互斥选项组；各项 aria-pressed 仍由 selectSuit/重置/回放维护。"}
 ];
 async function main() {
   const only = process.argv.slice(2);

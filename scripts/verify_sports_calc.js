@@ -585,7 +585,7 @@ const CASES = [
   },
   {
     slug: "sports/rater-34",
-    inputs: { receive: "20", receiveOk: "20", spike: "15", spikeOk: "9", serve: "10", serveOk: "1", block: "5", blockOk: "2" },
+    inputs: { receive: "20", receiveOk: "20", spike: "15", spikeOk: "9", serve: "10", serveOk: "1", block: "12", blockOk: "2" },
     expect: ["发球直接得分率不足，需加强发球攻击性"],
     ref: "第7批：发球直接得分 1/10 = 10% < 20% ⇒ 触发偏弱建议，文案按直接得分口径表述。默认态 3/10 = 30% 不触发 ⇒ 零逃生。"
   },
@@ -3140,7 +3140,8 @@ const CASES = [
   ,{ slug:"sports/wangqiudefenlvfenxi", inputs:{rt:"0"}, expect:["全场总得分须 ≥1"], ref:"第403批：全场总得分声明最少 1，填 0 必须报错中止，不能当作未填写继续算发球统计。" }
   ,{ slug:"sports/sports-calculator", inputs:{"slope-deg":"70"}, expect:["角度须在 0–63.4° 之间"], ref:"第404批：角度方向上限须与百分比 0–200% 统一，70°≈274.7% 不再被接受。" }
   ,{ slug:"sports/sports-calculator", inputs:{"slope-deg":"60"}, expect:["173.2%"], ref:"第404批：60°≈173.2% 仍在 0–200% 内，应正常输出。" }
-];
+,{"slug": "sports/rater-34", "inputs": {"receive": "1", "receiveOk": "1", "spike": "1", "spikeOk": "1", "serve": "1", "serveOk": "1", "block": "1", "blockOk": "1"}, "expect": ["样本量不足", "不计综合评分"], "ref": "第540批：四项各 1 次全部成功时不再直接判 100 分「优秀」，样本低于每项 10 次/合计 40 次只展示统计。"},
+{"slug": "sports/rater-34", "inputs": {"receive": "25", "receiveOk": "20", "spike": "20", "spikeOk": "14", "serve": "16", "serveOk": "10", "block": "10", "blockOk": "6"}, "clicks": ["var cv=document.getElementById('res').dataset.copyValue;var ok=cv.indexOf('一传到位：25 次 / 成功 20 / 80%')>=0&&cv.indexOf('扣球：20 次 / 成功 14 / 70%')>=0&&cv.indexOf('发球：16 次 / 成功 10 / 63%')>=0&&cv.indexOf('拦网：10 次 / 成功 6 / 60%')>=0;document.getElementById('__tbProbe').textContent='R34COPY '+(ok?'OK':'BAD '+cv.replace(/\\n/g,'|'));"], "expect": ["R34COPY OK"], "ref": "第540批：复制快照包含四项各自的次数、成功数与成功率，不再只复制一传/扣球两项。"}];
 
 // ---------------------------------------------------------------- main
 async function main() {
