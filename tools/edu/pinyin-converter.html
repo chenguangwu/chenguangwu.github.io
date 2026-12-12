@@ -199,7 +199,7 @@
         <button type="button" class="btn" onclick="clearInput()">🗑 清空</button>
       </div>
 
-      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__pinyin_converterExport()">导出明细 CSV</button></div>
+      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__pinyin_converterExport()">导出当前明细 CSV</button> <button class="btn btn-secondary" type="button" onclick="__pinyin_converterExportHistory()">导出历史 CSV</button></div>
     <div class="result-box" id="result"></div>
     <div id="pinyin_converterTable"></div>
     <div id="pinyin_converterDiff"></div>
@@ -597,6 +597,7 @@ function convert(){
   let convertedCount = 0;
   const items = segmentPinyin(input, !ignorePoly);
   const matchedWords = [];
+  const matchedChars = [], unmatchedChars = [];
   let lastWasSeparator = false;
 
   items.forEach(function(it){
@@ -609,7 +610,11 @@ function convert(){
     }
     hanziCount++;
     convertedCount++;
-    if(it.word && matchedWords.indexOf(it.word)<0) matchedWords.push(it.word);
+    if(it.word){ if(matchedWords.indexOf(it.word)<0) matchedWords.push(it.word); }
+    if(polyphones[it.ch]){
+      if(it.word){ if(matchedChars.indexOf(it.ch)<0) matchedChars.push(it.ch); }
+      else { unmatchedChars.push(it.ch); }
+    }
     let py = it.py;
     if(currentMode==='notone'){
       py = removeTone(py);
@@ -649,13 +654,19 @@ function convert(){
     }
   }
   if(polyChars.length>0 && !ignorePoly){
-    const unresolved = polyChars.filter(c => !matchedWords.some(w => w.indexOf(c) >= 0));
+    const unresolvedSet = unmatchedChars.filter((c,i,a)=>a.indexOf(c)===i);
+    const posCount = unmatchedChars.length;
     resultHtml += '<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">';
-    resultHtml += '<p style="font-size:13px;font-weight:500;margin-bottom:8px;">⚠️ 包含多音字' + (unresolved.length ? '：标注「未消歧」的字未命中词典，按单字默认音输出，请结合语境核对' : '（均已按整词优先消歧；以下为该字常用读音）') + '：</p>';
+    if(posCount>0){
+      resultHtml += '<p style="font-size:13px;font-weight:500;margin-bottom:8px;">⚠️ 包含多音字：有 '+posCount+' 处出现位置未命中词典（'+unresolvedSet.join('、')+'），已按单字默认音输出，请结合语境逐处核对；其余命中位置仍按整词优先。</p>';
+    }else{
+      resultHtml += '<p style="font-size:13px;font-weight:500;margin-bottom:8px;">⚠️ 包含多音字（本段所有出现位置均已按整词优先消歧；以下为该字常用读音）：</p>';
+    }
     polyChars.forEach(c=>{
       const readings = polyphones[c].map(r=>r.pinyin).join(' / ');
-      const hit = matchedWords.some(w => w.indexOf(c) >= 0);
-      resultHtml += `<span style="display:inline-block;padding:4px 8px;background:var(--result-bg);border-radius:4px;font-size:13px;margin:2px;"><strong>${c}</strong>：${readings}${hit?'':'（未消歧，默认音）'}</span>`;
+      const hasMatch = matchedChars.indexOf(c)>=0, hasUnmatched = unmatchedChars.indexOf(c)>=0;
+      const note = hasUnmatched ? (hasMatch?'（部分出现未消歧，默认音）':'（未消歧，默认音）') : '';
+      resultHtml += `<span style="display:inline-block;padding:4px 8px;background:var(--result-bg);border-radius:4px;font-size:13px;margin:2px;"><strong>${c}</strong>：${readings}${note}</span>`;
     });
     resultHtml += '</div>';
   }
@@ -927,6 +938,28 @@ function __pinyin_converterExtras(){
 }
 function __pinyin_converterExport(){
     if (typeof TBKit === 'undefined') return;
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var input=String(document.getElementById('inputText')?document.getElementById('inputText').value:'').trim();
+    var conv=window.__lastConverted||{text:'',pinyin:''};
+    if(!input||!conv.pinyin||conv.text!==input){
+        try{ToolBox.showToast(en?'Convert the current text before exporting':'请先转换当前文本再导出','warning');}catch(e){}
+        return;
+    }
+    var rows=[
+      [en?'Input text':'原文',input],
+      [en?'Pinyin result':'拼音结果',conv.pinyin],
+      [en?'Tone mode':'声调模式',currentMode],
+      [en?'Space between syllables':'字间空格',document.getElementById('withSpace').checked?(en?'Yes':'是'):(en?'No':'否')],
+      [en?'Capitalize first letter':'首字母大写',document.getElementById('firstUpper').checked?(en?'Yes':'是'):(en?'No':'否')],
+      [en?'Ignore polyphone words':'忽略多音字词组',document.getElementById('ignorePoly').checked?(en?'Yes':'是'):(en?'No':'否')]
+    ];
+    var tbl=document.createElement('table'),hr=document.createElement('tr');
+    (en?['Item','Value']:['项目','数值']).forEach(function(x){var th=document.createElement('th');th.textContent=x;hr.appendChild(th);});tbl.appendChild(hr);
+    rows.forEach(function(r){var tr=document.createElement('tr');r.forEach(function(x){var td=document.createElement('td');td.textContent=String(x);tr.appendChild(td);});tbl.appendChild(tr);});
+    try{TBKit.util.exportTable(tbl,'pinyin-current-detail.csv');}catch(e){}
+}
+function __pinyin_converterExportHistory(){
+    if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#pinyin_converterTable');
         if(!box||!box.querySelector('tr')){
@@ -935,7 +968,7 @@ function __pinyin_converterExport(){
             __pinyin_converterRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#pinyin_converterTable','pinyin-converter.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#pinyin_converterTable','pinyin-history.csv'); } catch(e){}
 }
 function __pinyin_converterPresets(){
     if (typeof TBKit === 'undefined') return;

@@ -3614,6 +3614,28 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/country-quiz.html','utf8');var ok=h.indexOf('countryFlagToken')>=0&&h.indexOf('myToken!==countryFlagToken||cur!==myCur')>=0;document.getElementById('__tbProbe').textContent='CQFLAG '+(ok?'OK':'BAD');"],
   expect: ["CQFLAG OK"],
   ref: "国旗图片 onload/onerror 必须校验请求代次和当前题目；旧图晚到不得启用新题选项或覆盖新题图片。"
+},
+{
+  "slug": "edu/pinyin-converter",
+  "inputs": {
+    "inputText": "银行行"
+  },
+  "expect": [
+    "1 处出现位置未命中词典",
+    "部分出现未消歧"
+  ],
+  "ref": "第532批：“银行行”末尾“行”未命中词典，按出现位置计 1 处未消歧，不再因 matchedWords 含“银行”而声称全部消歧。"
+},
+{
+  "slug": "edu/pinyin-converter",
+  "inputs": {},
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync('tools/edu/pinyin-converter.html','utf8');var ok=h.indexOf('导出当前明细 CSV')>=0&&h.indexOf('pinyin-current-detail.csv')>=0&&h.indexOf('pinyin-history.csv')>=0;document.getElementById('__tbProbe').textContent='PYEXPORT '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "PYEXPORT OK"
+  ],
+  "ref": "第532批：当前导出输出原文/拼音/模式/开关快照，历史导出单独命名，不再只导历史表。"
 }
 ];
 
