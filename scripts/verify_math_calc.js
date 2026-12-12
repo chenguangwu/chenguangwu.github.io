@@ -1318,6 +1318,13 @@ const CASES = [
     "inputs": { "n": "2" },
     "expect": ["1 圆排列数 (n−1)!（精确整数）", "2 全排列 n!（精确整数）", "1 项链排列数（含翻转对称）"],
     "ref": "第939批：n=2 圆排列 1、全排列 2；翻转不产生新等价类，项链仍为 1。"
+  },
+  {
+    "slug": "math/magic-square",
+    "inputs": {},
+    "clicks": ["document.getElementById('order').value='3.9';stepUp();var i=document.getElementById('order');var a=i.value==='3.9'&&document.getElementById('output').innerHTML.indexOf('整数')>=0;i.value='';stepUp();var o2=document.getElementById('output').innerHTML;var b=i.value===''&&o2.indexOf('请输入阶数')>=0;document.getElementById('__tbProbe').textContent='MSSTEP '+((a&&b)?'OK':'BAD '+i.value+'|'+o2.slice(0,40));"],
+    "expect": ["MSSTEP OK"],
+    "ref": "第487批：步进按钮不再 parseInt 截断/空值回退 5；3.9 保持原值并提示整数，空值保持空并提示输入，不生成新阶数。"
   }
 
 ];

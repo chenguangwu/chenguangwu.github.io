@@ -156,7 +156,8 @@
 
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="calc()">📋 统计汇总</button>
-      <button type="button" class="btn" onclick="loadDefault()">加载默认清单</button>
+      <button type="button" class="btn" onclick="loadDefault()">恢复默认清单</button>
+      <button type="button" class="btn" onclick="resetStatus()">仅重置采购状态</button>
       <button type="button" class="btn" onclick="exportList()">导出清单</button>
     </div>
 
@@ -322,6 +323,7 @@ var __matUnit=function(item,en){
   return item.unit;
 };
 
+var __MAT_TEMPLATE=JSON.parse(JSON.stringify(CATEGORIES));
 var __MAT_DEF={};
 CATEGORIES.forEach(function(c){c.items.forEach(function(it){if(it.key)__MAT_DEF[it.name+'\u0000'+it.unit]=it.key;});});
 function __matMigrate(list){
@@ -430,9 +432,24 @@ function __matLoad(){
   }catch(e){return false;}
 }
 function loadDefault(){
-  CATEGORIES.forEach(function(c){c.items.forEach(function(it){it.status='pending';});});
+  var en=__matIsEn();
+  var msg=en?'Restore the default material list? This will replace edited, deleted or added items and reset all statuses.':'恢复默认清单会覆盖已编辑、已删除或新增的物料，并把所有采购状态重置为待购。确定继续？';
+  if(typeof confirm==='function'&&!confirm(msg)) return;
+  CATEGORIES=JSON.parse(JSON.stringify(__MAT_TEMPLATE));
+  __matSave();
   renderCategories();
   calc();
+  if(ToolBox.showToast)ToolBox.showToast(en?'Default material list restored':'已恢复默认物料清单','success');
+}
+function resetStatus(){
+  var en=__matIsEn();
+  var msg=en?'Reset all purchase statuses to “To purchase”? Names, quantities and prices will be kept.':'仅把所有采购状态重置为“待购”，名称、数量和单价保持不变。确定继续？';
+  if(typeof confirm==='function'&&!confirm(msg)) return;
+  CATEGORIES.forEach(function(c){c.items.forEach(function(it){it.status='pending';});});
+  __matSave();
+  renderCategories();
+  calc();
+  if(ToolBox.showToast)ToolBox.showToast(en?'Purchase statuses reset':'采购状态已重置','success');
 }
 
 var __matCatEn={'首饰礼服':'Jewelry & Attire','布置装饰':'Decoration','喜帖礼品':'Invitations & Gifts','婚宴用品':'Banquet Supplies','摄影道具':'Photo Props'};
@@ -575,7 +592,7 @@ window.addEventListener('toolbox:langchange',function(){try{renderCategories();c
     </a>
     <a href="wedding-budget-planner.html" class="related-tool-card">
       <span class="rt-icon">💰</span>
-      <span class="rt-info"><span class="rt-name">婚礼预算</span><span class="rt-desc">预算项目分配（参考行业标准比例，可自定义）。</span></span>
+      <span class="rt-info"><span class="rt-name">婚礼预算</span><span class="rt-desc">按页面内置示例比例把总预算分配到婚宴、礼服、布置等分项，并可录入总已花费查看剩余额度。</span></span>
     </a>
     <a href="detector-2.html" class="related-tool-card">
       <span class="rt-icon">🎨</span>
