@@ -249,6 +249,12 @@ const CASES = [
     "ref": "注入非默认（默认 fConst=1/count=15/avgH=12/f=0.42/area=10，角规测树法）：G=F×Z=2×30=60；每公顷蓄积=60×20×0.50=600.0 m³；总蓄积=600×50=30000；出材率70%⇒21000、商品材50%⇒15000。默认态 37.8/378/265/189，三锚均不命中。"
   },
   {
+    "slug": "forestry/forest-volume",
+    "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/forestry/forest-volume.html','utf8');var ok=h.indexOf('value=\"masson\" data-ff=\"0.42\"')>=0&&h.indexOf('value=\"broadleaf\" data-ff=\"0.42\"')>=0&&h.indexOf('if(r.species!==undefined&&$(formFactor))')<0&&h.indexOf('旧形数值，无法区分树种')>=0&&h.indexOf('旧记录缺少')>=0;document.getElementById('__tbProbe').textContent='FVHIST '+(ok?'OK':'BAD');"],
+    "expect": ["FVHIST OK"],
+    "ref": "第501批：树种改用唯一标识（masson/broadleaf 同为 0.42 但值不同），回放不再用树种值无条件覆盖自定义形数；旧数值型树种与缺字段给出提示。"
+  },
+  {
     "slug": "forestry/planting-density",
     "clicks": ["calc()"],
     "inputs": {"spacing": "5", "rowSpacing": "5", "area": "200", "site": "poor"},

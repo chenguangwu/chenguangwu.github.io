@@ -256,7 +256,7 @@ var html='';
 if(curMethod===0){
 html='<div class="input-row"><div><label for="fConst">'+(en?'Angle-gauge constant (F)':'角规常数(F)')+'</label><select id="fConst" onchange="calc()"><option value="0.5">0.5</option><option value="1" selected>1</option><option value="2">2</option><option value="4">4</option></select></div><div><label for="count">'+(en?'Cruise count (Z)':'绕测计数(Z)')+'</label><input type="number" id="count" value="15" min="0" step="0.5" oninput="calc()" placeholder="'+(en?'e.g. 15':'如 15')+'"></div></div>'+
 '<div class="input-row"><div><label for="avgH">'+(en?'Mean height (m)':'平均高(m)')+'</label><input type="number" id="avgH" value="12" min="1" step="0.1" oninput="calc()" placeholder="'+(en?'e.g. 12':'如 12')+'"></div><div><label for="formFactor">'+(en?'Form factor (f)':'形数(f)')+'</label><input type="number" id="formFactor" value="0.42" min="0.3" max="0.6" step="0.01" oninput="calc()" placeholder="'+(en?'e.g. 0.42 (0.3–0.6)':'如 0.42（0.3–0.6）')+'"></div></div>'+
-'<div class="input-row"><div><label for="area">'+(en?'Stand area (ha)':'林分面积(公顷)')+'</label><input type="number" id="area" value="10" min="0.1" step="0.1" oninput="calc()" placeholder="'+(en?'e.g. 10':'如 10')+'"></div><div><label for="species">'+(en?'Species':'树种')+'</label><select id="species" onchange="setFormFactor()"><option value="0.43">'+(en?'Chinese fir':'杉木')+'</option><option value="0.42" selected>'+(en?'Masson pine':'马尾松')+'</option><option value="0.41">'+(en?'Poplar':'杨树')+'</option><option value="0.42">'+(en?'Broadleaf':'阔叶树')+'</option></select></div></div>';
+'<div class="input-row"><div><label for="area">'+(en?'Stand area (ha)':'林分面积(公顷)')+'</label><input type="number" id="area" value="10" min="0.1" step="0.1" oninput="calc()" placeholder="'+(en?'e.g. 10':'如 10')+'"></div><div><label for="species">'+(en?'Species':'树种')+'</label><select id="species" onchange="setFormFactor()"><option value="fir" data-ff="0.43">'+(en?'Chinese fir':'杉木')+'</option><option value="masson" data-ff="0.42" selected>'+(en?'Masson pine':'马尾松')+'</option><option value="poplar" data-ff="0.41">'+(en?'Poplar':'杨树')+'</option><option value="broadleaf" data-ff="0.42">'+(en?'Broadleaf':'阔叶树')+'</option></select></div></div>';
 }else if(curMethod===1){
 html='<div class="input-row"><div><label for="plotArea">'+(en?'Sample plot area (m²)':'标准地面积(m²)')+'</label><input type="number" id="plotArea" value="600" min="100" oninput="calc()" placeholder="'+(en?'e.g. 600':'如 600')+'"></div><div><label for="plotVol">'+(en?'Sample plot stock (m³)':'标准地蓄积(m³)')+'</label><input type="number" id="plotVol" value="9" min="0" step="0.1" oninput="calc()" placeholder="'+(en?'e.g. 9':'如 9')+'"></div></div>'+
 '<div class="input-row"><div><label for="area">'+(en?'Stand area (ha)':'林分面积(公顷)')+'</label><input type="number" id="area" value="10" min="0.1" step="0.1" oninput="calc()" placeholder="'+(en?'e.g. 10':'如 10')+'"></div></div>';
@@ -268,7 +268,7 @@ html='<div class="input-row"><div><label for="dbh">'+(en?'Mean DBH (cm)':'平均
 html+='<div class="input-row"><div><label for="outturnRate">'+(en?'Outturn rate (%)':'出材率(%)')+'</label><input type="number" id="outturnRate" value="70" min="0" max="100" step="1" oninput="calc()" placeholder="'+(en?'e.g. 70':'如 70')+'"></div><div><label for="merchRate">'+(en?'Merchantable proportion (%)':'商品材比例(%)')+'</label><input type="number" id="merchRate" value="50" min="0" max="100" step="1" oninput="calc()" placeholder="'+(en?'e.g. 50':'如 50')+'"></div></div>';
 const __g2=html;$('inputArea').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));calc();
 }
-function setFormFactor(){$('formFactor').value=$('species').value;calc();}
+function setFormFactor(){var s=$('species');var o=s&&s.options?s.options[s.selectedIndex]:null;var ff=o?o.getAttribute('data-ff'):null;if(ff&&$('formFactor'))$('formFactor').value=ff;calc();}
 function calc(){
 var en=__fvEn();
 var area=Number(String($('area').value).trim());
@@ -327,12 +327,18 @@ function renderHistory(){var en=__fvEn();var h=getHistory();if(!h.length){$('his
 function loadHistory(i){
 var r=getHistory()[i];
 if(!r)return;
+var __miss=[];['outturnRate','merchRate','species'].forEach(function(k){if(r[k]===undefined)__miss.push(k);});
 if(typeof r.m==='number'){curMethod=r.m;renderMethods();}
-['fConst','count','avgH','formFactor','area','plotArea','plotVol','dbh','treesPerHa','outturnRate','merchRate','species'].forEach(function(k){
+['fConst','count','avgH','formFactor','area','plotArea','plotVol','dbh','treesPerHa','outturnRate','merchRate'].forEach(function(k){
   if(r[k]!==undefined&&$(k))$(k).value=r[k];
 });
-if(r.species!==undefined&&$('formFactor'))$('formFactor').value=r.species;
+if(r.species!==undefined&&$('species')){
+  var __s=String(r.species),__ok=false;
+  for(var __i=0;__i<$('species').options.length;__i++){if($('species').options[__i].value===__s){$('species').selectedIndex=__i;__ok=true;break;}}
+  if(!__ok)__miss.push(__s+'（旧形数值，无法区分树种）');
+}
 calc();
+if(__miss.length)ToolBox.showToast((__fvEn()?'Old record lacks ':'旧记录缺少 ')+__miss.join('、')+(__fvEn()?'; current page values are kept. Confirm before reusing.':'，已保留当前页面值；请核对后再使用结果。'),'warning');
 }
 function clearHistory(){if(confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear?":"清空?"))){localStorage.removeItem(HK);renderHistory();}}
 function resetForm(){curMethod=0;renderMethods();}
