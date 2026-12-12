@@ -587,7 +587,8 @@ const CASES = [
 ,{ slug:"textile/pattern-calculator", inputs:{fabricWidth:"150",fabricLength:"200",seamAllowance:"8",seamCm:"1",lossPct:"0",grainDirection:"any"}, clicks:["calc();var rows=null;globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,r){rows=r;}},history:{record:function(){},list:function(){return [];},last:function(){return null;},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};exportCurrentPieces();var flat=rows?rows.map(function(r){return r.join('|');}).join(' '):'';document.getElementById('__tbProbe').textContent='PATPCSV '+((flat.indexOf('原宽(cm)')>=0&&flat.indexOf('含缝份宽(cm)')>=0&&flat.indexOf('全部排入')>=0)?'OK':'BAD '+flat);"], expect:["PATPCSV OK"], ref:"第518批：新增当前裁片 CSV，按裁片输出原尺寸、数量、含缝份尺寸与方案完整性，不再只导出历史汇总。" }
 
 ,{ slug:"textile/pattern-calculator", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/textile/pattern-calculator.html','utf8');var ok=h.indexOf('__cands.sort')>=0&&h.indexOf('比较 4 种排序')>=0&&h.indexOf('算法未找到可行布局')>=0;document.getElementById('__tbProbe').textContent='PATHEUR '+(ok?'OK':'BAD');"], expect:["PATHEUR OK"], ref:"第518批：排料比较 4 种排序取未排最少方案，并在未排入提示中说明可能只是启发式未找到布局，不等于尺寸不足。" }
-
+,
+{"slug": "textile/dye-mixer", "inputs": {}, "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dye-mixer.html','utf8');var ok=h.indexOf('导出当前配方 CSV')>=0&&h.indexOf('导出历史 CSV')>=0&&h.indexOf('当前没有有效配方可导出')>=0&&h.indexOf('dye-mixer-current.csv')>=0;document.getElementById('__tbProbe').textContent='DYEEXPORT '+((ok)?'OK':'BAD');"], "expect": ["DYEEXPORT OK"], "ref": "第545批：全零份额时“导出当前配方 CSV”被 _lastCalc 守卫拦截并提示，历史导出独立为“导出历史 CSV”，不再把旧历史表当作当前配方导出。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
