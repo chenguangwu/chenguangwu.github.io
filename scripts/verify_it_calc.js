@@ -11798,6 +11798,12 @@ const CASES = [
     "ref": "第767批：历史快照只允许非敏感摘要（data URI 开关、媒体类型、大小、状态），不得把文件名 B.txt、Base64 SECRETB64、解码文本或 b64Out/b64In 控件值写入；旧实现对全部 input/select/textarea 取值 ⇒ 三项敏感值全部落盘。"
   },
   {
+    "slug": "it/base64-file",
+    "clicks": ["var k='tbk_hist_'+(location.pathname||'p');localStorage.setItem(k,JSON.stringify([{t:1,d:{b64Out:'SECRET_D',name:'keep-me'}},{t:2,b64In:'SECRET_TOP'},{t:3,d:{ok:1}}]));__base64_filePurgeHistory();var a=JSON.parse(localStorage.getItem(k)||'[]');var s=JSON.stringify(a);var ok=a.length===2&&s.indexOf('SECRET_D')<0&&s.indexOf('SECRET_TOP')<0&&s.indexOf('b64In')<0&&s.indexOf('b64Out')<0&&s.indexOf('\"ok\":1')>=0;document.getElementById('__tbProbe').textContent='PURGE '+((ok)?'OK':'BAD')+' '+s;"],
+    "expect": ["PURGE OK"],
+    "ref": "第508批：旧历史敏感字段在共享结构的 d 层时也必须删除，外层含敏感字段的记录整条剔除；不含敏感字段的记录保留。旧实现只查 rec.b64Out/b64In/file，无法清掉 d 内字段。"
+  },
+  {
     "slug": "it/base85-encode",
     "clicks": ["var a='',b='',c='';try{decodeAscii85('!');a='NO'}catch(e){a=e.message;}try{decodeAscii85('<~!!');b='NO'}catch(e){b=e.message;}try{decodeAscii85('!!~>');c='NO'}catch(e){c=e.message;}document.getElementById('output').value='B85 '+a+'|'+b+'|'+c;"],
     "expect": ["B85 末尾单字符无法表示完整字节|Ascii85 标记必须成对出现 <~ … ~>|Ascii85 标记必须成对出现 <~ … ~>"],

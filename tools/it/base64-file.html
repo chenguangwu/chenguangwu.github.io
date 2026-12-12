@@ -378,7 +378,7 @@ function b64ToFile(){
   var v=document.getElementById('b64In').value.trim();
   var out=document.getElementById('result');
   __b64TextInvalidate();
-  if(!v){const __h2='<p style="color:var(--warning)">请先粘贴 Base64</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;return;}
+  if(!v){const __h2='<p style="color:var(--warning)">请先粘贴 Base64</p>';out.innerHTML=__h2;return;}
   var parsed=__b64ParseInput(v);
   if(parsed.error){out.innerHTML='<p style="color:var(--danger)">'+escH(parsed.error)+'</p>';return;}
   var mime=parsed.mime;
@@ -394,15 +394,15 @@ function b64ToFile(){
     a.download=fname;
     document.body.appendChild(a);a.click();document.body.removeChild(a);
     URL.revokeObjectURL(a.href);
-    const __h3='<p style="color:var(--success)">✅ 已还原 '+fmtSize(arr.length)+' 字节文件并触发下载（'+escH(mime)+' → '+escH(fname)+'）</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h3;
-  }catch(e){const __h4='<p style="color:var(--danger)">'+(/[?&]lang=en-US/.test(location.search||"")?'Invalid Base64: ':'Base64 无效：')+escH((e.message)||e)+'</p>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h4;}
+    const __h3='<p style="color:var(--success)">✅ 已还原 '+fmtSize(arr.length)+' 字节文件并触发下载（'+escH(mime)+' → '+escH(fname)+'）</p>';out.innerHTML=__h3;
+  }catch(e){const __h4='<p style="color:var(--danger)">'+(/[?&]lang=en-US/.test(location.search||"")?'Invalid Base64: ':'Base64 无效：')+escH((e.message)||e)+'</p>';out.innerHTML=__h4;}
 }
 function b64ToText(){
   var v=document.getElementById('b64In').value.trim();
   var out=document.getElementById('result');
   var textOut=document.getElementById('b64TextOut');
   if(textOut) textOut.value='';
-  if(!v){const __h5='';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h5;return;}
+  if(!v){const __h5='';out.innerHTML=__h5;return;}
   var parsed=__b64ParseInput(v);
   if(parsed.error){out.innerHTML='<p style="color:var(--danger)">'+escH(parsed.error)+'</p>';return;}
   var data=parsed.data;
@@ -420,8 +420,8 @@ function b64ToText(){
       out.innerHTML=__hBad;return;
     }
     document.getElementById('b64TextOut').value=text;
-    const __h6='<p style="color:var(--success)">✅ 已解码为文本（'+fmtSize(bytes.length)+'）</p>';if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h6;
-  }catch(e){const __h7='<p style="color:var(--danger)">解码失败（可能不是文本内容）：'+escH((e.message)||e)+'</p>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h7;}
+    const __h6='<p style="color:var(--success)">✅ 已解码为文本（'+fmtSize(bytes.length)+'）</p>';out.innerHTML=__h6;
+  }catch(e){const __h7='<p style="color:var(--danger)">解码失败（可能不是文本内容）：'+escH((e.message)||e)+'</p>';out.innerHTML=__h7;}
 }
 
 var __base64_file_last=0,__base64_file_skip=false;
@@ -457,8 +457,19 @@ function __base64_filePurgeHistory(){
         if(!raw) return;
         var arr=JSON.parse(raw);
         if(!Array.isArray(arr)) return;
-        var kept=arr.filter(function(rec){ return rec && rec.b64Out==null && rec.b64In==null && rec.file==null; });
-        if(kept.length!==arr.length) localStorage.setItem(key,JSON.stringify(kept));
+        var SENS=['b64Out','b64In','file'];
+        var kept=[],changed=false;
+        arr.forEach(function(rec){
+            if(!rec) return;
+            for(var i=0;i<SENS.length;i++){ if(rec[SENS[i]]!=null){ changed=true; return; } }
+            if(rec.d&&typeof rec.d==='object'){
+                for(var j=0;j<SENS.length;j++){
+                    if(rec.d[SENS[j]]!=null){ try{delete rec.d[SENS[j]];}catch(e){} changed=true; }
+                }
+            }
+            kept.push(rec);
+        });
+        if(changed) localStorage.setItem(key,JSON.stringify(kept));
     }catch(e){}
 }
 function __base64_fileSnap(){
