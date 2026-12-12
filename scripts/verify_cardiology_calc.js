@@ -1193,7 +1193,9 @@ const CASES = [
 
   { slug: "cardiology/grace-score", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/grace-score.html','utf8');var ok=h.indexOf('ageInt')>=0&&h.indexOf('cr2')>=0&&h.indexOf('age<1')>=0&&h.indexOf('整数年龄（1–120 岁）')>=0;document.getElementById('__tbProbe').textContent='GRPREC '+(ok?'OK':'BAD');"], expect: ["GRPREC OK"], ref: "复核失败：主页面接受年龄 69.5 与 0.5 岁，和 rater 页整数/1–120 岁不一致；统一为年龄/心率/收缩压整数、肌酐最多 2 位小数。" },
 
-  { slug: "cardiology/hypertension-jnc", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/hypertension-jnc.html','utf8');var ok=h.indexOf('未用药者不单凭危险因素启药')>=0&&h.indexOf('启动/调整药物后复测血压与心率')>=0;document.getElementById('__tbProbe').textContent='JNCSCH '+(ok?'OK':'BAD');"], expect: ["JNCSCH OK"], ref: "复核失败：高血压前期高风险沿用启动/调整药物日程；改为中性复测与风险管理，药物调整仅在确诊用药分支。" }
+  { slug: "cardiology/hypertension-jnc", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/hypertension-jnc.html','utf8');var ok=h.indexOf('未用药者不单凭危险因素启药')>=0&&h.indexOf('启动/调整药物后复测血压与心率')>=0;document.getElementById('__tbProbe').textContent='JNCSCH '+(ok?'OK':'BAD');"], expect: ["JNCSCH OK"], ref: "复核失败：高血压前期高风险沿用启动/调整药物日程；改为中性复测与风险管理，药物调整仅在确诊用药分支。" },
+
+  { slug: "cardiology/ambulatory-bp", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/ambulatory-bp.html','utf8');var ok=h.indexOf('晨峰差值（简化，非标准定义）')>=0&&h.indexOf('卒中/心梗风险显著增加')<0&&h.indexOf('不能据此推断卒中/心梗个体风险')>=0&&h.indexOf('associated with higher stroke/MI risk')<0;document.getElementById('__tbProbe').textContent='ABBPSURGE '+(ok?'OK':'BAD');"], expect: ["ABBPSURGE OK"], ref: "第493批：晨峰表/FAQ/深读统一为单次最低值的简化差值，删除卒中/心梗个体风险断言；明确不等于 AHA 睡眠谷值算法，阈值仅作复核提示。" }
 
 ];
 async function main() {

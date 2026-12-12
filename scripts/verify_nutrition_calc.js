@@ -298,6 +298,12 @@ const CASES = [
     "expect": ["⚠ 年龄须在 1–120 岁，体重 1–300 kg，身高 50–250 cm。"],
     "ref": "负年龄使 BMR 反而增大；新守卫应拒绝。默认 30/65/170 不含该提示。"
   },
+  {
+    "slug": "nutrition/rater-33",
+    "clicks": ["var s=__tbFs.readFileSync(process.cwd()+'/tools/nutrition/rater-33.html','utf8');var ok=s.indexOf('无法完整重现当时评分')>=0&&s.indexOf('MedDietScore 0–55')<0&&s.indexOf('≥9 分良好依从')<0&&s.indexOf('不饮酒者勾选视为达标')>=0;document.getElementById('__tbProbe').textContent='MED33 '+(ok?'OK':'BAD');"],
+    "expect": ["MED33 OK"],
+    "ref": "第493批：旧历史缺 m1–m14 时提示无法完整重现并保留当前输入；14 项量表不再混用 Panagiotakos 0–55 分口径；红酒项允许不饮酒者勾选，避免固定分母惩罚；高依从不宣称显著保护效果。"
+  },
 
 ];
 async function main() {

@@ -48,7 +48,7 @@ window.INDUSTRY_INFO = {
   'investment'           : { name: '投资理财', icon: '💹', hot: 405575 },
   'fishery'              : { name: '渔业水产', icon: '🎣', hot: 404218 },
   'fitness'              : { name: '健身运动', icon: '🏋️', hot: 398549 },
-  'fire-rescue'          : { name: '消防救援', icon: '🚒', hot: 393518 },
+  'fire-rescue'          : { name: '消防救援', icon: '🚒', hot: 393520 },
   'aerospace'            : { name: '航空航天', icon: '🚀', hot: 378742 },
   'fluid'                : { name: '流体力学', icon: '💧', hot: 375091 },
   'acoustics'            : { name: '声学', icon: '🔊', hot: 373439 },
