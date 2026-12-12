@@ -332,7 +332,8 @@ const CASES = [
     "超出可表示范围"
   ],
   "ref": "第538批：色膏 1e308 与 1:1 调配总量溢出时停止生成结果并清空可复制快照，不再复制含 Infinity 的旧/伪结果。"
-}
+},
+{"slug": "beauty/hair-color", "inputs": {}, "clicks": ["var h=globalThis.__tbFs.readFileSync('tools/beauty/hair-color.html','utf8');var ok=h.indexOf('输入肤色色调与原发色')<0&&h.indexOf('根据肤色色调与原发色推荐')<0&&h.indexOf('仅记录，暂不参与推荐')>=0;document.getElementById('__tbProbe').textContent='HAIRCLAIM '+(ok?'OK':'BAD');"], "expect": ["HAIRCLAIM OK"], "ref": "第544批：元描述/OG/Twitter/JSON-LD/底部介绍不再称按原发色推荐；统一为肤色+漂发档位+发长，原发色仅记录。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
