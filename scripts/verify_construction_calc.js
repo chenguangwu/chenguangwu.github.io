@@ -604,9 +604,9 @@ const CASES = [
       "v3": "94"
     },
     "expect": [
-      "综合判定：合格"
+      "演示对照：全部在范围内"
     ],
-    "ref": "独立复算：抗压 35 MPa ≥30、抗渗 P8 ≥8 级、环保 94% ≥90% ⇒ 三项全合格。默认抗渗 P4（4 <8）⇒ 不合格，不命中 ⇒ 强判别。"
+    "ref": "独立复算：抗压 35 MPa ≥30、抗渗 P8 ≥8 级、环保 94% ≥90% ⇒ 三项全落在演示阈值内。默认抗渗 P4（4 <8）⇒ 存在超出项，不命中 ⇒ 强判别。"
   },
   {
     "slug": "construction/detector-131",
@@ -852,6 +852,7 @@ const CASES = [
   "expect": ["C5OVF OK"],
   "ref": "第298批：板方材尺寸相乘溢出时清空 lastResult 并提示，复制不再输出 Infinity。"
 },
+{ slug: "construction/detector-121", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var a=fs.readFileSync('tools/construction/detector-121.html','utf8'),b=fs.readFileSync('tools/construction/detector-123.html','utf8'),c=fs.readFileSync('tools/construction/detector-131.html','utf8');function ok(s,n){return s.indexOf(n)>=0;}var good=[a,b,c].every(function(s){return ok(s,'页面固定演示阈值')&&s.indexOf('国家标准判定合格')<0&&s.indexOf('全部合格报告方可用于验收')<0;});document.getElementById('__tbProbe').textContent='DETDEMO '+(good?'OK':'BAD');"], expect: ["DETDEMO OK"], ref: "第484批：121/123/131 固定阈值不再冒充国家标准限值或验收依据；标题、SEO、公式说明与深度解析统一为演示对照。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

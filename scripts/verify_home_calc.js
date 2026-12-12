@@ -562,6 +562,11 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/js/common.js','utf8');var a=globalThis.__tbFs.readFileSync(process.cwd()+'/js/app.js','utf8');var ok=h.indexOf('if(window.showHotTools)showHotTools();else location.href=')>=0&&a.indexOf('function showHotTools()')>=0;document.getElementById('__tbProbe').textContent='HOTSAFE '+(ok?'OK':'BAD');"],
   expect: ["HOTSAFE OK"],
   ref: "子页面导航「热门工具」必须优先调用首页已定义的 showHotTools，未定义时回退 index.html#hot，不能直接裸调用抛 ReferenceError。",
+},{
+  slug: "home/repair-or-replace",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/repair-or-replace.html','utf8');var ok=h.indexOf('Remaining safe life = max(0, reference safe life')>=0&&h.indexOf('gas and storage water heaters go straight to replacement')>=0&&h.indexOf('common replacement-cycle example')>=0;document.getElementById('__tbProbe').textContent='RRTXT '+(ok?'OK':'BAD');"],
+  expect: ["RRTXT OK"],
+  ref: "第484批：英文公式改为 max(0, 参考年限−已用年限)，并说明剩余为 0 时燃气/储水式电热水器直接换新、其他类型先检查；参考年限注明为常见更换周期示例而非标准限值。",
 },];
 async function main() {
   const only = process.argv.slice(2);

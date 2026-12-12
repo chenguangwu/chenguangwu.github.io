@@ -1507,6 +1507,7 @@ const CASES = [
   { slug:"surveying/convert-46", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/surveying/convert-46.html','utf8');var ok=h.indexOf('rec.dRaw=String(dRaw)')>=0&&h.indexOf('dRaw')>=0&&h.indexOf('rec.ddRaw=String(ddRaw)')>=0;document.getElementById('__tbProbe').textContent='C46NEG0 '+(ok?'OK':'BAD');"], expect:["C46NEG0 OK"], ref:"第359批：历史须保存原始度数字符串并优先回放，避免 -0°30′ 经 JSON 变成 +0.5°。" }
   ,{ slug:"surveying/convert-46", inputs:{dd:"",d:"-0",m:"30",s:"0"}, expect:["-0.50000"], ref:"第414批：度分秒 -0°30′ 的符号取原始输入，结果须为 -0.50000，不能变成 +0.5。" }
   ,{ slug:"surveying/convert-46", inputs:{dd:"120",ctype:"lon"}, expect:["不估算"], ref:"第414批：经度方向不得按纬度弧长估算，须明确提示随纬度变化不估算。" }
+  ,{ slug:"surveying/area-25", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/surveying/area-25.html','utf8');var ok=h.indexOf('onkeydown=')>=0&&h.indexOf('event.key')>=0&&h.indexOf('event.preventDefault()')>=0&&h.indexOf('restoreHistory')>=0;document.getElementById('__tbProbe').textContent='A25KEY '+(ok?'OK':'BAD');"], expect:["A25KEY OK"], ref:"第484批：历史条目 role=button 只绑点击，键盘 Enter/空格无法恢复；现补 keydown 激活并阻止空格滚动，探针读源码位点。" }
 ];
 
 async function main() {
