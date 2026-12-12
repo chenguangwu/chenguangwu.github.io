@@ -147,6 +147,12 @@ const CASES = [
   "ref": "抽查屯/蒙/需/履统一上卦在前，且页面不再承诺 384 爻全文。"
 },
 {
+  "slug": "yi/64-gua",
+  "clicks": ["var fs=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/yi/64-gua.html','utf8');var ok=fs.indexOf('__64_guaExportCurrent')>=0&&fs.indexOf('__64_guaExportFiltered')>=0&&fs.indexOf('导出最近历史')>=0&&fs.indexOf('64-gua-current.csv')>=0&&fs.indexOf('64-gua-filtered.csv')>=0;document.getElementById('__tbProbe').textContent='YI64EXP '+(ok?'OK':'BAD');"],
+  "expect": ["YI64EXP OK"],
+  "ref": "第514批：导出拆为当前卦完整详情、当前筛选结果与最近历史三个入口，不再用最近十条历史冒充当前明细。"
+},
+{
   slug: "yi/yi-divination",
   clicks: ["var recs=[],mounted=null,ran=0;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},history:{list:function(){return[];},record:function(r){recs.push(r);},last:function(){return null;},mount:function(sel,cb){mounted=cb;}},matrix:{table:function(){}},chart:{line:function(){}}};__yiCastSeq=1;__yi_divinationRecord('问事',[{type:1,change:false}],'<p>SNAP</p>',1);var okRec=recs.length===1&&recs[0].question==='问事'&&recs[0].__lines.indexOf('\"type\"')>=0&&recs[0].__html.indexOf('SNAP')>=0;var orig=performDivination;performDivination=function(){ran++;};mounted({question:'旧问',__html:'<p>OLD</p>',__lines:'[]'});var q=document.getElementById('question').value==='旧问'&&document.getElementById('result').innerHTML.indexOf('OLD')>=0;mounted({question:'无快照'});var legacy=document.getElementById('result').innerHTML.indexOf('OLD')>=0;performDivination=orig;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/yi/yi-divination.html','utf8').indexOf('__yi_divinationRecord(question, lines, html, __castSeq)')>=0&&globalThis.__tbFs.readFileSync(process.cwd()+'/tools/yi/yi-divination.html','utf8').indexOf('该旧记录未保存完整六爻快照')>=0;document.getElementById('__tbProbe').textContent='YIHIST '+((okRec&&q&&ran===0&&legacy&&src)?'OK':'BAD R='+okRec+' Q='+q+' RAN='+ran+' L='+legacy+' S='+src);"],
   expect: ["YIHIST OK"],

@@ -133,8 +133,8 @@
     <h2 data-zh="🌐 子网掩码计算（CIDR / 子网划分）">🌐 Subnet Mask Calculator (CIDR / Subnetting)</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入 IP 地址与 CIDR 前缀（如 24 或 /24）或点分掩码，自动计算网络信息">Calc Subnet</p>
     <div class="input-row">
-      <div><label for="ip">IP 地址</label><input type="text" id="ip" value="192.168.1.100" placeholder="如 192.168.1.100" enterkeyhint="done"></div>
-      <div><label for="cidr">CIDR 前缀 / 掩码</label><input type="text" id="cidr" value="24" placeholder="如 24、/24 或 255.255.255.0" enterkeyhint="done"></div>
+      <div><label for="ip">IP 地址</label><input type="text" id="ip" value="192.168.1.100" placeholder="如 192.168.1.100" enterkeyhint="done" oninput="invalidateCurrent(event)"></div>
+      <div><label for="cidr">CIDR 前缀 / 掩码</label><input type="text" id="cidr" value="24" placeholder="如 24、/24 或 255.255.255.0" enterkeyhint="done" oninput="invalidateCurrent(event)"></div>
     </div>
     <div class="toolbar">
       <div id="calc_subnetPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__calc_subnetExport()">导出明细 CSV</button>
@@ -302,6 +302,12 @@ function setInvalid(el,invalid){
 }
 
 var __subValid=false;
+function invalidateCurrent(e){
+  if(e&&e.isTrusted===false) return;
+  __subValid=false;
+  var r=document.getElementById('res'); if(r) r.innerHTML='';
+  var t=document.getElementById('calc_subnetTable'); if(t) t.innerHTML='';
+}
 function calc(){
   var ipEl = document.getElementById('ip');
   var cEl = document.getElementById('cidr');
@@ -605,22 +611,10 @@ function __calc_subnetRows(){
 }
 function __calc_subnetExport(){
     if (typeof TBKit === 'undefined') return;
-    // 明细导出以当前结果为准：先导出当前网段卡片，再附当前划分子网表；历史快照表属于审计面板，不在此导出。
+    if(!__subValid){ TBKit.util.toast('当前输入尚未计算：请先点“计算”；历史快照请在页面历史区单独导出。','warning'); return; }
     var rows=__calc_subnetRows();
-    if(rows.length){
-      try{ TBKit.util.exportCsv('calc-subnet.csv', rows); }catch(e){}
-      return;
-    }
-    // 当前尚无结果时，回退导出历史快照表，文件名与当前明细区分。
-    try{
-        var box=document.querySelector('#calc_subnetTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__calc_subnetSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
-            __calc_subnetRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#calc_subnetTable','calc-subnet-history.csv'); } catch(e){}
+    if(!rows.length){ TBKit.util.toast('当前结果为空，无法导出。','warning'); return; }
+    try{ TBKit.util.exportCsv('calc-subnet.csv', rows); }catch(e){}
 }
 function __calc_subnetPresets(){
     if (typeof TBKit === 'undefined') return;
@@ -751,3 +745,4 @@ else document.addEventListener('DOMContentLoaded', __calc_subnetBoot);
 /*TBKIT-INJECT-END*/</script>
 </body>
 </html>
+
