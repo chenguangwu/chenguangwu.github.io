@@ -1678,6 +1678,12 @@ const CASES = [
     ref: "EL-J124：旧版 updateWorldClock 用 getOffset(tz,false) 恒标准偏移、徽标无条件常显。现世界时钟按 IANA 实时偏移，徽标以 offset>stdOffsetMinutes 比较后显隐，二者口径一致。源码形态哨兵：旧版无实时偏移函数且含 getOffset(tz,false) ⇒ 必红。",
   },
   {
+    slug: "edu/timezone-converter",
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/timezone-converter.html','utf8');var ok=h.indexOf(\"c.checked=false; doConvert()\")>=0&&h.indexOf(\"offEl.textContent = offsetToStr(offset)\")>=0&&h.indexOf(\"badge.parentNode.removeChild(badge)\")>=0&&h.indexOf(\"getElementById('convertResult')\")>=0&&h.indexOf('var __timezone_converter_f0=(typeof doConvert')>=0&&h.indexOf('__timezone_converterExportDiff')>=0&&h.indexOf('导出转换历史 CSV')>=0;document.getElementById('__tbProbe').textContent='TZSYNC '+(ok?'OK':'BAD');"],
+    expect: ["TZSYNC OK"],
+    ref: "第501批：预设应用须取消“使用当前时间”再换算；世界时钟每次 tick 同步偏移与夏令时徽标；历史只包装 doConvert 并读取 convertResult，时差导出单独为当前 diffResult，转换历史导出明确标注。"
+  },
+  {
     slug: "edu/country-quiz",
     clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/country-quiz.html','utf8');var dd=JSON.stringify(JSON.parse(fs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8'))['edu/country-quiz']);var ok=h.indexOf('限时作答')<0&&h.indexOf('首都或地理位置')<0&&h.indexOf('不计时、不含首都或地图题')>=0&&dd.indexOf('错题库')<0&&dd.indexOf('不包含首都题或地图位置题')>=0;document.getElementById('__tbProbe').textContent='CQJ126 '+(ok?'OK':'BAD');"],
     expect: ["CQJ126 OK"],

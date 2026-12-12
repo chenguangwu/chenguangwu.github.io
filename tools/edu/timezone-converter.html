@@ -476,7 +476,7 @@
       <p style="font-size:12px;color:var(--text-muted);">时差按当前日期的实际 UTC 偏移计算，夏令时由 IANA 时区数据库自动处理。</p>
 
       <div class="toolbar">
-        <div id="timezone_converterPresets"></div><button type="button" class="btn primary" onclick="calcDiff()">&#128279; 计算时差</button><button class="btn" type="button" onclick="__timezone_converterExport()">导出明细 CSV</button>
+        <div id="timezone_converterPresets"></div><button type="button" class="btn primary" onclick="calcDiff()">&#128279; 计算时差</button><button class="btn" type="button" onclick="__timezone_converterExportDiff()">导出时差结果 CSV</button><button class="btn" type="button" onclick="__timezone_converterExport()">导出转换历史 CSV</button>
         <button type="button" class="btn" onclick="swapDiff()">&#8644; 交换</button>
       </div>
 
@@ -819,6 +819,18 @@
       var h = tzTime.getUTCHours(), m = tzTime.getUTCMinutes();
       item.querySelector('.clock-time').textContent = formatTime(h, m, 0, timeFormat === 12);
       item.querySelector('.clock-date').textContent = pad(tzTime.getUTCMonth() + 1) + '/' + pad(tzTime.getUTCDate());
+      var offEl = item.querySelector('.offset');
+      if (offEl) offEl.textContent = offsetToStr(offset);
+      var isDst = offset > stdOffsetMinutes(tz.tz, tzTime.getUTCFullYear());
+      var badge = item.querySelector('.dst-badge');
+      if (isDst && !badge) {
+        badge = document.createElement('div');
+        badge.className = 'dst-badge';
+        badge.innerHTML = '&#9728;&#65039; 夏令时生效';
+        item.appendChild(badge);
+      } else if (!isDst && badge) {
+        badge.parentNode.removeChild(badge);
+      }
     });
   }
 
@@ -1122,7 +1134,7 @@ function __timezone_converterSnap(){
     return out;
 }
 function __timezone_converterResText(){
-    var r=document.querySelector('.result-box');
+    var r=document.getElementById('convertResult');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
@@ -1213,6 +1225,18 @@ function __timezone_converterExtras(){
     TBKit.history.record(rec);
     __timezone_converterRender(keys,rk,en);
 }
+function __timezone_converterExportDiff(){
+    if (typeof TBKit === 'undefined') return;
+    var box=document.getElementById('diffResult');
+    var txt=box?(box.textContent||'').replace(/\s+/g,' ').trim():'';
+    if(!txt||/^--|等待|请输入/.test(txt)){ToolBox.showToast('当前没有有效时差结果，请先计算时差。','warning');return;}
+    var en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    var cc=(typeof csvCell==='function')?csvCell:function(v){var t=String(v==null?'':v);return /[\",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;};
+    var head=[en?'From':'时区A',en?'To':'时区B',en?'Result':'结果'].map(cc).join(',');
+    var row=[document.getElementById('diffTzA').value,document.getElementById('diffTzB').value,txt].map(cc).join(',');
+    var dl=(TBKit.util&&TBKit.util.downloadText)||window.downloadText;
+    if(dl)dl('timezone-diff.csv',head+'\n'+row,'text/csv');
+}
 function __timezone_converterExport(){
     if (typeof TBKit === 'undefined') return;
     try{
@@ -1230,11 +1254,12 @@ function __timezone_converterPresets(){
     TBKit.preset.bar('#timezone_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'inpHour':'12', 'inpMin':'0', 'inpSec':'0'}},
   {"label":"上午 09:00","labelEn":"09:00 morning","values":{"inpHour":9,"inpMin":0,"inpSec":0}},
   {"label":"下午 15:30","labelEn":"15:30 afternoon","values":{"inpHour":15,"inpMin":30,"inpSec":0}},
-  {"label":"晚上 21:45","labelEn":"21:45 evening","values":{"inpHour":21,"inpMin":45,"inpSec":0}}],function(){ doConvert(); });
+  {"label":"晚上 21:45","labelEn":"21:45 evening","values":{"inpHour":21,"inpMin":45,"inpSec":0}}],function(){ var c=document.getElementById('chkNow'); if(c)c.checked=false; doConvert(); });
 }
-var __timezone_converter_f0=(typeof calcDiff==='function')?calcDiff:null;
+var __timezone_converter_f0=(typeof doConvert==='function')?doConvert:null;
 if(__timezone_converter_f0){
-    calcDiff=function(){ var __r=__timezone_converter_f0.apply(null,arguments); try{ __timezone_converterExtras(); }catch(e){} return __r; };
+    doConvert=function(){ var __r=__timezone_converter_f0.apply(null,arguments); try{ __timezone_converterExtras(); }catch(e){} return __r; };
+    window.doConvert=doConvert;
 }
 function __timezone_converterBoot(){ try{ __timezone_converterPresets(); }catch(e){}
   try{ setInterval(function(){ var c=document.getElementById('chkNow'); if(c&&c.checked) setNowTime(); },1000); }catch(e){}
