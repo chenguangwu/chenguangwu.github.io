@@ -5725,6 +5725,17 @@ const CASES = [
     "（近似）"
   ],
   "ref": "第527批：负数虚数分支同样对非精确模长标 ≈ 与“（近似）”，不把近似值写成精确等式。"
+},
+{
+  "slug": "science/projectile-range",
+  "inputs": {},
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync('tools/science/projectile-range.html','utf8');var ok=h.indexOf('if(window.__projMainValid===false)')>=0&&h.indexOf('var h0raw=')>=0&&h.indexOf(\"h0raw===''?0:Number(h0raw)\")>=0&&h.indexOf('if(!isFinite(h0)) h0=0')<0;document.getElementById('__tbProbe').textContent='PROJH0 '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "PROJH0 OK"
+  ],
+  "ref": "第537批：主计算失败时辅助面板直接清空；h0 仅空串按 0，非有限值拒绝，不再把 1e309 当 0 生成射程或写历史。"
 }
 
 ];
