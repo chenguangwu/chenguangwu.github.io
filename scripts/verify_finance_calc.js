@@ -3276,7 +3276,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "abc123测试\n输入： ABC123测试 长度： 8 字符（应为 18）"
+      "abc123测试\n输入（已脱敏）： ABC1••••••••测试 长度： 8 字符（应为 18）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，输出区含「abc123测试\n输入： ABC123测试 长度： 8 字符（应为 18）」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -4842,13 +4842,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/curp-validator",
     inputs: { input: "BOXA100820HMNRRNB2" },
-    expect: ["出生日期： 100820（2010-8-20）"],
+    expect: ["出生年份（脱敏）： 2010（月日已隐藏）"],
     ref: "CURP 第 17 位为字母 B 表示 2000 年后出生：年份 = 2000 + 10 = 2010，而非旧的 yy<30 启发式。校验位 7 由 mod-10 加权算得。默认态 1931 ⇒ 不命中。",
   },
   {
     slug: "finance/curp-validator",
     inputs: { input: "GARW150820HMNRRN53" },
-    expect: ["出生日期： 150820（1915-8-20）"],
+    expect: ["出生年份（脱敏）： 1915（月日已隐藏）"],
     ref: "F-N202 数字同音位锁定：第 17 位为 5（数字）⇒ 1900+15=1915；旧 yy<30 启发式会显示 2015。校验位 8 由 mod-10 加权算得。默认态不同 ⇒ 不命中。",
   },
   {
@@ -7457,6 +7457,8 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     expect: ["NIEMASK OK"],
     ref: "第372批：结果默认脱敏，完整 NIE 与七位数字不回显；历史与导出复用脱敏后的结果文本。"
   },
+  ,{ slug:"finance/curp-validator", inputs:{input:"BOXA100820HMNRRNB2"}, clicks:["validate();"], expect:["BOXA••••••••B2","出生年份（脱敏）： 2010"], ref:"第519批：结果与快照均不含完整 CURP；号码中段、生日月日、性别与辅音脱敏，仅保留校验所需州码与校验位。" }
+
 ];
 
 // ---------------------------------------------------------------- main
@@ -7486,3 +7488,4 @@ async function main() {
   if (fails.length) process.exit(1);
 }
 if (require.main === module) main();
+

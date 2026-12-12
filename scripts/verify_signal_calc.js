@@ -403,6 +403,7 @@ const CASES = [
 { slug:"signal/nyquist-rate", inputs:{fmax:"20000"}, clicks:["calcTool();var h=__tbFs.readFileSync(process.cwd()+'/tools/signal/nyquist-rate.html','utf8');var ok=h.indexOf('f_s ≥ 2·f_max')<0&&h.indexOf('无混叠所需的最低采样率')<0&&h.indexOf('理论临界采样率 f_s=2·f_max')>=0&&h.indexOf('留抗混叠余量')>=0;document.getElementById('__tbProbe').textContent='NYQDOC '+((ok)?'OK':'BAD');"], expect:["NYQDOC OK"], ref:"简介与描述不得再把 f_s≥2fmax 写成无混叠充分条件；应标出理论临界、严格带限与抗混叠余量。" },
 { slug:"signal/nyquist-rate", inputs:{fmax:"-1"}, clicks:["calcTool()"], expect:["最高频率必须为大于 0 的有限值"], ref:"负频率拒绝，不产生负采样率/负采样间隔。" },
 { slug:"signal/pll-lock-range", inputs:{Kv:"2e6",Vmin:"0",Vcenter:"2.5",Vmax:"8"}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/signal/pll-lock-range.html','utf8');var ok=h.indexOf('可跟踪的频率跨度')<0&&h.indexOf('对比不同 Kv 的锁定能力')<0&&h.indexOf('Kv 大可锁范围宽')<0&&h.indexOf('不等于 PLL 锁定或捕获范围')>=0&&h.indexOf('分频比、噪声与动态入锁条件')>=0;document.getElementById('__tbProbe').textContent='PLLDOC '+((ok)?'OK':'BAD');"], expect:["PLLDOC OK"], ref:"深度解析不得把理想调谐跨度称为锁定能力；Kv 结论须限定鉴相器、环路滤波、分频、噪声与动态入锁条件。" }
+  ,{ slug:"signal/nyquist-rate", inputs:{fmax:"1e307"}, expect:["已超出可表示范围","降低频率"], ref:"第519批：fmax=1e307 时 2×f 有限但 ×60 溢出，必须拦截并提示范围，不输出 ∞ 或 0 采样间隔。" }
 
 ];
 
@@ -414,10 +415,12 @@ async function main() {
     inputs: { am:"1e200", ac:"1" },
     clicks: ["calcTool();var t=document.getElementById('result').innerText;document.getElementById('__tbProbe').textContent='AMMOD '+((t.indexOf('100.00%')>=0&&t.indexOf('—%')<0&&t.indexOf('NaN')<0)?'OK':'BAD '+t.slice(0,120));"],
     expect: ["AMMOD OK"],
-    ref: "复核失败：m=1e200 时 m*m 溢出，边带占比变 —%。现 m 超过 1e150 改用 1/(1+2/(m²)) 稳定式，大幅过调仍显示 100.00%。" },,
+    ref: "复核失败：m=1e200 时 m*m 溢出，边带占比变 —%。现 m 超过 1e150 改用 1/(1+2/(m²)) 稳定式，大幅过调仍显示 100.00%。" },
   { slug: "signal/nyquist-rate", inputs: { fmax: "1e308" }, clicks: ["calcTool()"], expect: ["最高频率过大"], ref: "第353批：2×fmax 溢出为 Infinity 时明确报错，不输出 ∞ 采样率与 0 采样间隔。" },
   { slug: "signal/fft-resolution", inputs: { fs: "1000", N: "256", Ns: "1024" }, clicks: ["calcTool()"], expect: ["0.2560 观测时长", "256 参与单次 FFT"], ref: "第353批：N_s>N_fft 时单次截取只用前 N_fft 点，观测时长按 min(N_s,N_fft)/fs=0.256 s，不把全部 N_s 当作 FFT 观测窗口。" }
 ,{ slug:"signal/group-delay", inputs:{dp:"-90",dw:"0"}, clicks:["calcTool();var t=document.getElementById('group_delayTable');var d=document.getElementById('group_delayDiff');var ok=(t.innerHTML===''&&d.innerHTML===''&&window.__gdInvalid===true);document.getElementById('__tbProbe').textContent='GDCLR '+(ok?'OK':'BAD');"], expect:["GDCLR OK"], ref:"第393批：Δω=0 时主结果与辅助表须同时清空并禁用导出；旧 __tbInputGuard 只清表，不清比较区，导出仍可沿用旧表。" }
+
+
 ];
   for (const c of cases) {
     try {
