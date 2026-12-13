@@ -507,6 +507,11 @@ const CASES = [
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\",\"Pt\":\"42\"}，输出区含「Pᵢ (kPa) -1722」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
+  { slug: "chemistry/ph-from-ka", inputs: { C: "1e-5", Ka: "1e12" },
+    clicks: ["var sw=__pfkSweep();var ok=!!(sw&&sw.dPh.length===6&&sw.dPh.every(function(v){return isFinite(v);})&&sw.dH.every(function(v){return isFinite(v);}));document.getElementById('__tbProbe').textContent='PHKSWEEP '+(ok?'OK':'BAD '+JSON.stringify(sw));"],
+    expect: ["PHKSWEEP OK"],
+    ref: "第566批：扫描图与表格改用有理化 2KaC/(Ka+√(Ka²+4KaC))；Ka=1e12 时旧式 -Ka+√(...) 相减消减得 H=0、pH=Infinity，新式六个浓度点全为有限值。"
+  },
   {
     "slug": "chemistry/ph-from-ka",
     "inputs": {
