@@ -300,6 +300,12 @@ var ROUGHNESS = {
 var MAT_LABEL = {steel:'钢管', pvc:'PVC管', ppr:'PPR管', copper:'铜管', cast_iron:'铸铁管'};
 
 var lastResultText = '';
+function __pipeInvalidate(){
+  if(!lastResultText) return;
+  lastResultText='';
+  var box=document.getElementById('result');
+  if(box) box.innerHTML='<p style="color:var(--text-muted)">输入已修改，请重新点击「计算」；旧结果与复制内容已失效。</p>';
+}
 
 function renderPipeGrid() {
   var html = '';
@@ -323,7 +329,9 @@ function calcPipe() {
   var v = parseFloat(document.getElementById('velocity').value) || 0;
   var L = parseFloat(document.getElementById('pipeLength').value) || 0;
   var mat = document.getElementById('pipeMaterial').value;
-  var temp = parseFloat(document.getElementById('temperature').value);
+  var tempRaw = String(document.getElementById('temperature').value||'').trim();
+  var tempDefaulted = (tempRaw === '');
+  var temp = parseFloat(tempRaw);
   if (isNaN(temp)) temp = 20; /* 仅空串/NaN 回退；0°C 为合法工况，原样进算 */
 
   if (![d,v,L,temp].every(isFinite) || d <= 0 || v <= 0 || L <= 0 || temp < 0 || temp > 100) {
@@ -379,7 +387,7 @@ function calcPipe() {
 
   lastResultText = '水管流量估算\n'
     + '管径: ' + d + 'mm, 流速: ' + v + 'm/s, 管长: ' + L + 'm\n'
-    + '管材: ' + MAT_LABEL[mat] + ', 水温: ' + temp + '°C\n'
+    + '管材: ' + MAT_LABEL[mat] + ', 水温: ' + temp + '°C' + (tempDefaulted ? '（未填，按默认 20°C）' : '') + '\n'
     + '流量: ' + Q_Ls.toFixed(3) + ' L/s (' + Q_m3h.toFixed(3) + ' m³/h)\n'
     + '雷诺数 Re: ' + Math.round(Re) + ' (' + flowType + ')\n'
     + '沿程水头损失: ' + hf.toFixed(3) + 'm (' + hfKPa.toFixed(2) + 'kPa)\n'
@@ -622,6 +630,7 @@ if(__pipe_flow_f0){
     calcPipe=function(){ var __r=__pipe_flow_f0.apply(null,arguments); try{ __pipe_flowExtras(); }catch(e){} return __r; };
 }
 function __pipe_flowBoot(){ try{ __pipe_flowPresets(); }catch(e){} }
+(function(){['diameter','velocity','pipeLength','pipeMaterial','temperature'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('input',__pipeInvalidate);if(e)e.addEventListener('change',__pipeInvalidate);});})();
 if (document.readyState && document.readyState !== 'loading') __pipe_flowBoot();
 else document.addEventListener('DOMContentLoaded', __pipe_flowBoot);
 </script>

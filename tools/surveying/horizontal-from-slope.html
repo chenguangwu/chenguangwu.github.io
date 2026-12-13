@@ -244,11 +244,18 @@
 <script>
 function __hsRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
 function __hsClearPanels(){['hsChart','hsTable','hsDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
+var __hsOk=false;
+function __hsOnInput(){
+  if(!__hsOk) return;
+  __hsOk=false; __hsClearPanels();
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  ToolBox.setResult('result','<p style="color:var(--text-muted)">'+(en?'Inputs changed; recalculate before exporting. The old result has been cleared.':'输入已修改，请重新计算；旧结果、图表与导出表已清空。')+'</p>');
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
             var __EN=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
             var sRaw=__hsRaw('S'), aRaw=__hsRaw('v');
-            function __err(msgEn,msgZh){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__EN?msgEn:msgZh)+'</p>');__hsClearPanels();return;}
+            function __err(msgEn,msgZh){__hsOk=false;ToolBox.setResult('result','<p style="color:var(--danger);">'+(__EN?msgEn:msgZh)+'</p>');__hsClearPanels();return;}
             // 逐字段判空：空串不等于 0；明确输入的 0° 为水平测线，合法参与计算
             if(sRaw===''){__err('Please fill in the slope distance S (m).','请填写斜距 S（米）。');return;}
             if(aRaw===''){__err('Please fill in the vertical angle v (°).','请填写竖直角 v（度）。');return;}
@@ -263,7 +270,7 @@ function calcTool(){
                 [(Sv*Math.sin(v)).toFixed(3), '高差 Δh (米)'],
                 [(Sv-H).toFixed(3), '斜距与水平距离之差 (米)'],
                 [(Sv/H).toFixed(5), '斜距水平比']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+            ]);__hsOk=true;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('S').value = '100';
       document.getElementById('v').value = '10';
@@ -279,7 +286,7 @@ var __tb_hs_dg=dataGrid;
 dataGrid=function(rows){if(typeof TBKit!=='undefined'&&TBKit.util.isEn()){rows=rows.map(function(r){return[(typeof r[0]==='string'?(__hsT[r[0]]||r[0]):r[0]),(r[1]==null?r[1]:(__hsT[r[1]]||r[1]))];});}return __tb_hs_dg(rows);};
 
 
-function __hsExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#hsTable','horizontal-from-slope.csv');}catch(e){} }
+function __hsExport(){ if(typeof TBKit==='undefined')return; if(!__hsOk){var en=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());try{ToolBox.showToast(en?'Recalculate before exporting; stale result is not exported.':'请先重新计算，旧结果不会导出。','warning');}catch(e){}return;} try{TBKit.util.exportTable('#hsTable','horizontal-from-slope.csv');}catch(e){} }
 function __hsExtras(){
     if(typeof TBKit==='undefined')return;
     try{
@@ -314,8 +321,9 @@ function __hsBoot(){ try{ __hsPresets(); }catch(e){} try{ calcTool(); }catch(e){
 // 旧写法 `=== "loading"` 会走 else 在脚本求值时立即启动 boot，早于页面自身 DOMContentLoaded init
 // ⇒ 元素创建顺序改变 ⇒ 跨元素多行 expect 失配。生产浏览器解析期 readyState==="loading" ⇒ 走
 // addEventListener；已加载完（complete/interactive）⇒ 立即启动。
-if (document.readyState && document.readyState !== "loading") __hsBoot();
-else document.addEventListener("DOMContentLoaded", __hsBoot);
+function __hsAttachInputs(){['S','v'].forEach(function(id){var e=document.getElementById(id);if(e){e.addEventListener('input',__hsOnInput);e.addEventListener('change',__hsOnInput);}});}
+if (document.readyState && document.readyState !== "loading") {__hsBoot();__hsAttachInputs();}
+else document.addEventListener("DOMContentLoaded", function(){__hsBoot();__hsAttachInputs();});
 </script>
 <!-- TOOLBOX-DEEP-DIVE -->
 <style>

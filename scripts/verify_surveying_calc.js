@@ -1553,6 +1553,18 @@ const CASES = [
 },
 {"slug": "surveying/grade-angle", "inputs": {"a": "0"}, "expect": ["0.00", "水平（n 无定义）", "水平坡：0°"], "ref": "第542批：0° 水平坡应正常输出 0% 与 n 无定义说明，不再按“须大于 0”拒绝。"},
 {"slug": "surveying/grade-angle", "inputs": {"a": "-5"}, "expect": ["-8.75", "-11.430", "下坡"], "ref": "第542批：-5° 表示下坡，输出负坡度 -8.75% 与负坡比 -11.430，并提示下坡方向。"}
+  ,{ slug: "surveying/horizontal-from-slope", inputs: { S: "100", v: "30" },
+    clicks: ["calcTool();var okBefore=__hsOk===true;document.getElementById('v').value='';__hsOnInput();var h=document.getElementById('result').innerHTML;var t=document.getElementById('hsTable').innerHTML;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/horizontal-from-slope.html','utf8');var ok=okBefore&&__hsOk===false&&h.indexOf('输入已修改')>=0&&t===''&&src.indexOf(\"addEventListener('input',__hsOnInput)\")>=0&&src.indexOf('if(!__hsOk)')>=0;document.getElementById('__tbProbe').textContent='HSSTALE2 '+(ok?'OK':'BAD');"],
+    expect: ["HSSTALE2 OK"],
+    ref: "第571批：有效计算后清空角度但不点计算，旧结果/图表/表格与导出仍在；现 input/change 立即清空表格与图表、置 __hsOk=false，并提示重新计算；__hsExport 在 __hsOk=false 时拦截。旧源码无 __hsOk ⇒ 红。" }
+  ,{ slug: "surveying/reduced-level-bsfs", inputs: { BM: "1e308", BS: "1e308", FS: "0" },
+    clicks: ["calcTool();var h=document.getElementById('result').innerHTML;var ok=h.indexOf('超出可表示范围')>=0&&h.indexOf('Infinity')<0&&__rlSnap===null;document.getElementById('__tbProbe').textContent='RLOVF '+(ok?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["RLOVF OK"],
+    ref: "第571批：BM=BS=1e308、FS=0 时 RL 溢出；旧实现仍写有效快照并把 Infinity 写辅助表/历史，导出放行。现写快照前校验 BM/BS/FS/RL/差值全有限，溢出清快照与辅助表、提示并不导出。默认 100/3.5/1.2 有限，不命中。" }
+  ,{ slug: "surveying/calc-1",
+    clicks: ["__c1Valid=true;var okBefore=__c1Valid===true;__c1MarkStale();var h=document.getElementById('result').innerHTML;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/calc-1.html','utf8');var ok=okBefore&&__c1Valid===false&&h.indexOf('输入或测段已修改')>=0&&src.indexOf(\"sec.addEventListener('input',__c1MarkStale)\")>=0&&src.indexOf('if(!__c1Valid)')>=0;document.getElementById('__tbProbe').textContent='C1STALE2 '+(ok?'OK':'BAD');"],
+    expect: ["C1STALE2 OK"],
+    ref: "第571批：平差后修改起终点/方式/测段或新增测段，旧判定与高程表仍可导出；现静态控件绑定 input/change、#sections 事件委托 input，变更即 __c1MarkStale 清结果并置 __c1Valid=false，__c1Export 拦截。旧源码无 __c1MarkStale/导出守卫 ⇒ 红。" }
 ];
 
 async function main() {

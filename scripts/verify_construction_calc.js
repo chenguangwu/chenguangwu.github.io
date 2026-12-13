@@ -853,6 +853,10 @@ const CASES = [
   "ref": "第298批：板方材尺寸相乘溢出时清空 lastResult 并提示，复制不再输出 Infinity。"
 },
 { slug: "construction/detector-121", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var a=fs.readFileSync('tools/construction/detector-121.html','utf8'),b=fs.readFileSync('tools/construction/detector-123.html','utf8'),c=fs.readFileSync('tools/construction/detector-131.html','utf8');function ok(s,n){return s.indexOf(n)>=0;}var good=[a,b,c].every(function(s){return ok(s,'页面固定演示阈值')&&s.indexOf('国家标准判定合格')<0&&s.indexOf('全部合格报告方可用于验收')<0;});document.getElementById('__tbProbe').textContent='DETDEMO '+(good?'OK':'BAD');"], expect: ["DETDEMO OK"], ref: "第484批：121/123/131 固定阈值不再冒充国家标准限值或验收依据；标题、SEO、公式说明与深度解析统一为演示对照。" },
+  ,{ slug: "construction/pipe-flow", inputs: { diameter: "25", velocity: "1.5", pipeLength: "10", pipeMaterial: "steel", temperature: "" },
+    clicks: ["calcPipe();var t=lastResultText;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/construction/pipe-flow.html','utf8');var ok=t.indexOf('（未填，按默认 20°C）')>=0&&src.indexOf('__pipeInvalidate')>=0&&src.indexOf(\"addEventListener('input',__pipeInvalidate)\")>=0;document.getElementById('__tbProbe').textContent='PIPEDEF '+(ok?'OK':'BAD '+t.slice(0,120));"],
+    expect: ["PIPEDEF OK"],
+    ref: "第571批：空水温旧实现静默按 20°C 且结果不标示；现结果明确「（未填，按默认 20°C）」。同时管径/流速/管长/管材/水温绑定 input/change，修改后旧结果与复制缓存立即失效。默认温度 20 非空，不命中该串。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
