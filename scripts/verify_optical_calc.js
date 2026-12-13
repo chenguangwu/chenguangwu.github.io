@@ -1159,7 +1159,7 @@ const CASES = [
   {
     slug: "optical/numerical-aperture",
     inputs: { n: "1", theta: "0.00000001" },
-    clicks: ["calcTool();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='NATINY '+((h.indexOf('e-10')>=0)?'OK':'BAD '+h.slice(0,160));"],
+    clicks: ["calcTool();var h=String(document.getElementById('result').innerHTML);var ok=h.indexOf('e-10')>=0&&h.indexOf('5.7296e+9')>=0;document.getElementById('__tbProbe').textContent='NATINY '+(ok?'OK':'BAD '+h.slice(0,160));"],
     expect: ["NATINY OK"],
     ref: "θ=1e-8°：NA≈1.745e-10 为非零极小值，不得判为 NA=0；旧实现以 1e-9 阈值把非零值当零，三位小数显示 0.000。"
   },
@@ -1382,6 +1382,7 @@ const CASES = [
 },
 
   { slug: "optical/telescope-magnification", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/optical/telescope-magnification.html','utf8');var ok=h.indexOf('if (!__telescope_valid)')>=0&&h.indexOf('当前结果无效，未导出')>=0;document.getElementById('__tbProbe').textContent='TELXPORT576 '+(ok?'OK':'BAD');"], expect: ["TELXPORT576 OK"], ref: "第576批：导出共享 __telescope_valid；零/负焦距计算失败后旧表不能导出。" }
+  ,
 ];
 
 async function main() {
