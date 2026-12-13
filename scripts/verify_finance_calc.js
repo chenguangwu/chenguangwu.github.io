@@ -3001,7 +3001,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     "expect": [
       "42\n中文大写： 肆拾贰元整"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"money\":\"42\"}，输出区含「42\n中文大写： 肆拾贰元整」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"money\":\"42\"}，输出区含「42\n中文大写： 肆拾贰元整」；结果区默认脱敏，不再回显完整 7 位数字。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "finance/analysis-5",
@@ -3815,7 +3815,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "abc123测试\n输入： ABC123测试 长度： 8 字符（应为 9） ❌ 长度必须为 9 字符"
+      "abc123测试\n输入： A****23测试（已脱敏） 长度： 8 字符（应为 9） ❌ 长度必须为 9 字符"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，输出区含「abc123测试\n输入： ABC123测试 长度： 8 字符（应为 9） ❌ 长…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -7466,6 +7466,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   { slug:"finance/curp-validator", inputs:{input:"BOXA100820HMNRRNB2"}, clicks:["validate();"], expect:["BOXA••••••••B2","出生年份（脱敏）： 2010"], ref:"第519批：结果与快照均不含完整 CURP；号码中段、生日月日、性别与辅音脱敏，仅保留校验所需州码与校验位。" }
 
   ,{ slug: "finance/credit-card-type", inputs: {"input":"601"}, expect: ["待确定（Discover / Maestro）"], ref: "第589批：601 是 Maestro 与 Discover 的公共前缀，未满 6011 前不得先判 Maestro，显示待确定。" }
+  ,{"slug":"finance/nric-validator","inputs":{"input":"S1234567D"},"clicks":["validate();var h=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='NRICMASK '+((h.indexOf('S****567D（已脱敏）')>=0&&h.indexOf('S1234567D')<0&&h.indexOf('1234567')<0)?'OK':'BAD '+h.slice(0,120));"],"expect":["NRICMASK OK"],"ref":"第597批：结果区默认脱敏，完整 NRIC 与 7 位数字不得出现在 output。"}
 ];
 
 // ---------------------------------------------------------------- main
