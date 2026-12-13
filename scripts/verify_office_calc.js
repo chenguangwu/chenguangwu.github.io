@@ -395,6 +395,9 @@ const CASES = [
   expect: ["XFRMIG OK"],
   ref: "第108批·旧数字收藏迁移：读取旧下标后立即写回稳定函数名并提示丢弃项，不再等用户切换收藏才保存；数据重排不会改变收藏含义。源码守卫断言；旧值 [0,1,99,SUM,NOPE] 打开即落盘为 [SUM,SUMIF]。"
 },
+  ,{ slug: "office/mindmap", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/office/mindmap.html','utf8');var ok=h.indexOf('__mmTabExit')>=0&&h.indexOf('按 Esc 后再按 Tab 可离开编辑器')>=0&&h.indexOf('editorKeyHint')>=0;document.getElementById('__tbProbe').textContent='MMTAB576 '+(ok?'OK':'BAD');"], expect: ["MMTAB576 OK"], ref: "第576批：Esc 后下一次 Tab 放行默认焦点移动，编辑器有 aria-describedby 说明。" }
+  ,{ slug: "office/mindmap", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/office/mindmap.html','utf8');var seg=h.slice(h.indexOf('btnPng'));var ok=seg.indexOf('exporting = true;')<seg.indexOf('collectPngImages()')&&seg.indexOf('mm.fit()')<seg.indexOf('collectPngImages()');document.getElementById('__tbProbe').textContent='MMPNG576 '+(ok?'OK':'BAD');"], expect: ["MMPNG576 OK"], ref: "第576批：PNG 导出先加锁并在等待绘制后 fit、再收集图片与确认。" }
+  ,{ slug: "office/mindmap", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/office/mindmap.html','utf8');var ok=h.indexOf('editor.value = (saved !== null) ? saved : currentSample();')>=0;document.getElementById('__tbProbe').textContent='MMSAMPLE576 '+(ok?'OK':'BAD');"], expect: ["MMSAMPLE576 OK"], ref: "第576批：首次进入无草稿时用当前语言 currentSample，显式空字符串草稿保留空白。" }
 ];
 // 单例超时：office 两个 PDF 页的「注入失败态」会等待 pdfjsReady 轮询，该 Promise 在
 // harness 内永不 settle，Node 事件循环一空就静默 exit 0（判别器报「无统计行」）。

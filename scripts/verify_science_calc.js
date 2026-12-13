@@ -5752,6 +5752,7 @@ const CASES = [
   "ref": "第537批：主计算失败时辅助面板直接清空；h0 仅空串按 0，非有限值拒绝，不再把 1e309 当 0 生成射程或写历史。"
 }
 
+  ,{ slug: "science/centripetal-force", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/science/centripetal-force.html','utf8');var ok=h.indexOf('mode:__mode')>=0&&h.indexOf('__rec[__field]')>=0&&h.indexOf('syncCentripetalMode()')>=0;document.getElementById('__tbProbe').textContent='CPMODE576 '+(ok?'OK':'BAD');"], expect: ["CPMODE576 OK"], ref: "第576批：历史记录输入模式与所选原始量，回放先恢复 select 再填值。" }
 ];
 
 // ---------------------------------------------------------------- main

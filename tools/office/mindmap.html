@@ -175,7 +175,8 @@
     <div class="mm-split">
       <div class="mm-pane">
         <label for="editor">Markdown 编辑区<span class="hint">Tab 增加层级 / Shift+Tab 减少</span><span id="mmSaveState" class="hint" role="status"></span></label>
-        <textarea id="editor" placeholder="# 主题&#10;## 分支一&#10;- 子节点&#10;## 分支二" spellcheck="false"></textarea>
+        <textarea id="editor" aria-describedby="editorKeyHint" placeholder="# 主题&#10;## 分支一&#10;- 子节点&#10;## 分支二" spellcheck="false"></textarea>
+        <p id="editorKeyHint" class="sr-only">Tab 缩进，Shift+Tab 减少缩进；按 Esc 后再按 Tab 可离开编辑器并继续用键盘访问其他控件。</p>
       </div>
       <div class="mm-pane">
         <label>思维导图预览<span class="hint">滚轮缩放 · 拖拽平移 · 单击折叠</span></label>
@@ -623,8 +624,12 @@
     var max = editor.value.length;
     editor.setSelectionRange(Math.min(Math.max(selStart, 0), max), Math.min(Math.max(selEnd, 0), max));
   }
+  var __mmTabExit = false;
+  editor.addEventListener("blur", function(){ __mmTabExit = false; });
   editor.addEventListener("keydown", function(e){
-    if (e.key !== "Tab") { return; }
+    if (e.key === "Escape") { __mmTabExit = true; return; }
+    if (e.key !== "Tab") { __mmTabExit = false; return; }
+    if (__mmTabExit) { __mmTabExit = false; return; }
     e.preventDefault();
     var start = this.selectionStart;
     var end = this.selectionEnd;
@@ -837,10 +842,6 @@
     var sourceMd = editor.value;
     var token = ++exportVersion;
     if (!renderMd(sourceMd)) { ToolBox.showToast(i18nText('toast.invalid_input'), "warning"); return; }
-    var images = collectPngImages();
-    if (!confirmPngImages(images)) return;
-    var skippedImages = images.length;
-    if (typeof mm.fit === "function") mm.fit();
     exporting = true;
     setTimeout(function(){
       try {
@@ -848,6 +849,10 @@
         ToolBox.showToast(mmMsg("导出期间内容已修改，请重新导出", "The content changed during export; please export again."), "warning");
         return;
       }
+      if (typeof mm.fit === "function") mm.fit();
+      var images = collectPngImages();
+      if (!confirmPngImages(images)) return;
+      var skippedImages = images.length;
       var clone = buildPngClone();
       var rect = svgEl.getBoundingClientRect();
       var w = Math.ceil(rect.width);

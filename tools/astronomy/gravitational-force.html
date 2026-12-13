@@ -296,13 +296,14 @@ const m1 = parseFloat(document.getElementById('m1').value), m2 = parseFloat(docu
             if(bad.length){var __bad=document.getElementById('gravitational_forceTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+bad.join('；')+'。</p>');return;}
             const Gc = 6.674e-11;
             const logF = Math.log10(Gc) + Math.log10(m1) + Math.log10(m2) - 2*Math.log10(r);
-            if(logF > 308){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 引力结果超出双精度可表示范围，请调整质量或距离量级。</p>');return;}
-            const underRange = logF < -323;
-            const F = underRange ? 0 : Math.pow(10,logF);
+            if(logF > Math.log10(Number.MAX_VALUE)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 引力结果超出双精度可表示范围，请调整质量或距离量级。</p>');return;}
+            var F = Math.pow(10, logF);
+            var underRange = !(F > 0) || !isFinite(F);
+            var FText = underRange ? ('≈10^' + logF.toFixed(2) + ' N（低于双精度最小正数，非精确零）') : F.toExponential(3);
             const __g2=dataGrid([
-                [underRange?'＜1e-323（低于可表示范围）':F.toExponential(3), '引力 F (N)'],
+                [FText, '引力 F (N)'],
                 [underRange?'—':(F / 1e20).toFixed(3), 'F (×10²⁰ N)']
-            ]);window.__grfValid=true;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            ]);window.__grfValid=true;window.__grfFText=FText;window.__grfUnder=underRange;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('m1').value = '5.97e24';
       document.getElementById('m2').value = '7.35e22';
@@ -320,20 +321,21 @@ function __gravitational_forceExtras(){
     if(!window.__grfValid){if(tbl)tbl.innerHTML='';return;}
     if (!(m1>0) || !(m2>0) || !(r>0) || !isFinite(__gravitational_forceNum('m1')) || !isFinite(__gravitational_forceNum('m2')) || !isFinite(__gravitational_forceNum('r'))) {if(tbl)tbl.innerHTML='';return;}
     var logF=Math.log10(Gc)+Math.log10(m1)+Math.log10(m2)-2*Math.log10(r);
-    if(logF>308){if(tbl)tbl.innerHTML='';return;}
-    var underRange=logF<-323,F=underRange?0:Math.pow(10,logF);
+    if(logF>Math.log10(Number.MAX_VALUE)){if(tbl)tbl.innerHTML='';return;}
+    var F=Math.pow(10,logF), underRange=!(F>0)||!isFinite(F);
+    var FText=underRange?('≈10^'+logF.toFixed(2)+' N（低于双精度最小正数，非精确零）'):F.toExponential(3);
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#gravitational_forceTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: en?[
-            ['Gravity F (N)', underRange?'<1e-323 (below representable range)':F.toExponential(3)],
+            ['Gravity F (N)', underRange?('≈10^'+logF.toFixed(2)+' N (below the smallest positive double; not exact zero)'):F.toExponential(3)],
             ['F (x10^20 N)', underRange?'—':(F / 1e20).toFixed(3)],
         ]:[
-            ['引力 F (N)', underRange?'＜1e-323（低于可表示范围）':F.toExponential(3)],
+            ['引力 F (N)', FText],
             ['F (×10²⁰ N)', underRange?'—':(F / 1e20).toFixed(3)],
         ]
     });
-    TBKit.history.record({m1:__gravitational_forceRaw('m1'), m2:__gravitational_forceRaw('m2'), r:__gravitational_forceRaw('r'), F:F.toExponential(4)});
+    TBKit.history.record({m1:__gravitational_forceRaw('m1'), m2:__gravitational_forceRaw('m2'), r:__gravitational_forceRaw('r'), F:underRange?FText:F.toExponential(4)});
     function __gravitational_forceRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#gravitational_forceHist',function(rec){ __gravitational_forceRestore(rec); calcTool(); });
     TBKit.util.diffBox('#gravitational_forceDiff',['F']);

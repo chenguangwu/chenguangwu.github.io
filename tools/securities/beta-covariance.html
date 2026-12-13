@@ -296,22 +296,34 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function clearBcAux(){
   ['beta_covarianceTable','beta_covarianceDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
 }
+var __bcValid=false;
 function calcTool(){
-              var __ig=__tbInputGuard(['cov', 'varm'],["协方差 Cov", "市场方差 Var_m"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));clearBcAux();return;}
+              var __ig=__tbInputGuard(['cov', 'varm'],["协方差 Cov", "市场方差 Var_m"]);if(__ig){__bcValid=false;const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));clearBcAux();return;}
 const cov=num('cov'),varm=num('varm');
-            if(!isFinite(varm)||varm<=0){ToolBox.setResult('result','<p style="color:var(--danger);">市场方差须为大于 0 的数值：方差为 0 时 β 无定义，负方差不是合法方差。</p>');clearBcAux();return;}
+            if(!isFinite(varm)||varm<=0){__bcValid=false;ToolBox.setResult('result','<p style="color:var(--danger);">市场方差须为大于 0 的数值：方差为 0 时 β 无定义，负方差不是合法方差。</p>');clearBcAux();return;}
             const beta=cov/varm;
             const __g2=dataGrid([
                 [beta.toFixed(3),'β'],
                 [(cov*varm).toExponential(4), '协方差与方差积'],
                 [(beta*beta*varm).toExponential(4), '系统风险 β²×市场方差'],
                 [(beta*varm).toExponential(4), '协方差复核 β·Var']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            ]);__bcValid=true;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('cov').value = '0.002';
       document.getElementById('varm').value = '0.0016';
       calcTool();}
 calcTool();
+
+['cov','varm'].forEach(function(id){
+  var el=document.getElementById(id);
+  if(!el) return;
+  el.addEventListener('input', function(){
+    __bcValid=false;
+    clearBcAux();
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    ToolBox.setResult('result','<p style="color:var(--text-muted);">'+(en?'Inputs changed. Recalculate before exporting.':'输入已变化，请重新计算后再导出。')+'</p>');
+  });
+});
 
 function __beta_covarianceNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __beta_covarianceExtras(){
@@ -337,6 +349,11 @@ function __beta_covarianceExtras(){
 }
 function __beta_covarianceExport(){
     if (typeof TBKit === 'undefined') return;
+    var cov=__beta_covarianceNum('cov'), varm=__beta_covarianceNum('varm');
+    if (!__bcValid || !isFinite(cov) || !isFinite(varm) || varm<=0) {
+      var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+      ToolBox.showToast(en?'Calculate with a positive market variance before exporting.':'请先以正的市场方差计算，当前旧表无效，未导出。','warning'); return;
+    }
     try { TBKit.util.exportTable('#beta_covarianceTable','beta-covariance.csv'); } catch(e){}
 }
 function __beta_covariancePresets(){

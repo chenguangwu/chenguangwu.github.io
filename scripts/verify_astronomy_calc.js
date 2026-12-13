@@ -375,6 +375,7 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync('tools/astronomy/crater-estimator.html','utf8');var ok=h.indexOf('__crater_estimatorAirburst')>=0&&h.indexOf('mt<=0||Dt<=0')>=0&&h.indexOf('nameEn:')>=0&&h.indexOf('toolbox:langchange')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='CRLANG '+(ok?'OK':'BAD');"],
   expect: ["CRLANG OK"],
   ref: "复核失败：空爆预设常规重算/历史回放丢失场景，极端小当量仍出结论，英文态结果与复制摘要不随语言切换。现持久化空爆状态、拦截 mt/Dt 下溢、译已知坑名并监听语言事件重绘。" }
+  ,{ slug: "astronomy/gravitational-force", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/astronomy/gravitational-force.html','utf8');var ok=h.indexOf('Math.log10(Number.MAX_VALUE)')>=0&&h.indexOf('低于双精度最小正数，非精确零')>=0&&h.indexOf('F:underRange?FText')>=0;document.getElementById('__tbProbe').textContent='GRFUNDER576 '+(ok?'OK':'BAD');"], expect: ["GRFUNDER576 OK"], ref: "第576批：上界用 Number.MAX_VALUE；下溢用 10^logF 文本并标注非精确零。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
