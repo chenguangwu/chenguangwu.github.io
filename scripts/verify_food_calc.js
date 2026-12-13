@@ -1235,10 +1235,10 @@ const CASES = [
 {
   slug: "food/food-calorie-counter",
   clicks: [
-    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');var srcOk=h.indexOf('readback mismatch')>=0&&h.indexOf('__fcRestore')>=0&&h.indexOf('__fcSnapshot')>=0;var orig=localStorage.setItem;localStorage.setItem=function(){throw new Error('QuotaExceeded');};addFood('主食类',0);localStorage.setItem=orig;var ok=srcOk&&meals.length===1;document.getElementById('__tbProbe').textContent='FCSAVE '+(ok?'OK':'BAD n='+meals.length+' src='+srcOk);"
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');var srcOk=h.indexOf('readback mismatch')>=0&&h.indexOf('__fcRestore')>=0&&h.indexOf('__fcSnapshot')>=0;var orig=localStorage.setItem;localStorage.setItem=function(){throw new Error('QuotaExceeded');};addFood('主食类',0);localStorage.setItem=orig;var ok=srcOk&&meals.length===0;document.getElementById('__tbProbe').textContent='FCSAVE '+(ok?'OK':'BAD n='+meals.length+' src='+srcOk);"
   ],
   expect: ["FCSAVE OK"],
-  ref: "第12批·本地保存失败不谎报成功：monkey-patch setItem 抛错后 addFood 保留本次记录在内存（meals 长度 1，可继续导出备份），saveMeals 回读校验并返回 false；源码含 readback mismatch/__fcSnapshot/__fcRestore。旧实现 catch 吞异常后仍提示添加成功，刷新即丢。"
+  ref: "第12/573批·本地保存失败回滚：monkey-patch setItem 抛错后 addFood 必须先回滚到操作前（meals 长度 0），不得把未落盘的记录留在内存冒充成功；saveMeals 回读校验并返回 false，源码含 readback mismatch/__fcSnapshot/__fcRestore。旧实现 catch 吞异常后提示添加成功，刷新即丢。"
 },
 {
   slug: "food/convert-ratio-seasoning",
@@ -1838,6 +1838,7 @@ const CASES = [
     ref: "精确主料存在于库中（清蒸鲈鱼），仅被菜系筛选排除时，不得笼统提示「未找到使用该食材的菜谱」；须给出筛选排除原因并提供清除筛选入口。"
   },
   { slug:"food/nutrition-calculator", clicks:["items=[];document.getElementById('customName').value='t';document.getElementById('cGrams').value='100';document.getElementById('cCal').value='100';document.getElementById('cProtein').value='50';document.getElementById('cFat').value='30';document.getElementById('cCarb').value='20.4';confirmCustom();var rej=items.length===0;document.getElementById('cCarb').value='20';confirmCustom();var acc=items.length===1;document.getElementById('__tbProbe').textContent='NUT100 '+((rej&&acc)?'OK':'BAD rej='+rej+' acc='+acc);"], expect:["NUT100 OK"], ref:"第400批：蛋白质+脂肪+碳水 100.4g 必须拒绝并与“不能超过 100g”文案一致；恰好 100g 应接受。" }
+  ,{ slug: "food/food-calorie-counter", inputs: {}, clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');var n=h.split('if(!saveMeals()){ __fcRestore(snap)').length-1;var ok=n>=7&&h.indexOf('the change was not saved. The page has been restored')>=0&&h.indexOf('本次改动未保存，页面已恢复操作前数据')>=0&&h.indexOf('changes are kept in memory only')<0&&h.indexOf('页面已恢复原数据')<0;document.getElementById('__tbProbe').textContent='FCROLL573 '+(ok?'OK n='+n:'BAD n='+n);"], expect: ["FCROLL573 OK"], ref: "第573批：沿用昨日/删除某日/沿用记录/添加食物/删记录/清空等失败路径统一 __fcRestore(snap) 回滚，中英提示统一为「未保存，已恢复操作前数据」。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
