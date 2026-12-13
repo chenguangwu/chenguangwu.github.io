@@ -477,9 +477,9 @@ function __countdown_cycleSnap(){
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+        out[e.id]=(v==null?'':String(v)); // 空值也保存，回放时才能清掉当前草稿
     }
-    if(__lastForm){for(var lk in __lastForm){if(__lastForm[lk]!==''&&__lastForm[lk]!=null)out[lk]=__lastForm[lk];}}
+    if(__lastForm){for(var lk in __lastForm){out[lk]=(__lastForm[lk]==null?'':String(__lastForm[lk]));}}
     return out;
 }
 function __countdown_cycleResText(){
@@ -570,15 +570,23 @@ function __countdown_cycleExtras(){
 }
 function __countdown_cycleExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#countdown_cycleTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__countdown_cycleSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __countdown_cycleRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#countdown_cycleTable','countdown-cycle.csv'); } catch(e){}
+    var en=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+    if(!plantings.length){
+        ToolBox.showToast(en?'No planting records to export':'暂无种植记录可导出','error');
+        return;
+    }
+    function q(v){var t=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;}
+    var head=en?['ID','Crop','Planting date','Cycle (days)','Expected harvest','Note','Stages']:['ID','作物','种植日期','周期（天）','预计收获','备注','生长阶段'];
+    var lines=[head.map(q).join(',')];
+    for(var i=0;i<plantings.length;i++){
+        var p=plantings[i];
+        var expected='';try{expected=isoStr(addDays(parseISO(p.plantDate),p.cycle));}catch(e){}
+        var stages=(p.stages||[]).map(function(st){return st.name+'≤'+Math.round(st.f*100)+'%';}).join('；');
+        lines.push([p.id,p.name,p.plantDate,p.cycle,expected,p.note||'',stages].map(q).join(','));
+    }
+    var text='\ufeff'+lines.join('\r\n');
+    if(typeof downloadText==='function') downloadText('countdown-cycle-plantings.csv',text);
+    else {var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download='countdown-cycle-plantings.csv';a.click();}
 }
 function __countdown_cyclePresets(){
     if (typeof TBKit === 'undefined') return;

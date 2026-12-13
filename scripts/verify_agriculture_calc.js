@@ -2080,6 +2080,8 @@ const CASES = [
   "expect": ["MACHEXPORT OK"],
   "ref": "第524批：当前明细导出基于 #result 有效机table—逐机参数/成本，历史导出单独命名，避免用历史摘要代替当前明细。"
 }
+  ,{ slug: "agriculture/countdown-cycle", inputs: {"cropSel":"0","plantDate":"2026-12-01"}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/agriculture/countdown-cycle.html','utf8');var ok=h.indexOf(\"out[e.id]=(v==null?'':String(v))\")>=0&&h.indexOf('for(var i=0;i<plantings.length;i++)')>=0&&h.indexOf('countdown-cycle-plantings.csv')>=0&&h.indexOf('备注')>=0&&h.indexOf(\"__lastForm[lk]==null?'':String(__lastForm[lk])\")>=0;document.getElementById('__tbProbe').textContent='COUNT585 '+(ok?'OK':'BAD');"], expect: ["COUNT585 OK"], ref: "第585批：历史快照保存空字段并在回放时清空；导出改为遍历全部种植记录，输出作物、日期、周期、预计收获、备注与阶段。" }
+
 ];;
 
 // ---------------------------------------------------------------- main
