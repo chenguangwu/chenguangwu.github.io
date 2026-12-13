@@ -720,6 +720,7 @@ const CASES = [
 { slug:"materials/rule-of-mixtures", inputs:{Vf:"0.5",Ef:"200e9",Em:"3e9"}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/materials/rule-of-mixtures.html','utf8');var ok=h.indexOf('function __rmInvalidate')>=0&&h.indexOf('addEventListener')>=0&&h.indexOf('if(!__rmOk)')>=0;document.getElementById('result').textContent='RMINVAL '+(ok?'OK':'BAD');"], expect:["RMINVAL OK"], ref:"输入变化清空结果与明细并置 __rmOk=false；导出前校验当前有效快照，禁止导出旧明细。" },
 { slug:"materials/specific-heat-capacity", inputs:{m:"1e-200",c:"1e-200",dT:"20"}, expect:["超出可表示范围"], ref:"m=c=1e-200 时 m*c 在 IEEE754 下溢为 0；修复后必须明确提示超出可表示范围并停止输出，主结果与明细均不得显示 0 热容或 Infinity 倒数。" },
 { slug:"materials/thermal-diffusivity", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/materials/thermal-diffusivity.html','utf8');var ok=h.indexOf('特征扩散时间 Lc²/alpha')>=0&&h.indexOf('1cm 特征扩散时间')<0&&h.indexOf(\"Lc:__thermal_diffusivityRaw('Lc')\")>=0&&h.indexOf('不有限（α=0，无扩散）')>=0;document.getElementById('__tbProbe').textContent='TDLEN '+(ok?'OK':'BAD');"], expect:["TDLEN OK"], ref:"明细须按输入特征长度 Lc 计算并与主结果一致，历史快照保存 Lc；α=0 时时间显示不有限而非 Infinity；旧版固定 1cm 且历史不存 Lc 即 BAD。" },
+{ slug:"materials/young-from-kg", inputs:{K:"1e-200",G:"1e-200"}, expect:["1.000e-209","2.2500"], ref:"第591批：K=G=1e-200 时按量级归一再算 E，主结果和 E/G 比值均不得下溢为 0。" },
 ];
 ;
 ;

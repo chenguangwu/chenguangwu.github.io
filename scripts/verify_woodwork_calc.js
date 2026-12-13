@@ -103,6 +103,12 @@ const CASES = [
   "clicks": ["document.documentElement.setAttribute('lang','en-US');document.documentElement.lang='en-US';calcMiter();var r=__pzRows([['参数','数值'],['结果明细','x']],__pzMap_angle_cut);var src=String(__angle_cutExport);var ok=r[0][0]==='Parameter'&&r[1][0]==='Result detail'&&/exportCsv/.test(src)&&!/exportTable/.test(src)&&/__acValid/.test(src);document.getElementById('__tbProbe').textContent='ACEN '+(ok?'OK':'BAD '+JSON.stringify(r));"],
   "expect": ["ACEN OK"],
   "ref": "第302批：斜接导出改为当前模式输入+结果明细，按语言表头，校验 __acValid 后才导出；不再导出历史表与文本推断结论。"
+},
+{
+  "slug": "woodwork/calculator-calc-15",
+  "clicks": ["if(typeof TBKit==='undefined')globalThis.TBKit={};TBKit.util=TBKit.util||{};TBKit.util.isEn=function(){return true;};document.getElementById('v3').value='double';calc();var r=__c15Current||[];var ok=r[0][0]==='Item'&&r[1][0]==='Tenon type'&&r[1][1]==='Double tenon'&&r.some(function(x){return x[0]==='Total glue area (cm²)';})&&!/[\u4e00-\u9fa5]/.test(JSON.stringify(r));document.getElementById('__tbProbe').textContent='C15EN '+(ok?'OK':'BAD '+JSON.stringify(r.slice(0,4)));"],
+  "expect": ["C15EN OK"],
+  "ref": "第591批：榫头导出快照按当前语言生成项目名与榫型，英文态不得残留中文列名或榫型；双榫仍输出单枚榫宽与总胶接面。"
 }
 ];
 async function main() {

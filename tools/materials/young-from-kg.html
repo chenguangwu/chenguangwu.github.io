@@ -299,17 +299,29 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function __isEn(){return !!(typeof TBKit!=="undefined"&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
+function __young_from_kgSolve(K,G){
+    // E=9KG/(3K+G)。先按 max(K,G) 归一，避免极小值直接相乘下溢、极大值中间溢出。
+    var m=Math.max(Math.abs(K),Math.abs(G));
+    if(!(m>0)||!isFinite(m)) return null;
+    var k=K/m,g=G/m,den=3*k+g;
+    if(!(den>0)||!isFinite(den)) return null;
+    var e=9*k*g/den,E=e*m,ratio=9*k/den;
+    if(!isFinite(E)||E<=0||!isFinite(ratio)) return null;
+    return {E:E,ratio:ratio};
+}
 function __fmtG(v){var g=v/1e9;return g>=0.01?g.toFixed(2):g.toExponential(3);}
 function calcTool(){
               var __ig=__tbInputGuard(['K', 'G'],["体积模量 K (Pa)", "剪切模量 G (Pa)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const K=num('K'),G=num('G');
             if(!(K>0)||!(G>0)){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger);">'+(__isEn()?'Isotropic linear elasticity requires K > 0 and G > 0.':'各向同性线弹性要求体积模量 K>0、剪切模量 G>0。')+'</div>');return;}
-            const E=9*K*G/(3*K+G);
+            const __sol=__young_from_kgSolve(K,G);
+            if(!__sol){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger);">'+(__isEn()?'The result is outside the representable range; check K and G.':'结果超出可表示范围，请检查 K、G 的量级。')+'</div>');return;}
+            const E=__sol.E;
             const __g2=dataGrid([
                 [__fmtG(E),'弹性模量 E (GPa)'],
                 [__fmtG(K), '体积模量 K (GPa)'],
                 [__fmtG(G), '剪切模量 G (GPa)'],
-                [(E/G).toFixed(4), 'E/G 比值']
+                [__sol.ratio.toFixed(4), 'E/G 比值']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('K').value = '166.7e9';
@@ -322,7 +334,9 @@ function __young_from_kgExtras(){
     function __young_from_kgRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var K=num('K'),G=num('G');
-    var E=9*K*G/(3*K+G);
+    var __sol=__young_from_kgSolve(K,G);
+    if (!__sol){var __t1=document.getElementById('young_from_kgTable');if(__t1)__t1.innerHTML='';return;}
+    var E=__sol.E;
     if (!isFinite(__young_from_kgNum('K')) || !isFinite(__young_from_kgNum('G'))){var __t0=document.getElementById('young_from_kgTable');if(__t0)__t0.innerHTML='';return;}
     if (!(K>0)||!(G>0)){var __t=document.getElementById('young_from_kgTable');if(__t)__t.innerHTML='';return;}
     var en=TBKit.util.isEn();
@@ -332,7 +346,7 @@ function __young_from_kgExtras(){
             ['弹性模量 E (GPa)', __fmtG(E)],
             ['体积模量 K (GPa)', __fmtG(K)],
             ['剪切模量 G (GPa)', __fmtG(G)],
-            ['E/G 比值', (E/G).toFixed(4)],
+            ['E/G 比值', __sol.ratio.toFixed(4)],
         ]
     });
     TBKit.history.record({K:__young_from_kgRaw('K'), G:__young_from_kgRaw('G'), E:E});
@@ -406,7 +420,7 @@ function __yfgSweep(){
   var labels=[],dE=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var k=0;k<mults.length;k++){
-    var G=G0*mults[k], E=9*K*G/(3*K+G);
+    var G=G0*mults[k], __s=__young_from_kgSolve(K,G), E=__s?__s.E:null;
     labels.push(__yfgFmt(G/1e9));
     dE.push(Number((E/1e9).toPrecision(6)));
     rows.push([__yfgFmt(G/1e9),__yfgFmt(E/1e9)]);
