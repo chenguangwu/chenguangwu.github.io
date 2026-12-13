@@ -3422,9 +3422,21 @@ const CASES = [
   },
   {
     slug: "life/cycle-4",
-    clicks: ["supplies=[{id:1,name:'洗洁精',unit:'瓶',stock:3,rate:1,period:'week',threshold:2}];logs=[{id:1,supId:1,amount:2,stockAfter:3}];delLog(1);var a=supplies[0].stock;supplies[0].stock=6;logs=[{id:2,supId:1,amount:2,stockAfter:3}];delLog(2);document.getElementById('__tbProbe').textContent='CYCLE4 '+((a===5&&supplies[0].stock===6)?'OK':'BAD '+a+'/'+supplies[0].stock);"],
+    clicks: ["supplies=[{id:1,name:'洗洁精',unit:'瓶',stock:5,rate:1,period:'week',threshold:2,__stockVer:1}];logs=[];document.getElementById('logSupply').innerHTML='<option value=\"1\">x</option>';document.getElementById('logSupply').value='1';document.getElementById('logAmount').value='1';document.getElementById('logDate').value='2026-01-01';var ls=globalThis.localStorage;var orig=ls.setItem,n=0;ls.setItem=function(){n++;if(n===2)throw new Error('quota');return orig.apply(ls,arguments);};try{addLog();}catch(e){}ls.setItem=orig;var ok=supplies[0].stock===5&&logs.length===0;document.getElementById('__tbProbe').textContent='CYCLE4ATOM '+(ok?'OK':'BAD stock='+supplies[0].stock+' logs='+logs.length);"],
+    expect: ["CYCLE4ATOM OK"],
+    ref: "第565批：库存与日志同批落盘；第二次 setItem 抛配额错误时必须回滚内存与存储，库存不扣、日志不增。"
+  },
+  {
+    slug: "life/cycle-4",
+    clicks: ["var a=suggestBuy({threshold:0,stock:0});var b=suggestBuy({threshold:0.5,stock:0.5});var c=suggestBuy({threshold:2,stock:0});document.getElementById('__tbProbe').textContent='CYCLE4SUG '+((a===null&&b===0.5&&c===4)?'OK':'BAD '+a+'/'+b+'/'+c);"],
+    expect: ["CYCLE4SUG OK"],
+    ref: "第565批：补货建议量不再把差额 <1 强行翻成两倍阈值；阈值 0 返回 null（提示先设阈值），阈值 0.5/库存 0.5 为 0.5，阈值 2/库存 0 为 4。"
+  },
+  {
+    slug: "life/cycle-4",
+    clicks: ["supplies=[{id:1,name:'洗洁精',unit:'瓶',stock:3,rate:1,period:'week',threshold:2,__stockVer:1}];logs=[{id:1,supId:1,amount:2,stockAfter:3,stockVer:1}];delLog(1);var a=supplies[0].stock;supplies[0].stock=6;supplies[0].__stockVer=2;logs=[{id:2,supId:1,amount:2,stockAfter:3,stockVer:1}];delLog(2);document.getElementById('__tbProbe').textContent='CYCLE4 '+((a===5&&supplies[0].stock===6)?'OK':'BAD '+a+'/'+supplies[0].stock);"],
     expect: ["CYCLE4 OK"],
-    ref: "第880批：删除消耗记录必须恢复库存，但库存被手动改过则不能盲目加回；现仅当当前库存仍等于该记录的 stockAfter 才回滚。探针先验 3→5 恢复，再验手动改 6 后删除仍 6。默认库存不含 CYCLE4。"
+    ref: "第880批：删除消耗记录必须恢复库存，但库存被手动改过则不能盲目加回；现以库存版本号 stockVer 判断：版本一致才回滚；探针先验 3→5 恢复，再验手动改 6（版本 2）后删除仍 6。默认库存不含 CYCLE4。"
   },
   {
     slug: "life/stats-13",

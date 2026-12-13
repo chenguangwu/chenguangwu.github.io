@@ -58,7 +58,7 @@ window.INDUSTRY_INFO = {
   'ai'                   : { name: '人工智能', icon: '🤖', hot: 351486 },
   'securities'           : { name: '证券投资', icon: '📈', hot: 335377 },
   'optics'               : { name: '光学', icon: '🔭', hot: 334005 },
-  'astronomy'            : { name: '天文观测', icon: '🔭', hot: 329927 },
+  'astronomy'            : { name: '天文观测', icon: '🔭', hot: 329926 },
   'electrical'           : { name: '电气工程', icon: '🔌', hot: 324991 },
   'metalwork'            : { name: '金属加工', icon: '🔨', hot: 323109 },
   'textile'              : { name: '纺织服装', icon: '🧵', hot: 300388 },

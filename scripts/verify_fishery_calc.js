@@ -263,6 +263,13 @@ const CASES = [
   },
   {
     slug: "fishery/water-oxygen",
+    inputs: { temp: "30", sal: "0", measured: "8" },
+    clicks: ["lookup();var h=document.getElementById('result').innerHTML;var ok=h.indexOf('相对饱和度大于 100%')>=0&&h.indexOf('适宜养殖')<0&&h.indexOf('气泡病')<0;document.getElementById('__tbProbe').textContent='DOSAT '+((ok)?'OK':'BAD '+h.slice(0,120));"],
+    expect: ["DOSAT OK"],
+    ref: "第565批：30℃ 淡水饱和 7.5 mg/L、实测 8 mg/L 应判相对过饱和；文案不得再凭溶氧单项说「适宜养殖」或「注意气泡病」，疾病风险交总气体压力等专业判断。"
+  },
+  {
+    slug: "fishery/water-oxygen",
     inputs: { temp: "21", sal: "10", measured: "7.2" },
     expect: ["8.24", "87.4%", "7.20 mg/L"],
     ref: "注入非默认(默认 25/0/6.5)：21℃、盐度 10‰ 下理论饱和溶氧 = 8.24 mg/L（Garcia-Gordon 式 + 盐度修正）；实测 7.20 mg/L ⇒ 饱和度 = 7.20/8.24 = 87.4%。默认态 8.26/78.7% 均不命中（结果区在 blob 头部，须取前段而非尾部）。"

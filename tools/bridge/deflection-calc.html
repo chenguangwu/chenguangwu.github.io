@@ -488,12 +488,24 @@ function __deflection_calcTime(t){
 function __deflection_calcRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间',en?'Load mode':'荷载模式'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        // 列取「当前快照字段 ∪ 历史记录字段」，旧集中荷载记录的 inP 不会被漏列/漏导出。
+        var cols=keys.slice();
+        arr.forEach(function(it){
+            Object.keys(it.d||{}).forEach(function(k){
+                if(k==='__tbScore'||k==='__ok'||k==='__mode'||k===rk) return;
+                if(cols.indexOf(k)<0) cols.push(k);
+            });
+        });
+        var head=[en?'Time':'时间',en?'Load mode':'荷载模式'].concat(cols).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
-            var row=[__deflection_calcTime(it.t),it.d.__mode==='point'?(en?'Point load':'集中荷载'):(en?'Uniform load':'均布荷载')];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var rawMode=it.d.__mode;
+            var modeLabel=rawMode==='point'?(en?'Point load':'集中荷载'):(rawMode==='uniform'?(en?'Uniform load':'均布荷载'):(en?'Unknown (legacy)':'未知（旧记录）'));
+            var row=[__deflection_calcTime(it.t),modeLabel];
+            for(var i=0;i<cols.length;i++){var v=it.d[cols[i]];row.push(v==null?'':v);}
+            var okv=it.d.__ok, sc=parseFloat(it.d.__tbScore), verdict='—';
+            if(okv===false||okv==='false') verdict=en?'Fail':'未通过';
+            else if(okv===true||okv==='true') verdict=(isFinite(sc)&&sc<1)?(en?'Fail':'未通过'):(en?'Pass':'通过');
+            row.push(verdict);
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -502,7 +514,13 @@ function __deflection_calcRender(keys,rk,en){
         TBKit.history.mount('#deflection_calcHist',function(rec){
             __deflection_calc_skip=true;
             try{
-                var m=rec.__mode==='point'?'point':'uniform';
+                // 旧记录没有 __mode，无法判定原荷载类型：拒绝回放，避免把集中荷载误按均布重算出「合格」。
+                if(rec.__mode!=='point'&&rec.__mode!=='uniform'){
+                    try{ ToolBox.showToast(TBKit.util.isEn()?'Legacy record has no load mode; re-enter and calculate.':'旧记录缺少荷载类型，请重新输入后计算。','warning'); }catch(e0){}
+                    __deflection_calc_skip=false;
+                    return;
+                }
+                var m=rec.__mode;
                 calcMode=m;
                 document.querySelectorAll('.mode-tab').forEach(function(b,i){b.classList.toggle('active',(m==='uniform'&&i===0)||(m==='point'&&i===1));});
                 document.getElementById('mode-uniform').style.display=m==='uniform'?'block':'none';

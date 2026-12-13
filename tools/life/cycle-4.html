@@ -272,6 +272,22 @@ function load() {
 }
 function saveSup() { localStorage.setItem(SUP_KEY, JSON.stringify(supplies)); }
 function saveLogs() { localStorage.setItem(LOG_KEY, JSON.stringify(logs)); }
+// 库存与日志必须同批落盘：任一写入失败就回滚到写前快照，避免「库存已扣、日志没写」的账实不一致。
+function saveBoth() {
+  var prevSup = null, prevLog = null;
+  try { prevSup = localStorage.getItem(SUP_KEY); prevLog = localStorage.getItem(LOG_KEY); } catch(e) {}
+  try {
+    localStorage.setItem(SUP_KEY, JSON.stringify(supplies));
+    localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+  } catch (err) {
+    try {
+      if (prevSup === null) localStorage.removeItem(SUP_KEY); else localStorage.setItem(SUP_KEY, prevSup);
+      if (prevLog === null) localStorage.removeItem(LOG_KEY); else localStorage.setItem(LOG_KEY, prevLog);
+    } catch (e2) {}
+    throw err;
+  }
+}
+function bumpStockVer(sup) { if (!sup) return; sup.__stockVer = (parseInt(sup.__stockVer, 10) || 0) + 1; }
 
 function fmtDate(d) {
   if (typeof d === 'number') d = new Date(d);
@@ -360,6 +376,7 @@ function adjustStock(id, delta) {
   var sup = supplies.find(function(s){ return s.id === id; });
   if (!sup) return;
   sup.stock = Math.max(0, sup.stock + delta);
+  bumpStockVer(sup);
   saveSup();
   render();
   ToolBox.showToast(sup.name + ' 库存调整为 ' + sup.stock + sup.unit);
@@ -373,6 +390,7 @@ function setStock(id) {
   var num = parseFloat(val);
   if (isNaN(num) || num < 0) { ToolBox.showToast(i18nText('toast.invalid_input'), 'error'); return; }
   sup.stock = num;
+  bumpStockVer(sup);
   saveSup();
   render();
   ToolBox.showToast(i18nText('toast.msg335'));
@@ -396,11 +414,18 @@ function addLog() {
     deducted = sup.stock;
   }
   sup.stock = Math.max(0, sup.stock - deducted);
+  var prevStock = sup.stock + deducted;
   var stockAfter = sup.stock;
-  saveSup();
-  logs.push({ id: Date.now(), supId: supId, supName: sup.name, unit: sup.unit, amount: deducted, requestedAmount: amount, stockAfter: stockAfter, date: date });
+  bumpStockVer(sup);
+  logs.push({ id: Date.now(), supId: supId, supName: sup.name, unit: sup.unit, amount: deducted, requestedAmount: amount, stockAfter: stockAfter, stockVer: sup.__stockVer, date: date });
   logPage = 0;
-  saveLogs();
+  try { saveBoth(); }
+  catch (err) {
+    sup.stock = prevStock; bumpStockVer(sup);
+    try { logs.pop(); } catch (e3) {}
+    ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Save failed; check browser storage.':'保存失败，请检查浏览器存储空间', 'error');
+    return;
+  }
   document.getElementById('logAmount').value = '';
   render();
   ToolBox.showToast(i18nText('toast.msg497'));
@@ -411,10 +436,20 @@ function delLog(id) {
   if (log) {
     var sup = supplies.find(function(s){ return s.id === log.supId; });
     if (sup) {
-      // 只有库存仍等于该次扣减后的值才自动回滚；若用户之后手动改过库存，避免叠加错误。
-      if (typeof log.stockAfter === 'number' && Math.abs(sup.stock - log.stockAfter) < 1e-9) {
+      // 用库存版本号判断记录之后是否还有改动；旧记录无版本号时不按数值相等猜测，宁可不回滚。
+      var sameVer = (log.stockVer != null) && (parseInt(sup.__stockVer, 10) || 0) === parseInt(log.stockVer, 10);
+      if (sameVer) {
+        var prevStock2 = sup.stock;
         sup.stock += (typeof log.amount === 'number' ? log.amount : 0);
-        saveSup();
+        bumpStockVer(sup);
+        logs = logs.filter(function(l){ return l.id !== id; });
+        try { saveBoth(); }
+        catch (err2) {
+          sup.stock = prevStock2; bumpStockVer(sup); logs.splice(0,0,log);
+          ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Save failed; check browser storage.':'保存失败，请检查浏览器存储空间', 'error');
+          return;
+        }
+        render(); ToolBox.showToast(i18nText()); return;
       } else {
         var en = (typeof TBKit!=='undefined' && TBKit.util.isEn && TBKit.util.isEn());
         ToolBox.showToast(en ? 'Stock was adjusted after this entry; stock not auto-restored.' : '该记录之后库存已手动调整，未自动回滚库存。', 'info');
@@ -422,7 +457,7 @@ function delLog(id) {
     }
   }
   logs = logs.filter(function(l){ return l.id !== id; });
-  saveLogs();
+  try { saveLogs(); } catch (err3) { ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Save failed; check browser storage.':'保存失败，请检查浏览器存储空间', 'error'); return; }
   render();
   ToolBox.showToast(i18nText());
 }
@@ -521,6 +556,12 @@ function goLogPage(delta) {
   renderLogList();
 }
 
+function suggestBuy(sup) {
+  if (!(sup && sup.threshold > 0)) return null;
+  var diff = sup.threshold * 2 - sup.stock;
+  if (!(diff > 0)) return 0;
+  return Math.ceil(diff * 10) / 10;
+}
 function renderShopList() {
   var list = document.getElementById('shopList');
   var lowItems = supplies.filter(function(s){ return getStockStatus(s).level !== 'ok'; });
@@ -528,12 +569,11 @@ function renderShopList() {
   var html = '';
   lowItems.forEach(function(sup) {
     var status = getStockStatus(sup);
-    var suggest = Math.ceil((sup.threshold * 2 - sup.stock) * 10) / 10;
-    if (suggest < 1) suggest = sup.threshold * 2;
+    var suggest = suggestBuy(sup);
     html += '<div class="shop-item">';
     html += '<input type="checkbox" checked data-id="' + sup.id + '">';
     html += '<span class="item-name">🧴 ' + ToolBox.escHtml(sup.name) + '</span>';
-    html += '<span class="item-qty">建议购买 ' + suggest + ' ' + ToolBox.escHtml(sup.unit) + '</span>';
+    html += '<span class="item-qty">' + (suggest === null ? '请先设置补货阈值' : ('建议购买 ' + suggest + ' ' + ToolBox.escHtml(sup.unit))) + '</span>';
     html += '<span class="stock-badge stock-' + status.level + '">' + status.label + '</span>';
     html += '</div>';
   });
@@ -550,9 +590,8 @@ function copyShopList() {
   if(!picked.length){ToolBox.showToast(en?'Select at least one item to copy.':'请至少勾选一项需要购买的用品后再复制。','warning');return;}
   var text = (en?'Cleaning supplies shopping list':'清洁用品购物清单')+'\n' + new Date().toLocaleDateString() + '\n\n';
   picked.forEach(function(sup, i) {
-    var suggest = Math.ceil((sup.threshold * 2 - sup.stock) * 10) / 10;
-    if (suggest < 1) suggest = sup.threshold * 2;
-    text += (i+1) + '. ' + sup.name + ' - ' + (en?'buy about ':'建议购买 ') + suggest + ' ' + sup.unit + '\n';
+    var suggest = suggestBuy(sup);
+    text += (i+1) + '. ' + sup.name + ' - ' + (suggest === null ? (en?'set a reorder threshold first':'请先设置补货阈值') : ((en?'buy about ':'建议购买 ') + suggest + ' ' + sup.unit)) + '\n';
   });
   ToolBox.copyText(text, i18nText('msg615'));
 }
