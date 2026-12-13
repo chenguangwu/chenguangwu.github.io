@@ -1091,6 +1091,12 @@ const CASES = [
   clicks: ["document.getElementById('strength_3Table').innerHTML='<tr><td>stale</td></tr>';var __ex=0;window.TBKit=window.TBKit||{};TBKit.util=TBKit.util||{};TBKit.util.exportTable=function(){__ex++;};TBKit.util.isEn=function(){return false;};document.getElementById('dbz').value='';calc();__strength_3Export();var cleared=document.getElementById('strength_3Table').innerHTML==='';document.getElementById('__tbProbe').textContent='ST3INV '+(cleared&&!lastResult&&__ex===0?'OK':'BAD clr='+cleared+' last='+lastResult+' ex='+__ex);"],
   expect: ["ST3INV OK"],
   ref: "第558批：回波强度留空时 clearing 旧表且 lastResult 清空；导出前判 lastResult，旧表不得再被导出。卡内原辅助视图与导出口径。"
+},
+{
+  slug: "meteorology/risk-14",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/meteorology/risk-14.html','utf8');var ok=h.indexOf('多灾种叠加做风险分级')<0&&h.indexOf('花粉')<0&&h.indexOf('低&lt;25')>=0&&h.indexOf('中低 25–50')>=0&&h.indexOf('不构成健康预警')>=0;document.getElementById('__tbProbe').textContent='RISKSCOPE '+(ok?'OK':'BAD');"],
+  expect: ["RISKSCOPE OK"],
+  ref: "第560批：风险页只支持单地点温湿风压偏离度演示，深度解析改用 25/50/75 四档并删除多灾叠加/应急预案/花粉预警宣传；旧文案声称多灾种分级与蓝黄橙红 40/60/80。"
 }
 ];
 async function main() {

@@ -248,29 +248,35 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 /* TOOLBOX-REQ-GUARD */function __tbReq(ids,names){for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var v=el?el.value:'';if(v===''||v==null||!isFinite(parseFloat(v))){ToolBox.setResult('result','<p class="tip-error">请填写「'+names[i]+'」后再计算。</p>');return false;}}return true;}
+function __citRate(p,mode,rInput){
+  var r,note='';
+  if(mode==='small'){
+    if(p<=3000000){r=0.05;note='小型微利企业优惠：减按 25% 计入 × 20% 税率，实际税负 5%（2023–2027 政策期，≤300 万；另需从业 ≤300 人、资产 ≤5000 万）';}
+    else{r=0.25;note='应纳税所得额超过 300 万元，不符合小型微利企业条件，按法定 25% 计';}
+  }else if(mode==='high'){r=0.15;note='高新技术企业优惠税率 15%';}
+  else{r=rInput/100;}
+  return {r:r,note:note};
+}
 function calcTool(){
-   if(!__tbReq(['profit','r'],['应纳税所得额','税率']))return;
-            const p = num('profit');
-            var modeEl = document.getElementById('citOpt');
-            var mode = modeEl ? modeEl.value : 'none';
-            var r, note = '';
-            if(mode === 'small'){
-                if(p <= 3000000){ r = 0.05; note = '小型微利企业优惠：减按 25% 计入 × 20% 税率，实际税负 5%（2023–2027 政策期，≤300 万；另需从业 ≤300 人、资产 ≤5000 万）'; }
-                else { r = 0.25; note = '应纳税所得额超过 300 万元，不符合小型微利企业条件，按法定 25% 计'; }
-            }
-            else if(mode === 'high'){ r = 0.15; note = '高新技术企业优惠税率 15%'; }
-            else { r = num('r') / 100; }
-            var rows = [
-                [(p * r).toFixed(2), '企业所得税额'],
-                [(p * (1 - r)).toFixed(2), '税后利润'],
-                [(r*100).toFixed(2), '所得税税率 (%)'],
-                [(p/((p*r)||1)).toFixed(4), '利润/税额 倍数']
-            ];
-            if(note) rows.push([note, '优惠口径']);
-            const __g1=dataGrid(rows);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+   if(!__tbReq(['profit'],['应纳税所得额']))return;
+   const p = num('profit');
+   var modeEl = document.getElementById('citOpt');
+   var mode = modeEl ? modeEl.value : 'none';
+   if(mode==='none' && !__tbReq(['r'],['税率']))return;
+   var __cr=__citRate(p,mode,num('r'));
+   var r=__cr.r,note=__cr.note;
+   var rows = [
+       [(p * r).toFixed(2), '企业所得税额'],
+       [(p * (1 - r)).toFixed(2), '所得税后余额（假设无其他调整）'],
+       [(r*100).toFixed(2), '所得税税率 (%)'],
+       [(p/((p*r)||1)).toFixed(4), '利润/税额 倍数']
+   ];
+   if(note) rows.push([note, '优惠口径']);
+   const __g1=dataGrid(rows);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+}
 function resetForm(){document.getElementById('profit').value = '1000000';
       document.getElementById('r').value = '25';
+      var o=document.getElementById('citOpt');if(o)o.value='none';
       calcTool();}
 calcTool();
 
@@ -278,19 +284,21 @@ function __corporate_income_taxNum(id){var e=document.getElementById(id);var v=e
 function __corporate_income_taxExtras(){
     function __corporate_income_taxRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var p = num('profit'), r = num('r') / 100;
-    if (!isFinite(__corporate_income_taxNum('profit')) || !isFinite(__corporate_income_taxNum('r'))) return;
+    var p = num('profit');
+    var modeEl=document.getElementById('citOpt'),mode=modeEl?modeEl.value:'none';
+    if (!isFinite(__corporate_income_taxNum('profit')) || (mode==='none'&&!isFinite(__corporate_income_taxNum('r')))) return;
+    var __cr=__citRate(p,mode,num('r')),r=__cr.r;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#corporate_income_taxTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['企业所得税额', (p * r).toFixed(2)],
-            ['税后利润', (p * (1 - r)).toFixed(2)],
-            ['所得税税率 (%)', (r*100).toFixed(2)],
-            ['利润/税额 倍数', (p/((p*r)||1)).toFixed(4)],
-        ]
+            [en?'Corporate income tax':'企业所得税额', (p * r).toFixed(2)],
+            [en?'Balance after tax (no other adjustments assumed)':'所得税后余额（假设无其他调整）', (p * (1 - r)).toFixed(2)],
+            [en?'Income tax rate (%)':'所得税税率 (%)', (r*100).toFixed(2)],
+            [en?'Profit / tax multiple':'利润/税额 倍数', (p/((p*r)||1)).toFixed(4)],
+        ].concat(__cr.note?[[__cr.note,en?'Preferential basis':'优惠口径']]:[])
     });
-    TBKit.history.record({profit:__corporate_income_taxRaw('profit'), r:__corporate_income_taxRaw('r'), p:p});
+    TBKit.history.record({profit:__corporate_income_taxRaw('profit'), r:__corporate_income_taxRaw('r'), citOpt:mode, p:p});
     function __corporate_income_taxRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#corporate_income_taxHist',function(rec){ __corporate_income_taxRestore(rec); calcTool(); });
     TBKit.util.diffBox('#corporate_income_taxDiff',['p']);

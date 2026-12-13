@@ -297,7 +297,7 @@ const CASES = [
       "r": "42"
     },
     "expect": [
-      "17.64 企业所得税额 24.36 税后利润"
+      "17.64 企业所得税额 24.36 所得税后余额（假设无其他调整）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"profit\":\"42\",\"r\":\"42\"}，企业所得额=42×0.42=17.64、税后=24.36；默认 1000000/25→250000.00/750000.00，零交集。⚠ 2026-11-05 空态守卫批次：__tbReq 先取 profit/r 会改变 elements 登记顺序，原锚串「42\\nnone\\n42\\n…」失效，改为只锚结果区文本（不依赖输入回读顺序）。"
   },
@@ -779,6 +779,9 @@ const CASES = [
     "ATRGUARD OK"
   ],
   "ref": "第529批：税额 0 明细标不适用，辅助逻辑复用非空/收入>0/税额≥0校验，无效时清表并阻止导出，不再写 1e9 或历史。"
+},
+{
+  "slug":"tax/corporate-income-tax","inputs":{},"clicks":["var __t=null,__h=null;window.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},matrix:{table:function(sel,opt){__t=opt.rows;}},history:{record:function(r){__h=r;},mount:function(){}}};document.getElementById('profit').value='2800000';document.getElementById('r').value='25';document.getElementById('citOpt').value='small';calcTool();var flat=JSON.stringify(__t||[]);var ok=flat.indexOf('140000.00')>=0&&flat.indexOf('5.00')>=0&&__h&&__h.citOpt==='small';document.getElementById('__tbProbe').textContent='CITSYNC '+(ok?'OK':'BAD flat='+flat+' mode='+(__h&&__h.citOpt));"],"expect":["CITSYNC OK"],"ref":"第561批：小型微利模式主计算与明细统一走 __citRate，2,800,000×5%=140,000，明细税率 5.00 而非手填 25%；历史记录 citOpt=small 供回放恢复。旧实现主结果 5% 而明细 25%。"
 }
 ];
 

@@ -1724,6 +1724,12 @@ const CASES = [
   ref:"燃料热值图表质量采样 500/800/1000/1300/1600/2000 kg 非等间隔，必须用 xValues 数值横坐标（不得等距下标），标题补 kg 与当前固定低位热值，参数变化重绘。"
 },
 {
+  slug:"energy/fuel-heat-value",
+  clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/fuel-heat-value.html','utf8');var d=JSON.parse(globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8'));var e=JSON.parse(globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/energy/fuel-heat-value.json','utf8'));var b=JSON.stringify(d)+JSON.stringify(e);var ok=h.indexOf('支持煤、油、气等多种燃料对比')<0&&h.indexOf('多种燃料对比')<0&&h.indexOf('输入任意')>=0&&b.indexOf('23.6 kgce')>=0&&b.indexOf('21.2 kgce')>=0&&b.indexOf('燃料投入还是有效供热')>=0;document.getElementById('__tbProbe').textContent='FHVSCOPE '+(ok?'OK':'BAD');"],
+  expect:["FHVSCOPE OK"],
+  ref:"第560批：页面只支持单一燃料质量×低位热值，删除“支持煤油气多种燃料对比”宣传；深度示例分开燃料投入 192 kWh≈23.6 kgce 与 90% 有效供热 173 kWh≈21.2 kgce，并注明标煤口径。旧文案把多燃料比较与有效热量折标煤混写。"
+},
+{
   slug:"energy/daily-irradiation",
   clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/daily-irradiation.html','utf8');var ok=h.indexOf('xValues:s.labels.map(Number)')>=0&&h.indexOf('横轴 h/日')>=0&&h.indexOf('固定峰值 G=')>=0&&h.indexOf('return {labels:labels,dH:dH,dF:dF,g:g}')>=0;document.getElementById('__tbProbe').textContent='DAIAXIS '+(ok?'OK':'BAD');"],
   expect:["DAIAXIS OK"],
