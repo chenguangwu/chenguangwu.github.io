@@ -498,7 +498,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __anca_classification_last=0,__anca_classification_skip=false;
+var __anca_classification_last=0,__anca_classification_skip=false,__anca_classification_timer=null;
 function __anca_classificationSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -536,7 +536,7 @@ function __anca_classificationRender(keys,rk,en){
         var rows=arr.map(function(it){
             var row=[__anca_classificationTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var r=it.d[rk];row.push(r==null?'':r);
+            var r=it.d[rk];if(r==null) r=it.d[rk==='结果'?'Result':'结果'];row.push(r==null?'':r);
             return row;
         });
         TBKit.matrix.table('#anca_classificationTable',{head:head,rows:rows});
@@ -575,7 +575,12 @@ function __anca_classificationExtras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__anca_classification_last<1000) return;
+    if(now-__anca_classification_last<1000){
+        // 节流期内不直接丢弃末次修改：1 秒后补记最终状态。
+        clearTimeout(__anca_classification_timer);
+        __anca_classification_timer=setTimeout(function(){ __anca_classification_last=0; try{ __anca_classificationExtras(); }catch(e){} }, 1001-(now-__anca_classification_last));
+        return;
+    }
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -589,20 +594,33 @@ function __anca_classificationExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec['结果']=res; rec['Result']=res;
     TBKit.history.record(rec);
     __anca_classificationRender(keys,rk,en);
 }
 function __anca_classificationExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#anca_classificationTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__anca_classificationSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __anca_classificationRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#anca_classificationTable','anca-classification.csv'); } catch(e){}
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var snap=__anca_classificationSnap();
+    var res=__anca_classificationResText();
+    if(Object.keys(snap).length===0||!res){
+        try{ ToolBox.showToast(en?'No valid current assessment to export.':'当前没有可导出的有效评估，请先完成输入。','warning'); }catch(e){}
+        return;
+    }
+    var rows=[[en?'Section':'分区',en?'Field':'项目',en?'Value':'值']];
+    rows.push([en?'Current assessment':'当前评估','','']);
+    Object.keys(snap).forEach(function(k){rows.push([en?'Current assessment':'当前评估',k,String(snap[k])]);});
+    rows.push([en?'Current assessment':'当前评估',en?'Conclusion':'结论',res]);
+    rows.push(['','','']);
+    var arr=[]; try{ arr=TBKit.history.list()||[]; }catch(e){}
+    rows.push([en?'History':'历史记录',en?'Time':'时间',en?'Result':'结论']);
+    arr.forEach(function(it){
+        var r=it.d[rkFallback(it,en)];
+        rows.push([en?'History':'历史记录',__anca_classificationTime(it.t),r==null?'':r]);
+    });
+    function rkFallback(it,e){ var k=e?'Result':'结果'; return (it.d&&it.d[k]!=null)?k:(e?'结果':'Result'); }
+    var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+    try{ ToolBox.downloadText('anca-classification.csv',csv,'text/csv;charset=utf-8'); }catch(e){}
 }
 function __anca_classificationPresets(){
     if (typeof TBKit === 'undefined') return;

@@ -559,6 +559,8 @@ const CASES = [
   { slug:"rheumatology/bvas", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/bvas.html','utf8');var ok=h.indexOf('window.__bvasState')>=0&&h.indexOf(\"en?'Inactive'\")>=0&&h.indexOf('请先完成逐项核对')>=0&&h.indexOf('<th scope=\"col\">系统')>=0;document.getElementById('__tbProbe').textContent='BVASEXPORT '+(ok?'OK':'BAD');"], expect:["BVASEXPORT OK"], ref:"BVAS 导出复用 __bvasState，未确认完整性拒绝导出；CSV 表头非空，英文态结论来自同一状态。" }
 ,{ slug:"rheumatology/essdai", inputs:{d1:"1"}, expect:["还有 11 个为「未评估」","不输出活动度分级"], ref:"第490批：只选一个域为活动、其余 11 域未评估时，旧实现会按已选域给总分和分级；现要求 12 域全部明确选择后才出结论。" }
 ,{ slug:"rheumatology/essdai", inputs:{d1:"0",d2:"0",d3:"0",d4:"0",d5:"0",d6:"0",d7:"0",d8:"0",d9:"0",d10:"0",d11:"0",d12:"0"}, expect:["尚未完成评估","确认无活动"], ref:"第490批：12 域均明确选“无活动”但未勾确认时，仍提示需确认，避免把逐项默认值当成核对结果。" }
+  ,{ slug: "rheumatology/anca-classification", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/rheumatology/anca-classification.html','utf8');var ok=h.indexOf(\"rec['Result']=res\")>=0&&h.indexOf('__anca_classification_timer=setTimeout')>=0&&h.indexOf('当前评估')>=0&&h.indexOf(\"downloadText('anca-classification.csv'\")>=0&&h.indexOf('function rkFallback')>=0;document.getElementById('__tbProbe').textContent='ANCA581 '+(ok?'OK':'BAD');"], expect: ["ANCA581 OK"], ref: "第581批：历史双写结果键、节流尾部补记；导出按当前评估 + 历史分区输出 CSV，兼容旧单语言结果键。" }
+
 ]
 
 async function main() {
