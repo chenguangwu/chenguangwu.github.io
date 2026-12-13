@@ -178,7 +178,7 @@ const CASES = [
 {
   slug:"woodworking/mortise-size",
   inputs:{thickness:"20",width:"80"},
-  clicks:["document.getElementById('jointType').value='mortise';document.getElementById('ratio').value='1';document.getElementById('hardness').value='medium';calc();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('榫厚： 7 mm')>=0&&t.indexOf('榫宽： 40 mm')>=0&&t.indexOf('两侧肩宽： 20.0 mm')>=0&&t.indexOf('上下颊高： 6.5 mm')>=0;document.getElementById('__tbProbe').textContent='MSCLOSE '+(ok?'OK':'BAD')+'|'+t;"],
+  clicks:["document.getElementById('jointType').value='mortise';document.getElementById('ratio').value='1';document.getElementById('hardness').value='medium';calc();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('榫厚： 7 mm')>=0&&t.indexOf('榫宽： 40 mm')>=0&&t.indexOf('两侧肩宽： 20 mm')>=0&&t.indexOf('上下颊高： 6.5 mm')>=0;document.getElementById('__tbProbe').textContent='MSCLOSE '+(ok?'OK':'BAD')+'|'+t;"],
   expect:["MSCLOSE OK"],
   ref:"明榫 t20/w80：榫厚 round(20×0.33)=7，剩余13 两侧各6.5；榫宽 round(80×0.5)=40，剩余40 两侧各20；闭合 7+6.5+6.5=20、40+20+20=80。旧独立 round 得颊高7→合计21 不闭合。"
 },
