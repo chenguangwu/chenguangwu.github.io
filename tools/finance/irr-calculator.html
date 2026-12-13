@@ -232,6 +232,7 @@
       <div class="result-box">
         <p><strong>IRR（内部收益率）</strong>：使净现值为零的折现率，反映投资真实回报率</p>
         <p>• IRR > 折现率：项目可行，值得投资</p>
+        <p>• 融资型现金流（如贷款到账后还款）：IRR 是借款成本，低于资金成本率才更有利</p>
         <p>• IRR < 折现率：项目不可行，不建议投资</p>
         <hr style="border:none;border-top:1px solid var(--border-color);margin:10px 0;">
         <p><strong>NPV（净现值）</strong>：未来现金流折现到现在的价值总和</p>
@@ -442,12 +443,33 @@ function updateLabel(idx, value) {
 
 // F-N8：现金流序列 ⇄ 只读快照输入（供通用历史快照记录 / 恢复）
 function __irrEncodeFlows(list) {
-  return (list || []).map(function (f) {
-    return 'T' + Math.max(0, Math.round(Number(f.period) || 0)) + ':' + (Number(f.amount) || 0);
-  }).join(',');
+  // JSON 快照：保留说明与空金额，不受科学计数法/分隔符影响；解码仍兼容旧 Tn:amount 串。
+  return JSON.stringify((list || []).map(function (f) {
+    return {
+      period: Math.max(0, Math.round(Number(f.period) || 0)),
+      amount: (f.amount == null || String(f.amount).trim() === '') ? null : Number(f.amount),
+      label: String(f.label == null ? '' : f.label)
+    };
+  }));
 }
 function __irrDecodeFlows(txt) {
-  var parts = String(txt || '').split(',');
+  var raw = String(txt || '').trim();
+  if (raw.charAt(0) === '[') {
+    try {
+      var data = JSON.parse(raw);
+      if (!Array.isArray(data) || data.length < 2) return null;
+      var out = [];
+      for (var j = 0; j < data.length; j++) {
+        var f = data[j] || {};
+        var p = Math.max(0, Math.round(Number(f.period) || 0));
+        var a = (f.amount == null || String(f.amount).trim() === '') ? '' : Number(f.amount);
+        if (a !== '' && !isFinite(a)) return null;
+        out.push({ period: p, amount: a, label: String(f.label == null ? '' : f.label) });
+      }
+      return out;
+    } catch (e) { return null; }
+  }
+  var parts = raw.split(',');
   var arr = [];
   for (var i = 0; i < parts.length; i++) {
     var m = /^T(\d+):(-?\d+(?:\.\d+)?)$/.exec(parts[i].trim());
@@ -692,7 +714,9 @@ function renderDetail(series, perPeriod, annualIrr, unit, discountRate, sol) {
     cumAmt+=series[pi].amount;
     if(prevCum<0 && cumAmt>=0){
       var frac=series[pi].amount>0 ? Math.abs(prevCum)/series[pi].amount : 0;
-      paybackTxt=(series[pi].period+frac).toFixed(2)+' 期';
+      var prevPeriod=pi>0?series[pi-1].period:0;
+      var gap=series[pi].period-prevPeriod;
+      paybackTxt=(prevPeriod+frac*gap).toFixed(2)+' 期';
       break;
     }
   }
@@ -856,7 +880,7 @@ function exportCSV() {
     return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g,'""') + '"' : t;
   };
   sorted.forEach(f => {
-    csv += `T${f.period},${cell(f.label || '')},${f.amount}\n`;
+    csv += `T${f.period},${cell(f.label || '')},${f.amount == null ? '' : f.amount}\n`;
   });
   
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv' });

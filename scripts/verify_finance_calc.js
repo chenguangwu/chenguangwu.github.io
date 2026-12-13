@@ -2664,9 +2664,15 @@ const CASES = [
   {
     slug: "finance/irr-calculator",
     inputs: { discountRate: "8" },
-    clicks: ["cashFlows=[{period:0,amount:-10000,label:'初始'},{period:1,amount:11000,label:'收益'}]; calc()"],
-    expect: ["10.00%"],
-    ref: "内部收益率（一次性投入 −10,000、一年后收回 11,000，贴现率 8%）：IRR 是方程 −10,000 + 11,000/(1+r) = 0 的解 ⇒ 1+r = 11,000/10,000 ⇒ **IRR = 10.00%**，页面 `irrValue` 直接显示该值，并据此把字体染绿（IRR ≥ 贴现率）。该页现金流表由页面私有数组 `cashFlows` 驱动、`inputs` 注入不到 ⇒ 用 clicks 直接赋数组（必须带 `label` 字段，否则 `updateLabel` 会抛错）再调 `calc()`。默认态 `cashFlows` 为空 ⇒ 输出 `--`，不命中。",
+    clicks: ["cashFlows=[{period:0,amount:-10000,label:'初始'},{period:1,amount:11000,label:'收益'}]; calc();var __ok10=(document.getElementById('irrValue').textContent==='10.00%');cashFlows=[{period:0,amount:-100,label:'投入'},{period:1,amount:100,label:'回收'}];calc();var __pb1=document.getElementById('irrDetail').innerHTML.indexOf('投资回收期 = <strong>1.00 期')>=0;cashFlows=[{period:0,amount:-100,label:'投入'},{period:1,amount:60,label:'第1期'},{period:3,amount:60,label:'第3期'}];calc();var __pb2=document.getElementById('irrDetail').innerHTML.indexOf('投资回收期 = <strong>2.33 期')>=0;document.getElementById('__tbProbe').textContent='IRRPB '+(__pb1&&__pb2?'OK':'BAD b1='+__pb1+' b2='+__pb2);"],
+    expect: ["10.00%","IRRPB OK"],
+  },
+  {
+    slug: "finance/irr-calculator",
+    inputs: {},
+    clicks: ["var enc=__irrEncodeFlows([{period:0,amount:-1e21,label:'说明\"引号'},{period:2,amount:null,label:'空金额'}]);var dec=__irrDecodeFlows(enc);var old=__irrDecodeFlows('T0:-100,T1:115');var ok=dec&&dec.length===2&&dec[0].amount===-1e21&&dec[0].label==='说明\"引号'&&dec[1].amount===''&&dec[1].label==='空金额'&&old&&old[1].amount===115;document.getElementById('__tbProbe').textContent='IRRSNAP '+(ok?'OK':'BAD enc='+enc);"],
+    expect: ["IRRSNAP OK"],
+    ref: "第562批：现金流快照改用 JSON，保留说明、空金额与 1e21 科学计数法金额；旧 Tn:amount 串仍可解码。旧实现 Number(amount)||0 丢空态、1e+21 无法被十进制正则还原、且不存说明。"
   },
   {
     slug: "finance/irr-calculator",
