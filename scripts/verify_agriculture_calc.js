@@ -2083,7 +2083,22 @@ const CASES = [
   ,{ slug: "agriculture/countdown-cycle", inputs: {"cropSel":"0","plantDate":"2026-12-01"}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/agriculture/countdown-cycle.html','utf8');var ok=h.indexOf(\"out[e.id]=(v==null?'':String(v))\")>=0&&h.indexOf('for(var i=0;i<plantings.length;i++)')>=0&&h.indexOf('countdown-cycle-plantings.csv')>=0&&h.indexOf('备注')>=0&&h.indexOf(\"__lastForm[lk]==null?'':String(__lastForm[lk])\")>=0;document.getElementById('__tbProbe').textContent='COUNT585 '+(ok?'OK':'BAD');"], expect: ["COUNT585 OK"], ref: "第585批：历史快照保存空字段并在回放时清空；导出改为遍历全部种植记录，输出作物、日期、周期、预计收获、备注与阶段。" }
 
 ,{"slug":"agriculture/calculator-calc-1","clicks":["var y=String(new Date().getFullYear());var v=document.getElementById('frostStart').value;document.getElementById('__tbProbe').textContent='AGYEAR '+(v.indexOf(y)===0?'OK':'BAD '+v);"],"expect":["AGYEAR OK"],"ref":"第593批：默认无霜期日期按当前规划年份生成，不再固定 2026 年。"},
-{"slug":"agriculture/calculator-calc-1","inputs":{"frostStart":"2026-04-15","frostEnd":"2026-10-20","growth":"120","buffer":"0"},"expect":["刚好容纳，无缓冲余量"],"ref":"第593批：安全余量 0 时不得称“安全窗口充足”，须提示刚好容纳且无缓冲。" }
+{"slug":"agriculture/calculator-calc-1","inputs":{"frostStart":"2026-04-15","frostEnd":"2026-10-20","growth":"120","buffer":"0"},"expect":["刚好容纳，无缓冲余量"],"ref":"第593批：安全余量 0 时不得称“安全窗口充足”，须提示刚好容纳且无缓冲。" },
+{
+  slug: "agriculture/seed-germination-rate",
+  inputs: {},
+  clicks: ["(function(){dayCount=8;renderDayRows(true);document.getElementById('totalSeeds').value='800';document.getElementById('day8').value='99';__seedRestoreRecord({__seedVer:2,__dayCount:8,totalSeeds:'800',energyDay:'4',seedlingLen:'5',day1:'100',day2:'100',day3:'100',day4:'100',day5:'100',day6:'100',day7:'100',day8:''});var a=document.getElementById('day8').value;var h=document.getElementById('result').innerHTML;__seedRestoreRecord({__seedVer:2,__dayCount:8,totalSeeds:'800',energyDay:'4',seedlingLen:'5',day1:'100',day2:'100',day3:'100',day4:'100',day5:'100',day6:'100',day7:'100',day8:'0'});var b=document.getElementById('day8').value;var h2=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='SEEDHIST '+((a===''&&h.indexOf('记录不完整')>=0&&b==='0'&&h2.indexOf('记录不完整')<0)?'OK':'BAD a='+a+' b='+b+' h='+h.slice(0,40));})();"],
+  expect: ["SEEDHIST OK"],
+  ref: "新版快照保存日数与每天的空值：当前第 8 天残留 99，恢复 8 天记录且第 8 天为空时必须清空为「记录不完整」；同一记录第 8 天明确为 0 时应完整计算且不再报不完整。旧实现只回填快照已有字段，99 会残留。"
+},
+{
+  slug: "agriculture/seed-germination-rate",
+  inputs: {},
+  clicks: ["(function(){dayCount=5;renderDayRows(true);document.getElementById('totalSeeds').value='500';for(var i=1;i<=5;i++){document.getElementById('day'+i).value='10';}__seedRestoreRecord({__dayCount:2,totalSeeds:'200',energyDay:'2',seedlingLen:'',day1:'50',day2:'50'});var t=document.getElementById('totalSeeds').value;var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='SEEDLEG '+((dayCount===2&&t==='200'&&window.__seedLegacyRestored===true&&h.indexOf('50.0%')>=0)?'OK':'BAD dayCount='+dayCount+' t='+t+' h='+h.slice(0,60));})();"],
+  expect: ["SEEDLEG OK"],
+  ref: "旧快照无 __seedVer、无完整空值：恢复 2 天记录时必须收缩到 2 行、清掉当前第 3–5 天与核心输入再回填，标记旧记录不可靠并提示；旧实现保留当前 5 行与 500 粒，结果被当前输入污染。"
+},
+
 ];;
 
 // ---------------------------------------------------------------- main

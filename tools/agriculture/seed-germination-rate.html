@@ -481,6 +481,37 @@ function __seed_germination_rateOutcome(txt){
     var value=null;var mn=t.match(/发芽率[：:]*\s*([0-9]+(?:\.[0-9]+)?)%/);if(mn)value=parseFloat(mn[1]);
     return {verdict:verdict||'未知',value:value};
 }
+function __seedRestoreRecord(rec){
+    rec=rec||{};
+    var legacy=Number(rec.__seedVer||0)<2;
+    var dc=Number(rec.__dayCount);
+    if(!isFinite(dc)||dc<1){
+        var maxDay=1;
+        for(var d=1;d<=200;d++){
+            if(rec['day'+d]!==undefined&&String(rec['day'+d]).trim()!=='') maxDay=d;
+        }
+        var ed=Number(rec.energyDay);
+        if(isFinite(ed)&&ed>maxDay) maxDay=Math.floor(ed);
+        dc=maxDay;
+    }
+    dayCount=Math.max(1,Math.floor(dc));
+    renderDayRows(true);
+    ['totalSeeds','energyDay','seedlingLen'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
+    for(var di=1;di<=dayCount;di++){var de=document.getElementById('day'+di);if(de)de.value='';}
+    for(var k in rec){
+        if(k==='__tbScore'||k==='__tbVerdict'||k==='__tbValue'||k==='__dayCount'||k==='__seedVer'||k==='结果'||k==='Result') continue;
+        var e=document.getElementById(k);
+        if(!e) continue;
+        var t=(e.type||'').toLowerCase();
+        if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+        else{e.value=rec[k];}
+    }
+    calc();
+    window.__seedLegacyRestored=legacy;
+    if(legacy){
+        try{ToolBox.showToast('旧记录未保存完整日数与空值，已按可识别范围恢复并清空未记录项；结果可能与当时不一致。','warning');}catch(e0){}
+    }
+}
 function __seed_germination_rateRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
@@ -499,16 +530,7 @@ function __seed_germination_rateRender(keys,rk,en){
         TBKit.history.mount('#seed_germination_rateHist',function(rec){
             __seed_germination_rate_skip=true;
             try{
-                if(rec.__dayCount){dayCount=Math.max(1,Math.min(20,Number(rec.__dayCount)||1));renderDayRows(true);}
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore'||k==='__tbVerdict'||k==='__tbValue'||k==='__dayCount') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
-                }
-                calc();
+                __seedRestoreRecord(rec);
             }catch(e2){}
             __seed_germination_rate_skip=false;
         });
@@ -547,7 +569,9 @@ function __seed_germination_rateExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec.__dayCount=dayCount;
-    for(var di=1;di<=20;di++){var de=document.getElementById('day'+di);rec['day'+di]=de?de.value:'';}
+    rec.__seedVer=2;
+    ['totalSeeds','energyDay','seedlingLen'].forEach(function(id){var e=document.getElementById(id);rec[id]=e?e.value:'';});
+    for(var di=1;di<=dayCount;di++){var de=document.getElementById('day'+di);rec['day'+di]=de?de.value:'';}
     rec[rk]=res;
     var __out=__seed_germination_rateOutcome();
     rec.__tbVerdict=__out.verdict||'';
