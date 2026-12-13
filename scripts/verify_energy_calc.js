@@ -1449,7 +1449,7 @@ const CASES = [
     ref: "第9批：负投资须拦截；投资为负或为 0 时不得出回收期/ROI 结论。" },
 
   // ── energy 第10批（2026-12-02）：碳足迹种树假设 / 三相零电流零pf / 用电预设时长与零天 / 燃油双情景扫描 ──
-  { slug: "energy/carbon-footprint",
+  { slug: "energy/carbon-footprint", inputs: { treeAbs: "21" },
     expect: ["285 棵 / 年"],
     ref: "第10批：默认输入合计 5979.8 kgCO₂e，按可调吸收量 21 kg/棵·年 ⇒ ⌈5979.8/21⌉=285 棵；结果须标注仅类比估算、不等同核证抵消。" },
   { slug: "energy/carbon-footprint", inputs: { treeAbs: "0" },
@@ -1772,6 +1772,8 @@ const CASES = [
 { slug:"energy/stats-energy", inputs:{series:"1\n\n2"}, clicks:["calc();var h=document.getElementById('forecast').innerHTML;document.getElementById('__tbProbe').textContent='ENMISS '+((h.indexOf('缺测期请补填')>=0&&h.indexOf('不要删除该行')>=0&&h.indexOf('当成 0')>=0)?'OK':'BAD');"], expect:["ENMISS OK"], ref:"第496批：内部空行必须提示补真实值，不得建议删除该行压缩期次或把未知值当 0；旧文案自相矛盾。" },
 { slug:"energy/stats-energy", inputs:{series:"\n1\n2\n"}, clicks:["calc();var h=document.getElementById('forecast').innerHTML;document.getElementById('__tbProbe').textContent='ENTRIM '+((h.indexOf('数据点：')>=0&&h.indexOf('缺测期')<0)?'OK':'BAD');"], expect:["ENTRIM OK"], ref:"第496批：仅首尾空白行可忽略，1、2 两期应正常预测。" },
 { slug:"energy/stats-energy", inputs:{series:"0\n1\n2"}, clicks:["calc();var h=document.getElementById('forecast').innerHTML;document.getElementById('__tbProbe').textContent='ENZERO '+((h.indexOf('数据点：')>=0&&h.indexOf('缺测期')<0)?'OK':'BAD');"], expect:["ENZERO OK"], ref:"第496批：真实 0 是合法观测值，不得与空行缺测混为一谈。" },
+  { slug: "energy/carbon-footprint", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/energy/carbon-footprint.html','utf8');var ok=h.indexOf('id=\"treeAbs\" value=\"\"')>=0&&h.indexOf('未给出有效的年吸收参数，不提供株数结论')>=0&&h.indexOf('value=\"21\"')<0;document.getElementById('__tbProbe').textContent='TREE583 '+(ok?'OK':'BAD');"], expect: ["TREE583 OK"], ref: "第583批：种树吸收量不再预填 21，未填时不给株数结论；填写后才按该值估算。" }
+
 ];
 
 async function main() {

@@ -1979,6 +1979,8 @@ const CASES = [
   expect:["DRHINTEN OK"],
   ref:"第513批：提示面板文案按 drT 输出中英文，不再在英文态硬编码中文“已使用 N 级提示”。"
 }
+  ,{ slug: "fun/space-shooter", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/fun/space-shooter.html','utf8');var ok=h.indexOf('if (gameState !== STATE.PLAYING) break;')>=0&&h.indexOf('e.ctrlKey || e.metaKey || e.altKey || e.shiftKey')>=0&&h.indexOf('if (isControlTarget(e.target)) return;')<h.indexOf('e.ctrlKey || e.metaKey');document.getElementById('__tbProbe').textContent='SPACE583 '+(ok?'OK':'BAD');"], expect: ["SPACE583 OK"], ref: "第583批：同帧首个致命碰撞后立即退出敌机循环；Ctrl/Cmd/Alt/Shift 组合键不写入游戏状态、不阻止浏览器快捷键。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
