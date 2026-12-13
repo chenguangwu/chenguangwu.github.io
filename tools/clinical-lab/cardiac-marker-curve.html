@@ -369,7 +369,8 @@ function analyze(inputPoints){
   var peak = pts.reduce(function(a,b){return b.v>a.v?b:a;});
   var peakIdx = pts.indexOf(peak);
   // 小数位数按参考上限量级自适应：上限很小时（如 0.014 ng/mL）固定三位会把 0.0139 / 0.0141 都显示成 0.014，掩盖低于/高于上限的差异。
-  var __dec = upper>=1 ? 2 : Math.max(3, Math.ceil(-Math.log10(upper)) + 2);
+  // 显示位数按参考上限量级再留 4 位余量：上限 0.014 时保留 6 位小数，0.01399/0.01401 不再同显为 0.0140。
+  var __dec = upper>=1 ? 2 : Math.min(8, Math.max(4, Math.ceil(-Math.log10(upper)) + 4));
   function fmtV(v){return Number(v).toFixed(__dec);}
   // Find peak time
   html += '<div class="stat-grid">';
@@ -385,7 +386,7 @@ function analyze(inputPoints){
     var dv = pts[i].v - pts[i-1].v;
     var rate = dt>0 ? dv/dt : 0;
     var flag = pts[i].v>upper?'升高':pts[i].v>upper/2?'临界':'正常';
-    html += '<div class="delta-card"><span style="font-size:12px;color:var(--text-muted);">'+pts[i-1].t+'h → '+pts[i].t+'h ('+dt+'h)</span> <span class="v" style="color:'+(dv>0?'#B91C1C':'#065F46')+';">'+(dv>0?'+':'')+dv.toFixed(upper<0.1?4:3)+'</span> <span style="font-size:12px;color:var(--text-secondary);">'+rate.toFixed(3)+'/h ('+flag+')</span></div>';
+    html += '<div class="delta-card"><span style="font-size:12px;color:var(--text-muted);">'+pts[i-1].t+'h → '+pts[i].t+'h ('+dt+'h)</span> <span class="v" style="color:'+(dv>0?'#B91C1C':'#065F46')+';">'+(dv>0?'+':'')+dv.toFixed(__dec)+'</span> <span style="font-size:12px;color:var(--text-secondary);">'+rate.toFixed(3)+'/h ('+flag+')</span></div>';
   }
 
   // Curve drawing with SVG

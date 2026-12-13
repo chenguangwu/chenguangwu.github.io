@@ -136,6 +136,8 @@ const CASES = [
   "expect": ["GASRISK OK"],
   "ref": "第590批：历史表按结果风险分级显示高危/报警，不再把有效输入一律标为通过。"
 }
+,{"slug":"tunnel/gas-monitor","inputs":{"inGas":"8","inAlert":"10","inCut":"20"},"expect":["撤人/断电阈值须≤1.5%"],"ref":"第592批：8% 高浓度时不得接受 10%/20% 自定义阈值把分级压成“低于报警”，阈值上限锁定 1.5%。"},
+{"slug":"tunnel/gas-monitor","inputs":{"inGas":"8","inAlert":"0.5","inCut":"1.0"},"expect":["高浓度高危","立即撤离"],"ref":"第592批：8% 独立判为高浓度高危，优先于自定义报警/撤人阈值。" }
 ];
 
 async function main() {

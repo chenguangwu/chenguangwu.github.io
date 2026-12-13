@@ -299,10 +299,11 @@ function fmt(v,d){if(!isFinite(v))return '--';return Number(v).toFixed(d!=null?d
 function __en(){return (document.documentElement.lang||'').toLowerCase().indexOf('en')===0;}
 function __t(z,e){return __en()?e:z;}
 function gradeInfo(c,alert,cut){
+  // 1.5% 为高浓度危险线，优先于任何自定义报警/撤人阈值，避免自定义阈值掩盖高危分级。
+  if(c>=1.5)return {name:'高浓度高危',nameEn:'High concentration — extreme risk',cls:'grade-fail',color:'#7C2D12',meas:'立即撤离、封闭相关区域并上报；严禁单人进入，处置须由专业救护队按措施执行',measEn:'Evacuate immediately, seal the area and report; never enter alone. A professional rescue team must handle it under the prescribed measures.',pct:100};
   if(c<alert)return {name:'低于报警阈值',nameEn:'Below alarm threshold',cls:'grade-good',color:'#065F46',meas:'未达本页设定报警阈值；仍须持续监测并核实测点代表性，不能据此判定全断面安全',measEn:'Below the alarm threshold set on this page; keep monitoring and verify measurement representativeness. This does not make the whole section safe.',pct:0};
   if(c<cut)return {name:'达到报警阈值',nameEn:'Alarm threshold reached',cls:'grade-pass',color:'#92400E',meas:'按本页设定阈值提示加强通风、提高监测频率并准备撤人；具体处置以适用规范为准',measEn:'At the threshold set here, increase ventilation and monitoring frequency and prepare to evacuate; follow the applicable code for actual response.',pct:0};
-  if(c<1.5)return {name:'达到撤人/断电阈值',nameEn:'Evacuation / power-cut threshold reached',cls:'grade-fail',color:'#B91C1C',meas:'按本页设定阈值提示停止作业、切断电源、撤出人员；须由现场负责人按适用规程确认',measEn:'At the threshold set here, stop work, cut power and evacuate; the site supervisor must confirm under the applicable procedure.',pct:0};
-  return {name:'高浓度高危',nameEn:'High concentration — extreme risk',cls:'grade-fail',color:'#7C2D12',meas:'立即撤离、封闭相关区域并上报；严禁单人进入，处置须由专业救护队按措施执行',measEn:'Evacuate immediately, seal the area and report; never enter alone. A professional rescue team must handle it under the prescribed measures.',pct:100};
+  return {name:'达到撤人/断电阈值',nameEn:'Evacuation / power-cut threshold reached',cls:'grade-fail',color:'#B91C1C',meas:'按本页设定阈值提示停止作业、切断电源、撤出人员；须由现场负责人按适用规程确认',measEn:'At the threshold set here, stop work, cut power and evacuate; the site supervisor must confirm under the applicable procedure.',pct:0};
 }
 function calc(){
   window._lastResult=null;
@@ -316,7 +317,7 @@ function calc(){
   var cut=parseFloat(document.getElementById('inCut').value);
   if(!isFinite(c)||c<0||c>100){ document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+__t('⚠ 瓦斯浓度必须是 0–100 %VOL 的有效数值；负值或超出量程不参与分级。','⚠ Methane concentration must be a valid value from 0 to 100 %VOL; negative or out-of-range values are not classified.')+'</p>'; return; }
   if(rawO2!=='' && (!isFinite(o2)||o2<0||o2>25)){ document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+__t('⚠ 氧气浓度须在 0–25% 之间，或留空；无效值不参与判定。','⚠ Oxygen must be between 0 and 25%, or left blank; invalid values are not used.')+'</p>'; return; }
-  if(!isFinite(alert)||alert<0||alert>100||!isFinite(cut)||cut<=alert||cut>100){ document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+__t('⚠ 报警阈值须≥0，撤人/断电阈值须大于报警阈值且≤100%。','⚠ Alarm threshold must be ≥0, and the evacuation/power-cut threshold must exceed the alarm threshold and be ≤100%.')+'</p>'; return; }
+  if(!isFinite(alert)||alert<0||!isFinite(cut)||cut<=alert||cut>1.5){ document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+__t('⚠ 报警阈值须≥0且小于撤人/断电阈值；撤人/断电阈值须≤1.5%（高浓度危险线），不得用更高阈值掩盖 1.5% 以上的高危。','⚠ The alarm threshold must be ≥0 and below the evacuation/power-cut threshold; the evacuation/power-cut threshold must be ≤1.5% (high-concentration danger line). A higher threshold must not mask the extreme risk at or above 1.5%.')+'</p>'; return; }
   var gi=gradeInfo(c,alert,cut);
   var locName=__en()?{work:'Working face / return airway',general:'General roadway',electrical:'Near electrical equipment'}[loc]:{work:'工作面/回风流',general:'一般巷道',electrical:'电气设备附近'}[loc];
   var needPower=c>=cut;

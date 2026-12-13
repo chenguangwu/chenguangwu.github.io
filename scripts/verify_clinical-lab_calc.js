@@ -1849,6 +1849,7 @@ const CASES = [
   "expect": ["CMCHIST OK"],
   "ref": "第590批：旧历史缺测点时序时仅恢复标量参数并提示，不再用当前 points 冒充旧记录重算。"
 }
+,{"slug":"clinical-lab/cardiac-marker-curve","clicks":["document.getElementById('markerType').value='ctni';document.getElementById('upper').value='0.014';analyze([{t:0,v:0.01399},{t:1,v:0.01401}]);var h=document.getElementById('result').innerHTML;var ok=h.indexOf('0.013990')>=0&&h.indexOf('0.014010')>=0;document.getElementById('__tbProbe').textContent='CMCPREC '+(ok?'OK':'BAD '+h.slice(0,160));"],"expect":["CMCPREC OK"],"ref":"第592批：参考上限 0.014 时显示 6 位小数，0.01399 与 0.01401 不得同显为 0.0140。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
