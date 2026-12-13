@@ -5698,9 +5698,9 @@ const CASES = [
   },
   {
     slug: "science/astronomy-toolkit",
-    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/science/astronomy-toolkit.html','utf8');var ok=src.indexOf('lat < -80-1e-9 || lat > 84+1e-9')>=0&&src.indexOf('result.lat < -80-1e-9 || result.lat > 84+1e-9')>=0;document.getElementById('__tbProbe').textContent='UTMTOL '+(ok?'OK':'BAD');"],
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/science/astronomy-toolkit.html','utf8');var ok=src.indexOf('lat < -80-1e-5 || lat > 84+1e-5')>=0&&src.indexOf('result.lat < -80-1e-5 || result.lat > 84+1e-5')>=0;document.getElementById('__tbProbe').textContent='UTMTOL '+(ok?'OK':'BAD');"],
     expect: ["UTMTOL OK"],
-    ref: "第348批：UTM 正反算纬度边界须留浮点容差，正算接受 84°/−80°，反算不得因 1e-15 级误差拒绝合法边界。"
+    ref: "第348批：UTM 正反算纬度边界须留浮点容差，正算接受 84°/−80°，反算不得因 1e-9 级浮点误差拒绝合法边界；容差统一为 1e-5°（约 1.1 m）。"
   },
   { slug:"science/statistics-calculator", inputs:{data:"0, 0.00000001", dtype:"sample"}, clicks:["calculate()"], expect:["样本偏度需要至少 3 个数据（当前 n=2"], ref:"第404批：非零小方差（5e-17）不能判为‘所有数据相同’，两点样本偏度不适用应归因为样本量不足。" }
   ,{ slug:"science/xianxingfangchengzuqiujie-2yuan-3yuan", inputs:{a1:"10000000000000",b1:"1",c1:"10000000000001",a2:"1",b2:"1",c2:"2"}, expect:["x = 1","y = 1"], ref:"第418批：混合尺度 A=[[1e13,1],[1,1]]、b=[1e13+1,2] 的解为 x=y=1；不得因全局容差丢掉第二个主元而误判无穷多解。" }
@@ -5757,6 +5757,12 @@ const CASES = [
 
   ,{ slug: "science/astronomy-toolkit", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/science/astronomy-toolkit.html','utf8');var i=h.indexOf('function __magRatio');var seg=h.slice(i,i+400);var ok=i>=0&&seg.indexOf('v < 0.01')>=0&&seg.indexOf('toExponential(4)')>=0&&h.indexOf('__magRatio(brightRatio)')>=0;document.getElementById('__tbProbe').textContent='ASTRO584 '+(ok?'OK':'BAD');"], expect: ["ASTRO584 OK"], ref: "第584批：A/B<0.01 的非零比值改用科学计数，避免 0.0001 显示为 0.00；较亮/较暗方向仍用倒数表述。" }
 
+  ,{"slug":"science/star-magnitude-compare","inputs":{"mag1":"0","mag2":"20"},"expect":["1.00e-6%","较暗者相对亮度"],"ref":"第595批：星等 0 与 20 的较暗者相对亮度为 1e-6%，用科学计数显示，不再固定成 0.0000%。"},
+  {"slug":"science/star-magnitude-compare","inputs":{"mag1":"0","mag2":"5"},"expect":["1.00%","100.00x"],"ref":"第595批：5 等差精确为 100 倍，较暗者相对亮度 1.00%。"}
+  ,{"slug":"science/astronomy-toolkit","inputs":{"polarLat":"70"},"clicks":["calcPolar();"],"expect":["11月19日","1月20日","61 天"],"ref":"第595批：70°N 极夜起止跨年，长度应按起止日差为 61 天，不再用 365−极昼天数得到约 297 天。"}
+  ,{"slug":"science/astronomy-toolkit","inputs":{"latInput":"84","lonInput":"15"},"clicks":["convertLatLonToUTM();var z=document.getElementById('utmZone').value,he=document.getElementById('utmHemisphere').value,e=document.getElementById('utmEasting').value,n=document.getElementById('utmNorthing').value;document.getElementById('utmZone').value=z;document.getElementById('utmHemisphere').value=he;document.getElementById('utmEasting').value=e;document.getElementById('utmNorthing').value=n;convertUTMToLatLon();var t=String(document.getElementById('utmReverseResult').textContent||document.getElementById('utmReverseResult').innerHTML);document.getElementById('__tbProbe').textContent='UTM84 '+((t.indexOf('超出 UTM')<0&&t.indexOf('84.0000')>=0)?'OK':'BAD '+t.slice(0,80));"],"expect":["UTM84 OK"],"ref":"第595批：84°N/15°E 正算后反算应回到 84.0000 附近，不得因 1e-9 级浮点误差误判超出投影范围。"}
+  ,{"slug":"science/astro-geo-calculator","inputs":{"sun-lat":"27.7172","sun-lon":"85.324","sun-date":"2026-03-20","sun-tz":"custom","sun-tz-custom":"5.75"},"clicks":["toggleSunTz();calcSunriseSunset();"],"expect":["UTC+5:45","自定义，不含夏令时"],"ref":"第595批：尼泊尔 UTC+5:45 无法用整点/半点选项表示，自定义 5.75 小时应输出 UTC+5:45。"},
+  {"slug":"science/astro-geo-calculator","inputs":{"sun-lat":"27.7172","sun-lon":"85.324","sun-date":"2026-03-20","sun-tz":"custom","sun-tz-custom":"20"},"clicks":["calcSunriseSunset();"],"expect":["自定义 UTC 偏移须为 −12 到 +14"],"ref":"第595批：自定义偏移 20 小时超出合理民用时区范围，应报错且不出日出日落。"}
 ];
 
 // ---------------------------------------------------------------- main
