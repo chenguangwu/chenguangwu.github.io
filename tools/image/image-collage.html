@@ -505,8 +505,8 @@ function pushHistory(skipRelease){
 function updateHistHint(){
   var h = $('collageHistHint'), tb = $('listToolbar'), undo = $('collageUndoBtn');
   if(tb){ tb.style.display = (images.length || history.length) ? 'flex' : 'none'; }
-  if(undo){ undo.disabled = !history.length; undo.style.opacity = history.length ? '' : '.5'; }
-  if(h){ h.textContent = history.length ? tr('可撤销 ' + history.length + ' 步',''+history.length+' undo step(s)') : tr('暂无可撤销操作','Nothing to undo'); }
+  if(undo){ undo.disabled = !history.length; undo.style.opacity = history.length ? '' : '.5'; undo.title = tr('撤销仅恢复图片增删和排序，不恢复焦点与缩放','Undo restores image add/remove/order only, not focus or zoom'); undo.setAttribute('aria-label', tr('撤销（仅图片增删和排序）','Undo (image add/remove/order only)')); }
+  if(h){ h.textContent = history.length ? tr('可撤销 ' + history.length + ' 步（仅图片增删/排序，不含焦点与缩放）',''+history.length+' undo step(s) for image add/remove/order only; focus and zoom are not included') : tr('暂无可撤销操作','Nothing to undo'); }
 }
 function orderLoaded(entries){
   var out = [];
@@ -725,9 +725,13 @@ function updateUI(){
   var sel = $('sizeMode');
   var prev = sel.value;
   var opts;
-  if(layout==='v') opts = [['auto','自适应'],['fixed-w','固定宽度']];
-  else if(layout==='h') opts = [['auto','自适应'],['fixed-h','固定高度']];
-  else opts = [['auto','自适应'],['fixed-w','固定宽度'],['fixed-h','固定高度']];
+  var __en = (typeof __collageIsEn === 'function' ? __collageIsEn() : /^en/i.test(document.documentElement.lang||''));
+  var __auto = __en ? 'Auto' : '自适应';
+  var __fw = __en ? 'Fixed width' : '固定宽度';
+  var __fh = __en ? 'Fixed height' : '固定高度';
+  if(layout==='v') opts = [['auto',__auto],['fixed-w',__fw]];
+  else if(layout==='h') opts = [['auto',__auto],['fixed-h',__fh]];
+  else opts = [['auto',__auto],['fixed-w',__fw],['fixed-h',__fh]];
   const __h2=opts.map(function(o){ return '<option value="'+o[0]+'">'+o[1]+'</option>'; }).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){sel.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}sel.innerHTML=__h2;
   if(opts.some(function(o){ return o[0]===prev; })) sel.value = prev; else sel.value = 'auto';
 
@@ -955,8 +959,9 @@ function download(type){
     if(flattened) render();
     if(!blob){ ToolBox.showToast(i18nText('toast.msg511'), 'error'); return; }
     var url;
-    var a = document.createElement('a');
+    var a;
     try {
+      a = document.createElement('a');
       url = URL.createObjectURL(blob);
       a.href = url; a.download = 'collage-' + Date.now() + '.' + ext;
       document.body.appendChild(a); a.click(); a.remove();
@@ -988,7 +993,7 @@ window.CollageTool = {
   },
   undo: function(){
     if(!history.length){ ToolBox.showToast(tr('没有可撤销的操作','Nothing to undo'), 'info'); return; }
-    images = history.pop(); revokeOrphans(); renderList(); render(); updateHistHint(); ToolBox.showToast(tr('已撤销上一步','Undid the last action'));
+    images = history.pop(); revokeOrphans(); renderList(); render(); updateHistHint(); ToolBox.showToast(tr('已撤销上一步（仅图片增删/排序）','Undid the last image add/remove/order step'));
   },
   clearHistory: clearHistory,
   setFocus: setFocus,

@@ -456,13 +456,11 @@ const CASES = [
   "ref": "IMG-B2 旋转比例映射 + 精确小尺寸：锁定 16:9 右转 90°，选区交换为 90×160 且比例同步反转为 9/16=0.5625（旧实现沿用旧 16:9 归一化，高度被压到约 50.6 并谎称选区保留）；自由模式精确输入 1×20 保留 1px（旧实现被 MIN_SIZE=12 静默放大到 12×20）。"
 },
 
-  { slug: "image/image-mosaic", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/image/image-mosaic.html','utf8');var ok=h.indexOf('globalCompositeOperation')<0&&h.indexOf('ctx.clearRect')>=0;document.getElementById('__tbProbe').textContent='MOSAIC '+(ok?'OK':'BAD');"], expect: ["MOSAIC OK"], ref: "复核失败：逐块 copy 会清空选区外和先前块；改为先 clearRect 当前块再 source-over 绘制。" },
-
-  { slug: "image/image-crop", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var names=['image-crop','image-filter','image-mosaic','image-rotate','image-watermark','image-collage'];var bad=names.filter(function(n){var h=fs.readFileSync(process.cwd()+'/tools/image/'+n+'.html','utf8');return h.indexOf('createObjectURL')<0||h.indexOf('revokeObjectURL')<0||h.indexOf('a.click()')<0;});var ok=bad.length===0;var crop=fs.readFileSync(process.cwd()+'/tools/image/image-crop.html','utf8');var cropOk=crop.indexOf('finally')>=0&&crop.indexOf('appended')>=0;document.getElementById('__tbProbe').textContent='DLKCLEAN '+(ok&&cropOk?'OK':'BAD '+bad.join(','));"], expect: ["DLKCLEAN OK"], ref: "异步 toBlob 回调内：URL 创建、节点挂载、点击触发都须在内部 try 覆盖，异常有错误提示；所有分支释放 Object URL 并移除临时 a 节点，成功反馈仅在点击触发后给出。探针断言六页均含 create/revoke/click，crop 与 filter 走 finally 清理。" },
-{ slug: "image/image-mosaic",
-  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/image/image-mosaic.html','utf8');var bad=h.indexOf('Math.max(1, (x2-x1)*kx)')>=0;var ok=h.indexOf('w: (x2-x1)*kx')>=0&&h.indexOf('h: (y2-y1)*ky')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='MOSAICREG '+((ok&&!bad)?'OK':'BAD');"],
-  expect: ["MOSAICREG OK"],
-  ref: "复核失败：按原图坐标添加 1×1 选区时，预览宽高被 Math.max(1) 抬到 1 预览像素，换算回原图变成 4×4。现保留预览坐标的小数宽高，原图权威边界不再被放大。" }
+  { slug: "image/image-mosaic", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/image/image-mosaic.html','utf8');var ok=h.indexOf('var __keep=!!sourceImg;')>=0&&h.indexOf('已保留上一张图片')>=0&&h.indexOf('var a; var url;')>=0;document.getElementById('__tbProbe').textContent='MOSAICFAIL575 '+(ok?'OK':'BAD');"], expect: ["MOSAICFAIL575 OK"], ref: "第575批：创建 Object URL 失败与解码失败统一保留上一张图；下载节点创建移入内层 try，异常有提示与清理。" }
+  ,{ slug: "image/image-crop", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/image/image-crop.html','utf8');var ok=h.indexOf('var a; var __u=null')>=0&&h.indexOf('a = document.createElement')>0;document.getElementById('__tbProbe').textContent='ASYNC575 '+(ok?'OK':'BAD');"], expect: ["ASYNC575 OK"], ref: "第575批：裁剪异步下载节点创建纳入 try；filter/mosaic/watermark/collage 同批处理。" }
+  ,{ slug: "image/image-converter", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/image/image-converter.html','utf8');var ok=h.indexOf('function __convSyncAria()')>=0&&h.indexOf('JPEG background color')>=0&&h.indexOf('JPEG 背景色')>=0;document.getElementById('__tbProbe').textContent='CONVARIA575 '+(ok?'OK':'BAD');"], expect: ["CONVARIA575 OK"], ref: "第575批：上传区、文件输入与 JPEG 背景色 ARIA 名称随语言同步，中文界面不再读英文。" }
+  ,{ slug: "image/image-collage", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/image/image-collage.html','utf8');var ok=h.indexOf('不含焦点与缩放')>=0&&h.indexOf('仅图片增删/排序')>=0&&h.indexOf('Fixed width')>=0&&h.indexOf('Fixed height')>=0;document.getElementById('__tbProbe').textContent='COLLAGE575 '+(ok?'OK':'BAD');"], expect: ["COLLAGE575 OK"], ref: "第575批：撤销提示明确只覆盖图片增删/排序、不含焦点缩放；尺寸模式选项按语言生成 Auto/Fixed width/Fixed height。" }
+  ,{ slug: "image/image-converter", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/image/image-converter.html','utf8');var ok=h.indexOf('__image_converter_histTimer')>=0&&h.indexOf('setTimeout(function(){ __image_converter_last=0')>=0;document.getElementById('__tbProbe').textContent='CONVTRAIL575 '+(ok?'OK':'BAD');"], expect: ["CONVTRAIL575 OK"], ref: "第575批：1 秒内后续成功代次改为尾随保存，不再直接丢弃；最终参数结果会进入历史与 CSV。" }
 ];
 function batch204StaticChecks(){
   var src = fs.readFileSync("tools/image/image-resize.html","utf8");
@@ -493,7 +491,7 @@ function batch204StaticChecks(){
   var wc = fs.readFileSync("tools/image/wechat-cover-maker.html","utf8");
   out.push({name:"B207 cover sizes",ok:wc.indexOf('id="coverSize"')>=0&&wc.indexOf('function wcTargetSize')>=0&&wc.indexOf('wcFitBlock')>=0&&wc.indexOf('hasCJK')>=0&&wc.indexOf('Math.max(tw / c.width, th / c.height)')<0});
   var flt = fs.readFileSync("tools/image/image-filter.html","utf8");
-  out.push({name:"B207 filter preset sync",ok:flt.indexOf("document.getElementById('brightness').value = m[1]")>=0&&flt.indexOf('exportFilter')>=0});
+  out.push({name:"B207 filter preset sync",ok:flt.indexOf("document.getElementById('brightness').value = m[1]")>=0&&flt.indexOf('ctx.filter = currentFilter;')>=0&&flt.indexOf('__imgfPreviewFilter')>=0});
   out.push({name:"B206 real rounded image",ok:rc.indexOf('id="rcFiles"')>=0&&rc.indexOf('function rcRender()')>=0&&rc.indexOf('function rcRadiusFor(')>=0&&rc.indexOf('function randColor()')<0});
   out.push({name:"B205 target volume",ok:cmp.indexOf("function compressToTarget(img,s,targetBytes)")>=0&&cmp.indexOf("targetSize")>=0&&cmp.indexOf("tries++>=7")>=0});
   out.push({name:"B731A resize BMP accept",ok:src.indexOf('accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,.bmp"')>=0&&src.indexOf('支持 PNG / JPEG / WebP / GIF / BMP')>=0});

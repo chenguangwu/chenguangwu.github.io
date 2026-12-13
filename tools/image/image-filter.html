@@ -465,7 +465,7 @@ function applyFilter(preserveOrder) {
       if(!seen[name]) filter += ' ' + name + '(' + values[name] + ')';
     });
   }
-  document.getElementById('preview-img').style.filter = comparing ? 'none' : filter;
+  document.getElementById('preview-img').style.filter = comparing ? 'none' : __imgfPreviewFilter(filter);
   currentFilter = filter;
   syncPresetState();
   try { __imgfChart(); } catch (e) {}
@@ -490,7 +490,7 @@ function showOriginal(on){
   var img = document.getElementById('preview-img');
   var badge = document.getElementById('compareBadge');
   var btn = document.getElementById('compareBtn');
-  if(img) img.style.filter = comparing ? 'none' : currentFilter;
+  if(img) img.style.filter = comparing ? 'none' : __imgfPreviewFilter(currentFilter);
   if(badge){ badge.hidden = !comparing; badge.textContent = __imgfT('原图','Original'); }
   if(btn) btn.setAttribute('aria-pressed', comparing ? 'true' : 'false');
 }
@@ -510,6 +510,17 @@ function __imgfBindCompare(){
   btn.textContent = __imgfT('按住查看原图','Hold to view original');
 }
 
+
+// 模糊参数一律按原图像素解释；预览按显示宽度等比缩小，导出不再依赖视口。
+function __imgfPreviewFilter(filter){
+  var img = document.getElementById('preview-img');
+  if(!img || !originalImg || !originalImg.naturalWidth) return filter;
+  var dw = img.clientWidth || 0, nw = originalImg.naturalWidth || 0;
+  if(!(dw > 0 && nw > dw)) return filter;
+  var scale = dw / nw;
+  return String(filter).replace(/blur\((\d+(?:\.\d+)?)px\)/g, function(_, n){ return 'blur(' + (parseFloat(n) * scale).toFixed(2) + 'px)'; });
+}
+
 function downloadFiltered() {
   if (!originalImg || imageLoading) {
     ToolBox.showToast(__imgfT('图片尚未加载完成，请稍后再导出。','The image is not ready; try exporting again in a moment.'), 'warn');
@@ -526,23 +537,17 @@ function downloadFiltered() {
     if(!ctx) throw new Error(__imgfT('无法创建画布上下文','Could not create a canvas context'));
     // 预览被 CSS 缩到 max-height:400px；同一个 blur(Npx) 在原图上视觉强度只有预览的 1/缩放倍。
     // 导出时按 naturalWidth / 预览 clientWidth 放大 blur，使成图接近所见。
-    var previewEl = document.getElementById('preview-img');
-    var displayW = previewEl ? previewEl.clientWidth : 0;
-    var exportFilter = currentFilter;
-    if(displayW > 0 && w > displayW){
-      var scale = w / displayW;
-      exportFilter = exportFilter.replace(/blur\((\d+(?:\.\d+)?)px\)/g, function(_, n){ return 'blur(' + (parseFloat(n) * scale).toFixed(2) + 'px)'; });
-    }
-    ctx.filter = exportFilter;
+    // 滑块 blur(Npx) 即原图像素；预览已按显示比例缩小，导出不再乘视口倍率
+    ctx.filter = currentFilter;
     ctx.drawImage(originalImg, 0, 0, w, h);
     canvas.toBlob(function(blob){
       if (!blob) {
         ToolBox.showToast(__imgfT('导出失败：画布可能超出浏览器上限，请换一张更小的图片。','Export failed: the canvas may exceed the browser limit; try a smaller image.'), 'error');
         return;
       }
-      const a = document.createElement('a');
-      let url; let appended=false;
+      let a; let url; let appended=false;
       try {
+        a = document.createElement('a');
         url = URL.createObjectURL(blob);
         a.href = url;
         a.download = `filtered-${Date.now()}.png`;

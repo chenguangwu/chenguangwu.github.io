@@ -705,6 +705,9 @@ function __wmCustomCoord(id){
   return {ok:true,blank:false,value:n};
 }
 function __wmCustomValid(){
+  // 平铺模式不使用自定义单点坐标，不应被空的 X/Y 阻断
+  var tiled = document.getElementById('tileMode');
+  if(tiled && tiled.checked) return true;
   if(pos!=='custom') return true;
   return __wmCustomCoord('wmX').ok && __wmCustomCoord('wmY').ok;
 }
@@ -723,9 +726,10 @@ function __wmStatusText(){
   if(wmType === 'text' && !__wmTextValue().trim()){
     return __wmT('水印文字为空，当前不会绘制文字水印，也不能导出。','The watermark text is empty; no text watermark will be drawn and export is disabled.');
   }
-  if(pos==='custom' && !__wmCustomValid()){
+  var __tileOn = document.getElementById('tileMode');
+  if(pos==='custom' && !(__tileOn && __tileOn.checked) && !__wmCustomValid()){
     var bx=__wmCustomCoord('wmX'), by=__wmCustomCoord('wmY');
-    if(bx.blank || by.blank) return __wmT('自定义坐标不能留空；请填写 X 和 Y，明确居中请填 0。','Custom coordinates cannot be blank; enter both X and Y, and enter 0 explicitly to place at the origin.');
+    if(bx.blank || by.blank) return __wmT('自定义坐标不能留空；请填写 X 和 Y。坐标原点 (0,0) 在左上角，需要居中请改用九宫格的「居中」。','Custom coordinates cannot be blank; enter both X and Y. The origin (0,0) is the top-left corner; use the Center grid option to center the watermark.');
     return __wmT('自定义坐标必须是有限数值；请修正 X 或 Y 后再导出。','Custom coordinates must be finite numbers; correct X or Y before exporting.');
   }
   if(__wmOpacityValue() <= 0){
@@ -747,7 +751,8 @@ function __wmSetStatus(){
   document.getElementById('wmPosState').value = pos;
   ['wmX','wmY'].forEach(function(id){
     var el=document.getElementById(id); if(!el) return;
-    var bad=(pos==='custom') && !__wmCustomCoord(id).ok;
+    var tiled=document.getElementById('tileMode');
+    var bad=(pos==='custom') && !(tiled && tiled.checked) && !__wmCustomCoord(id).ok;
     el.setAttribute('aria-invalid', bad?'true':'false');
   });
   var ready = __wmReady() && !imgLoading && !wmLoading && !renderBlocked;
@@ -1295,8 +1300,9 @@ function downloadImg(format) {
       if(!actualFmt){ ToolBox.showToast(__wmT('无法确认导出图片的实际格式，已停止下载。','The actual export format could not be confirmed; download stopped.'), 'error'); return; }
       var ext = actualFmt === 'png' ? 'png' : (actualFmt === 'jpeg' ? 'jpg' : 'webp');
       var url;
-      var a = document.createElement('a');
+      var a;
       try {
+        a = document.createElement('a');
         url = URL.createObjectURL(blob);
         a.href = url;
         a.download = baseName + '_watermark.' + ext;

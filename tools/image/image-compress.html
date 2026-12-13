@@ -823,13 +823,20 @@ function renderBatch(){
     '</div>';
   }
 
+  var __outUsed = {};
+  images.forEach(function(it){
+    if(it.status==='done' && !it.stale && it.blob){
+      var ext = it.compType ? extForMime(it.compType) : extFor(getSettings().format);
+      it.__outName = __compressOutName(it.name, ext, __outUsed);
+    }
+  });
   var list = images.map(function(item){
-    var removeBtn = '<button class="btn danger" onclick="removeItem('+item.id+')" aria-label="'+(en?'Remove':'删除')+'">✕</button>';
+    var removeBtn = '<button class="btn danger" onclick="removeItem('+item.id+')" aria-label="'+(en?'Remove ':'删除 ')+ToolBox.escHtml(item.name)+'" title="'+(en?'Remove ':'删除 ')+ToolBox.escHtml(item.name)+'">✕</button>';
     if(item.status==='loading'){
       return '<div class="batch-item"><div class="batch-thumb placeholder">⏳</div><div class="batch-info"><div class="batch-name">'+ToolBox.escHtml(item.name)+'</div><div class="batch-meta">'+(item.phase==='load'?(en?'Loading...':'加载中...'):(en?'Compressing...':'压缩中...'))+'</div></div><div class="batch-actions">'+removeBtn+'</div></div>';
     }
     if(item.status==='error'){
-      var retry = item.decodeError ? '' : '<button class="btn" onclick="retryItem('+item.id+')">🔄</button>';
+      var retry = item.decodeError ? '' : '<button class="btn" onclick="retryItem('+item.id+')" aria-label="'+(en?'Retry ':'重试 ')+ToolBox.escHtml(item.name)+'" title="'+(en?'Retry ':'重试 ')+ToolBox.escHtml(item.name)+'">🔄</button>';
       return '<div class="batch-item"><div class="batch-thumb placeholder">⚠️</div><div class="batch-info"><div class="batch-name">'+ToolBox.escHtml(item.name)+'</div><div class="batch-meta">'+ToolBox.escHtml(item.error||(en?'Processing failed':'处理失败'))+'</div></div><div class="batch-actions">'+retry+removeBtn+'</div></div>';
     }
     if(item.status==='ready' && !item.blob){
@@ -850,11 +857,11 @@ function renderBatch(){
       '<img class="batch-thumb" src="'+item.compUrl+'" alt="'+ToolBox.escHtml(item.name)+'">' +
       '<div class="batch-info">' +
         '<div class="batch-name">'+ToolBox.escHtml(item.name)+'</div>' +
-        '<div class="batch-meta">'+dimText+' · '+actualFmt+' · '+formatSize(item.origSize)+' → '+formatSize(item.compSize)+'</div>'+stale+targetNote+fallbackNote+
+        '<div class="batch-meta">'+dimText+' · '+actualFmt+' · '+formatSize(item.origSize)+' → '+formatSize(item.compSize)+'</div>'+'<div class="batch-meta">'+(en?'Output: ':'输出：')+ToolBox.escHtml(item.__outName||'')+'</div>'+stale+targetNote+fallbackNote+
       '</div>' +
       '<div class="batch-saved '+sClass+'">'+sText+'</div>' +
       '<div class="batch-actions">' +
-        '<button class="btn primary" onclick="downloadItem('+item.id+')" '+(item.stale?'disabled':'')+'>'+(en?'Download':'下载')+'</button>' + removeBtn +
+        '<button class="btn primary" onclick="downloadItem('+item.id+')" aria-label="'+(en?'Download ':'下载 ')+ToolBox.escHtml(item.name)+(item.__outName?' → '+ToolBox.escHtml(item.__outName):'')+'" '+(item.stale?'disabled':'')+'>'+(en?'Download':'下载')+'</button>' + removeBtn +
       '</div>' +
     '</div>';
   }).join('');
@@ -952,7 +959,7 @@ function downloadItem(id){
   var s = getSettings();
   var baseName = item.name.replace(/\.[^.]+$/,'');
   var ext = item.compType ? extForMime(item.compType) : extFor(s.format);
-  var fname = baseName + '_compressed.' + ext;
+  var fname = item.__outName || (baseName + '_compressed.' + ext);
   var a = document.createElement('a');
   a.href = item.compUrl;
   a.download = fname;
@@ -968,18 +975,17 @@ function downloadAll(){
   if(!ready.length){ ToolBox.showToast(__imgEn()?'No ready images to download':'没有已就绪、可下载的图片','warning'); return; }
   var notMet = ready.filter(function(i){ return i.metTarget===false; }).length;
   // 快照：定时器触发期间改参数、删除或清空都不会改变本次要下载的内容和文件名
-  var snaps = ready.map(function(item){
-    return {blob:item.blob,name:item.name,type:item.compType||'',format:item.compFormat||''};
+  var usedNames = {}, snaps = ready.map(function(item){
+    var ext = extForMime(item.compType) || (item.compFormat?extFor(item.compFormat):'png');
+    return {blob:item.blob,name:item.name,fname:item.__outName || __compressOutName(item.name, ext, usedNames)};
   });
   var msg = __imgEn()
     ? ('Downloading '+snaps.length+' ready image(s)'+(pending?('; skipped '+pending+' pending/stale'):'')+(failed?(' and '+failed+' failed'):'')+(notMet?('; '+notMet+' did not reach the target size'):'')+'...')
     : ('开始下载 '+snaps.length+' 张就绪图片'+(pending?('；跳过 '+pending+' 张处理中/设置已变更'):'')+(failed?('、'+failed+' 张失败'):'')+(notMet?('；'+notMet+' 张未达到目标体积'):'')+'...');
   ToolBox.showToast(msg, pending||failed||notMet?'warning':'info');
-  var usedNames = {};
   snaps.forEach(function(snap,idx){
     setTimeout(function(){
-      var ext = extForMime(snap.type) || (snap.format?extFor(snap.format):'png');
-      var fname = __compressOutName(snap.name, ext, usedNames);
+      var fname = snap.fname;
       __triggerBlobDownload(snap.blob, fname);
     }, idx*500);
   });

@@ -270,13 +270,13 @@
       <div class="tool-section">
         <h3>宽高比预设</h3>
         <div class="aspect-row" id="aspect-row">
-          <button type="button" class="aspect-btn active" data-aspect="free" onclick="setAspect(null,this)">自由</button>
-          <button type="button" class="aspect-btn" data-aspect="1" onclick="setAspect(1,this)">1:1</button>
-          <button type="button" class="aspect-btn" data-aspect="1.3333" onclick="setAspect(4/3,this)">4:3</button>
-          <button type="button" class="aspect-btn" data-aspect="1.7778" onclick="setAspect(16/9,this)">16:9</button>
-          <button type="button" class="aspect-btn" data-aspect="0.75" onclick="setAspect(3/4,this)">3:4</button>
-          <button type="button" class="aspect-btn" data-aspect="0.5625" onclick="setAspect(9/16,this)">9:16</button>
-          <button type="button" class="aspect-btn" data-aspect="1.6" onclick="setAspect(16/10,this)">16:10</button>
+          <button type="button" class="aspect-btn active" aria-pressed="true" data-aspect="free" onclick="setAspect(null,this)">自由</button>
+          <button type="button" class="aspect-btn" aria-pressed="false" data-aspect="1" onclick="setAspect(1,this)">1:1</button>
+          <button type="button" class="aspect-btn" aria-pressed="false" data-aspect="1.3333" onclick="setAspect(4/3,this)">4:3</button>
+          <button type="button" class="aspect-btn" aria-pressed="false" data-aspect="1.7778" onclick="setAspect(16/9,this)">16:9</button>
+          <button type="button" class="aspect-btn" aria-pressed="false" data-aspect="0.75" onclick="setAspect(3/4,this)">3:4</button>
+          <button type="button" class="aspect-btn" aria-pressed="false" data-aspect="0.5625" onclick="setAspect(9/16,this)">9:16</button>
+          <button type="button" class="aspect-btn" aria-pressed="false" data-aspect="1.6" onclick="setAspect(16/10,this)">16:10</button>
         </div>
         <p class="hint-text">提示：在图片上拖拽可新建裁剪框，拖动框内可移动，拖动四角/四边可调整大小。</p>
       </div>
@@ -944,16 +944,31 @@ function updateCropInfo(){
 }
 function __cropMark(id){ window.__cropLastField = id; }
 window.__cropMark = __cropMark;
+function __cropReadInputs(){
+  var ids=['x','y','w','h'], out={}, blank=false;
+  for(var i=0;i<ids.length;i++){
+    var el=document.getElementById('ci-'+ids[i]);
+    var raw=el?String(el.value).trim():'';
+    if(raw===''){ blank=true; if(el) el.setAttribute('aria-invalid','true'); continue; }
+    if(el) el.removeAttribute('aria-invalid');
+    out[ids[i]]=Number(raw);
+  }
+  return blank?null:out;
+}
 function applyCropInputs(){
   if(!sourceCanvas) return;
-  var x = Number(document.getElementById('ci-x').value);
-  var y = Number(document.getElementById('ci-y').value);
-  var w = Number(document.getElementById('ci-w').value);
-  var h = Number(document.getElementById('ci-h').value);
+  var v=__cropReadInputs();
+  if(!v){
+    __icToast('请填写 X/Y/W/H 后再应用；空值不会当作 0。','Fill in X/Y/W/H before applying; blank is not treated as 0.','error');
+    return;
+  }
+  var x=v.x, y=v.y, w=v.w, h=v.h;
   if(!isFinite(x) || !isFinite(y) || !isFinite(w) || !isFinite(h) || Math.floor(x)!==x || Math.floor(y)!==y || Math.floor(w)!==w || Math.floor(h)!==h || w < 1 || h < 1){
+    ['x','y','w','h'].forEach(function(k){var el=document.getElementById('ci-'+k);if(el)el.setAttribute('aria-invalid','true');});
     __icToast('X/Y/W/H 必须是整数像素，宽高至少为 1。','X/Y/W/H must be whole pixels, with width and height at least 1.','error');
     updateCropInfo(); return;
   }
+  ['x','y','w','h'].forEach(function(k){var el=document.getElementById('ci-'+k);if(el)el.removeAttribute('aria-invalid');});
   if(aspect){
     var activeId = window.__cropLastField || (document.activeElement ? document.activeElement.id : '');
     if(activeId === 'ci-h'){ w = h * aspect; }
@@ -977,6 +992,7 @@ function __syncAspectButtons(){
     var a = btns[i].getAttribute('data-aspect');
     var match = aspect === null ? a === 'free' : (a !== 'free' && Math.abs(parseFloat(a) - aspect) < 0.001);
     btns[i].classList.toggle('active', match);
+    btns[i].setAttribute('aria-pressed', match ? 'true' : 'false');
   }
 }
 function setAspect(a, btn){
@@ -1012,7 +1028,7 @@ function rotateImage(delta){
     var rm = __cropRotateMap(oldCrop, oldW, oldH, d, aspect);
     aspect = rm.aspect;
     __syncAspectButtons();
-    crop = fitCropBox(rm.mapped.x, rm.mapped.y, rm.mapped.w, rm.mapped.h, imgW, imgH, MIN_SIZE, aspect);
+    crop = fitCropBox(rm.mapped.x, rm.mapped.y, rm.mapped.w, rm.mapped.h, imgW, imgH, 1, aspect);
     draw(); updatePreview();
   } else {
     resetCrop();
@@ -1037,6 +1053,12 @@ window.onFormatChange = onFormatChange;
 
 // ===== 下载 =====
 function downloadCrop(){
+  if(sourceCanvas){
+    var v=__cropReadInputs();
+    if(!v || !isFinite(v.x)||!isFinite(v.y)||!isFinite(v.w)||!isFinite(v.h)||v.w<1||v.h<1){
+      __icToast('请先填写有效的 X/Y/W/H 再下载。','Enter valid X/Y/W/H before downloading.','error'); return;
+    }
+  }
   if(loading){ __icToast('新图片仍在加载，请稍候再下载。','The new image is still loading; wait before downloading.','warning'); return; }
   if(!crop || crop.w <= 0 || crop.h <= 0 || !sourceCanvas){
     ToolBox.showToast(i18nText('toast.msg675'), 'warning');
@@ -1063,8 +1085,9 @@ function downloadCrop(){
   try { c.toBlob(function(blob){
     if(job !== downloadSeq) return;
     if(!blob){ ToolBox.showToast(i18nText('toast.msg509'), 'error'); return; }
-    var a = document.createElement('a'); var __u=null; var appended=false;
+    var a; var __u=null; var appended=false;
     try {
+      a = document.createElement('a');
       __u = URL.createObjectURL(blob);
       a.href = __u;
       a.download = snapshotName + '-crop.' + (fmt === 'jpeg' ? 'jpg' : 'png');
@@ -1096,7 +1119,9 @@ function resetAll(){
   aspect = null;
   fileName = 'image';
   var btns = document.querySelectorAll('.aspect-btn');
+  aspect = null;
   for(var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', i === 0);
+  __syncAspectButtons();
   document.getElementById('editor').style.display = 'none';
   document.getElementById('drop-zone').style.display = '';
   document.getElementById('file-input').value = '';
