@@ -816,7 +816,7 @@ const CASES = [
     ref: "第555批：看涨公式说明不得再宣称 max(K,1e-9) 分母兜底；行权价已由守卫要求 >0，权利金率按 P/K×100 计算。",
   },
 
-  ,{ slug: "securities/beta-covariance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/securities/beta-covariance.html','utf8');var ok=h.indexOf('var __bcValid=false;')>=0&&h.indexOf('clearBcAux();')>=0&&h.indexOf('if (!__bcValid || !isFinite(cov)')>=0;document.getElementById('__tbProbe').textContent='BETASTALE576 '+(ok?'OK':'BAD');"], expect: ["BETASTALE576 OK"], ref: "第576批：输入变化即失效并清空辅助表，导出前共享有效状态。" }
+  { slug: "securities/beta-covariance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/securities/beta-covariance.html','utf8');var ok=h.indexOf('var __bcValid=false;')>=0&&h.indexOf('clearBcAux();')>=0&&h.indexOf('if (!__bcValid || !isFinite(cov)')>=0;document.getElementById('__tbProbe').textContent='BETASTALE576 '+(ok?'OK':'BAD');"], expect: ["BETASTALE576 OK"], ref: "第576批：输入变化即失效并清空辅助表，导出前共享有效状态。" }
 ];
 
 async function main() {

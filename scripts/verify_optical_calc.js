@@ -1381,7 +1381,7 @@ const CASES = [
   ref: "瞳高 12/B30=40%（<50%）：瞳孔中心在几何中心下方，按几何中心装配时光心相对瞳孔偏上。旧版写成「光学中心偏上」把瞳孔位置与光心混为一谈且方向相反 ⇒ BAD。"
 },
 
-  ,{ slug: "optical/telescope-magnification", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/optical/telescope-magnification.html','utf8');var ok=h.indexOf('if (!__telescope_valid)')>=0&&h.indexOf('当前结果无效，未导出')>=0;document.getElementById('__tbProbe').textContent='TELXPORT576 '+(ok?'OK':'BAD');"], expect: ["TELXPORT576 OK"], ref: "第576批：导出共享 __telescope_valid；零/负焦距计算失败后旧表不能导出。" }
+  { slug: "optical/telescope-magnification", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/optical/telescope-magnification.html','utf8');var ok=h.indexOf('if (!__telescope_valid)')>=0&&h.indexOf('当前结果无效，未导出')>=0;document.getElementById('__tbProbe').textContent='TELXPORT576 '+(ok?'OK':'BAD');"], expect: ["TELXPORT576 OK"], ref: "第576批：导出共享 __telescope_valid；零/负焦距计算失败后旧表不能导出。" }
 ];
 
 async function main() {

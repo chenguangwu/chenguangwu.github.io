@@ -1037,7 +1037,7 @@ function __astro_geo_calculatorRender(keys,rk,en){
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
+            var r=it.d[rk];if(r==null) r=it.d[rk==='结果'?'Result':'结果'];row.push(r==null?'':r);
             return row;
         });
         TBKit.matrix.table('#astro_geo_calculatorTable',{head:head,rows:rows});
@@ -1045,8 +1045,10 @@ function __astro_geo_calculatorRender(keys,rk,en){
         TBKit.history.mount('#astro_geo_calculatorHist',function(rec){
             __astro_geo_calculator_skip=true;
             try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                // 只恢复日出日落模式自己的字段，避免把同页其它模式的输入一并覆盖。
+                for(var ki=0;ki<SUN_KEYS.length;ki++){
+                    var k=SUN_KEYS[ki];
+                    if(!(k in rec)) continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -1093,6 +1095,8 @@ function __astro_geo_calculatorExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    // 双写中英文结果键：切语言后历史仍能取到结论，不再出现整列空白。
+    rec['结果']=res; rec['Result']=res;
     rec.__tbScore=__astro_geo_calculatorScore(res);
     TBKit.history.record(rec);
     __astro_geo_calculatorRender(keys,rk,en);
