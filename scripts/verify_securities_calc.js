@@ -768,6 +768,18 @@ const CASES = [
     expect: ["风险预算上限 = 2,000 ÷ 0.0100 = 200,000 股", "资金上限 = 100,000 ÷ (10.00 × (1 + 0.000%)) = 10,000 股", "建议买入股数 = min(风险预算上限, 资金上限) = 10,000 股"],
     ref: "资金 10 万、风险 2%、买入 10、止损 9.99、零费率：风险预算商为 200,000 股，资金上限 10,000 股；必须分别展示两个上限并用 min 取 10,000，不能把 2,000÷0.0100 直接写成 10,000 的结果。"
   },
+  {
+    slug: "securities/option-breakeven-put",
+    inputs: { K: "50", P: "60" },
+    expect: ["不可达（-10.00 < 0）"],
+    ref: "第555批：看跌 BE=K−P=50−60=−10；非负标的价格区间内不可达，必须明确标注而不是把 −10 当可实现平衡价，也不得用极小分母伪造比值。",
+  },
+  {
+    slug: "securities/option-breakeven-call",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/securities/option-breakeven-call.html','utf8');var ok=h.indexOf('max(K,10⁻⁹)')<0&&h.indexOf('权利金÷K×100')>=0;document.getElementById('__tbProbe').textContent='CALLFORM '+(ok?'OK':'BAD');"],
+    expect: ["CALLFORM OK"],
+    ref: "第555批：看涨公式说明不得再宣称 max(K,1e-9) 分母兜底；行权价已由守卫要求 >0，权利金率按 P/K×100 计算。",
+  },
 
 ];
 
