@@ -34,6 +34,11 @@ function recorderStaticChecks() {
       ok: !/\+document\.getElementById\('targetTemp'\)\.value *\|\| *0/.test(body)
         && /tRaw!==''&&isFinite\(t\)&&t>0\) current\.target=t/.test(body),
     },
+    {
+      name: "备注首尾空白规范化已明示",
+      ok: /备注保存与导出时会去除首尾空白/.test(src)
+        && /var note=document\.getElementById\('logNote'\)\.value\.trim\(\)/.test(src),
+    },
   ];
 }
 
