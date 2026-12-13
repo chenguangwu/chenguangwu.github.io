@@ -260,6 +260,12 @@ const CASES = [
   "expect": ["URBGATE OK"],
   "ref": "城市规划五页导出函数须先检查当前有效状态，无效时提示并返回，不导出历史表；有效但不达标的结论仍正常导出。"
 },
+{
+  "slug": "urban/calc-spacing",
+  "clicks": ["var a1=azimuthSouth(30,0,30,48.5903779),a2=azimuthSouth(30,0,-30,48.5903779);var ok=a1>40&&a1<60&&a2<-40&&a2>-60;document.getElementById('__tbProbe').textContent='AZWEST '+((ok)?'OK':'BAD '+a1+' / '+a2);"],
+  "expect": ["AZWEST OK"],
+  "ref": "第554批：北纬 30°、春分、太阳时 14:00（时角 +30°）太阳应在西南，偏离正南向西约 +49.1°；10:00 应在东南约 −49.1°。旧式正的 sin(h) 会把下午标成东侧，东西反转。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);
