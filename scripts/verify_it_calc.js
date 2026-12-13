@@ -20471,6 +20471,13 @@ const CASES = [
   },
   {
     slug: "it/triangle-calculator",
+    inputs: { a: "1e-200", b: "1e-200", c: "1e-200" },
+    clicks: ["calcTool()"],
+    expect: ["4.330e-401"],
+    ref: "第566批：等边 1e-200 的面积浮点下溢为 0，但面积对数 log10≈−400.36 仍有限；旧 __triSci 先判 value===0 直接显示 0，新实现仅在 log 为 −∞（真零）时显示 0，下溢时按对数还原为 4.330e-401。1e-160 面积 4.33e-321 仍为次正规非零，不受影响。"
+  },
+  {
+    slug: "it/triangle-calculator",
     inputs: { a: "1e-160", b: "1e-160", c: "1e-160" },
     clicks: ["calcTool()"],
     expect: ["4.330e-321"],
