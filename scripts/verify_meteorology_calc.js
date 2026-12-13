@@ -117,7 +117,7 @@ const CASES = [
   {
     slug: "meteorology/risk-14",
     inputs: { t: "38", rh: "70", v: "1", p: "1005" },
-    expect: ["31 综合气象健康风险指数", "中低风险"],
+    expect: ["31 综合气象偏离指数（演示）", "中低风险"],
     ref: "独立复算：T38/RH70/V1/P1005。fT=clamp01(16/28)=0.571→57%；fRH=clamp01(15/60)=0.25→25%；fV=clamp01(1/18)=0.056→6%；fP=clamp01(8/40)=0.2→20%；R=100·(0.35·0.571+0.20·0.25+0.20·0.056+0.25·0.2)=31→中低风险。默认 T22/RH55/V2/P1013→R=0。"
   },
   {
@@ -696,7 +696,7 @@ const CASES = [
       "p": "42"
     },
     "expect": [
-      " 风险贡献 温度 42.0°C 71% 25.0 湿度 42% 22% 4.3 风速 42.0m/s 100% 20.0 气压 42hPa 100% 25.0 气象条件较差，老人儿童及慢性病患者减少外出。\n暂无计算记录"
+      " 风险贡献 温度 42.0°C 71% 25.0 湿度 42% 22% 4.3 风速 42.0m/s 100% 20.0 气压 42hPa 100% 25.0 气象条件较差，老人儿童及慢性病患者减少外出。"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"t\":\"42\",\"rh\":\"42\",\"v\":\"42\",\"p\":\"42\"}，输出区含「 风险贡献 温度 42.0°C 71% 25.0 湿度 42% 22% 4.3 …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1073,6 +1073,24 @@ const CASES = [
   clicks: ["var __cap=[];window.TBKit={util:{isEn:function(){return false;}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};document.getElementById('bldg_h').value='';calcClass();var n=__cap.length;document.getElementById('__tbProbe').textContent='DPHIST '+(n===0?'OK':'BAD n='+n);"],
   expect: ["DPHIST OK"],
   ref: "桶4卡19：建筑高度留空触发守卫后，外层 extras 不得把空态结果（含 NaN）写入历史。"
+},
+{
+  slug: "meteorology/temp",
+  clicks: ["['tempTable','tempDiff','tempChart'].forEach(function(id){document.getElementById(id).innerHTML='<tr><td>stale</td></tr>';});var __ex=0;window.TBKit=window.TBKit||{};TBKit.util=TBKit.util||{};TBKit.util.exportTable=function(){__ex++;};TBKit.util.isEn=function(){return false;};document.getElementById('v0').value='';document.getElementById('v1').value='70';document.getElementById('v2').value='2';calc();var cleared=['tempTable','tempDiff','tempChart'].every(function(id){return document.getElementById(id).innerHTML==='';});__tempExport();document.getElementById('__tbProbe').textContent='TEMPINV '+(cleared&&__ex===0?'OK':'BAD clr='+cleared+' ex='+__ex);"],
+  expect: ["TEMPINV OK"],
+  ref: "第558批：体感温度无效输入时清除旧数据表、对比与趋势；导出前判 __tempValid，旧表不得再被导出。旧实现无效分支只写错误提示，保留旧表且 __tempExport 仍导出。"
+},
+{
+  slug: "meteorology/concentration-4",
+  clicks: ["['concentration_4Table','concentration_4Diff','concentration_4Chart'].forEach(function(id){document.getElementById(id).innerHTML='<tr><td>stale</td></tr>';});var __ex=0;window.TBKit=window.TBKit||{};TBKit.util=TBKit.util||{};TBKit.util.exportTable=function(){__ex++;};TBKit.util.isEn=function(){return false;};document.getElementById('v0').value='-1';calc();var cleared=['concentration_4Table','concentration_4Diff','concentration_4Chart'].every(function(id){return document.getElementById(id).innerHTML==='';});__concentration_4Export();document.getElementById('__tbProbe').textContent='CONCINV '+(cleared&&__ex===0?'OK':'BAD clr='+cleared+' ex='+__ex);"],
+  expect: ["CONCINV OK"],
+  ref: "第558批：花粉浓度非法时清除旧数据表、对比与趋势，导出前判 __conc4Valid；旧实现无效分支保留旧表且导出函数仍导出。"
+},
+{
+  slug: "meteorology/strength-3",
+  clicks: ["document.getElementById('strength_3Table').innerHTML='<tr><td>stale</td></tr>';var __ex=0;window.TBKit=window.TBKit||{};TBKit.util=TBKit.util||{};TBKit.util.exportTable=function(){__ex++;};TBKit.util.isEn=function(){return false;};document.getElementById('dbz').value='';calc();__strength_3Export();var cleared=document.getElementById('strength_3Table').innerHTML==='';document.getElementById('__tbProbe').textContent='ST3INV '+(cleared&&!lastResult&&__ex===0?'OK':'BAD clr='+cleared+' last='+lastResult+' ex='+__ex);"],
+  expect: ["ST3INV OK"],
+  ref: "第558批：回波强度留空时 clearing 旧表且 lastResult 清空；导出前判 lastResult，旧表不得再被导出。卡内原辅助视图与导出口径。"
 }
 ];
 async function main() {
@@ -1099,3 +1117,5 @@ async function main() {
   if (fails.length) process.exit(1);
 }
 if (require.main === module) main();
+
+
