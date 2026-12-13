@@ -1098,6 +1098,8 @@ const CASES = [
   expect: ["RISKSCOPE OK"],
   ref: "第560批：风险页只支持单地点温湿风压偏离度演示，深度解析改用 25/50/75 四档并删除多灾叠加/应急预案/花粉预警宣传；旧文案声称多灾种分级与蓝黄橙红 40/60/80。"
 }
+  ,{"slug":"meteorology/calc-84","inputs":{"lat":"60","doy":"355","n":"10","cap":"5","eff":"0.8"},"expect":["超过该日可照时数","未做截断"],"ref":"第594批：北纬 60° 第 355 日可照时数很短，n=10 应报错，不再静默截为 1。"},
+  {"slug":"meteorology/calc-84","inputs":{"lat":"30","doy":"180","n":"8","cap":"5","eff":"0.8"},"expect":["月情景外推","年情景外推","每天都像所选日期"],"ref":"第594批：月/年结果必须标注为每日相同情景外推。"}
 ];
 async function main() {
   const only = process.argv.slice(2);

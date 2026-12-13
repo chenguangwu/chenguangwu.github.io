@@ -45,6 +45,9 @@ const CASES = [
     "expect": ["训练记录示意指数： 90"],
     "ref": "独立复算：年限系数0.6、频率系数封顶1.5，前臂=40+55×0.9=89.5→90。"
   }
+  ,{"slug":"martial/routine-timer","clicks":["document.getElementById('standardTime').value='0';document.getElementById('tolerance').value='2';document.getElementById('manualTime').value='80';document.getElementById('routineType').value='changquan';compare();"],"expect":["标准时长」须大于 0"],"ref":"第594批：标准时长 0 不得进入计算（原来 allowZero 未生效会算出 Infinity）。"},
+  {"slug":"martial/routine-timer","clicks":["document.getElementById('standardTime').value='80';document.getElementById('tolerance').value='2';document.getElementById('manualTime').value='0';document.getElementById('routineType').value='changquan';compare();"],"expect":["完成耗时」须大于 0"],"ref":"第594批：完成耗时 0 不得参与除法。"},
+  {"slug":"martial/routine-timer","clicks":["document.getElementById('standardTime').value='360';document.getElementById('tolerance').value='5';document.getElementById('manualTime').value='290';document.getElementById('routineType').value='taijiquan';compare();"],"expect":["偏快","低于比赛下限","是否合格以赛事规程为准"],"ref":"第594批：太极低于下限 300 秒时应提示偏快/超范围，不再落入偏慢且显示合格。"}
 ];
 async function main() {
   const only = process.argv.slice(2);

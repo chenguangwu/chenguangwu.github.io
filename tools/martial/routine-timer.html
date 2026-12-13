@@ -96,7 +96,7 @@
       "name": "标准时长和容差怎么校验？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "标准时长必须大于 0 秒；容差可为 0（表示只接受完全一致），超过 30 秒则报错。完成耗时为空时只提示录入，不计算；填 0 或负数会报错并清除旧结论。"
+        "text": "标准时长必须大于 0 秒；容差可为 0（表示只接受完全一致），超过 30 秒则报错。完成耗时为空时只提示录入，不计算；填 0 或负数会报错并清除旧结论。自定义标准只用于偏差比较，是否落在比赛范围内仍按页面示例区间判断。"
       }
     },
     {
@@ -210,7 +210,7 @@
       <thead><tr><th scope="col">套路</th><th scope="col">标准时长</th><th scope="col">允许范围</th><th scope="col">比赛要求</th></tr></thead>
       <tbody id="refTable"></tbody>
     </table>
-    <div class="info-box">武术比赛规定套路需在标准时长内完成，超时或不足均扣分。太极拳类不设下限。数据参考武术竞赛规则。</div>
+    <div class="info-box">下表为标准时长示例，实际比赛须按具体赛事、组别与规则版本核定；超时或不足是否扣分及扣分系数以赛事规程为准。太极拳类通常不设下限扣分，但低于下限仍会提示超范围。</div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -239,13 +239,13 @@
 <li>日常训练自测：用页面计时器记录单遍套路耗时，或直接在「完成耗时」框手动录入已知成绩，对比标准范围判断节奏偏快/偏慢，辅助修正演练速度。</li>
 <li>裁判/教练复核：现场输入实测耗时与该项目标准，立即得偏差与是否在允许范围，支持赛前节奏校准。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">算例：长拳标准比对</div><div class="dd-ex-body">长拳标准时长范围 70-90s，标准取值=(70+90)/2=80s，容差2s。
-实测 85s：偏差=85-80=+5s，70≤85≤90 在允许范围 → 状态「良好」，未超上下限故扣分估算=0。
-实测 95s：偏差=+15s，95&gt;90 超上限 → 状态「偏慢」，扣分=(95-90)×0.5=2.5 分（每超 1s 扣 0.5 分）。
-注：太极拳类不受下限扣分约束（下限偏慢不罚），其余拳种超下限按同规则扣。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例：长拳标准比对</div><div class="dd-ex-body">长拳标准时长范围 70-90s，示例标准取 (70+90)/2=80s、容差 2s。
+实测 85s：偏差 +5s，70≤85≤90 → 「良好」，无扣分。
+实测 95s：偏差 +15s，超上限 → 「偏慢」，按示例系数扣 (95−90)×0.5=2.5 分。
+注：太极拳低于下限时本页不计扣分，但会提示「偏快/低于比赛下限」，是否合格以赛事规程为准；其余拳种超下限按示例系数扣分。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>标准时长和容差怎么校验？</dt><dd>标准时长必须大于 0 秒；容差可为 0（表示只接受完全一致），超过 30 秒则报错。完成耗时为空时只提示录入，不计算；填 0 或负数会报错并清除旧结论。</dd>
+<dt>标准时长和容差怎么校验？</dt><dd>标准时长必须大于 0 秒；容差可为 0（表示只接受完全一致），超过 30 秒则报错。完成耗时为空时只提示录入，不计算；填 0 或负数会报错并清除旧结论。自定义标准只用于偏差比较，是否落在比赛范围内仍按页面示例区间判断。</dd>
 <dt>为什么太极拳不扣下限？</dt><dd>太极拳讲究缓慢匀称，规则对「过快」通常不做下限扣分，只对超时扣分；其余快节奏拳种上下限均约束。</dd>
 <dt>清空完成耗时会沿用上次计时吗？</dt><dd>不会。清空或输入无效时只显示录入提示并清除旧结论；如需使用计时结果，请点「📋 使用计时结果」显式填入。</dd>
 </dl>
@@ -366,6 +366,7 @@ function compare(){
     var v=Number(raw);
     if(!isFinite(v)){err('「'+label+'」须为有限数值。',id);return null;}
     if(integer&&!Number.isInteger(v)){err('「'+label+'」须为整数。',id);return null;}
+    if(!allowZero&&v<=0){err('「'+label+'」须大于 0。',id);return null;}
     if(v<min){err('「'+label+'」须不小于 '+min+'。',id);return null;}
     if(v>max){err('「'+label+'」须不大于 '+max+'。',id);return null;}
     return v;
@@ -395,9 +396,10 @@ function compare(){
   var speedBar=Math.min(100,Math.max(20,speedPct));
   var barColor=absDiff<=tol?'#065F46':absDiff<=tol*2?'#92400E':'#B91C1C';
   var statusLabel;
-  if(absDiff<=tol){statusLabel='<span class="grade-tag grade-excellent">优秀</span> 时长在标准范围内';}
+  if(absDiff<=tol&&inRange){statusLabel='<span class="grade-tag grade-excellent">优秀</span> 时长在标准与比赛范围内';}
+  else if(absDiff<=tol){statusLabel='<span class="grade-tag grade-good">接近自定义标准</span> 但不在比赛范围内，是否合格以赛事规程为准';}
   else if(inRange){statusLabel='<span class="grade-tag grade-good">良好</span> 在比赛允许范围内';}
-  else if(myTime<sInfo.min&&type.indexOf('taiji')<0){statusLabel='<span class="grade-tag grade-pass">偏快</span> 超出比赛下限';}
+  else if(myTime<sInfo.min){statusLabel='<span class="grade-tag grade-pass">偏快</span> 低于比赛下限';}
   else{statusLabel='<span class="grade-tag grade-fail">偏慢</span> 超出比赛上限';}
   var html='<p>完成时长：<strong>'+myTime.toFixed(1)+' 秒</strong>，标准：<strong>'+std.toFixed(0)+' 秒</strong>（容差 ±'+tol+' 秒）</p>'+
     '<p>偏差：<strong style="color:'+barColor+';">'+(diff>0?'+':'')+diff.toFixed(1)+' 秒</strong></p>'+
@@ -405,7 +407,8 @@ function compare(){
     '<p>速度比率：<strong>'+speedPct.toFixed(1)+'%</strong>（100%为标准速度）</p>'+
     '<p>评估：'+statusLabel+'</p>';
   if(deduction>0){html+='<div class="tip-box tip-warn"><strong>⚠️ 预计扣分</strong>：约 '+deduction.toFixed(1)+' 分（超出范围每秒扣0.5分）</div>';}
-  else{html+='<div class="tip-box tip-success"><strong>✓ 合格</strong>：时长在标准范围内，无扣分。</div>';}
+  else if(inRange){html+='<div class="tip-box tip-success"><strong>✓ 合格</strong>：时长在标准范围内，无扣分。</div>';}
+  else{html+='<div class="tip-box tip-warn"><strong>无扣分</strong>：仅按本页扣分规则未计扣分，但时长超出比赛范围；是否合格以赛事规程为准。</div>';}
   html+='<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">* 扣分规则参考武术竞赛通则，实际以赛事规程为准；清空耗时后不会沿用上次计时结果。</p>';
   $('result').innerHTML=__maTr(html);
 }
@@ -551,7 +554,7 @@ function __routine_timerRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                startTimer();
+                if(typeof compare==='function')compare();
             }catch(e2){}
             __routine_timer_skip=false;
         });
@@ -596,26 +599,33 @@ function __routine_timerExtras(){
 }
 function __routine_timerExport(){
     if (typeof TBKit === 'undefined') return;
+    var snap=__routine_timerSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length){ToolBox.showToast('请先填写并计算后再导出','warning');return;}
+    var res=(typeof __routine_timerResText==='function')?__routine_timerResText():'';
+    if(!res){ToolBox.showToast('请先完成一次有效计算再导出','warning');return;}
+    var en=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+    var rows=[[en?'Field':'项目',en?'Value':'值']];
+    rows.push([en?'Conclusion':'结论',res]);
+    for(var i=0;i<keys.length;i++) rows.push([keys[i],snap[keys[i]]]);
+    var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');
     try{
-        var box=document.querySelector('#routine_timerTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__routine_timerSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __routine_timerRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#routine_timerTable','routine-timer.csv'); } catch(e){}
+        var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+        var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='routine-timer.csv';document.body.appendChild(a);a.click();
+        setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},0);
+        ToolBox.showToast(en?'CSV exported':'已导出当前结果明细 CSV','success');
+    }catch(e){ToolBox.showToast('导出失败，请重试','error');}
 }
 function __routine_timerPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#routine_timerPresets',[{label:'默认参数',labelEn:'Default',values:{'routineType':'changquan', 'standardTime':'80', 'tolerance':'2'}},
+    TBKit.preset.bar('#routine_timerPresets',[{label:'默认参数',labelEn:'Default',values:{'routineType':'changquan', 'standardTime':'80', 'tolerance':'2', 'manualTime':''}},
   {"label":"长拳 · 80 秒标准 · 78 秒完成","labelEn":"Changquan · 80s Standard · 78s Actual","values":{"routineType":"changquan","standardTime":"80","tolerance":"2","manualTime":"78"}},
   {"label":"太极拳 · 360 秒 · 375 秒","labelEn":"Taijiquan · 360s · 375s","values":{"routineType":"taijiquan","standardTime":"360","tolerance":"5","manualTime":"375"}},
   {"label":"刀术 · 90 秒 · 95 秒","labelEn":"Daoshu · 90s · 95s","values":{"routineType":"daoshu","standardTime":"90","tolerance":"3","manualTime":"95"}}],function(){ compare(); });
 }
-var __routine_timer_f0=(typeof startTimer==='function')?startTimer:null;
-if(__routine_timer_f0){
-    startTimer=function(){ var __r=__routine_timer_f0.apply(null,arguments); try{ __routine_timerExtras(); }catch(e){} return __r; };
+var __routine_timer_c0=(typeof compare==='function')?compare:null;
+if(__routine_timer_c0){
+    compare=function(){ var __r=__routine_timer_c0.apply(null,arguments); try{ __routine_timerExtras(); }catch(e){} return __r; };
 }
 function __routine_timerBoot(){ try{ __routine_timerPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __routine_timerBoot();

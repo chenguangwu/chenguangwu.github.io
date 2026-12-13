@@ -84,18 +84,26 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "蒸散和蒸发一样吗？",
+      "name": "月发电量能直接当实际月发电量吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "蒸散 ET=土壤蒸发+植被蒸腾，比单纯水面蒸发更贴近农田耗水。"
+        "text": "不能。它假定整月每天都与所选日期相同，未计季节、阴雨、组件温升与倾角朝向差异，只适合做量级参考。"
       }
     },
     {
       "@type": "Question",
-      "name": "盈亏为负就要灌？",
+      "name": "日照时数可以大于可照时数吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "看作物耐旱与根层蓄水，短期负值可靠土壤水补，长期负值才需灌溉。"
+        "text": "不可以。可照时数 N 是该纬度该日理论最大日照时长，输入 n>N 会提示核实并停止计算。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "结果对应什么安装方式？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "公式按水平面辐射估算，实际组件多有倾角与朝向；用于工程结算时需用逐时辐射与系统设计软件复核。"
       }
     }
   ]
@@ -138,7 +146,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入纬度、年中第几日、日照时数，按 Angstrom-Prescott 公式估算地外辐射、到达地表太阳辐射量及光伏发电潜力。">Estimate solar insolation and radiation from latitude, date and cloud cover.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">FAO-56 光伏链式：δ = 23.45·sin(2π(284+doy)÷365)、dr = 1+0.033·cos(2π·doy÷365)、cosωs = −tanφ·tanδ（越界取极夜 ωs=0 / 极昼 ωs=π）；Ra = 37.6·dr·(ωs·sinφ·sinδ + cosφ·cosδ·sinωs)、N = 24÷π·ωs、Rs = Ra×(0.25+0.5×n÷N)（n/N 超 1 截 1）、峰值日照 psh = Rs÷3.6、日发电量 = psh×装机×效率（月×30、年×365）。校验：无强校验，空值按 0 兜底。判据（辐射资源按 psh，h/天）：&lt;2 差(寡照)、&lt;3 一般、&lt;4 良好、&lt;5 优、≥5 极优。</div>
+      <div class="formula-eq">FAO-56 光伏链式：δ = 23.45·sin(2π(284+doy)÷365)、dr = 1+0.033·cos(2π·doy÷365)、cosωs = −tanφ·tanδ（越界取极夜 ωs=0 / 极昼 ωs=π）；Ra = 37.6·dr·(ωs·sinφ·sinδ + cosφ·cosδ·sinωs)、N = 24÷π·ωs、Rs = Ra×(0.25+0.5×n÷N)（n>N 直接报错、不截断）、峰值日照 psh = Rs÷3.6、日发电量 = psh×装机×效率；月/年按每日相同情景×30、×365 外推，不代表实际季节发电量。校验：空值报错不按 0 兜底，纬度/日期/效率/可照时数均校验。判据（辐射资源按 psh，h/天）：&lt;2 差(寡照)、&lt;3 一般、&lt;4 良好、&lt;5 优、≥5 极优。</div>
       <p class="formula-desc">输入纬度、年中第几日、日照时数，按 Angstrom-Prescott 公式估算地外辐射、到达地表太阳辐射量及光伏发电潜力。</p>
     </div>
     <div class="input-row">
@@ -227,8 +235,9 @@ function calc(){
   // 可照时数 N
   var N=24/Math.PI*ws;
   // 地表太阳辐射 Rs (MJ/m²/day)
+  if(N<=0&&n>0){__solarState.valid=false;lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 该日期在所在纬度处于极夜，可照时数为 0，日照时数应填 0。</p>';return;}
+  if(n>N+1e-9){__solarState.valid=false;lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 日照时数 '+n+' h 超过该日可照时数 '+N.toFixed(2)+' h，请核实后再算（未做截断）。</p>';return;}
   var ratio=N>0?n/N:0;
-  if(ratio>1)ratio=1;
   var Rs=Ra*(0.25+0.5*ratio);
   if(Rs<0)Rs=0;
   // 峰值日照时数 (h)
@@ -247,16 +256,17 @@ function calc(){
     '</div>';
   html+='<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num" style="color:var(--primary);">'+energy.toFixed(2)+'</div><div class="label">日发电量 (kWh/天)</div></div>'+
-    '<div class="data-card"><div class="num">'+monthEnergy.toFixed(0)+'</div><div class="label">月发电量估算 (kWh)</div></div>'+
-    '<div class="data-card"><div class="num">'+yearEnergy.toFixed(0)+'</div><div class="label">年发电量估算 (kWh)</div></div>'+
+    '<div class="data-card"><div class="num">'+monthEnergy.toFixed(0)+'</div><div class="label">月情景外推 (kWh，×30)</div></div>'+
+    '<div class="data-card"><div class="num">'+yearEnergy.toFixed(0)+'</div><div class="label">年情景外推 (kWh，×365)</div></div>'+
     '<div class="data-card"><div class="num">'+(cap>0?(energy/cap).toFixed(2):'-')+'</div><div class="label">单位容量发电 (kWh/kW)</div></div>'+
     '</div>';
   // 辐射等级
   var radLevel=psh<2?'差(寡照)':psh<3?'一般':psh<4?'良好':psh<5?'优':'极优';
   html+='<div class="tip-box tip-info" style="margin-top:12px;">辐射资源等级：<strong>'+radLevel+'</strong>（峰值日照 '+psh.toFixed(2)+' h/天）</div>';
+  html+='<div class="tip-box tip-warn" style="margin-top:8px;">月/年数值只是「每天都像所选日期」的情景外推（×30 / ×365），未计季节变化、天气波动、组件倾角与朝向差异；实际发电量应以逐时/逐月气象数据与系统设计核算。</div>';
   const __g1=html;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   lastResult='日照辐射计算\n纬度:'+lat+'°  第'+doy+'日  日照:'+n+'h  装机:'+cap+'kW  效率:'+eff+
-    '\n地外辐射Ra:'+Ra.toFixed(1)+' MJ/m²/天\n可照时数N:'+N.toFixed(2)+'h\n地表辐射Rs:'+Rs.toFixed(1)+' MJ/m²/天\n峰值日照:'+psh.toFixed(2)+'h\n日发电量:'+energy.toFixed(2)+' kWh\n月发电量:'+monthEnergy.toFixed(0)+' kWh\n年发电量:'+yearEnergy.toFixed(0)+' kWh';
+    '\n地外辐射Ra:'+Ra.toFixed(1)+' MJ/m²/天\n可照时数N:'+N.toFixed(2)+'h\n地表辐射Rs:'+Rs.toFixed(1)+' MJ/m²/天\n峰值日照:'+psh.toFixed(2)+'h\n日发电量:'+energy.toFixed(2)+' kWh\n月情景外推(每日相同×30):'+monthEnergy.toFixed(0)+' kWh\n年情景外推(每日相同×365):'+yearEnergy.toFixed(0)+' kWh';
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){
@@ -466,19 +476,20 @@ else document.addEventListener('DOMContentLoaded', __calc_84Boot);
 </style>
 <section class="deep-dive" data-deep-dive="1">
 <div class="card">
-<h2>📚 深度解析：降水与蒸发平衡计算</h2>
+<h2>📚 深度解析：日照辐射与光伏发电估算</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li>由<a class="term-link" href="/tools/meteorology/precipitation-calc.html">降水量</a>与蒸发量算区域水分盈亏。</li>
-<li>农业灌溉定额 = 蒸散 − 有效降水。</li>
-<li>干旱预警看盈亏持续为负。</li>
+<li>用纬度、年中日期和实际日照时数估算地外辐射 Ra 与到达地表辐射 Rs。</li>
+<li>把 Rs 换算为峰值日照时数 psh，再乘装机容量与系统效率得到日发电量。</li>
+<li>比较不同季节（年中日期）同一装机的发电潜力，安排巡检或评估遮挡。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">水分盈亏</div><div class="dd-ex-body">月降水 40 mm、潜在蒸散 80 mm → 盈亏=40−80=−40 mm（亏缺），需补灌约 40 mm 才平衡作物需水。</div></div>
-<div class="dd-example"><div class="dd-ex-title">持续亏缺</div><div class="dd-ex-body">连续 3 月各亏 30 mm，累计 −90 mm，土壤墒情下降，触发轻旱预警。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Angstrom-Prescott 估算</div><div class="dd-ex-body">Rs = Ra × (0.25 + 0.5 × n/N)。其中 n 为实际日照时数、N 为可照时数；n 超过 N 时页面直接报错，不做截断。</div></div>
+<div class="dd-example"><div class="dd-ex-title">日发电量</div><div class="dd-ex-body">psh = Rs ÷ 3.6；日发电量 = psh × 装机(kW) × 系统效率。月/年卡片只是按“每日相同”×30/×365 的情景外推，不是逐月气象预报。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>蒸散和蒸发一样吗？</dt><dd>蒸散 ET=土壤蒸发+植被蒸腾，比单纯水面蒸发更贴近农田耗水。</dd>
-<dt>盈亏为负就要灌？</dt><dd>看作物耐旱与根层蓄水，短期负值可靠土壤水补，长期负值才需灌溉。</dd>
+<dt>月发电量能直接当实际月发电量吗？</dt><dd>不能。它假定整月每天都与所选日期相同，未计季节、阴雨、组件温升与倾角朝向差异，只适合做量级参考。</dd>
+<dt>日照时数可以大于可照时数吗？</dt><dd>不可以。可照时数 N 是该纬度该日理论最大日照时长，输入 n&gt;N 会提示核实并停止计算。</dd>
+<dt>结果对应什么安装方式？</dt><dd>公式按水平面辐射估算，实际组件多有倾角与朝向；用于工程结算时需用逐时辐射与系统设计软件复核。</dd>
 </dl>
 </div>
 </section>
