@@ -320,6 +320,11 @@ const CASES = [
  {"slug":"astronomy/atmospheric-refraction","inputs":{"h":"90"},"expect":["0.000","90.0000"],"ref":"天顶截除经验式微小负值。"},
  {"slug":"astronomy/atmospheric-refraction","inputs":{"h":"91"},"clicks":["var called=0;globalThis.TBKit={util:{isEn:function(){return false;}},chart:{line:function(){called++;}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;}},preset:{bar:function(){}}};calcTool();var empty=document.getElementById('atrfChart').innerHTML.trim()==='';document.getElementById('__tbProbe').textContent='ATRF '+(called===0&&empty?'OK':'BAD called='+called+' len='+document.getElementById('atrfChart').innerHTML.length);"],"expect":["ATRF OK"],"ref":"本批卡：输入 91° 非法后包装层不得无条件重绘参考曲线；图表保持清空、chart.line 不被调用，语言切换同样不得重绘。"},
  {"slug":"astronomy/convert-18","clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/convert-18.html','utf8');var ok=h.indexOf('const H_MIN=-5000.01,H_MAX=11000.02,P_MIN=226.37,P_MAX=1776.72')>=0&&h.indexOf('气压须在 226.37–1776.72 hPa')>=0&&h.indexOf('海拔须在 −5000–11000 m')>=0;document.getElementById('__tbProbe').textContent='ASTMOD '+(ok?'OK':'BAD');"],"expect":["ASTMOD OK"],"ref":"对流层模型边界守卫：气压与海拔统一在 −5000～11000 m / 226.37～1776.72 hPa，11 km 以上提示改用分层标准大气。"},
+  { slug: "astronomy/schwarzschild-radius", inputs: { M: "1e-290" },
+    clicks: ["calcTool();var h=document.getElementById('result').innerHTML;var ok=h.indexOf('下溢/上溢')>=0&&h.indexOf('0.0000e+0')<0;document.getElementById('__tbProbe').textContent='SCHAREA '+(ok?'OK':'BAD '+h.slice(0,200));"],
+    expect: ["SCHAREA OK"],
+    ref: "第569批：M=1e-290 时 r_s≈1.485e-317 m 可表示，视界面积 4πr² 下溢为 0；旧实现显示 0.0000e+0 把正面积误报为零，现按 log10 还原数量级并标注下溢/上溢。默认太阳质量面积正常，不命中该串。"
+  },
   { slug: "astronomy/schwarzschild-radius",
     inputs: { M: "" },
     expect: ["请填写天体质量（须大于 0）后再计算。"],

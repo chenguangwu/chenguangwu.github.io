@@ -275,6 +275,11 @@ const CASES = [
     ref: "注入非默认(默认 25/0/6.5)：21℃、盐度 10‰ 下理论饱和溶氧 = 8.24 mg/L（Garcia-Gordon 式 + 盐度修正）；实测 7.20 mg/L ⇒ 饱和度 = 7.20/8.24 = 87.4%。默认态 8.26/78.7% 均不命中（结果区在 blob 头部，须取前段而非尾部）。"
   },
 
+  { slug: "fishery/harvest-size-price", inputs: { biomass: "2000", curW: "800", sgr: "1", fcr: "1.6", feedPrice: "8" },
+    clicks: ["calc();var h=document.getElementById('result').innerHTML;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fishery/harvest-size-price.html','utf8');var ok=h.indexOf('当前均重已达到所有已输入档位')>=0&&h.indexOf('SGR 为 0 或负值')<0&&h.indexOf('已输入档位')>=0&&src.indexOf(\"a.days==null?(en?'Unreachable':'不可达')\")>=0&&src.indexOf('!__harvestOk')>=0;document.getElementById('__tbProbe').textContent='HARVNOHI '+(ok?'OK':'BAD '+h.slice(0,180));"],
+    expect: ["HARVNOHI OK"],
+    ref: "第570批：当前均重 800g 已高于所有档位（最高 750g）而 SGR=1 为正，旧实现仍断言「SGR 为 0 或负值」；现单独判无更高档位，说明仅比较已输入档位。CSV 不可达值随语言输出 Unreachable，无效后导出被 __harvestOk 拦截，不回退历史旧表。"
+  },
   {
     slug: "fishery/harvest-size-price",
     inputs: { biomass: "3000", curW: "420", sgr: "1.2", fcr: "1.5", feedPrice: "9" },

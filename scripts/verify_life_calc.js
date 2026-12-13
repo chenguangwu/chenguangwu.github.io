@@ -831,6 +831,11 @@ const CASES = [
     expect: ["1000000000\nm2\n基准： 1.000000e+9 m² = 1.000000e+9 m² 平方毫米： 1.000000e+15 mm² 平方厘米： 1.000000e+13 cm² 平方千米： 1000 km² 亩： 1500000 亩 公顷： 100000 ha 英亩： 247105.3815 acre 平方英尺： 1.076391e+10 ft²\n📐 尺度感知：这到底有多大 你的输入 ≈ 1.000×10^9 平方米 💡 最近参照：1 平方公里；约为其 1000 倍 常见实物参照 1 平方米（桌面大小）：1 平方米 标准车位：9 平方米 小两居：100 平方米 1 亩：667 平方米 1 英亩：4047 平方米 标准足球场：7140 平方米 1 公顷：10000 平方米 北京故宫：7.2×10^5 平方米 1 平方公里：1×10^6 平方米 1 亩 ≈ 666.7 平方米，1 公顷 = 10000 平方米 = 15 亩；1 英亩 ≈ 4047 平方米。"],
     ref: 'base=1000m², km2=1000/1e6'
   },
+  { slug: "life/time-converter", inputs: { inputVal: "1e308", fromUnit: "s" },
+    clicks: ["convert();var h=document.getElementById('resultBox').innerHTML;var ok=h.indexOf('超出可表示范围')>=0&&h.indexOf('1.000000e+311')<0;document.getElementById('__tbProbe').textContent='TIMEOVF '+(ok?'OK':'BAD '+h.slice(0,120));"],
+    expect: ["TIMEOVF OK"],
+    ref: "第570批：1e308 秒基准有限，但换毫秒 = 1e311 溢出；旧 fmt 把 Infinity 显示 -- 仍置成功并写历史，现换算前逐单位检查有限性，任一溢出即拒绝并提示，不输出 -- 冒充结果。"
+  },
   {
     slug: "life/time-converter",
     inputs: { inputVal: "1000" },

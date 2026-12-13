@@ -262,13 +262,13 @@ function priceAt(w,tiers){
   return tiers[tiers.length-1][1];
 }
 let lastResult='';
-let lastAnalysis=[];
+let lastAnalysis=[];let __harvestOk=false;
 function readRaw(id){ return document.getElementById(id).value.trim(); }
 function calc(){
   var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const resultBox=document.getElementById('result');
   const mainMsg=en?'Enter positive standing biomass, current average weight, SGR, FCR and feed unit price':'请填写大于 0 的存塘生物量、当前均重、SGR、FCR 与饲料单价';
-  function invalidate(msg){ lastResult=''; lastAnalysis=[]; if(resultBox) resultBox.innerHTML=`<p style="color:var(--danger)">⚠ ${msg}</p>`; ToolBox.showToast(i18nText('toast.msg721'),'error'); }
+  function invalidate(msg){ lastResult=''; lastAnalysis=[]; __harvestOk=false; if(resultBox) resultBox.innerHTML=`<p style="color:var(--danger)">⚠ ${msg}</p>`; ToolBox.showToast(i18nText('toast.msg721'),'error'); }
 
   const bRaw=readRaw('biomass'), wRaw=readRaw('curW'), sRaw=readRaw('sgr'), fRaw=readRaw('fcr'), pRaw=readRaw('feedPrice');
   const biomass=Number(bRaw), curW=Number(wRaw), sgr=Number(sRaw), fcr=Number(fRaw), feedPrice=Number(pRaw);
@@ -315,17 +315,19 @@ function calc(){
     const netColor=a.net==null?'var(--text-muted)':(a.net>=0?'var(--success)':'var(--danger)');
     rows+=`<tr><td>${a.w}</td><td>${a.price.toFixed(1)}</td><td>${prodTxt}</td><td>${daysTxt}</td><td>${feedTxt}</td><td>${costTxt}</td><td style="color:${netColor};font-weight:600;">${netTxt}</td></tr>`;
   });
-  lastAnalysis=analysis;
-  const unreachableNote=analysis.some(a=>!a.reachable)?`<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">${en?'When SGR is 0 or negative, sizes above the current average weight are unreachable under this model; their days, extra yield and gain are not counted.':'SGR 为 0 或负值时，高于当前均重的规格在该模型下不可达，不计其天数、增产与收益。'}</p>`:'';
+  lastAnalysis=analysis; __harvestOk=true;
+  const hasHigher=tiers.some(t=>t[0]>curW);
+  const unreachableNote=!hasHigher?`<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">${en?'The current average weight is at or above every entered size tier, so there is no higher target to compare; only the entered tiers are covered.':'当前均重已不低于所有已输入档位，没有更高的目标规格可比较；本结果仅覆盖已输入档位。'}</p>`:(analysis.some(a=>!a.reachable)?`<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">${en?'When SGR is 0 or negative, sizes above the current average weight are unreachable under this model; their days, extra yield and gain are not counted.':'SGR 为 0 或负值时，高于当前均重的规格在该模型下不可达，不计其天数、增产与收益。'}</p>`:'');
   lastResult=(en?`Harvest size & price analysis
 ====================
 Standing stock: ${biomass} kg  Avg weight: ${curW} g  Fish count: ${fishCount.toFixed(0)}
 Current price: ${curPrice.toFixed(1)} ¥/kg  Current revenue: ${curRevenue.toFixed(0)} ¥
-${best?`Best size: ${best.w} g, about ${best.days.toFixed(1)} days, net gain ${best.net.toFixed(0)} ¥`:'No reachable larger size at current SGR'}`:`收获规格与价格分析
+${best?`Best size: ${best.w} g, about ${best.days.toFixed(1)} days, net gain ${best.net.toFixed(0)} ¥`:(hasHigher?'No reachable larger size at current SGR':'Current average weight already reaches every entered tier')}`:`收获规格与价格分析
 ====================
 当前存塘：${biomass} kg  均重：${curW}g  鱼数：${fishCount.toFixed(0)}尾
 当前单价：${curPrice.toFixed(1)} 元/kg  当前收入：${curRevenue.toFixed(0)} 元
-${best?`最佳规格：${best.w}g，约需${best.days.toFixed(1)}天，净增收益${best.net.toFixed(0)}元`:'在当前 SGR 下没有可达的更高规格'}`);
+${best?`最佳规格：${best.w}g，约需${best.days.toFixed(1)}天，净增收益${best.net.toFixed(0)}元`:(hasHigher?'在当前 SGR 下没有可达的更高规格':'当前均重已达到所有已输入档位')}
+Note: only entered size tiers are compared; mortality, other operating costs and price changes are not included.`);
   const __g5=`
     <div class="stat-grid">
       <div class="stat-card"><div class="val">${curPrice.toFixed(1)}</div><div class="lbl">${en?'Current price (¥/kg)':'当前单价(元/kg)'}</div></div>
@@ -336,7 +338,7 @@ ${best?`最佳规格：${best.w}g，约需${best.days.toFixed(1)}天，净增收
     <h3 style="margin-top:14px;">${en?'Yield comparison by size':'各规格收益对比'}</h3>
     <table id="harvestResultTable">${rows}</table>
     ${unreachableNote}
-    ${best?`<div class="tip-box tip-success">${en?'Suggestion: grow to '+best.w+' g, about '+best.days.toFixed(1)+' days; net gain vs harvesting now <strong>'+best.net.toFixed(0)+' ¥</strong>'+(best.net>0?' (worth delaying harvest)':' (delay gain is negative; market early)')+'。':'建议：长至 '+best.w+'g 上市约需 '+best.days.toFixed(1)+' 天，相对当前收获净增收益 <strong>'+best.net.toFixed(0)+' 元</strong>'+(best.net>0?'（值得延迟收获）':'（延迟收益为负，建议尽早上市）')+'。'}</div>`:(en?'<div class="tip-box tip-warn">Current SGR is 0 or negative; sizes above the current average weight are unreachable under the model, so no delay-harvest suggestion is given.</div>':'<div class="tip-box tip-warn">当前 SGR 为 0 或负值，高于当前均重的规格在模型下不可达，不给出延迟上市建议。</div>')}`;document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    ${best?`<div class="tip-box tip-success">${en?'Suggestion: grow to '+best.w+' g, about '+best.days.toFixed(1)+' days; net gain vs harvesting now <strong>'+best.net.toFixed(0)+' ¥</strong>'+(best.net>0?' (worth delaying harvest)':' (delay gain is negative; market early)')+'。':'建议：长至 '+best.w+'g 上市约需 '+best.days.toFixed(1)+' 天，相对当前收获净增收益 <strong>'+best.net.toFixed(0)+' 元</strong>'+(best.net>0?'（值得延迟收获）':'（延迟收益为负，建议尽早上市）')+'。'}</div>`:(hasHigher?(en?'<div class="tip-box tip-warn">Current SGR is 0 or negative; sizes above the current average weight are unreachable under the model, so no delay-harvest suggestion is given.</div>':'<div class="tip-box tip-warn">当前 SGR 为 0 或负值，高于当前均重的规格在模型下不可达，不给出延迟上市建议。</div>'):(en?'<div class="tip-box tip-info">The current average weight already reaches every entered size tier; no higher target is available for delay-harvest comparison.</div>':'<div class="tip-box tip-info">当前均重已达到所有已输入档位，没有更高目标可用于延迟上市比较。</div>'))}`;document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText('toast.msg608'),'warning');return;}ToolBox.copyText(lastResult);}
 setTiers(defaultTiers.map(p=>[...p]));
@@ -517,13 +519,15 @@ function __harvest_size_priceExtras(){
 }
 function __harvest_size_priceExport(){
     if (typeof TBKit === 'undefined') return;
+    var __enExp=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+    if(!__harvestOk||!lastAnalysis.length){ try{ToolBox.showToast(__enExp?'Run a valid analysis first; stale history is not exported.':'请先完成一次有效分析；历史旧表不会作为当前结果导出。','warning');}catch(e){} return; }
     if(lastAnalysis&&lastAnalysis.length){
       var en=(TBKit.util&&TBKit.util.isEn())?true:false;
       var head=en?['Target size(g)','Price(CNY/kg)','Extra prod(kg)','Days','Extra feed(kg)','Feed cost(CNY)','Delayed net(CNY)']
                   :['目标规格(g)','单价(元/kg)','新增产量(kg)','需天数','新增饲料(kg)','饲料成本(元)','延迟净收益(元)'];
       var rows=[head];
       lastAnalysis.forEach(function(a){
-        rows.push([String(a.w), a.price.toFixed(1), a.reachable?a.extraProd.toFixed(0):'—', a.days==null?'不可达':a.days.toFixed(1), a.reachable?a.extraFeed.toFixed(0):'—', a.reachable?a.feedCost.toFixed(0):'—', a.net==null?'—':a.net.toFixed(0)]);
+        rows.push([String(a.w), a.price.toFixed(1), a.reachable?a.extraProd.toFixed(0):'—', a.days==null?(en?'Unreachable':'不可达'):a.days.toFixed(1), a.reachable?a.extraFeed.toFixed(0):'—', a.reachable?a.feedCost.toFixed(0):'—', a.net==null?'—':a.net.toFixed(0)]);
       });
       try{ TBKit.util.exportCsv('harvest-size-price.csv', rows); return; }catch(e){}
     }

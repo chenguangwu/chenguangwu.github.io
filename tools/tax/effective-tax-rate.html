@@ -134,7 +134,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">实际税率 ETR = 总税额 ÷ 税前所得 × 100（%）；联动卡：税后所得 = 税前 − 税额、实际税率小数 = 税额 ÷ 税前、税前/税额倍数 = 税前 ÷ (税额||1)。校验：两项非空守卫，税前所得为分母、=0 报错，全 0 报错。判据：无固定分级，ETR 越高综合税负越重，等于 0 即免税。</div>
+      <div class="formula-eq">实际税率 ETR = 总税额 ÷ 税前所得 × 100（%）；联动卡：税后所得 = 税前 − 税额、实际税率小数 = 税额 ÷ 税前、税前/税额倍数 = 税前 ÷ 税额（税额为 0 时倍数不适用）。校验：两项非空守卫，税前所得为分母、=0 报错，全 0 报错。判据：无固定分级，ETR 越高综合税负越重；ETR=0 仅表示所填税额为零，不能据此认定免税资格。</div>
       <p class="formula-desc">综合衡量实际承担的税负水平。</p>
     </div>
 
@@ -304,7 +304,7 @@ const t = num('tax'), p = num('pretax');
                 [(t / p * 100).toFixed(2), '实际税率 (%)'],
                 [(p - t).toFixed(2), '税后所得'],
                 [(t/p).toFixed(6), '实际税率（小数）'],
-                [(p/(t||1)).toFixed(4), '税前/税额 倍数']
+                [t>0?(p/t).toFixed(4):'不适用（所填税额为 0）', '税前/税额 倍数']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('tax').value = '250000';
@@ -317,7 +317,7 @@ function __effective_tax_rateExtras(){
     function __effective_tax_rateRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var t = num('tax'), p = num('pretax');
-    if (!isFinite(__effective_tax_rateNum('tax')) || !isFinite(__effective_tax_rateNum('pretax'))) return;
+    if (!isFinite(__effective_tax_rateNum('tax')) || !isFinite(__effective_tax_rateNum('pretax')) || !(__effective_tax_rateNum('pretax')>0)) {var __et=document.getElementById('effective_tax_rateTable');if(__et)__et.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#effective_tax_rateTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -325,7 +325,7 @@ function __effective_tax_rateExtras(){
             ['实际税率 (%)', (t / p * 100).toFixed(2)],
             ['税后所得', (p - t).toFixed(2)],
             ['实际税率（小数）', (t/p).toFixed(6)],
-            ['税前/税额 倍数', (p/(t||1)).toFixed(4)],
+            ['税前/税额 倍数', t>0?(p/t).toFixed(4):(en?'N/A (tax is 0)':'不适用（所填税额为 0）')],
         ]
     });
     TBKit.history.record({tax:__effective_tax_rateRaw('tax'), pretax:__effective_tax_rateRaw('pretax'), t:t});
