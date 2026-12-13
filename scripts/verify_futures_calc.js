@@ -203,6 +203,8 @@ const CASES = [
     "expect": ["实际价 - 理论价","实际价低于理论价","买入期货、卖出现货"],
     "ref": "实际 5000 < 理论 5043.90，diff 为负；应提示实际价低于理论价，并明确仅模型价差、未计交易成本。"
   },
+  { slug: "futures/hedge-ratio", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/futures/hedge-ratio.html','utf8');var ok=h.indexOf(\"return '';\")>=0&&h.indexOf('请选择套保方向（卖出套保或买入套保）后再计算')>=0&&h.indexOf(\"if(!direction){\")>=0&&h.indexOf('var direction = getDirection();')>=0;document.getElementById('__tbProbe').textContent='HEDGEDIR582 '+(ok?'OK':'BAD');"], expect: ["HEDGEDIR582 OK"], ref: "第582批：方向未选不再默认卖出；getDirection 返回空串，calc 在计算前拦截并清空结果，避免旧记录无方向时按卖出重算。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

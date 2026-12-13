@@ -672,6 +672,8 @@ const CASES = [
 { slug:"eco/waste-calculator", inputs:{"people":""}, expect:["请填写家庭人口数量"], ref:"全清空后不得输出 0/0.00 假结果（ECOEMPTY）" }
   ,{ slug:"eco/noise-superposition", clicks:["calcAll();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='NOISER0 '+((document.getElementById('refDist').value===''&&h.indexOf('参考距离未填写或无效')>=0)?'OK':'BAD');"], expect:["NOISER0 OK"], ref:"第411批：参考距离默认留空，未填写时不做距离外推，不静默按 1 m 计算。" }
   ,{ slug:"eco/fuel-carbon", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/eco/fuel-carbon.html','utf8');var ok=h.indexOf('7–8 L/100km')<0&&h.indexOf('约 5.2 L/100km')>=0&&h.indexOf('2.31 kgCO₂/L × 约 5.2 L/100km ≈ 0.12 kgCO₂/km')>=0;document.getElementById('__tbProbe').textContent='FUELREF '+(ok?'OK':'BAD');"], expect:["FUELREF OK"], ref:"第552批：0.12 kgCO₂/km 必须与汽油因子 2.31 kg/L 的参考油耗自洽（≈5.2 L/100km），旧文案 7–8 L/100km 会反推 0.162–0.185 kg/km，算术矛盾。" }
+  ,{ slug: "eco/carbon-offset", inputs: { car: "", bus: "", flightS: "", flightL: "", electricity: "", gas: "", takeout: "", shopping: "", clothes: "", diet: "vegan" }, clicks: ["window.__carbonDietTouchedFlag=true;calc();document.getElementById('__tbProbe').textContent='DIET582 '+(document.getElementById('result').textContent.indexOf('请填写各项碳排放活动数据')<0?'OK':'BAD');"], expect: ["DIET582 OK"], ref: "第582批：数值字段全空但用户已选择饮食类型时，空态守卫不得再提示无数据，应按饮食单独计算。" }
+
 ];
 
 async function main() {

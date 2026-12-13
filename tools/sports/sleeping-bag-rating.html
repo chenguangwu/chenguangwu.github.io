@@ -159,7 +159,7 @@
 
     <div style="margin-top:12px;">
       <label for="temp-slider">环境温度: <strong id="temp-display">5</strong> °C</label>
-      <input type="range" class="temp-slider" id="temp-slider" min="-40" max="20" step="1" value="5" oninput="syncSlider()">
+      <input type="range" class="temp-slider" id="temp-slider" min="-40" max="20" step="0.1" value="5" oninput="syncSlider()">
       <div class="temp-labels">
         <span>-40°C</span><span>-20°C</span><span>0°C</span><span>10°C</span><span>20°C</span>
       </div>
@@ -316,30 +316,42 @@ var BAG_SERIES = [
 ];
 
 function syncSlider() {
-  var v = parseInt(document.getElementById('temp-slider').value, 10);
+  var v = parseFloat(document.getElementById('temp-slider').value);
   document.getElementById('temp-input').value = v;
   calc();
 }
 
+
+function __sleepMarkInvalid(en){
+  var d=document.getElementById('temp-display'); if(d) d.textContent='—';
+  var s=document.getElementById('temp-slider'); if(s){ s.setAttribute('aria-invalid','true'); s.title=en?'Invalid temperature; slider not synced':'温度无效，滑块未同步'; }
+}
+function __sleepMarkValid(temp){
+  var d=document.getElementById('temp-display'); if(d) d.textContent=String(temp);
+  var s=document.getElementById('temp-slider'); if(s){ s.removeAttribute('aria-invalid'); s.removeAttribute('title'); }
+}
 function calcFromInput() {
   var res = document.getElementById('result');
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var raw = String(document.getElementById('temp-input').value).trim();
   if (raw === '') {
     res.innerHTML = (en?'<div class="tip-error">Enter an ambient temperature (−40 to 20°C).</div>':'<div class="tip-error">请输入环境温度（−40–20℃）。</div>');
+    __sleepMarkInvalid(en);
     return;
   }
   var temp = parseFloat(raw);
   if (!isFinite(temp)) {
     res.innerHTML = (en?'<div class="tip-error">The ambient temperature must be a valid number.</div>':'<div class="tip-error">环境温度须为有效数值。</div>');
+    __sleepMarkInvalid(en);
     return;
   }
   if (temp < -40 || temp > 20) {
     res.innerHTML = (en?'<div class="tip-error">The ambient temperature must be between −40 and 20°C; the input is out of range, please adjust and query again.</div>':'<div class="tip-error">环境温度须在 −40–20℃ 之间；当前输入越界，请调整后再查询。</div>');
+    __sleepMarkInvalid(en);
     return;
   }
   document.getElementById('temp-slider').value = temp;
-  const __g1=temp;document.getElementById('temp-display').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  __sleepMarkValid(temp);
   calc();
 }
 
@@ -349,16 +361,18 @@ function calc() {
   var raw = String(document.getElementById('temp-input').value).trim();
   if (raw === '') {
     res.innerHTML = (en?'<div class="tip-error">Enter an ambient temperature (−40 to 20°C).</div>':'<div class="tip-error">请输入环境温度（−40–20℃）。</div>');
+    __sleepMarkInvalid(en);
     return;
   }
   var temp = parseFloat(raw);
   if (!isFinite(temp) || temp < -40 || temp > 20) {
     res.innerHTML = (en?'<div class="tip-error">The ambient temperature must be between −40 and 20°C; the input is out of range, please adjust and query again.</div>':'<div class="tip-error">环境温度须在 −40–20℃ 之间；当前输入越界，请调整后再查询。</div>');
+    __sleepMarkInvalid(en);
     return;
   }
   var sleeperType = document.getElementById('sleeper-type').value;
 
-  const __g2=temp;document.getElementById('temp-display').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  __sleepMarkValid(temp);
   document.getElementById('temp-input').value = temp;
 
   // Adjust target temperature based on sleeper type
