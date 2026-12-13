@@ -330,7 +330,7 @@ const CASES = [
 },
 { slug:"logistics/fuel-calculator", inputs:{dist:"",consume:""}, expect:["请填写大于 0 的行驶距离与百公里油耗"], ref:"距离/油耗空时不得输出 0 元油费结论（FUELCLR）" },
 { slug:"logistics/checker-6", inputs:{"total":"","lost":"","delayed":"","damaged":"","complaints":"","csat":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
-{ slug:"logistics/detector-30", inputs:{"temp":"","hours":"","appearance":"","odor":"","texture":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
+{ slug:"logistics/detector-30", clicks:["calc();var t=document.getElementById('res').innerHTML.replace(/<[^>]*>/g,' ');var g=__detector_30Grade(t);var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/logistics/detector-30.html','utf8');var ok=g.indexOf('二级')>=0&&src.indexOf('__detector_30ExportCurrent')>=0&&src.indexOf('导出历史 CSV')>=0&&src.indexOf('__detector_30Pending=setTimeout')>=0&&src.indexOf('__tbGrade')>=0;document.getElementById('__tbProbe').textContent='DET30 '+(ok?'OK':'BAD g='+g);"], expect:["DET30 OK"], ref:"第568批：历史保存结构化 __tbGrade（从结果文本抽取新鲜度等级），并新增「导出当前结果 CSV」与明确的「导出历史 CSV」；1 秒节流不再直接丢弃末次编辑，而是挂 1050ms 尾随补存。默认叶菜 4℃/24h/8/8/7 得二级（较新鲜），旧实现无 __tbGrade 且导出仅历史表 ⇒ 红。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

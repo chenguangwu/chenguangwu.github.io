@@ -306,7 +306,12 @@ const CASES = [
   "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cleaning/checker-10.html','utf8');var ok=src.indexOf('min:0,max:100')>=0&&src.indexOf('≥70 为合格')>=0&&src.indexOf('≥80 为合格')<0;document.getElementById('__tbProbe').textContent='C10RANGE '+(ok?'OK':'BAD');"],
   "expect": ["C10RANGE OK"],
   "ref": "清洁评分标尺：refBar 必须显式百分制 min:0/max:100，60 分等低分不再被共享组件按 70/80/90 推导为 68 并夹取；FAQ 合格线须与页面 70 分口径一致，不得再写 ≥80。旧调用缺 min/max 且 FAQ 写 80 ⇒ BAD。"
-},{
+},
+{ "slug": "cleaning/supply-usage", "inputs": {"area":"1","freq":"1","period":"30","safety":"0","binCount":"0","personCount":"1"},
+  "clicks": ["calc();var h=document.getElementById('statGrid').innerHTML;var ok=h.indexOf('0.2 双')>=0&&h.indexOf('0 双')<0;document.getElementById('__tbProbe').textContent='SUPDAILY '+(ok?'OK':'BAD '+h);"],
+  "expect": ["SUPDAILY OK"],
+  "ref": "第568批：1 人、每日 1 次、手套 0.2 双/人/次 ⇒ 日均 0.2 双；统计卡旧用 Math.round 显示 0 双，把非零消耗抹成零。现保留两位小数，0.2 双可见；默认参数日耗大于 1，不命中该串。"},
+{
   "slug": "cleaning/supply-usage",
   "inputs": {"area":"200","freq":"1","period":"30","safety":"7","binCount":"20","personCount":"50"},
   "clicks": ["var el=document.getElementById('rate_0');el.value='5';calc();var ok=__lastRows[0].rate===5&&Math.round(__lastRows[0].periodUse)===30000&&document.getElementById('supplyTable').innerHTML.indexOf('30000')>=0;el.value='';calc();ok=ok&&__lastRows[0].rate===2.5&&Math.round(__lastRows[0].periodUse)===15000;el.value='-1';calc();ok=ok&&document.getElementById('supplyTable').innerHTML===''&&document.getElementById('statGrid').innerHTML.indexOf('单位消耗率')>=0;document.getElementById('__tbProbe').textContent='SUPRATE '+(ok?'OK':'BAD r='+(__lastRows[0]&&__lastRows[0].rate));"],

@@ -498,6 +498,11 @@ const CASES = [
     ref: "注入非默认(默认 35/25/3/500)：棚内 40.0℃、棚外 20.0℃、内外温差 20.0℃；建议通风量 6000 m³/min、建议卷膜高度 50%。默认态为 5250/60%/35.0℃，三条均不命中。"
   },
   // ── 积温 GDD（简单平均法：单日 GDD = max(0,(Tmax+Tmin)/2 − Tbase)）────
+  { slug: "agriculture/gdd-calculator",
+    clicks: ["document.documentElement.lang='en';document.getElementById('targetGDD').value='';calc();var h=document.getElementById('result').innerHTML;var ok=h.indexOf('Fill in base temperature')>=0&&h.indexOf('请填写基础温度')<0;document.documentElement.lang='zh-CN';document.getElementById('__tbProbe').textContent='GDDEN '+(ok?'OK':'BAD '+h.slice(0,120));"],
+    expect: ["GDDEN OK"],
+    ref: "第568批：英文态缺失目标积温时，错误提示须按当前语言输出英文，不得固定中文；gddCollect 只返回错误码，渲染时 gddErrorText 依 lang/en 分支生成。旧实现直接拼中文 P.error ⇒ 本用例红。"
+  },
   {
     slug: "agriculture/gdd-calculator",
     inputs: { method: "simple", tbase: "10", tupper: "30", targetGDD: "300", tmax0: "35", tmin0: "15" },

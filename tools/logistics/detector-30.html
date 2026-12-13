@@ -145,7 +145,7 @@
     <div class="input-row"><div><label for="appearance">外观评分(1-10)</label><input type="number" id="appearance" value="8" min="1" max="10" step="0.5" style="font-size:16px;" oninput="calc()" placeholder="如 8（1–10，步长 0.5）" data-i18n-ph="ph.detector30.appearance"></div></div>
     <div class="input-row"><div><label for="odor">气味评分(1-10)</label><input type="number" id="odor" value="8" min="1" max="10" step="0.5" style="font-size:16px;" oninput="calc()" placeholder="如 8（1–10，步长 0.5）" data-i18n-ph="ph.detector30.odor"></div></div>
     <div class="input-row"><div><label for="texture">质地评分(1-10)</label><input type="number" id="texture" value="7" min="1" max="10" step="0.5" style="font-size:16px;" oninput="calc()" placeholder="如 7（1–10，步长 0.5）" data-i18n-ph="ph.detector30.texture"></div></div>
-    <div class="toolbar"><div id="detector_30Presets"></div><button type="button" class="btn primary" onclick="calc()">品质评估</button><button class="btn" type="button" onclick="__detector_30Export()">导出明细 CSV</button><button type="button" class="btn" onclick="copyReport()">复制报告</button></div>
+    <div class="toolbar"><div id="detector_30Presets"></div><button type="button" class="btn primary" onclick="calc()">品质评估</button><button class="btn" type="button" onclick="__detector_30ExportCurrent()">导出当前结果 CSV</button><button class="btn" type="button" onclick="__detector_30Export()">导出历史 CSV</button><button type="button" class="btn" onclick="copyReport()">复制报告</button></div>
     <div class="result-box" id="res"></div> <div id="detector_30Table"></div> <div id="detector_30Diff"></div> <div id="detector_30Chart"></div> <div id="detector_30Hist"></div>
   </div>
 
@@ -337,6 +337,12 @@ function __detector_30ResText(){
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0, 2000);
 }
+function __detector_30Grade(t){
+    var m=String(t||'').match(/新鲜度等级[：:]\s*([^\n<]+)/);
+    if(!m) m=String(t||'').match(/(?:Freshness grade|Grade)[：:]\s*([^\n<]+)/i);
+    return m?m[1].replace(/\s+/g,' ').trim():'';
+}
+var __detector_30Pending=null;
 function __detector_30Score(t){
     var s=String(t||'');
     if(/[❌]|⚠️|⚠|无效|未通过|不合格|变质风险|下架|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
@@ -355,7 +361,7 @@ function __detector_30Render(keys,rk,en){
             var row=[__detector_30Time(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            row.push(it.d.__tbGrade||(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-'));
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -397,7 +403,11 @@ function __detector_30Extras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__detector_30_last<1000) return;
+    if(now-__detector_30_last<1000){
+        clearTimeout(__detector_30Pending);
+        __detector_30Pending=setTimeout(function(){__detector_30_last=0;__detector_30Extras();},1050);
+        return;
+    }
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -412,8 +422,26 @@ function __detector_30Extras(){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__tbScore=__detector_30Score(res);
+    rec.__tbGrade=__detector_30Grade(res);
     TBKit.history.record(rec);
     __detector_30Render(keys,rk,en);
+}
+function __detector_30ExportCurrent(){
+    if(typeof TBKit==='undefined') return;
+    var res=__detector_30ResText();
+    if(!res){try{ToolBox.showToast('请先完成一次有效评估','warning');}catch(e){}return;}
+    var snap=__detector_30Snap();
+    var en=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+    var head=[en?'Field':'字段',en?'Value':'值'];
+    var rows=[]; Object.keys(snap).forEach(function(k){rows.push([k,snap[k]]);});
+    rows.push([en?'Full result':'完整结果',res]);
+    var esc=function(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
+    var html='<table><thead><tr>'+head.map(function(h){return '<th>'+esc(h)+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>';}).join('')+'</tbody></table>';
+    var host=document.getElementById('detector_30Current');
+    if(!host){host=document.createElement('div');host.id='detector_30Current';host.style.display='none';document.body.appendChild(host);}
+    host.innerHTML=html;
+    try{ TBKit.util.exportTable('#detector_30Current table',en?'detector-30-current.csv':'detector-30-current.csv'); }catch(e){}
+    host.innerHTML='';
 }
 function __detector_30Export(){
     if (typeof TBKit === 'undefined') return;

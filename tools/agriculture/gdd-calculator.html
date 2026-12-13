@@ -285,37 +285,59 @@ function calcGDD(tmax, tmin, tbase, tupper, method){
   }
 }
 
+function __gddIsEn(){
+  if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()) return true;
+  try{ return /[?&]lang=en-US/i.test(location.search||'')||/^en/i.test(document.documentElement.lang||''); }catch(e){ return false; }
+}
+function gddErrorText(E){
+  if(!E) return '';
+  var en=__gddIsEn();
+  var M={
+    missingAll:['请填写基础温度、上限温度与目标积温','Fill in base temperature, upper temperature and target GDD.'],
+    invalidAll:['温度与目标积温须为有效数字','Temperatures and target GDD must be valid numbers.'],
+    targetPos:['目标积温必须大于0','Target GDD must be greater than 0.'],
+    range:['基础温度须在 −20–40 °C，上限温度须大于基础温度且不超过 50 °C。','Base temperature must be −20–40 °C; upper temperature must exceed base and not exceed 50 °C.'],
+    gap:['逐日温度不连续：第 {d} 天未填写，累计 GDD 不完整；请补齐中间缺失日期，或删除这些空行后再计算。','Daily temperatures are not contiguous: day(s) {d} are blank, so accumulated GDD is incomplete. Fill the gaps or delete the blank rows before calculating.'],
+    pair:['请补全已填写日期的最高/最低气温','Complete both the maximum and minimum temperature for each filled day.'],
+    invalidDaily:['逐日气温须为有效数字','Daily temperatures must be valid numbers.'],
+    maxMin:['某天的最高气温不能低于最低气温，请检查逐日气温。','A daily maximum cannot be lower than its minimum; check the daily temperatures.'],
+    dailyRange:['某天的气温超出合理范围（−90–60 °C），请检查逐日气温。','A daily temperature is outside the plausible range (−90–60 °C); check the daily temperatures.'],
+    noDays:['请至少完整填写一天的最高/最低气温','Fill in at least one full day of maximum/minimum temperatures.']
+  };
+  var row=M[E.code]||[E.code,E.code];
+  return row[en?1:0].replace('{d}', E.arg==null?'':E.arg);
+}
 function gddCollect(){
   var method = document.getElementById('method').value;
   var tbRaw=String(document.getElementById('tbase').value||'').trim();
   var tuRaw=String(document.getElementById('tupper').value||'').trim();
   var tgRaw=String(document.getElementById('targetGDD').value||'').trim();
-  if(tbRaw===''||tuRaw===''||tgRaw==='') return {error:'请填写基础温度、上限温度与目标积温'};
+  if(tbRaw===''||tuRaw===''||tgRaw==='') return {error:{code:'missingAll'}};
   var tbase=parseFloat(tbRaw),tupper=parseFloat(tuRaw),targetGDD=parseFloat(tgRaw);
-  if(!isFinite(tbase)||!isFinite(tupper)||!isFinite(targetGDD)) return {error:'温度与目标积温须为有效数字'};
-  if(!(targetGDD>0)) return {error:'目标积温必须大于0'};
-  if(tbase<-20||tbase>40||tupper<=tbase||tupper>50) return {error:'基础温度须在 −20–40 °C，上限温度须大于基础温度且不超过 50 °C。'};
+  if(!isFinite(tbase)||!isFinite(tupper)||!isFinite(targetGDD)) return {error:{code:'invalidAll'}};
+  if(!(targetGDD>0)) return {error:{code:'targetPos'}};
+  if(tbase<-20||tbase>40||tupper<=tbase||tupper>50) return {error:{code:'range'}};
   var days=[],missingBefore=[];
   for(var i=0;i<dayCount;i++){
     var tm=document.getElementById('tmax'+i), tn=document.getElementById('tmin'+i);
     if(!tm||!tn) continue;
     var maxEmpty=tm.value.trim()==='',minEmpty=tn.value.trim()==='';
     if(maxEmpty&&minEmpty){missingBefore.push(i+1);continue;}
-    if(missingBefore.length)return {error:'逐日温度不连续：第 '+missingBefore.join('、')+' 天未填写，累计 GDD 不完整；请补齐中间缺失日期，或删除这些空行后再计算。'};
-    if(maxEmpty||minEmpty) return {error:'请补全已填写日期的最高/最低气温'};
+    if(missingBefore.length)return {error:{code:'gap',arg:missingBefore.join('、')}};
+    if(maxEmpty||minEmpty) return {error:{code:'pair'}};
     var mx=parseFloat(tm.value),mn=parseFloat(tn.value);
-    if(!isFinite(mx)||!isFinite(mn)) return {error:'逐日气温须为有效数字'};
-    if(mx<mn) return {error:'某天的最高气温不能低于最低气温，请检查逐日气温。'};
-    if(mx>60||mn<-90) return {error:'某天的气温超出合理范围（−90–60 °C），请检查逐日气温。'};
+    if(!isFinite(mx)||!isFinite(mn)) return {error:{code:'invalidDaily'}};
+    if(mx<mn) return {error:{code:'maxMin'}};
+    if(mx>60||mn<-90) return {error:{code:'dailyRange'}};
     days.push({day:i+1,tmax:mx,tmin:mn});
   }
-  if(days.length===0) return {error:'请至少完整填写一天的最高/最低气温'};
+  if(days.length===0) return {error:{code:'noDays'}};
   return {method:method,tbase:tbase,tupper:tupper,targetGDD:targetGDD,days:days,totalRows:dayCount,trailingBlank:dayCount-days.length};
 }
 
 function calc(){
   var P=gddCollect();
-  if(P.error){document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+P.error+'</div>';return;}
+  if(P.error){document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+gddErrorText(P.error)+'</div>';return;}
   var method=P.method,tbase=P.tbase,tupper=P.tupper,targetGDD=P.targetGDD;
   var totalGDD=0,dailyGDDs=[];
   for(var k=0;k<P.days.length;k++){
@@ -366,7 +388,7 @@ function calc(){
 }
 function copyResult(){
   var P=gddCollect();
-  if(P.error){document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+P.error+'</div>';return;}
+  if(P.error){document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+gddErrorText(P.error)+'</div>';return;}
   var totalGDD=0;
   for(var i=0;i<P.days.length;i++){totalGDD+=calcGDD(P.days[i].tmax,P.days[i].tmin,P.tbase,P.tupper,P.method);}
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
