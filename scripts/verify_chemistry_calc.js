@@ -811,6 +811,8 @@ const CASES = [
   ,{ slug: "chemistry/arrhenius", inputs: { A: "1", Ea: "2000000", T: "300" }, expect: ["超出双精度范围"], ref: "第486批：A=1、Ea=2e6、T=300 时 k 在双精度下下溢为 0；主结果须按对数域给出可表示指数并标注“超出双精度范围”，不得写成精确 0.000e+0。" }
 ,{ slug: "chemistry/gibbs-free-energy", inputs: { dH: "0", dS: "50", T: "298" }, expect: ["转变温度为 0 K"], ref: "第491批：ΔH=0、ΔS≠0 时 Ttr=0，不是“异号且平衡温度为负”；须单独表达零温边界。" }
 ,{ slug: "chemistry/gibbs-free-energy", clicks: ["var s=__tbFs.readFileSync(process.cwd()+'/tools/chemistry/gibbs-free-energy.html','utf8');var ok=s.indexOf('ΔH=−100 kJ/mol、ΔS=+50 J/mol·K 演练')<0&&s.indexOf('ΔH=+100 kJ/mol、ΔS=+50 J/mol·K 演练')>=0&&s.indexOf('ΔG≈+85.1')>=0;document.getElementById('__tbProbe').textContent='GIBBSDEMO '+(ok?'OK':'BAD');"], expect:["GIBBSDEMO OK"], ref: "第491批：深度示例改为 +100/+50，ΔG≈+85.1 非自发、T=2000 K 才转变，不再与页面符号组合矛盾。" }
+,{ slug: "chemistry/solubility-product", inputs: {cA:"1e-200",mA:"2",cB:"1",mB:"1"}, expect:["上溢/下溢"], ref: "第550批：cA=1e-200、mA=2 时 cA^2 在双精度下下溢为 0，但浓度均为正，不能当成真实零离子积；须提示超出可计算数量级并停止判读。" }
+,{ slug: "chemistry/solubility-product", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/solubility-product.html','utf8');var ok=h.indexOf(\"if(r.err){var __spT=document.getElementById('solubility_productTable')\")>=0&&h.indexOf('if(!__spTb||!String(__spTb.innerHTML).trim())return;')>=0;document.getElementById('__tbProbe').textContent='KSPCLR '+(ok?'OK':'BAD');"], expect:["KSPCLR OK"], ref:"第550批：非法输入必须清空旧明细表，导出前检查表内仍有内容；旧版 err 直接 return 且导出沿用旧表。" }
 ]
 
 

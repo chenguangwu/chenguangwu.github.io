@@ -251,7 +251,7 @@ function __spSolve(){
   if(mA<1||mB<1||Math.round(mA)!==mA||Math.round(mB)!==mB)return {err:'化学计量指数须为 ≥1 的整数。'};
   if(raw.kspRef!==''&&(!isFinite(ksp)||ksp<=0))return {err:'参考 Ksp 须为大于 0 的数值，或留空。'};
   var Q=Math.pow(cA,mA)*Math.pow(cB,mB);
-  if(!isFinite(Q))return {err:'离子积 Q 超出可计算数量级（上溢/下溢），请检查浓度与计量指数。'};
+  if(!isFinite(Q)||(Q===0&&(cA>0||cB>0)))return {err:'离子积 Q 超出可计算数量级（上溢/下溢），请检查浓度与计量指数。'};
   var s=NaN,rel='';
   if(isFinite(ksp)){var denom=Math.pow(mA,mA)*Math.pow(mB,mB);s=Math.pow(ksp/denom,1/(mA+mB));if(!isFinite(s))return {err:'溶解度计算结果超出可计算范围，请检查参考 Ksp 与计量指数。'};rel=Q>ksp?'Q > Ksp，过饱和/有沉淀倾向':(Q<ksp?'Q < Ksp，未饱和':(Q===ksp?'Q = Ksp，饱和':'—'));}
   return {cA:cA,cB:cB,mA:mA,mB:mB,Q:Q,ksp:ksp,s:s,rel:rel};
@@ -274,7 +274,7 @@ function __solubility_productNum(id){var e=document.getElementById(id);var v=e?p
 function __solubility_productExtras(){
     function __solubility_productRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var r=__spSolve(); if(r.err)return;
+    var r=__spSolve(); if(r.err){var __spT=document.getElementById('solubility_productTable');if(__spT)__spT.innerHTML='';return;}
     var en=TBKit.util.isEn();
     var rows=[['离子积 Q',r.Q.toExponential(3)]];
     if(isFinite(r.ksp)){rows.push(['参考 Ksp',r.ksp.toExponential(3)]);rows.push(['溶解度 s (mol/L)',r.s.toExponential(3)]);rows.push(['Q/Ksp 对照',r.rel]);}
@@ -288,6 +288,8 @@ function __solubility_productExtras(){
 }
 function __solubility_productExport(){
     if (typeof TBKit === 'undefined') return;
+    var __spTb=document.getElementById('solubility_productTable');
+    if(!__spTb||!String(__spTb.innerHTML).trim())return;
     try { TBKit.util.exportTable('#solubility_productTable','solubility-product.csv'); } catch(e){}
 }
 function __solubility_productPresets(){
