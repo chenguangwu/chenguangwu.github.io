@@ -5755,6 +5755,8 @@ const CASES = [
   ,{ slug: "science/centripetal-force", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/science/centripetal-force.html','utf8');var ok=h.indexOf('mode:__mode')>=0&&h.indexOf('__rec[__field]')>=0&&h.indexOf('syncCentripetalMode()')>=0;document.getElementById('__tbProbe').textContent='CPMODE576 '+(ok?'OK':'BAD');"], expect: ["CPMODE576 OK"], ref: "第576批：历史记录输入模式与所选原始量，回放先恢复 select 再填值。" }
   ,{ slug: "science/astro-geo-calculator", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/science/astro-geo-calculator.html','utf8');var ok=h.indexOf(\"rec['Result']=res\")>=0&&h.indexOf('只恢复日出日落模式自己的字段')>=0&&h.indexOf(\"it.d[rk==='结果'?'Result':'结果']\")>=0;document.getElementById('__tbProbe').textContent='ASTROHIST579 '+(ok?'OK':'BAD');"], expect: ["ASTROHIST579 OK"], ref: "第579批：历史记录双写结果键，切语言后仍能取到结论；回填只恢复 SUN_KEYS，避免覆盖同页其它模式输入。" }
 
+  ,{ slug: "science/astronomy-toolkit", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/science/astronomy-toolkit.html','utf8');var i=h.indexOf('function __magRatio');var seg=h.slice(i,i+400);var ok=i>=0&&seg.indexOf('v < 0.01')>=0&&seg.indexOf('toExponential(4)')>=0&&h.indexOf('__magRatio(brightRatio)')>=0;document.getElementById('__tbProbe').textContent='ASTRO584 '+(ok?'OK':'BAD');"], expect: ["ASTRO584 OK"], ref: "第584批：A/B<0.01 的非零比值改用科学计数，避免 0.0001 显示为 0.00；较亮/较暗方向仍用倒数表述。" }
+
 ];
 
 // ---------------------------------------------------------------- main

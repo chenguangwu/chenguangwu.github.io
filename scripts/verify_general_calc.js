@@ -4266,6 +4266,8 @@ const CASES = [
   ,{ slug:"general/calc-stats-1", inputs:{lam:"3",kp:"",nn:"10",pp:"0.5",kb:"2"}, clicks:["calc()"], dumpIds:["resPoisson"], expect:["k 留空时也不计算"], ref:"第415批：泊松 k 清空时旧 Number('')=0 仍给概率；现按原始字符串判空并提示。" }
   ,{ slug:"general/calc-stats-1", inputs:{lam:"10",kp:"8",nn:"10",pp:"0.5",kb:"2"}, clicks:["calc()"], dumpIds:["resPoisson"], expect:["0.332820"], ref:"第422批：λ=10、k=8 的 P(X≤8)=0.3328196788；旧下尾公式多减了 P(8)=0.112599，得 0.22022。" }
   ,{ slug:"general/calc-stats-1", inputs:{nn:"10",pp:"0.5",kb:"2.0000000000000001"}, clicks:["calc()"], dumpIds:["resBinomial"], expect:["整数；留空或小数时不计算"], ref:"第415批：高精度小数不能被 Number 舍入成整数通过，按原始字符串精确校验。" }
+  ,{ slug: "woodworking/mortise-size", inputs: {}, clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/woodworking/mortise-size.html','utf8');var ok=h.indexOf('function __mm(v)')>=0&&h.indexOf('__mm(cheekB)')>=0&&h.indexOf('合计 ')>=0;document.getElementById('__tbProbe').textContent='MORTISE584 '+(ok?'OK':'BAD');"], expect: ["MORTISE584 OK"], ref: "第584批：榫厚取整后两侧颊高/肩宽统一按至多两位小数展示，闭合余量不再被一位小数截断。" }
+
 ];
 
 // ---------------------------------------------------------------- main
