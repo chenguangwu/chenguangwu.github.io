@@ -58,7 +58,7 @@ const CASES = [
   "slug": "archaeology/site-grid",
   "inputs": { "len": "100", "wid": "60", "side": "10", "gap": "2", "mode": "cover" },
   "clicks": ["calc();"],
-  "expect": ["54 探方总数", "2020.0 隔梁面积 m²"],
+  "expect": ["54 探方总数", "2020 隔梁面积 m²"],
   "ref": "全覆盖：coverL=ceil((100+2)/(10+2))=9、coverW=ceil(62/12)=6 ⇒ 54；占地=(9×10+8×2)×(6×10+5×2)=106×70=7420，发掘=54×100=5400 ⇒ 隔梁 2020.0。旧实现 ceil(100/10)=10 忽略隔梁，得 60 个。"
 },
 {
@@ -209,12 +209,12 @@ const CASES = [
   { slug: "archaeology/artifact-measurement", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/archaeology/artifact-measurement.html','utf8');var ok=h.indexOf('toPrecision(4)')>=0&&h.indexOf('1900-01-01')>=0;document.getElementById('__tbProbe').textContent='AS '+(ok?'OK':'BAD');"], expect: ["AS OK"], ref: "复核失败：fmtSig 丢精度且日期未校验范围；改为 4 位有效数字 + 1900–2100 显式校验。" },
 
   { slug: "archaeology/site-grid", inputs: { len: "0.3", wid: "0.3", side: "0.1", gap: "0", mode: "cover" }, expect: ["9"], ref: "复核失败：0.3/0.1 浮点 2.9999999996 被 ceil 成 2；加 1e-9 容差后正确布 3×3=9。" },
-  { slug: "archaeology/site-grid", inputs: { len: "10", wid: "12", side: "5", gap: "1", mode: "fit" }, expect: ["65.0"], ref: "复核失败：边缘面积用 L×Wd−外接占地会互相抵消；改为遗址与外接矩形的交集差，边界内模式留 65 m²。" },
+  { slug: "archaeology/site-grid", inputs: { len: "10", wid: "12", side: "5", gap: "1", mode: "fit" }, expect: ["65"], ref: "复核失败：边缘面积用 L×Wd−外接占地会互相抵消；改为遗址与外接矩形的交集差，边界内模式留 65 m²。" },
   { slug: "archaeology/site-grid", inputs: { len: "20.000000005", wid: "20.000000005", side: "10", gap: "0", mode: "cover" }, expect: ["9"], ref: "复核重做：固定 1e-9 容差会把超出 20m 的 5e-9 差量吞掉，覆盖模式只布 2×2；容差收到 1e-12（仅吸收除法 ~1e-16 浮点噪声）后 q=2.0000000005 向上取整为 3，3×3=9。旧码 2×2=4 不命中。" },
   { slug: "archaeology/site-grid", inputs: { len: "19.999999995", wid: "19.999999995", side: "10", gap: "0", mode: "fit" }, expect: ["1"], ref: "复核重做：边界内模式 q=1.9999999995，旧 +1e-9 容差进位成 2，外接 20m 超出遗址；1e-12 容差下 floor=1，仅布 1×1=1。旧码 2×2=4 不命中。" },
   { slug: "archaeology/site-grid", inputs: { len: "20.000000000005", wid: "20.000000000005", side: "10", gap: "0", mode: "cover" }, expect: ["9"], ref: "q=2+5e-13 高于机器精度噪声，覆盖模式必须向上取整为 3×3=9；固定 1e-12 容差会把真实超出量吞掉而只布 2×2。" },
   { slug: "archaeology/site-grid", inputs: { len: "19.999999999995", wid: "19.999999999995", side: "10", gap: "0", mode: "fit" }, expect: ["1"], ref: "q=2−5e-13 虽极接近 2 但仍小于 2，边界内模式只能布 1×1=1；固定 1e-12 容差会误进位成 2、外接长度超出遗址。" },
-  { slug: "archaeology/site-grid", inputs: { len: "0.000001", wid: "0.0000001", side: "0.0000001", gap: "0", mode: "cover" }, clicks: ["var rows=window._siteGridRows||[];var xs=rows.slice(1).map(function(r){return r[3];});var uniq=Array.from(new Set(xs));document.getElementById('__tbProbe').textContent='GRIDPREC '+((rows.length>=10&&uniq.length>=10)?'OK':'BAD');"], expect: ["GRIDPREC OK"], ref: "复核失败：边长 1e-7 时固定 6 位小数使坐标重复；改为按步长动态精度。" },
+  { slug: "archaeology/site-grid", inputs: { len: "0.000001", wid: "0.0000001", side: "0.0000001", gap: "0", mode: "cover" }, clicks: ["var rows=window._siteGridRows||[];var xs=rows.slice(1).map(function(r){return r[3]+'|'+r[4];});var uniq=Array.from(new Set(xs));document.getElementById('__tbProbe').textContent='GRIDPREC '+((rows.length>=10&&uniq.length>=10)?'OK':'BAD');"], expect: ["GRIDPREC OK"], ref: "复核失败：边长 1e-7 时固定 6 位小数使坐标重复；改为按步长动态精度。" },
   
 
   { slug: "archaeology/dating-method", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/archaeology/dating-method.html','utf8');var ok=h.indexOf('cb.checked=false')>=0&&h.indexOf('Sampling impact')>=0;__datingCompareNames=DATA.slice(0,4).map(function(d){return d.name;});__datingToggleCompare(DATA[4].name,true);ok=ok&&__datingCompareNames.length===4;document.getElementById('__tbProbe').textContent='DATECMP '+(ok?'OK':'BAD');"], expect: ["DATECMP OK"], ref: "复核失败：选满 4 项后第 5 个复选框仍显示选中且卡片无取样影响；改为回退勾选并补卡片字段。" }
@@ -228,6 +228,8 @@ const CASES = [
 ,{ slug:"archaeology/stratigraphic-matrix", inputs:{}, clicks:['var v=smValidateImport({units:null,relations:[]});var ok=v&&Array.isArray(v.errors)&&v.errors.length>0&&Array.isArray(v.units)&&Array.isArray(v.rels);document.getElementById("__tbProbe").textContent="SMIMPSHAPE "+(ok?"OK":"BAD "+JSON.stringify(v));'], expect:["SMIMPSHAPE OK"], ref:"形状非法（units 非数组）必须返回与调用方一致的 {errors,units,rels} 对象；旧实现返回数组，调用方读 v.errors 误判通过，随后 v.units.join 抛错被误报为 JSON 无法解析。" }
 ,{ slug:"archaeology/stratigraphic-matrix", inputs:{smUnits:"A\nB",smRels:"A > B\nBAD"}, clicks:['smRender();var msg="";alert=function(m){msg+=String(m);};smExportJson();document.getElementById("__tbProbe").textContent="SMEXP "+((msg.indexOf("停止导出")>=0)?"OK":"BAD");'], expect:["SMEXP OK"], ref:"存在未解析行时停止导出，避免导出的有效子集让用户误以为草稿完整。" },
   { slug: "archaeology/artifact-measurement", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/archaeology/artifact-measurement.html','utf8');var g=globalThis.__tbFs.readFileSync(process.cwd()+'/guides/artifact-measurement-guide.html','utf8');var ok=h.indexOf('考古测量规范')<0&&g.indexOf('考古测量规范')<0&&h.indexOf('常用测量字段')>=0;document.getElementById('__tbProbe').textContent='ARCHCLAIM '+(ok?'OK':'BAD');"], expect: ["ARCHCLAIM OK"], ref: "页面与指南不得宣称按某考古测量规范/标准记录；只承诺常用测量字段，具体建档以遗址田野操作规程与文博单位要求为准。" }
+  ,{ slug: "archaeology/site-grid", inputs: { len: "0.02", wid: "0.02", side: "0.01", gap: "0", mode: "cover" }, expect: ["0.0004 发掘面积 m²"], ref: "第578批：0.02m 遗址、0.01m 探方时发掘面积 4×1e-4=4e-4 m²，自适应格式显示 4.000e-4，不再四舍五入成 0.0。" }
+  ,{ slug: "archaeology/site-grid", inputs: { len: "2e-9", wid: "2e-9", side: "1e-10", gap: "0", mode: "cover" }, clicks: ["var rows=window._siteGridRows||[];var xs=rows.slice(1).map(function(r){return r[3];});var uniq=Array.from(new Set(xs));document.getElementById('__tbProbe').textContent='GRIDSCI578 '+((rows.length>=10&&uniq.length>=10)?'OK':'BAD');"], expect: ["GRIDSCI578 OK"], ref: "第578批：1e-10 步长改用科学计数，坐标不再全为 0.0；相邻探方仍可区分。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
