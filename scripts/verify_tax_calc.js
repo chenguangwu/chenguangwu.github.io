@@ -803,6 +803,8 @@ const CASES = [
     clicks: ["calcTool();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='GIFTNEG '+(h.indexOf('不小于 0')>=0?'OK':'BAD '+h.slice(0,100));"],
     expect: ["GIFTNEG OK"],
     ref: "第572批：赠与额 -1 旧主卡接受并算负税，仅图表拒绝；现主卡先拦负金额并清辅助表，三语言提示金额须不小于 0。" }
+  ,{ slug: "tax/excise-tax", inputs: {"p":"-1","q":"100","r":"0.2"}, expect: ["单价、数量须为 ≥0"], ref: "第589批：负单价主计算即拒绝，明细不得再记录负基数税额。" }
+  ,{ slug: "tax/excise-tax", inputs: {"p":"0","q":"100","r":"0.2"}, expect: ["不适用（计税金额为 0）"], ref: "第589批：计税金额为 0 时综合税率标不适用，不再用 ||1 算成 0%。" }
 ];
 
 async function main() {

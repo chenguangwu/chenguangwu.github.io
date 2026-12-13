@@ -265,15 +265,21 @@ function __excise_taxExtras(){
     function __excise_taxRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var p=num('p'),q=num('q'),r=num('r');
-    var T=p*q*r;
-    if (!isFinite(__excise_taxNum('p')) || !isFinite(__excise_taxNum('q')) || !isFinite(__excise_taxNum('r'))) return;
-    var en=TBKit.util.isEn();
+    var T=p*q*r, en=TBKit.util.isEn();
+    var rawP=__excise_taxRaw('p'), rawQ=__excise_taxRaw('q'), rawR=__excise_taxRaw('r');
+    var ok=rawP!==''&&rawQ!==''&&rawR!==''&&isFinite(p)&&isFinite(q)&&isFinite(r)&&p>=0&&q>=0&&r>=0&&r<=1;
+    if(!ok){
+        window.__excise_taxValid=false;
+        TBKit.matrix.table('#excise_taxTable',{head:en?['Item','Value']:['项目','数值'],rows:[]});
+        return;
+    }
+    window.__excise_taxValid=true;
     TBKit.matrix.table('#excise_taxTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['消费税 T (元)', T.toFixed(2)],
-            ['计税金额 (元)', (p*q).toFixed(3)],
-            ['综合税率 (%)', (T/((p*q)||1)*100).toFixed(3)],
+            [en?'Excise tax T (CNY)':'消费税 T (元)', T.toFixed(2)],
+            [en?'Taxable amount (CNY)':'计税金额 (元)', (p*q).toFixed(3)],
+            [en?'Effective rate (%)':'综合税率 (%)', (p*q)>0?((T/(p*q)*100).toFixed(3)):(en?'N/A (zero base)':'不适用（计税金额为 0）')],
         ]
     });
     TBKit.history.record({p:__excise_taxRaw('p'), q:__excise_taxRaw('q'), r:__excise_taxRaw('r'), T:T});
@@ -283,6 +289,7 @@ function __excise_taxExtras(){
 }
 function __excise_taxExport(){
     if (typeof TBKit === 'undefined') return;
+    if(window.__excise_taxValid===false){try{ToolBox.showToast('当前输入无效，请修正后再导出','warning');}catch(e){} return;}
     try { TBKit.util.exportTable('#excise_taxTable','excise-tax.csv'); } catch(e){}
 }
 function __excise_taxPresets(){

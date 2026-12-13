@@ -144,6 +144,7 @@ const CASES = [
     expect: ["TIPSRC OK"],
     ref: "第827批：中文态「来源 / 标准」三行原只剩英文 tip calculation/total payment/bill splitting；现补 data-zh 明示为通用小费算式（本工具定义），不冒充外部标准。默认态无源码探针 ⇒ 零逃生。"
   }
+  ,{ slug: "hotel/tip-calculator", inputs: {"bill":"1.005","tipPct":"0","tax":"0","people":"1","currency":"CNY","billMode":"exclusive","tipBase":"bill"}, clicks: ["calc();var d=tipRead();var ok=d.totalMinor===101&&d.total===1.01&&d.split.length===1&&d.split[0]===1.01;document.getElementById('__tbProbe').textContent='TIP589 '+(ok?'OK':'BAD '+d.totalMinor+' '+d.total);"], expect: ["TIP589 OK"], ref: "第589批：CNY 1.005 元、税/小费为 0 时最终总额按十进制半入为 1.01（101 分），显示与分账同源。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

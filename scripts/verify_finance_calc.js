@@ -7465,6 +7465,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   },
   { slug:"finance/curp-validator", inputs:{input:"BOXA100820HMNRRNB2"}, clicks:["validate();"], expect:["BOXA••••••••B2","出生年份（脱敏）： 2010"], ref:"第519批：结果与快照均不含完整 CURP；号码中段、生日月日、性别与辅音脱敏，仅保留校验所需州码与校验位。" }
 
+  ,{ slug: "finance/credit-card-type", inputs: {"input":"601"}, expect: ["待确定（Discover / Maestro）"], ref: "第589批：601 是 Maestro 与 Discover 的公共前缀，未满 6011 前不得先判 Maestro，显示待确定。" }
 ];
 
 // ---------------------------------------------------------------- main
