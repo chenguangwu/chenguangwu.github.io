@@ -133,7 +133,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入应纳税额与可抵免金额，求抵免后实缴。">Compute tax payable after credits: T' = tax liability − credit.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">税收抵免（本页代码口径）：抵免后税额 T′=max(应纳税额−抵免额, 0)（元）；联动量：抵免额占税额比=抵免额÷max(税额,10⁻⁹)、税负下降幅度=(税额−抵免额)÷max(税额,10⁻⁹)×100（%）、实际抵减比例=1−T′÷max(税额,10⁻⁹)（分母为 0 时均兜底）。校验：两项空值即提示，金额不得为负；0 合法。判据：无固定分级，抵免额超过税额时抵免后税额取 0 而非负数（不退税口径）。</div>
+      <div class="formula-eq">税收抵免（本页代码口径）：抵免后税额 T′=max(应纳税额−抵免额, 0)（元）；联动量：抵免额占税额比=抵免额÷税额、税负下降幅度=实际抵减额÷税额×100（%）、实际抵减比例=实际抵减额÷税额（原税额为 0 时均显示不适用，不以 10⁻⁹ 兜底）。校验：两项空值即提示，金额不得为负；0 合法。判据：无固定分级，抵免额超过税额时抵免后税额取 0 而非负数（不退税口径）。</div>
       <p class="formula-desc">输入应纳税额与可抵免金额，求抵免后实缴。</p>
     </div>
 
@@ -263,16 +263,16 @@ function __tax_creditExtras(){
     function __tax_creditRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var t=num('t'),c=num('c');
-    var Tp=Math.max(t-c,0);
-    if (!isFinite(__tax_creditNum('t')) || !isFinite(__tax_creditNum('c'))) return;
+    var Tp=Math.max(t-c,0), applied=Math.min(c,t);
+    if (__tax_creditRaw('t')==='' || __tax_creditRaw('c')==='' || !isFinite(t) || !isFinite(c) || t<0 || c<0){var __tc=document.getElementById('tax_creditTable');if(__tc)__tc.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#tax_creditTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['抵免后税额 T′ (元)', Tp.toFixed(2)],
-            ['抵免额占税额比', (c/Math.max(t,1e-9)).toFixed(4)],
-            ['税负下降幅度 (%)', ((t-c)/Math.max(t,1e-9)*100).toFixed(2)],
-            ['实际抵减比例', (1-Tp/Math.max(t,1e-9)).toFixed(4)],
+            [en?'Credit / tax ratio':'抵免额占税额比', t>0?(c/t).toFixed(4):(en?'N/A (tax is 0)':'不适用（原税额为 0）')],
+            [en?'Tax reduction (%)':'税负下降幅度 (%)', t>0?(applied/t*100).toFixed(2):(en?'N/A (tax is 0)':'不适用（原税额为 0）')],
+            [en?'Applied credit ratio':'实际抵减比例', t>0?(applied/t).toFixed(4):(en?'N/A (tax is 0)':'不适用（原税额为 0）')],
         ]
     });
     TBKit.history.record({t:__tax_creditRaw('t'), c:__tax_creditRaw('c'), Tp:Tp});

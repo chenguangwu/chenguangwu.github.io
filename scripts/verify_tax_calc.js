@@ -783,6 +783,26 @@ const CASES = [
 {
   "slug":"tax/corporate-income-tax","inputs":{},"clicks":["var __t=null,__h=null;window.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},matrix:{table:function(sel,opt){__t=opt.rows;}},history:{record:function(r){__h=r;},mount:function(){}}};document.getElementById('profit').value='2800000';document.getElementById('r').value='25';document.getElementById('citOpt').value='small';calcTool();var flat=JSON.stringify(__t||[]);var ok=flat.indexOf('140000.00')>=0&&flat.indexOf('5.00')>=0&&__h&&__h.citOpt==='small';document.getElementById('__tbProbe').textContent='CITSYNC '+(ok?'OK':'BAD flat='+flat+' mode='+(__h&&__h.citOpt));"],"expect":["CITSYNC OK"],"ref":"第561批：小型微利模式主计算与明细统一走 __citRate，2,800,000×5%=140,000，明细税率 5.00 而非手填 25%；历史记录 citOpt=small 供回放恢复。旧实现主结果 5% 而明细 25%。"
 }
+  ,{ slug: "tax/tax-credit", inputs: { t: "0", c: "0" },
+    clicks: ["calcTool();var h=document.getElementById('result').innerHTML;var ok=h.indexOf('不适用（原税额为 0）')>=0&&h.indexOf('80.00')<0;document.getElementById('__tbProbe').textContent='TCZERO '+(ok?'OK':'BAD '+h.slice(0,140));"],
+    expect: ["TCZERO OK"],
+    ref: "第572批：应纳税额 0、抵免 0 时 0/0 无定义；主结果已标不适用，辅助表旧用 max(t,1e-9) 仍造出 0%/0 比例。现主辅统一以实际抵减 min(c,t)、原税额为 0 时三比例均显示不适用；5000/1000 的下降幅度为 20% 而非 80%。" }
+  ,{ slug: "tax/gift-tax", inputs: { a: "0", e: "0", r: "0.2" },
+    clicks: ["calcTool();var h=document.getElementById('result').innerHTML;var ok=h.indexOf('不适用（赠与额为 0）')>=0&&h.indexOf('0.000')<0;document.getElementById('__tbProbe').textContent='GIFTZERO '+(ok?'OK':'BAD '+h.slice(0,140));"],
+    expect: ["GIFTZERO OK"],
+    ref: "第572批：赠与额 0 时有效税率 T/a 无定义；旧 a||1 显示 0.000%，现标不适用。另主卡拒绝负赠与额/免税额/税率，辅助表同步清空。" }
+  ,{ slug: "tax/reverse-charge", inputs: { a: "0.0000000005", r: "0.1" },
+    clicks: ["calcTool();var h=document.getElementById('result').innerHTML;var ok=h.indexOf('10.00')>=0&&h.indexOf('5.00')<0;document.getElementById('__tbProbe').textContent='RVTINY '+(ok?'OK':'BAD '+h.slice(0,140));"],
+    expect: ["RVTINY OK"],
+    ref: "第572批：代扣金额 5e-10、征收率 0.1 时比例应 10%；旧 max(a,1e-9) 把分母抬到 1e-9，显示 5.00%。现按真实非零金额计算；金额 0 时比例标不适用，负值主辅均拒绝。" }
+  ,{ slug: "tax/sales-tax-addon", inputs: { price: "0", r: "5" },
+    clicks: ["calcTool();var h=document.getElementById('result').innerHTML;var ok=h.indexOf('不适用（含税价为 0）')>=0&&h.indexOf('0.000')<0;document.getElementById('__tbProbe').textContent='SALZERO '+(ok?'OK':'BAD '+h.slice(0,140));"],
+    expect: ["SALZERO OK"],
+    ref: "第572批：不含税价 0 时含税价 0，税额占含税价比 0/0 无定义；旧含税价||1 显示 0.000%，现标不适用。价格/税率负值主卡拦截，辅助表清空。" }
+  ,{ slug: "tax/gift-tax", inputs: { a: "-1", e: "0", r: "0.2" },
+    clicks: ["calcTool();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='GIFTNEG '+(h.indexOf('不小于 0')>=0?'OK':'BAD '+h.slice(0,100));"],
+    expect: ["GIFTNEG OK"],
+    ref: "第572批：赠与额 -1 旧主卡接受并算负税，仅图表拒绝；现主卡先拦负金额并清辅助表，三语言提示金额须不小于 0。" }
 ];
 
 async function main() {

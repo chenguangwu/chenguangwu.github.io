@@ -134,7 +134,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">价外税含税价计算（本页代码口径）：税额=不含税价格×税率%÷100（元）；含税价=不含税价格×(1+税率%÷100)（元）；联动量：税率(%)回显、税额占含税价比例=税额÷含税价×100（%，含税价为 0 时分母按 1 兜底）。校验：无强校验，空值按 0 兜底。判据：无固定分级，占比=税率÷(1+税率) 恒小于税率本身，税率越高含税价升得越快。</div>
+      <div class="formula-eq">价外税含税价计算（本页代码口径）：税额=不含税价格×税率%÷100（元）；含税价=不含税价格×(1+税率%÷100)（元）；联动量：税率(%)回显、税额占含税价比例=税额÷含税价×100（%，含税价为 0 时显示不适用）。校验：价格与税率须为不小于 0 的数值，空值提示后不计算。判据：无固定分级，占比=税率÷(1+税率) 恒小于税率本身，税率越高含税价升得越快。</div>
       <p class="formula-desc">在价格之外按比例附加的消费税。</p>
     </div>
 
@@ -243,11 +243,12 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
    if(!__tbReq(['price','r'],['不含税价格','税率']))return;
             const p = num('price'), r = num('r') / 100;
+            if(p<0||r<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 不含税价格与税率须为不小于 0 的数值。</p>');var __st=document.getElementById('sales_tax_addonTable');if(__st)__st.innerHTML='';return;}
             const __g1=dataGrid([
                 [(p * r).toFixed(2), '消费税额'],
                 [(p * (1 + r)).toFixed(2), '含税价'],
                 [(r*100).toFixed(2), '税率 (%)'],
-                [(p*r/((p*(1+r))||1)*100).toFixed(3), '税额占含税价比 (%)']
+                [(p>0&&(1+r)>0)?(p*r/(p*(1+r))*100).toFixed(3):'不适用（含税价为 0）', '税额占含税价比 (%)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('price').value = '100';
@@ -260,7 +261,7 @@ function __sales_tax_addonExtras(){
     function __sales_tax_addonRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var p = num('price'), r = num('r') / 100;
-    if (!isFinite(__sales_tax_addonNum('price')) || !isFinite(__sales_tax_addonNum('r'))) return;
+    if (__sales_tax_addonRaw('price')==='' || __sales_tax_addonRaw('r')==='' || !isFinite(p) || !isFinite(r) || p<0 || r<0){var __stb=document.getElementById('sales_tax_addonTable');if(__stb)__stb.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#sales_tax_addonTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -268,7 +269,7 @@ function __sales_tax_addonExtras(){
             ['消费税额', (p * r).toFixed(2)],
             ['含税价', (p * (1 + r)).toFixed(2)],
             ['税率 (%)', (r*100).toFixed(2)],
-            ['税额占含税价比 (%)', (p*r/((p*(1+r))||1)*100).toFixed(3)],
+            ['税额占含税价比 (%)', (p>0&&(1+r)>0)?(p*r/(p*(1+r))*100).toFixed(3):'不适用（含税价为 0）'],
         ]
     });
     TBKit.history.record({price:__sales_tax_addonRaw('price'), r:__sales_tax_addonRaw('r'), p:p});
