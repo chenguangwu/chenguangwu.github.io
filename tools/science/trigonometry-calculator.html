@@ -150,7 +150,7 @@
     <h2>🔄 反三角函数</h2>
     <p style="color:var(--text-muted);font-size:13px;margin-bottom:8px;" data-zh="输入函数值，计算反三角函数（输出角度同上面的模式）">Compute inverse trigonometric angles from values with degree and radian modes, for trigonometric equations and geometric measurement.</p>    <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">三角函数计算（本页代码口径，角度制先乘 π÷180 化弧度）：sin/cos 直接求值；|cos|&lt;10⁻¹² 时 tan 判未定义，否则 tan=sin÷cos；cot=cos/sin（仅 sin=0 未定义）、sec=1/cos、csc=1/sin；角度制另按 sin/cos 符号判象限（含「坐标轴上」）。反函数：arcsin/arccos 定义域 [−1,1]（越界提示超出定义域），值域分别为 [−π/2,π/2] 与 [0,π]；arctan 定义域为全体实数、值域 (−π/2,π/2)，结果可换算回角度。校验：输入非数值提示「请输入数值」并中止。判据：无固定分级，反函数一律返回主值区间。</div>
+      <div class="formula-eq">三角函数计算（本页代码口径，角度制先乘 π÷180 化弧度）：sin/cos 直接求值；仅角度制精确 90° 整数倍（cos=0）时 tan 判未定义，邻近奇点按真实角度计算并提示末位敏感；cot=cos/sin（仅 sin=0 未定义）、sec=1/cos、csc=1/sin；角度制另按 sin/cos 符号判象限（含「坐标轴上」）。反函数：arcsin/arccos 定义域 [−1,1]（越界提示超出定义域），值域分别为 [−π/2,π/2] 与 [0,π]；arctan 定义域为全体实数、值域 (−π/2,π/2)，结果可换算回角度。校验：输入非数值提示「请输入数值」并中止。判据：无固定分级，反函数一律返回主值区间。</div>
       <div class="formula-desc">直角三角形边角关系与单位圆定义；支持 sin/cos/tan 及倒数三角函数 cot/sec/csc；反函数仅提供 arcsin/arccos/arctan，角度与弧度可切换，反函数结果给出主值。</div>
       <div class="formula-desc" data-zh="三角函数值按 10 位有效数字显示；特殊角 sin/cos 精确为 0 时显示 0，其他极小值用科学计数；接近 tan/csc/sec/cot 奇点时保留数值并标注未定义仅限精确零。">Trigonometric values are shown to 10 significant digits. At exact special angles sin/cos are snapped to 0 or ±1; other very small values use scientific notation. Near tan/csc/sec/cot singularities the value is kept, and &quot;undefined&quot; is reported only for an exact zero.</div>
     </div>
@@ -261,8 +261,8 @@ function calculate(){
   // 1e-13°、89.9999999999° 等仍按真实输入计算，不能把非零角误判成特殊角/未定义。
   function nearMultiple(base){
     if(mode!=='deg') return false;
-    var n=Math.round(xv/base)*base;
-    return Math.abs(n)>1e-9 && Math.abs(xv-n)<1e-9;
+    // 只认能整除 90/180 的精确输入；89.9999999999、1e-13 等一律按真实值计算。
+    return xv!==0 && xv % base === 0;
   }
   if(nearMultiple(90)){
     const k=((Math.round(xv/90)%4)+4)%4;
@@ -271,6 +271,7 @@ function calculate(){
   function zeroSin(){ if(mode==='deg') return xv===0 || nearMultiple(180); return xv===0; }
   function zeroCos(){ if(mode==='deg') return nearMultiple(90); return false; }
   let html='<p><strong>'+__t('输入：','Input:')+'</strong>'+fmt(xv)+(mode==='deg'?'°':' rad')+' = '+fmt(rad)+' rad</p>';
+  if(Math.abs(cosV)<1e-9 && cosV!==0){ html+='<p style="color:var(--warn);">'+__t('输入非常接近 90° 的整数倍（余切/正割趋于无穷），当前按真实角度计算，结果对输入末位敏感。','Input is very close to an odd multiple of 90° (tan/sec blow up); values are computed from the actual angle and are sensitive to the last digit.')+'</p>'; }
   html+='<div class="func-grid">';
   html+='<div class="func-card"><div class="name">sin</div><div class="val">'+fmt(sinV)+'</div></div>';
   html+='<div class="func-card"><div class="name">cos</div><div class="val">'+fmt(cosV)+'</div></div>';

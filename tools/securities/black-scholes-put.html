@@ -330,13 +330,13 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['s', 'k', 'r', 'v', 't'],["标的价格 S (元)", "行权价 K (元)", "无风险利率 r", "波动率 σ", "期限 T (年)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['s', 'k', 'r', 'v', 't'],["标的价格 S (元)", "行权价 K (元)", "无风险利率 r", "波动率 σ", "期限 T (年)"]);if(__ig){const __g1=__ig;var __tb2=document.getElementById('black_scholes_putTable');if(__tb2)__tb2.innerHTML='';ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);
                 const y=1-(((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t)*Math.exp(-x*x);
                 return s*y;}
             function N(x){return 0.5*(1+erf(x/Math.SQRT2));}
             const S=num('s'),K=num('k'),r=num('r'),sig=num('v'),T=num('t');
-            if(!(S>0)||!(K>0)||!(sig>0)||!(T>0)){ToolBox.setResult('result','<p class="tip-error">标的价、行权价、波动率、期限均须为正数；波动率不能为负，期限不能为 0 或负。</p>');return;}
+            if(!(S>0)||!(K>0)||!(sig>0)||!(T>0)){var __tb3=document.getElementById('black_scholes_putTable');if(__tb3)__tb3.innerHTML='';ToolBox.setResult('result','<p class="tip-error">标的价、行权价、波动率、期限均须为正数；波动率不能为负，期限不能为 0 或负。</p>');return;}
             const d1=(Math.log(S/K)+(r+sig*sig/2)*T)/(sig*Math.sqrt(T));
             const d2=d1-sig*Math.sqrt(T);
             const p=K*Math.exp(-r*T)*N(-d2)-S*N(-d1);
@@ -356,7 +356,7 @@ function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);
                     iv=(lo+hi)/2;
                 }
                 rows.push([isFinite(iv)?iv.toFixed(4):'—','隐含波动率 IV（由市价二分反解）']);
-                rows.push([isFinite(iv)?'可解：市价处于理论价区间 [σ→0 下界, σ=500% 上界] 内':'无解：市价低于内在价值下界（K·e^(−rT)−S）或高于 σ=500% 对应价格','IV 求解状态']);
+                rows.push([isFinite(iv)?'可解：市价处于理论价区间 [σ→0 下界, σ=500% 上界] 内':(mkt>bsP(hi)?'超出当前搜索区间：市价高于 σ=500% 对应价格 '+bsP(hi).toFixed(4):'无解：市价低于无套利下界（σ→0 的理论最低价）'+bsP(lo).toFixed(4)),'IV 求解状态']);
             }
             const __g2=dataGrid(rows);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
@@ -377,22 +377,37 @@ function __black_scholes_putExtras(){
     var y=1-(((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t)*Math.exp(-x*x);
     return s*y;}
     function N(x){return 0.5*(1+erf(x/Math.SQRT2));}
+    function __bsPrice(sv){var e1=(Math.log(S/K)+(r+sv*sv/2)*T)/(sv*Math.sqrt(T));var e2=e1-sv*Math.sqrt(T);return K*Math.exp(-r*T)*N(-e2)-S*N(-e1);}
+    function __bsIV(){
+        var m=parseFloat(document.getElementById('mkt')?document.getElementById('mkt').value:'');
+        if(!(m>0)||!isFinite(m)) return {mkt:NaN,iv:NaN,high:NaN,state:'未输入市价（选填）'};
+        var lo=1e-6,hi=5,low=__bsPrice(lo),high=__bsPrice(hi);
+        if(m<low) return {mkt:m,iv:NaN,high:high,state:'无解：市价低于无套利下界'};
+        if(m>high) return {mkt:m,iv:NaN,high:high,state:'超出当前搜索区间：市价高于 σ=500% 对应价格'};
+        for(var it=0;it<80;it++){var mid=(lo+hi)/2;if(__bsPrice(mid)<m)lo=mid;else hi=mid;}
+        return {mkt:m,iv:(lo+hi)/2,high:high,state:'可解：市价处于 [σ→0 下界, σ=500% 上界] 内'};
+    }
     var S=num('s'),K=num('k'),r=num('r'),sig=num('v'),T=num('t');
-    if (!isFinite(__black_scholes_putNum('s')) || !isFinite(__black_scholes_putNum('k')) || !isFinite(__black_scholes_putNum('r')) || !isFinite(__black_scholes_putNum('v')) || !isFinite(__black_scholes_putNum('t'))) return;
-    if (!(S>0)||!(K>0)||!(sig>0)||!(T>0)) return;
+    if (!isFinite(__black_scholes_putNum('s')) || !isFinite(__black_scholes_putNum('k')) || !isFinite(__black_scholes_putNum('r')) || !isFinite(__black_scholes_putNum('v')) || !isFinite(__black_scholes_putNum('t'))) { var __tb0=document.getElementById('black_scholes_putTable'); if(__tb0) __tb0.innerHTML=''; return; }
+    if (!(S>0)||!(K>0)||!(sig>0)||!(T>0)) { var __tb=document.getElementById('black_scholes_putTable'); if(__tb) __tb.innerHTML=''; return; }
     var d1=(Math.log(S/K)+(r+sig*sig/2)*T)/(sig*Math.sqrt(T));
     var d2=d1-sig*Math.sqrt(T);
     var p=K*Math.exp(-r*T)*N(-d2)-S*N(-d1);
     var en=TBKit.util.isEn();
+    var __iv=__bsIV();
     TBKit.matrix.table('#black_scholes_putTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['看跌期权价格 P', p.toFixed(4)],
             ['d1', d1.toFixed(4)],
             ['d2', d2.toFixed(4)],
+            ['期权市价', isFinite(__iv.mkt)?__iv.mkt.toFixed(4):'—'],
+            ['隐含波动率 IV', isFinite(__iv.iv)?__iv.iv.toFixed(4):'—'],
+            ['σ=500% 对应理论价', isFinite(__iv.high)?__iv.high.toFixed(4):'—'],
+            ['IV 求解状态', __iv.state],
         ]
     });
-    TBKit.history.record({s:__black_scholes_putRaw('s'), k:__black_scholes_putRaw('k'), r:__black_scholes_putRaw('r'), v:__black_scholes_putRaw('v'), t:__black_scholes_putRaw('t'), mkt:__black_scholes_putRaw('mkt'), S:S});
+    TBKit.history.record({s:__black_scholes_putRaw('s'), k:__black_scholes_putRaw('k'), r:__black_scholes_putRaw('r'), v:__black_scholes_putRaw('v'), t:__black_scholes_putRaw('t'), mkt:__black_scholes_putRaw('mkt'), S:S, iv:isFinite(__iv.iv)?__iv.iv.toFixed(6):'', ivState:__iv.state});
     function __black_scholes_putRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#black_scholes_putHist',function(rec){ __black_scholes_putRestore(rec); calcTool(); });
     TBKit.util.diffBox('#black_scholes_putDiff',['S']);

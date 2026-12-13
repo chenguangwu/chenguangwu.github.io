@@ -4484,6 +4484,20 @@ const CASES = [
   },
   {
     slug: "science/trigonometry-calculator",
+    inputs: { x: "0.0000000000001", y: "0.5", mode: "deg", invfunc: "asin" },
+    clicks: ["calculate()"],
+    expect: ["sin 1.74533e-15"],
+    ref: "第563批：角度制 1e-13° 是非零极小角，sin≈1.745e-15；旧 nearMultiple 用 1e-9 阈值吸附到 0° 并把 csc 判未定义。"
+  },
+  {
+    slug: "science/trigonometry-calculator",
+    inputs: { x: "89.9999999999", y: "0.5", mode: "deg", invfunc: "asin" },
+    clicks: ["calculate();var h=String(document.getElementById('output').innerHTML);var ok=h.indexOf('输入非常接近')>=0&&h.indexOf('tan</div><div class=\"val\">未定义')<0;document.getElementById('__tbProbe').textContent='TRIGNR '+(ok?'OK':'BAD');"],
+    expect: ["TRIGNR OK"],
+    ref: "第563批：89.9999999999° 距 90° 仅 1e-10°，旧 1e-9 阈值仍吸附成 90° 并把 tan/sec 判未定义；现按真实角度计算并提示近奇点精度。"
+  },
+  {
+    slug: "science/trigonometry-calculator",
     inputs: { x: "0.0000000000001", y: "0.5", mode: "rad", invfunc: "asin" },
     clicks: ["calculate()"],
     expect: ["sin 1e-13", "tan 1e-13"],

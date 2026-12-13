@@ -211,6 +211,41 @@ const CASES = [
   },
   {
     slug: "securities/black-scholes-call",
+    inputs: {},
+    clicks: ["var a=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/securities/black-scholes-call.html','utf8');var b=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/securities/black-scholes-put.html','utf8');var need=['期权市价','隐含波动率 IV','IV 求解状态'];var ok=need.every(function(k){return a.indexOf(k)>=0&&b.indexOf(k)>=0;})&&a.indexOf('超出当前搜索区间')>=0&&b.indexOf('超出当前搜索区间')>=0;document.getElementById('__tbProbe').textContent='BSROWS '+(ok?'OK':'BAD');"],
+    expect: ["BSROWS OK"],
+    ref: "第564批：两页辅助表与导出均接入市价/IV/求解状态，且 IV 文案区分「超出当前搜索区间」；本项为源码级守卫，真机表格渲染由线上真机复验。"
+  },
+  {
+    slug: "securities/black-scholes-call",
+    inputs: { s: "100", k: "100", r: "0.05", v: "0.2", t: "1", mkt: "100" },
+    clicks: ["calcTool();var t=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='BSCIVHI '+((t.indexOf('超出当前搜索区间')>=0&&t.indexOf('隐含波动率 IV')>=0)?'OK':'BAD '+t);"],
+    expect: ["BSCIVHI OK"],
+    ref: "第564批：看涨市价 100 高于 σ=500% 对应价，IV 状态须区分「超出搜索区间」而非笼统无解；辅助表补市价与 IV。"
+  },
+  {
+    slug: "securities/black-scholes-call",
+    inputs: { s: "100", k: "100", r: "0.05", v: "0.2", t: "1" },
+    clicks: ["calcTool();var t=document.getElementById('black_scholes_callTable');t.innerHTML='OLD';document.getElementById('v').value='-1';calcTool();document.getElementById('__tbProbe').textContent='BSCIVCLR '+((t.innerHTML==='')?'OK':'BAD');"],
+    expect: ["BSCIVCLR OK"],
+    ref: "第564批：先有效计算再输入负波动率，辅助表须清空，不能保留旧 IV 表供导出。"
+  },
+  {
+    slug: "securities/black-scholes-put",
+    inputs: { s: "100", k: "100", r: "0.05", v: "0.2", t: "1", mkt: "100" },
+    clicks: ["calcTool();var t=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='BSPIVHI '+((t.indexOf('超出当前搜索区间')>=0&&t.indexOf('隐含波动率 IV')>=0)?'OK':'BAD '+t);"],
+    expect: ["BSPIVHI OK"],
+    ref: "第564批：看跌市价 100 高于 σ=500% 对应价，IV 状态须区分「超出搜索区间」；辅助表补市价与 IV。"
+  },
+  {
+    slug: "securities/black-scholes-put",
+    inputs: { s: "100", k: "100", r: "0.05", v: "0.2", t: "1" },
+    clicks: ["calcTool();var t=document.getElementById('black_scholes_putTable');t.innerHTML='OLD';document.getElementById('v').value='-1';calcTool();document.getElementById('__tbProbe').textContent='BSPIVCLR '+((t.innerHTML==='')?'OK':'BAD');"],
+    expect: ["BSPIVCLR OK"],
+    ref: "第564批：看跌先有效再负波动率，辅助表须清空，避免导出旧表。"
+  },
+  {
+    slug: "securities/black-scholes-call",
     inputs: { s: "105", k: "100", r: "0.04", v: "0.25", t: "0.5" },
     expect: [ "11.1726 看涨期权价格" ],
     ref: "注入非默认(默认 100/100/0.05/0.2/1)：d₁ = [ln(105/100) + (0.04+0.25²/2)×0.5]/(0.25√0.5) = 0.4775，d₂ = 0.4775 − 0.1768 = 0.3007 ⇒ 看涨期权价格 C = 11.1726。默认态 10.4506 不命中。 ⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。"
