@@ -1025,7 +1025,7 @@ const CASES = [
 {
   slug: "travel/travel-budget-calculator",
   inputs: {"days":"5","people":"2","nights":"4","transport":"1000","accommodation":"300","food":"100","tickets":"200","shopping":"0","emergency":"500"},
-  clicks: ["var cap='';var oldD=ToolBox.downloadText;ToolBox.downloadText=function(n,c){cap=c;};__travel_budget_calculatorExport();var ok=cap.indexOf('\"旅行天数\",\"5\"')>=0&&cap.indexOf('\"费用项\",\"金额\",\"占比\"')>=0&&cap.indexOf('\"交通\",\"1000.00\"')>=0&&cap.indexOf('\"住宿\",\"1200.00\"')>=0&&cap.indexOf('\"合计\",\"3900.00\",\"100.0%\"')>=0&&cap.indexOf('\"25.6%\"')>=0;var warned='';ToolBox.showToast=function(m){warned=m;};document.getElementById('days').value='';calc();cap='';__travel_budget_calculatorExport();ok=ok&&cap===''&&warned.length>0;window.ToolBox.downloadText=oldD;document.getElementById('__tbProbe').textContent='BUDGETCSV '+(ok?'OK':'BAD');"],
+  clicks: ["calc();var cap='';var dbg0=JSON.stringify(__travel_photo_storageSnap())+'|T='+document.getElementById('totalSize').textContent+'|R='+document.getElementById('recommend').textContent.slice(0,30);var oldD=ToolBox.downloadText;ToolBox.downloadText=function(n,c){cap=c;};__travel_budget_calculatorExport();var ok=cap.indexOf('\"旅行天数\",\"5\"')>=0&&cap.indexOf('\"费用项\",\"金额\",\"占比\"')>=0&&cap.indexOf('\"交通\",\"1000.00\"')>=0&&cap.indexOf('\"住宿\",\"1200.00\"')>=0&&cap.indexOf('\"合计\",\"3900.00\",\"100.0%\"')>=0&&cap.indexOf('\"25.6%\"')>=0;var warned='';ToolBox.showToast=function(m){warned=m;};var cap1=cap;document.getElementById('days').value='';calc();cap='';__travel_budget_calculatorExport();ok=ok&&cap===''&&warned.length>0;window.ToolBox.downloadText=oldD;document.getElementById('__tbProbe').textContent='BUDGETCSV '+(ok?'OK':'BAD');"],
   expect: ["BUDGETCSV OK"],
   ref: "复核失败重做·旅行预算导出未分列费用：当前有效预算须导出天数/人数/晚数/总额/人均/日均，并按费用项逐行输出金额与占比（交通1000、住宿1200、合计3900、交通25.6%）；空态不得导出旧数据且须提示。旧版仅把 breakdown 文本塞进单格 ⇒ 本用例必红。"
 },{
@@ -1128,6 +1128,8 @@ const CASES = [
   "expect": ["TRV9HIST OK"],
   "ref": "住宿推荐历史回放保存完整数组（__r9Rows），导出文件名区分当前结果。"
 },
+  { slug: "travel/travel-photo-storage", inputs: {}, clicks: ["var oldSnap=__travel_photo_storageSnap;__travel_photo_storageSnap=function(){return {days:'5',perDay:'100'};};document.getElementById('totalSize').textContent='2.0 GB';document.getElementById('breakdown').textContent='照片 500 张';document.getElementById('recommend').textContent='存储卡建议：按需求量 2.0 GB 再留 30% 余量，约需 2.6 GB。';var cap='';var oldD=ToolBox.downloadText;ToolBox.downloadText=function(n,c){cap=c;};__travel_photo_storageExport();var ok=cap.indexOf('估算总量')>=0&&cap.indexOf('当前分项')>=0&&cap.indexOf('存储卡建议')>=0&&cap.indexOf('约需 2.6 GB')>=0;document.getElementById('totalSize').textContent='—';cap='';__travel_photo_storageExport();ok=ok&&cap==='';ToolBox.downloadText=oldD;__travel_photo_storageSnap=oldSnap;document.getElementById('__tbProbe').textContent='PHOTOREC580 '+(ok?'OK':'BAD');"], expect: ["PHOTOREC580 OK"], ref: "第580批：有效快照导出须含估算总量/当前分项/存储卡建议；总量为 — 时拦截且不导出旧数据。桩内 querySelectorAll 不返回输入，故显式替换快照；真实页面不替换。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
