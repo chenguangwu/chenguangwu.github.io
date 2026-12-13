@@ -2082,6 +2082,8 @@ const CASES = [
 }
   ,{ slug: "agriculture/countdown-cycle", inputs: {"cropSel":"0","plantDate":"2026-12-01"}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/agriculture/countdown-cycle.html','utf8');var ok=h.indexOf(\"out[e.id]=(v==null?'':String(v))\")>=0&&h.indexOf('for(var i=0;i<plantings.length;i++)')>=0&&h.indexOf('countdown-cycle-plantings.csv')>=0&&h.indexOf('备注')>=0&&h.indexOf(\"__lastForm[lk]==null?'':String(__lastForm[lk])\")>=0;document.getElementById('__tbProbe').textContent='COUNT585 '+(ok?'OK':'BAD');"], expect: ["COUNT585 OK"], ref: "第585批：历史快照保存空字段并在回放时清空；导出改为遍历全部种植记录，输出作物、日期、周期、预计收获、备注与阶段。" }
 
+,{"slug":"agriculture/calculator-calc-1","clicks":["var y=String(new Date().getFullYear());var v=document.getElementById('frostStart').value;document.getElementById('__tbProbe').textContent='AGYEAR '+(v.indexOf(y)===0?'OK':'BAD '+v);"],"expect":["AGYEAR OK"],"ref":"第593批：默认无霜期日期按当前规划年份生成，不再固定 2026 年。"},
+{"slug":"agriculture/calculator-calc-1","inputs":{"frostStart":"2026-04-15","frostEnd":"2026-10-20","growth":"120","buffer":"0"},"expect":["刚好容纳，无缓冲余量"],"ref":"第593批：安全余量 0 时不得称“安全窗口充足”，须提示刚好容纳且无缓冲。" }
 ];;
 
 // ---------------------------------------------------------------- main

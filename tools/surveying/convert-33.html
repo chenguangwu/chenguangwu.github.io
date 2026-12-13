@@ -138,7 +138,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="全站仪测距斜距/平距/高差换算在线工具">Convert a total station slope distance to horizontal distance and elevation difference using the vertical angle.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">斜距改平：平距 D = S·cos α、高差 h = S·sin α（α 竖直角，仰角为正、俯角为负）；坡度 = h ÷ D × 100（%）、斜距相对改正量 = (S−D) ÷ S × 100（%）、斜距改正数 = S−D（m）。校验：斜距 S 与竖直角 α 逐字段必填，S 须 &gt;0，α 须在 [−90°, 90°] 之间；空串不等于 0，0 为合法角度（水平）。判据（坡度）：方向（上坡/下坡/水平）与陡缓分级分开展示，分级按坡度绝对值：&lt;3% 平缓坡、&lt;10% 缓坡、&lt;25% 陡坡注意压实、≥25% 极陡须措施防护；分级仅反映陡缓，不据此判定可安全通行。</div>
+      <div class="formula-eq">斜距改平：平距 D = S·cos α、高差 h = S·sin α（α 竖直角，仰角为正、俯角为负）；坡度 = h ÷ D × 100（%）、斜距相对改正量 = (S−D) ÷ S × 100（%）、斜距改正数 = S−D（m）。校验：斜距 S 与竖直角 α 逐字段必填，S 须 &gt;0，α 须在 [−90°, 90°] 之间；±90° 为竖直线，平距为 0、坡度未定义，不输出坡度分级；空串不等于 0，0 为合法角度（水平）。判据（坡度）：方向（上坡/下坡/水平）与陡缓分级分开展示，分级按坡度绝对值：&lt;3% 平缓坡、&lt;10% 缓坡、&lt;25% 陡坡注意压实、≥25% 极陡须措施防护；分级仅反映陡缓，不据此判定可安全通行。</div>
       <p class="formula-desc">斜距 S 与竖直角 α 换算为平距与高差，用于高程传递</p>
     </div>
 <div class="input-row"><div><label for="slope">斜距 S（米）</label><input type="number" id="slope" value="100" step="any" oninput="calc()" placeholder="如 100"></div>
@@ -248,7 +248,7 @@ if(aRaw===''){__err('Please fill in the vertical angle α (°).','请填写竖�
 const S=parseFloat(sRaw), aDeg=parseFloat(aRaw);
 if(!isFinite(S)||S<=0){__err('The slope distance S must be greater than 0.','斜距 S 必须大于 0。');return;}
 if(!isFinite(aDeg)||aDeg<-90||aDeg>90){__err('The vertical angle α must be between −90° and 90°.','竖直角 α 须在 −90° 与 90° 之间。');return;}
-const a=aDeg*Math.PI/180;const D=S*Math.cos(a);const H=S*Math.sin(a);
+const a=aDeg*Math.PI/180;const __vertical=Math.abs(Math.abs(aDeg)-90)<1e-9;const D=__vertical?0:S*Math.cos(a);const H=__vertical?(aDeg>0?S:-S):S*Math.sin(a);
 function __c3esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
 var __lines=[];
 __lines.push(__EN?("Horizontal D = "+D.toFixed(4)+" m"):("平距 D = "+D.toFixed(4)+" m"));
@@ -259,8 +259,8 @@ if(D>0){
   var _ag=Math.abs(_g);
   var _lv=_ag<3?(__EN?'Gentle slope':'平缓坡'):_ag<10?(__EN?'Moderate slope':'缓坡'):_ag<25?(__EN?'Steep slope, mind compaction':'陡坡，注意压实'):(__EN?'Extremely steep, protection required':'极陡，须措施防护');
   // 方向（上坡/下坡/水平）与陡缓分级分开展示；分级按坡度绝对值，不据此下「可安全通行」结论
-  __lines.push((__EN?"Grade = ":"坡度 = ")+_g.toFixed(2)+" %　"+(__EN?"Direction: ":"方向：")+_dir);
-  __lines.push((__EN?"Grade level (by absolute value): ":"坡度等级（按绝对值）：")+_lv);
+  __lines.push(__vertical?(__EN?"Grade = undefined (vertical line; horizontal distance is 0)":"坡度 = 未定义（竖直线，平距为 0）"):((__EN?"Grade = ":"坡度 = ")+_g.toFixed(2)+" %　"+(__EN?"Direction: ":"方向：")+_dir));
+  if(!__vertical)__lines.push((__EN?"Grade level (by absolute value): ":"坡度等级（按绝对值）：")+_lv);
 }
 if(S>0){__lines.push((__EN?"Relative reduction = ":"斜距相对改正量 = ")+((S-D)/S*100).toFixed(3)+" %");}
 __lines.push((__EN?"Slope correction = ":"斜距改正数 = ")+(S-D).toFixed(4)+" m");
@@ -283,7 +283,14 @@ function __c3Extras(){
     try{
         var S=__c3N('slope'), a=__c3N('angle');
         if(!(isFinite(S)&&S>0&&isFinite(a)&&a>=-90&&a<=90)){['c3Chart','c3Table','c3Diff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
-        var rad=a*Math.PI/180, D=S*Math.cos(rad), H=S*Math.sin(rad);
+        var rad=a*Math.PI/180, __vert=Math.abs(Math.abs(a)-90)<1e-9, D=__vert?0:S*Math.cos(rad), H=__vert?(a>0?S:-S):S*Math.sin(rad);
+        if(__vert){
+            ['c3Chart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+            TBKit.matrix.table('#c3Table',{head:__c3L(['Metric','Value'],['指标','数值']),rows:__c3L([['slope distance S (m)',S.toFixed(4)],['angle α (°)',a.toFixed(4)],['horizontal D (m)','0.0000'],['height diff h (m)',H.toFixed(4)],['grade (%)','undefined (vertical)'],['direction',H>0?'vertical up':'vertical down'],['grade level','vertical; grade undefined'],['reduction S−D (m)',(S-D).toFixed(4)],['reduction (%)',((S-D)/S*100).toFixed(3)]],[['斜距 S (m)',S.toFixed(4)],['竖角 α (°)',a.toFixed(4)],['平距 D (m)','0.0000'],['高差 h (m)',H.toFixed(4)],['坡度 (%)','未定义（竖直）'],['方向',H>0?'竖直向上':'竖直向下'],['坡度等级','竖直线，坡度无定义'],['斜距改正量 (m)',(S-D).toFixed(4)],['改正量占比 (%)',((S-D)/S*100).toFixed(3)]])});
+            TBKit.history.record({D:0,slope:S,angle:a});
+            TBKit.util.diffBox('#c3Diff',['D']);
+            return;
+        }
         var g=D>0?H/D*100:0;
         var ag=Math.abs(g);
         var dir=H>1e-9?'uphill':(H<-1e-9?'downhill':'level');

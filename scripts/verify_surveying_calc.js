@@ -1565,6 +1565,8 @@ const CASES = [
     clicks: ["__c1Valid=true;var okBefore=__c1Valid===true;__c1MarkStale();var h=document.getElementById('result').innerHTML;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/calc-1.html','utf8');var ok=okBefore&&__c1Valid===false&&h.indexOf('输入或测段已修改')>=0&&src.indexOf(\"sec.addEventListener('input',__c1MarkStale)\")>=0&&src.indexOf('if(!__c1Valid)')>=0;document.getElementById('__tbProbe').textContent='C1STALE2 '+(ok?'OK':'BAD');"],
     expect: ["C1STALE2 OK"],
     ref: "第571批：平差后修改起终点/方式/测段或新增测段，旧判定与高程表仍可导出；现静态控件绑定 input/change、#sections 事件委托 input，变更即 __c1MarkStale 清结果并置 __c1Valid=false，__c1Export 拦截。旧源码无 __c1MarkStale/导出守卫 ⇒ 红。" }
+,{"slug":"surveying/convert-33","inputs":{"slope":"100","angle":"90"},"expect":["平距 D = 0.0000","坡度 = 未定义","高差 h = 100.0000"],"ref":"第593批：竖直角 90° 时平距归零、坡度未定义，不得输出约 1.6e18% 的有限坡度或分级。"},
+{"slug":"surveying/convert-33","inputs":{"slope":"","angle":"30"},"expect":["请填写斜距 S（米）"],"ref":"第593批：单独清空斜距不得按 0 计算，须逐字段提示。" }
 ];
 
 async function main() {
