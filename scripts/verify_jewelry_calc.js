@@ -166,6 +166,28 @@ const CASES = [
   "expect": ["GEMCOLS OK"],
   "ref": "英文导出表头 8 列必须与数据行 8 列一致，Grade 紧接 Mohs max，不再插入多余硬度文本导致错位；筛选硬度 10 首行须以 Diamond,10,10,Extremely hard 开头。"
 },
+{
+  "slug": "jewelry/diamond-carat",
+  "inputs": { "d": "1e200", "h": "3.9", "w": "0" },
+  "clicks": ["calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='JDFIN '+((h.indexOf('超出可计算范围')>=0&&h.indexOf('估算重量')<0&&window.__diamondResultOk===false)?'OK':'BAD '+h.slice(0,120));"],
+  "expect": ["JDFIN OK"],
+  "ref": "D=1e200、H=3.9 时 D²×H 溢出为 Infinity；必须拒绝并清空可复制结果，不能生成 .big-result 让复制键复制 Infinity。默认 9.5/0/3.9 不命中。"
+},
+{
+  "slug": "jewelry/gold-purity",
+  "inputs": { "weight": "1e308", "custom": "750" },
+  "clicks": ["calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='JGPFIN '+((h.indexOf('超出可计算范围')>=0&&h.indexOf('含纯金')<0&&window.__goldPurityResultOk===false)?'OK':'BAD '+h.slice(0,120));"],
+  "expect": ["JGPFIN OK"],
+  "ref": "重量 1e308 g × 750‰ 溢出为 Infinity；必须拒绝并清空可复制结果，不能生成 .big-result。默认 15/750 不命中。"
+},
+{
+  "slug": "jewelry/pearl-grading",
+  "inputs": { "size": "14" },
+  "clicks": ["calc();var ok=window.__pearlGradingResultOk===true;document.getElementById('size').value='0';calc();var called=false;var old=ToolBox.copyText;ToolBox.copyText=function(){called=true;};copyResult();ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='JPCOPY '+((ok&&window.__pearlGradingResultOk===false&&!called)?'OK':'BAD');"],
+  "expect": ["JPCOPY OK"],
+  "ref": "珍珠页复制必须依据有效计算状态：有效计算时标记 true，大小改为 0 后标记 false，copyResult 不得调用剪贴板写入。"
+},
+
 ];
 async function main() {
   const only = process.argv.slice(2);

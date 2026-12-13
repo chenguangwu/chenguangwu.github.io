@@ -1718,6 +1718,21 @@ const CASES = [
     expect: ["PTMIN 1"],
     ref: "单页时长下限统一为 1 秒；输入 0 不得生成 0 秒页，也不得与声明范围矛盾。"
   },
+  {
+    slug: "biz/presentation-timer",
+    inputs: { slideCount: "100", totalMin: "1" },
+    clicks: ["goFullscreen();var b=document.getElementById('bigTimer');var e=document.getElementById('setupError');document.getElementById('__tbProbe').textContent='PTFS '+((!b.classList.contains('show')&&isFullscreen===false&&e&&e.textContent.indexOf('总时长不足')>=0)?'OK':'BAD show='+b.className+' err='+(e&&e.textContent));"],
+    expect: ["PTFS OK"],
+    ref: "100 页 × 1 分钟为无效计划：全屏入口必须先校验再显示，失败时不得打开全屏层，错误提示仍应可见。旧实现先 show 后 start，留下无可运行计划的全屏遮罩。"
+  },
+  {
+    slug: "biz/presentation-timer",
+    inputs: { slideCount: "3", totalMin: "1" },
+    clicks: ["startPresentation();slides=[10,20,10];currentSlide=0;slideElapsed=0;elapsed=0;lastTickAt=1000;performance.now=function(){return 36000;};tick();document.getElementById('__tbProbe').textContent='PTTICK '+currentSlide+'|'+slideElapsed+'|'+document.getElementById('timerDisplay').textContent;"],
+    expect: ["PTTICK 2|5000|00:05"],
+    ref: "虚拟时钟延迟 35 秒、页时长 10/20/10：必须消费第 1 页 10 秒与第 2 页 20 秒，停在第 3 页已过 5 秒、剩余 00:05；旧实现按首屏 10 秒反复扣减，会落到第 3 页已过 15 秒/提前结束。同时验证跨页后显示立即刷新。"
+  },
+
 
 ];
 

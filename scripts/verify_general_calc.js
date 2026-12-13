@@ -4285,6 +4285,14 @@ async function main() {
     clicks: ["calc();var t=document.getElementById('res').innerText;document.getElementById('__tbProbe').textContent='QAEDGE '+((t.indexOf('74.96分')>=0&&t.indexOf('D级')>=0&&t.indexOf('原始总分 74.96')>=0)?'OK':'BAD '+t.slice(0,120));"],
     expect: ["QAEDGE OK"],
     ref: "复核失败：原始 74.96 显示 75.0 却判 D。现距 60/75/85/95 阈值不足 0.05 时改用最多 6 位小数显示原始分并注明按未舍入值分级，边界可区分。" },
+  {
+    slug: "general/color-temp-2",
+    inputs: { area: "10", lamp: "800", scene: "kitchen" },
+    clicks: ["calc();var t=document.getElementById('result').innerText;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/general/color-temp-2.html','utf8');var ok=t.indexOf('中性白')>=0&&src.indexOf('阅读/办公场景推荐中性白、其余场景推荐暖光')<0&&src.indexOf('按所选场景的推荐色温')>=0;document.getElementById('__tbProbe').textContent='CTEQ '+((ok)?'OK':'BAD');"],
+    expect: ["CTEQ OK"],
+    ref: "厨房预设 4000K 的结果为中性白；公式说明必须按所选色温统一判据，不得再写「阅读/办公中性白、其余暖光」与结果矛盾。默认卧室不命中中性白。"
+  },
+
 ];
   for (const c of cases) {
     try {

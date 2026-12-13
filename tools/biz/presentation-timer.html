@@ -453,16 +453,16 @@ function startPresentation() {
   if(!v){
     const bad=document.getElementById('slideCount').value.trim()===''?document.getElementById('slideCount'):document.getElementById('totalMin');
     if(bad) bad.focus();
-    return;
+    return false;
   }
   const planned=v.totalMin*60;
   if(manualPlan && slides.length===v.count){
-    if(slides.some(function(x){return !Number.isFinite(Number(x))||Number(x)<1;})){setSetupError('手动分配存在无效页时长，请改为 ≥1 秒的整数。');return;}
+    if(slides.some(function(x){return !Number.isFinite(Number(x))||Number(x)<1;})){setSetupError('手动分配存在无效页时长，请改为 ≥1 秒的整数。');return false;}
     const sum=slides.reduce(function(a,b){return a+Number(b);},0);
-    if(sum<v.count){setSetupError('手动分配合计不足每页至少 1 秒，请调整页时长。');return;}
+    if(sum<v.count){setSetupError('手动分配合计不足每页至少 1 秒，请调整页时长。');return false;}
     if(sum!==planned) syncPlanNotice();
   }else if(!generateSlides(true)){
-    return;
+    return false;
   }
   clearInterval(timerInterval);
   isRunning = false;
@@ -476,6 +476,7 @@ function startPresentation() {
   switchTab('running', document.querySelectorAll('.tab-btn')[1]);
   renderRunningSlides();
   updateDisplay();
+  return true;
 }
 
 function renderRunningSlides() {
@@ -520,15 +521,17 @@ function tick() {
   // 一次回调可能跨越多个页面：按各页时长依次消费超出部分，不能只切一页后丢弃余量。
   var guard = 0;
   while (ratio >= 1 && guard++ < 10000) {
+    var curTime = Math.max(1, slides[currentSlide] || 0) * 1000;
     if (currentSlide >= slides.length - 1) { finish(); break; }
-    var overshoot = slideElapsed - slideTime;
+    var overshoot = slideElapsed - curTime;
     currentSlide++;
     slideElapsed = Math.max(0, overshoot);
     document.getElementById('curSlide').textContent = currentSlide + 1;
     document.getElementById('bigSlideInfo').textContent = `第 ${currentSlide+1} 页 / 共 ${slides.length} 页`;
     renderRunningSlides();
-    if (currentSlide >= slides.length - 1 && slideElapsed >= Math.max(1, slides[currentSlide] || 0) * 1000) { finish(); break; }
+    updateDisplay();
     var nextTime = Math.max(1, slides[currentSlide] || 0) * 1000;
+    if (currentSlide >= slides.length - 1 && slideElapsed >= nextTime) { finish(); break; }
     if (slideElapsed < nextTime) break;
   }
 }
@@ -639,11 +642,11 @@ function finish() {
 }
 
 function goFullscreen() {
+  if(!startPresentation()) return;
   document.getElementById('bigTopic').textContent = document.getElementById('topic').value;
   document.getElementById('bigSlideInfo').textContent = `第 ${currentSlide+1} 页 / 共 ${slides.length} 页`;
   document.getElementById('bigTimer').classList.add('show');
   isFullscreen = true;
-  startPresentation();
 }
 
 function exitFullscreen() {
