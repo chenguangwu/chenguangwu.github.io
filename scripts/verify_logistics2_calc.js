@@ -344,6 +344,8 @@ const CASES = [
     ],
     "ref": "单轴/局部上限3000kg：floor(3000÷15)=200 件；计划250件未超体积272与总重333，仅超单轴200，走单轴分支。默认0不限制。"
   }
+  ,{ slug: "logistics2/inventory-aging", inputs: {"invInput":"A,100,30,200,10\nB,0,0,10,5","period":"90","threshold":"180"}, clicks: ["calc();var cap='';var old=globalThis.downloadText;globalThis.downloadText=function(n,c){cap=c;};__inventory_agingExport();globalThis.downloadText=old;var ok=cap.indexOf('名称,库存,出库')>=0&&cap.indexOf('A,100,30,200')>=0&&cap.indexOf('周转天数')>=0&&cap.indexOf('合计')>=0;document.getElementById('__tbProbe').textContent='INV585 '+(ok?'OK':'BAD '+cap.slice(0,120));"], expect: ["INV585 OK"], ref: "第585批：库存导出改为当前逐 SKU 明细（库存/出库/库龄/单价/周转/判定/呆滞/金额）并含合计，输入变化实时重算，不再导出历史摘要。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -350,6 +350,7 @@ function calc(){
   });
 
   var slowPct = totalStockValue > 0 ? slowStockValue / totalStockValue * 100 : 0;
+  window.__inv_current={list:list,rejected:rejected,period:period,threshold:threshold,totalStockValue:totalStockValue,slowStockValue:slowStockValue,slowCount:slowCount};
 
   html = '';
   html += '<div class="stat-grid">';
@@ -395,6 +396,7 @@ function calc(){
 
 calc();
 ['toolbox:langchange','toolbox:dictready'].forEach(function(ev){window.addEventListener(ev, calc);});
+['invInput','period','threshold'].forEach(function(id){var el=document.getElementById(id);if(el){el.addEventListener('input',calc);el.addEventListener('change',calc);}});
 </script>
 
 <!-- SEO 介绍区块 -->
@@ -563,16 +565,24 @@ function __inventory_agingExtras(){
     __inventory_agingRender(keys,rk,en);
 }
 function __inventory_agingExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#inventory_agingTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__inventory_agingSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __inventory_agingRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#inventory_agingTable','inventory-aging.csv'); } catch(e){}
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+    var cur=window.__inv_current;
+    if(!cur||!cur.list||!cur.list.length){
+        ToolBox.showToast(en?'No valid inventory rows to export; analyze first':'暂无有效库存明细，请先完成分析再导出','error');
+        return;
+    }
+    function q(v){var t=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;}
+    var head=en?['SKU','Stock','Outgoing','Age (days)','Unit price','Turnover days','Decision days','Slow-moving','Stock value']:['名称','库存','出库','库龄(天)','单价','周转天数','判定天数','是否呆滞','库存金额'];
+    var lines=[head.map(q).join(',')];
+    for(var i=0;i<cur.list.length;i++){
+        var it=cur.list[i];
+        var turn=(it.turnoverDays==null||!isFinite(it.turnoverDays))?'':Number(it.turnoverDays).toFixed(2);
+        lines.push([it.name,it.stock,it.out,it.age,it.price,turn,it.decideDays==null?'':Number(it.decideDays).toFixed(2),it.isSlow?(en?'Yes':'是'):(en?'No':'否'),Number(it.stockValue).toFixed(2)].map(q).join(','));
+    }
+    lines.push([en?'Total':'合计','','','','','','','',Number(cur.totalStockValue).toFixed(2)].map(q).join(','));
+    var text='\ufeff'+lines.join('\r\n');
+    if(typeof downloadText==='function') downloadText('inventory-aging-current.csv',text);
+    else {var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download='inventory-aging-current.csv';a.click();}
 }
 function __inventory_agingPresets(){
     if (typeof TBKit === 'undefined') return;
@@ -582,7 +592,7 @@ var __inventory_aging_f0=(typeof calc==='function')?calc:null;
 if(__inventory_aging_f0){
     calc=function(){ var __r=__inventory_aging_f0.apply(null,arguments); try{ __inventory_agingExtras(); }catch(e){} return __r; };
 }
-function __inventory_agingBoot(){ try{ __inventory_agingPresets(); }catch(e){}  try{ if(typeof loadSample==='function') loadSample(); }catch(e){} }
+function __inventory_agingBoot(){ try{ __inventory_agingPresets(); }catch(e){}  try{ var el=document.getElementById('invInput'); if(el&&String(el.value||'').trim()){ calc(); }else if(typeof loadSample==='function'){ loadSample(); } }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __inventory_agingBoot();
 else document.addEventListener('DOMContentLoaded', __inventory_agingBoot);
 </script>

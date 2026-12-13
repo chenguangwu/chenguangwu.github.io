@@ -3335,8 +3335,8 @@ const CASES = [
   {
     slug: "life/parking-fee",
     inputs: { hours: "2.1", rate: "10", free: "0", cap: "0", unit: "1" },
-    clicks: ["calcTool()"],
-    expect: ["30.00"],
+    clicks: ["calcTool();var h=globalThis.__tbFs.readFileSync('tools/life/parking-fee.html','utf8');var okSrc=h.indexOf(\"document.querySelector('#result table')\")>=0&&h.indexOf('parking-fee-current.csv')>=0&&h.indexOf('1 小时、30 分钟或 15 分钟')>=0;document.getElementById('__tbProbe').textContent='PARK585 '+(okSrc?'OK':'BAD');"],
+    expect: ["30.00","PARK585 OK"],
     ref: "第875批：2.1h 按 1 小时向上取整为 3h × 10 = 30.00；旧实现按 2.1×10=21.00，未覆盖不足一个计费单位。"
   },
   {
@@ -5690,6 +5690,7 @@ const CASES = [
     expect: ["EVSEP OK"],
     ref: "第370批：记录与节日表分开导出（记录仅 #tbHistTable、节日表仅 #tbExtra）；节日表保留未覆盖条目及状态；新增本地午夜定时刷新。"
   },
+  
 ];
 // ---------------------------------------------------------------- main
 async function main() {

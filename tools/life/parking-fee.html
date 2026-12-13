@@ -528,23 +528,35 @@ function __parking_feeExtras(){
     __parking_feeRender(keys,rk,en);
 }
 function __parking_feeExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#parking_feeTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__parking_feeSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __parking_feeRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#parking_feeTable','parking-fee.csv'); } catch(e){}
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+    var table=document.querySelector('#result table');
+    if(!table||!table.querySelector('tr')){
+        ToolBox.showToast(en?'No valid parking result to export; calculate first':'暂无有效计算结果，请先完成一次计算再导出','error');
+        return;
+    }
+    function q(v){var t=String(v==null?'':v).replace(/\s+/g,' ').trim();if(/^[=+\-@\t\r]/.test(t))t="'"+t;return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;}
+    var lines=[];
+    lines.push([en?'Item':'项目',en?'Value':'数值'].map(q).join(','));
+    lines.push([en?'Parking duration (h)':'停放时长(h)',q((document.getElementById('hours')||{}).value)].map(q).join(','));
+    lines.push([en?'Hourly rate':'每小时费率',q((document.getElementById('rate')||{}).value)].map(q).join(','));
+    lines.push([en?'Free allowance (h)':'免费时长(h)',q((document.getElementById('free')||{}).value)].map(q).join(','));
+    lines.push([en?'Cap':'封顶',q((document.getElementById('cap')||{}).value)].map(q).join(','));
+    var trs=table.querySelectorAll('tr');
+    for(var i=0;i<trs.length;i++){
+        var cells=trs[i].querySelectorAll('th,td'), arr=[];
+        for(var j=0;j<cells.length;j++) arr.push(cells[j].textContent);
+        if(arr.length) lines.push(arr.map(q).join(','));
+    }
+    var text='\ufeff'+lines.join('\r\n');
+    if(typeof downloadText==='function') downloadText('parking-fee-current.csv',text);
+    else {var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download='parking-fee-current.csv';a.click();}
 }
 function __parking_feePresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#parking_feePresets',[{label:'默认参数',labelEn:'Default',values:{'hours':'3.5', 'rate':'10', 'free':'0', 'cap':'60', 'startTime':''}},
-  {"label":"商场 3.5 小时·首时免费","labelEn":"Mall 3.5h, 1st hour free","values":{"hours":3.5,"rate":10,"free":1,"cap":60,"startTime":""}},
-  {"label":"机场 8 小时·封顶 200","labelEn":"Airport 8h, cap 200","values":{"hours":8,"rate":20,"free":0,"cap":200,"startTime":""}},
-  {"label":"医院 2 小时·半小时免费","labelEn":"Hospital 2h, 30min free","values":{"hours":2,"rate":5,"free":0.5,"cap":0,"startTime":""}}],function(){ calcTool(); });
+    TBKit.preset.bar('#parking_feePresets',[{label:'默认参数',labelEn:'Default',values:{'hours':'3.5', 'rate':'10', 'free':'0', 'cap':'60', 'startTime':'', 'unit':'0', 'capMode':'natural', 'freeScope':'daily', 'firstHours':'0', 'firstFee':'0'}},
+  {"label":"商场 3.5 小时·首时免费","labelEn":"Mall 3.5h, 1st hour free","values":{"hours":3.5,"rate":10,"free":1,"cap":60,"startTime":"","unit":"0","capMode":"natural","freeScope":"daily","firstHours":"0","firstFee":"0"}},
+  {"label":"机场 8 小时·封顶 200","labelEn":"Airport 8h, cap 200","values":{"hours":8,"rate":20,"free":0,"cap":200,"startTime":"","unit":"0","capMode":"natural","freeScope":"daily","firstHours":"0","firstFee":"0"}},
+  {"label":"医院 2 小时·半小时免费","labelEn":"Hospital 2h, 30min free","values":{"hours":2,"rate":5,"free":0.5,"cap":0,"startTime":"","unit":"0","capMode":"natural","freeScope":"daily","firstHours":"0","firstFee":"0"}}],function(){ calcTool(); });
 }
 var __parking_fee_f0=(typeof calcTool==='function')?calcTool:null;
 if(__parking_fee_f0){
