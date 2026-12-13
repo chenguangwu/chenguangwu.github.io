@@ -415,20 +415,27 @@ function __birthday_paradoxExtras(){
     __birthday_paradoxRender(keys,rk,en);
 }
 function __birthday_paradoxExport(){
-    if (typeof TBKit === 'undefined') return;
-    // 「导出明细 CSV」导出当前有效计算快照（当前输入 + 当前结果），历史摘要另见历史面板矩阵表。
+    // 导出只依赖页面本地快照，不再以 TBKit 是否加载作为前置条件：
+    // 共享层被缓存/网络拦截时也不会抛 Can't find variable，导出按钮仍有可用兜底。
     var snap=__birthday_paradoxSnap();
     var res=__birthday_paradoxResText();
-    if(!res||__birthday_paradoxScore(res)<1){if(ToolBox&&ToolBox.showToast)ToolBox.showToast('当前没有有效结果，请先修正人数/总天数后再导出；历史摘要见历史面板。','warning');return;}
-    var en=TBKit.util.isEn();
-    // 页面本地兜底：共享层旧缓存/未挂全局时仍能导出，不再抛 Can't find variable: csvCell
-    var cell=(typeof csvCell==='function')?csvCell:function(v){var t=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return /[\",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;};
-    var save=(typeof downloadText==='function')?downloadText:(ToolBox.util&&ToolBox.util.downloadText);
+    if(!res||__birthday_paradoxScore(res)<1){if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast('当前没有有效结果，请先修正人数/总天数后再导出；历史摘要见历史面板。','warning');return;}
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():((document.documentElement.lang||'').toLowerCase().indexOf('en')===0);
+    var cell=(typeof csvCell==='function')?csvCell:function(v){var t=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;};
+    var save=(typeof downloadText==='function')?downloadText:(window.ToolBox&&ToolBox.util&&ToolBox.util.downloadText);
+    if(typeof save!=='function'){
+        save=function(name,text,mime){
+            var blob=new Blob([text],{type:mime||'text/plain;charset=utf-8'});
+            var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+            document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},0);
+        };
+    }
     var keys=Object.keys(snap);
     var head=keys.concat([en?'Result':'结果']).map(cell).join(',');
     var row=keys.map(function(k){return cell(snap[k]);}).concat([cell(res)]).join(',');
     save('birthday-paradox.csv', head+'\n'+row, 'text/csv');
 }
+
 function __birthday_paradoxPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#birthday_paradoxPresets',[{label:'默认参数',labelEn:'Default',values:{'n':'23', 'd':'365'}},

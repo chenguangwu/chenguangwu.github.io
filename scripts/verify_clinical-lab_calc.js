@@ -1842,6 +1842,12 @@ const CASES = [
     "INRLEGACY OK"
   ],
   "ref": "第526批：旧历史缺少/无效适应症时不再直接 calc 沿用当前选择，清空目标并提示重新选择；有效记录仍正常回放。"
+},
+{
+  "slug": "clinical-lab/cardiac-marker-curve",
+  "clicks": ["var src=globalThis.__tbFs.readFileSync('tools/clinical-lab/cardiac-marker-curve.html','utf8');var ok=src.indexOf(\"var __cmcComplete=('测点' in rec)\")>=0&&src.indexOf('if(__cmcComplete){ analyze(); }')>=0&&src.indexOf('缺少测点时序，无法按旧记录重算曲线')>=0;document.getElementById('__tbProbe').textContent='CMCHIST '+(ok?'OK':'BAD');"],
+  "expect": ["CMCHIST OK"],
+  "ref": "第590批：旧历史缺测点时序时仅恢复标量参数并提示，不再用当前 points 冒充旧记录重算。"
 }
 ];
 async function main() {

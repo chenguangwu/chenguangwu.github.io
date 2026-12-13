@@ -128,6 +128,13 @@ const CASES = [
   "clicks": ["var s=document.getElementById('inShape');s.value='arch';calc();"],
   "expect": ["22.85 m","半圆拱+直墙","16 根"],
   "ref": "拱形断面展开长度 2×(H−B/2)+πB/2，12×8 取 22.85 m，根数随长度变化"
+},
+{
+  "slug": "tunnel/gas-monitor",
+  "inputs": {"inGas": "3", "inO2": "20"},
+  "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/tunnel/gas-monitor.html','utf8');var ok=src.indexOf('function __gas_monitorRisk')>=0&&src.indexOf('High risk / action required')>=0&&src.indexOf(\"(en?'Pass':'通过')\")<0;document.getElementById('__tbProbe').textContent='GASRISK '+(ok?'OK':'BAD');"],
+  "expect": ["GASRISK OK"],
+  "ref": "第590批：历史表按结果风险分级显示高危/报警，不再把有效输入一律标为通过。"
 }
 ];
 

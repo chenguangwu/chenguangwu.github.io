@@ -471,6 +471,12 @@ function __gas_monitorScore(t){
     if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
     return 1;
 }
+function __gas_monitorRisk(t){
+    var s=String(t||'');
+    if(/高浓度高危|撤人|断电|撤离|爆炸浓度|高于爆炸上限|Extreme risk|Evacuat|power.cut|Explosive range|Above upper limit/i.test(s)) return 2;
+    if(/达到报警|Alarm threshold reached|报警/i.test(s)) return 1;
+    return 0;
+}
 function __gas_monitorTime(t){
     var d=new Date(t);
     function q(x){return (x<10?'0':'')+x;}
@@ -479,12 +485,12 @@ function __gas_monitorTime(t){
 function __gas_monitorRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Risk status':'风险状态',rk]);
         var rows=arr.map(function(it){
             var row=[__gas_monitorTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var risk=__gas_monitorRisk(it.d[rk]);
+            row.push(risk>=2?(en?'High risk / action required':'高危/须处置'):(risk===1?(en?'Alarm threshold reached':'达到报警'):(en?'Below alarm threshold':'未达报警阈值')));
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });

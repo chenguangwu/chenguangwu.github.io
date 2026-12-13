@@ -5636,9 +5636,9 @@ const CASES = [
   ref: "公式框须声明 N≤D 适用区间与 N>D 必然重复；节流须补末次输入；无效结果不得导出当前明细。"
 },{
   slug: "life/birthday-paradox",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/birthday-paradox.html','utf8');var ok=h.indexOf('var cell=(typeof csvCell')>=0&&h.indexOf('function __birthday_paradoxExport')>=0&&h.indexOf('不再抛 Can\\'t find variable: csvCell')>=0;document.getElementById('__tbProbe').textContent='BDCSV '+(ok?'OK':'BAD');"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/birthday-paradox.html','utf8');var st=h.slice(h.indexOf('function __birthday_paradoxExport'));var body=st.slice(0,st.indexOf('function __birthday_paradoxPresets'));var ok=body.indexOf('typeof csvCell')>=0&&body.indexOf('typeof save!==')>=0&&!/if \\(typeof TBKit ===/.test(body);document.getElementById('__tbProbe').textContent='BDCSV '+(ok?'OK':'BAD');"],
   expect: ["BDCSV OK"],
-  ref: "生日悖论导出明细在共享层未挂 csvCell 时必须走页面本地兜底，不能再抛 Can't find variable: csvCell。"
+  ref: "生日悖论导出不再以 TBKit 加载为前置条件，共享层缺失时本地 CSV 单元格转义与 Blob 下载兜底仍可用。"
 },{
   slug: "life/detector-checker-strength",
   inputs: { pwdInput: "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890!@#$%^&*()" },
