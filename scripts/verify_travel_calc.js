@@ -1132,7 +1132,10 @@ const CASES = [
 
   ,{ slug: "travel/jet-lag-recovery", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/travel/jet-lag-recovery.html','utf8');var ok=h.indexOf('const localWake = ((wakeHour + diff) % 24 + 24) % 24;')>=0&&h.indexOf('当地 ${fmtClock(localWake)}')>=0&&h.indexOf('前者为出发地生物钟')>=0&&h.indexOf('落地后按目的地当地时间执行')<0;document.getElementById('__tbProbe').textContent='JET585 '+(ok?'OK':'BAD');"], expect: ["JET585 OK"], ref: "第585批：时间轴同时给出发地生物钟与目的地当地钟点（当地=生物钟+时差），删除按出发地钟点在当地执行的矛盾说明。" }
 
-];
+  ,{ slug: "travel/jet-lag-recovery", inputs: {"fromTz":"-5","toTz":"0","flightHours":"7","travelDate":"2026-03-15","departTime":"morning","adaptLevel":"normal"}, expect: ["+4小时"], ref: "第588批：行程日期 2026-03-15 美国已进入夏令时、欧洲尚未切换，纽约 UTC-4、伦敦 UTC+0，差值为 +4 而非固定偏移的 +5。" }
+
+
+  ,{ slug: "travel/timezone-lookup", inputs: {"input":"London"}, clicks: ["var cap='';ToolBox.downloadText=function(n,c){cap=c};validate();__timezone_lookupExport();var ok=cap.indexOf('Europe/London')>=0&&cap.indexOf('当地日期')>=0&&cap.indexOf('夏令时口径')>=0&&cap.indexOf('查询时刻')>=0;document.getElementById('__tbProbe').textContent='TZCSV588 '+(ok?'OK':'BAD '+cap.slice(0,120));"], expect: ["TZCSV588 OK"], ref: "第588批：时区导出按每个匹配逐行输出查询时刻、IANA、城市、UTC 偏移、当地日期时间与夏令时口径，不再压成一个结果字段。" }];
 async function main() {
   const only = process.argv.slice(2);
   const cases = (only.length ? CASES.filter((c) => c && only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES).filter(Boolean);

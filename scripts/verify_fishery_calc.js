@@ -1021,6 +1021,8 @@ const CASES = [
     expect: ["FISHP0 OK"],
     ref: "第371批：功率为 0 时不再用精养水体系数输出数十万尾/亩的推荐密度，改为不可评估提示并清除旧表/标尺/图。"
   },
+  { slug: "fishery/harvest-size-price", inputs: {"biomass":"3000","curW":"420","sgr":"1.2","fcr":"1.5","feedPrice":"9"}, clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fishery/harvest-size-price.html','utf8');var ok=src.indexOf('当前输入（存塘kg')>=0&&src.indexOf('不建模水温')>=0&&src.indexOf('该旧记录未保存价格档位')>=0&&src.indexOf('历史旧表不会作为当前结果导出')>=0;document.getElementById('__tbProbe').textContent='HSP588 '+(ok?'OK':'BAD');"], expect: ["HSP588 OK"], ref: "第588批：当前明细 CSV 末尾附当前输入与模型限制（水温/溶氧/疾病/死亡率/鱼价未建模）；旧记录缺档位时明确提示保留当前档位需核对；无效态拒绝导出历史表。" }
+
 ];
 
 async function main() {

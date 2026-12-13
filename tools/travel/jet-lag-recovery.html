@@ -156,36 +156,40 @@
           <div data-tb="preset" data-tb-presets='[{"label":"飞行时长(小时)12·出发地时区8·目的地时区8·出发时间…","labelEn":"flightHours=12 · fromTz=8 · toTz=8 · de…","values":{"flightHours":"12","fromTz":"8","toTz":"8","departTime":"morning","adaptLevel":"normal"}}]'></div>
 <label for="fromTz">出发地时区</label>
           <select id="fromTz" onchange="calc()">
-            <option value="8">🇨🇳 北京 (UTC+8)</option>
-            <option value="9">🇯🇵 东京 (UTC+9)</option>
-            <option value="0">🇬🇧 伦敦 (UTC+0)</option>
-            <option value="1">🇫🇷 巴黎 (UTC+1)</option>
-            <option value="-5">🇺🇸 纽约 (UTC-5)</option>
-            <option value="-8">🇺🇸 洛杉矶 (UTC-8)</option>
-            <option value="10">🇦🇺 悉尼 (UTC+10)</option>
-            <option value="4">🇦🇪 迪拜 (UTC+4)</option>
-            <option value="-3">🇧🇷 圣保罗 (UTC-3)</option>
-            <option value="5.5">🇮🇳 新德里 (UTC+5:30)</option>
-            <option value="7">🇹🇭 曼谷 (UTC+7)</option>
+            <option data-tz="Asia/Shanghai" value="8">🇨🇳 北京 (UTC+8)</option>
+            <option data-tz="Asia/Tokyo" value="9">🇯🇵 东京 (UTC+9)</option>
+            <option data-tz="Europe/London" value="0">🇬🇧 伦敦 (UTC+0)</option>
+            <option data-tz="Europe/Paris" value="1">🇫🇷 巴黎 (UTC+1)</option>
+            <option data-tz="America/New_York" value="-5">🇺🇸 纽约 (UTC-5)</option>
+            <option data-tz="America/Los_Angeles" value="-8">🇺🇸 洛杉矶 (UTC-8)</option>
+            <option data-tz="Australia/Sydney" value="10">🇦🇺 悉尼 (UTC+10)</option>
+            <option data-tz="Asia/Dubai" value="4">🇦🇪 迪拜 (UTC+4)</option>
+            <option data-tz="America/Sao_Paulo" value="-3">🇧🇷 圣保罗 (UTC-3)</option>
+            <option data-tz="Asia/Kolkata" value="5.5">🇮🇳 新德里 (UTC+5:30)</option>
+            <option data-tz="Asia/Bangkok" value="7">🇹🇭 曼谷 (UTC+7)</option>
           </select>
         </div>
         <div>
           <label for="toTz">目的地时区</label>
           <select id="toTz" onchange="calc()">
-            <option value="-5">🇺🇸 纽约 (UTC-5)</option>
-            <option value="-8">🇺🇸 洛杉矶 (UTC-8)</option>
-            <option value="0">🇬🇧 伦敦 (UTC+0)</option>
-            <option value="1">🇫🇷 巴黎 (UTC+1)</option>
-            <option value="8" selected>🇨🇳 北京 (UTC+8)</option>
-            <option value="9">🇯🇵 东京 (UTC+9)</option>
-            <option value="10">🇦🇺 悉尼 (UTC+10)</option>
-            <option value="4">🇦🇪 迪拜 (UTC+4)</option>
+            <option data-tz="America/New_York" value="-5">🇺🇸 纽约 (UTC-5)</option>
+            <option data-tz="America/Los_Angeles" value="-8">🇺🇸 洛杉矶 (UTC-8)</option>
+            <option data-tz="Europe/London" value="0">🇬🇧 伦敦 (UTC+0)</option>
+            <option data-tz="Europe/Paris" value="1">🇫🇷 巴黎 (UTC+1)</option>
+            <option data-tz="Asia/Shanghai" value="8" selected>🇨🇳 北京 (UTC+8)</option>
+            <option data-tz="Asia/Tokyo" value="9">🇯🇵 东京 (UTC+9)</option>
+            <option data-tz="Australia/Sydney" value="10">🇦🇺 悉尼 (UTC+10)</option>
+            <option data-tz="Asia/Dubai" value="4">🇦🇪 迪拜 (UTC+4)</option>
           </select>
         </div>
       </div>
 
       <div class="input-row">
         <div>
+        <div>
+          <label for="travelDate">行程日期（可选，按当地夏令时计算）</label>
+          <input type="date" id="travelDate" onchange="calc()">
+        </div>
           <label for="flightHours">飞行时长(小时)</label>
           <input type="number" id="flightHours" value="12" min="1" step="0.5" oninput="calc()" placeholder="如 12">
         </div>
@@ -213,7 +217,8 @@
       </div>
 
       <div class="time-hero">
-        <div class="diff" id="diffText">+0小时</div>
+        <div id="tzBasis" style="font-size:12px;opacity:.85;"></div>
+<div class="diff" id="diffText">+0小时</div>
         <div class="sub" id="recoveryText">预计恢复 0 天</div>
       </div>
 
@@ -385,10 +390,25 @@ function switchTab(tab, btn) {
   if (tab === 'timeline') renderTimeline();
 }
 
+function __jlUtcOffset(zone, dateStr) {
+  if (!zone) return null;
+  const d = dateStr ? new Date(dateStr + 'T12:00:00Z') : new Date();
+  if (isNaN(d.getTime())) return null;
+  try {
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: zone, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(d).reduce((a, x) => (a[x.type] = x.value, a), {});
+    const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute);
+    return Math.round((asUtc - d.getTime()) / 60000) / 60;
+  } catch (e) { return null; }
+}
 function calc() {
   const en=__jlIsEn();
-  const from = +document.getElementById('fromTz').value;
-  const to = +document.getElementById('toTz').value;
+  const dateStr = (document.getElementById('travelDate') || {}).value || '';
+  const fromSel = document.getElementById('fromTz').selectedOptions[0];
+  const toSel = document.getElementById('toTz').selectedOptions[0];
+  const fromDst = dateStr ? __jlUtcOffset(fromSel && fromSel.dataset.tz, dateStr) : null;
+  const toDst = dateStr ? __jlUtcOffset(toSel && toSel.dataset.tz, dateStr) : null;
+  const from = fromDst === null ? +document.getElementById('fromTz').value : fromDst;
+  const to = toDst === null ? +document.getElementById('toTz').value : toDst;
   const hoursRaw = document.getElementById('flightHours').value.trim();
   const hours = parseFloat(hoursRaw);
   const adaptLevel = document.getElementById('adaptLevel').value;
@@ -423,6 +443,7 @@ function calc() {
   const arriveClock = String(arriveH).padStart(2, '0') + ':' + String(arriveM).padStart(2, '0');
 
   const __g1=(diff > 0 ? '+' : '') + diff + (en?' h':'小时');document.getElementById('diffText').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  document.getElementById('tzBasis').textContent = dateStr ? (en?'Offsets use the selected travel date and local daylight-saving rules: origin UTC'+(from>=0?'+':'')+from+', destination UTC'+(to>=0?'+':'')+to : '按所选日期与当地夏令时规则：出发地 UTC'+(from>=0?'+':'')+from+'，目的地 UTC'+(to>=0?'+':'')+to) : (en?'No travel date entered: using each city’s standard UTC offset; daylight saving is not applied.':'未填行程日期：按各城市标准 UTC 偏移计算，未应用夏令时。');
   document.getElementById('recoveryText').textContent=recoveryText + (diff > 0 ? (en?' · Flying east (harder)':' · 向东飞行（较难）') : diff < 0 ? (en?' · Flying west (easier)':' · 向西飞行（较易）') : (en?' · Same time zone; mainly recovering flight fatigue':' · 同时区，主要恢复飞行疲劳'));
 
   let html = '';

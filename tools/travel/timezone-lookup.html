@@ -482,6 +482,7 @@ function __tzLocalStamp(now){
   }
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">'+(en?'⚠ The result contains invalid values; please check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}out.innerHTML=__h1;
   // 有匹配结果时每 30 秒刷新一次各地当前时间；页面隐藏时停止，回到前台立即刷新。
+  window.__tzLastQuery={at:new Date(),raw:raw,results:results,en:en};
   if(results.length>0){window.__tzTimer=setInterval(validate,30000);}
 }
 document.addEventListener('visibilitychange',function(){
@@ -620,18 +621,28 @@ function __timezone_lookupExtras(){
     __timezone_lookupRender(keys,rk,en);
 }
 function __timezone_lookupExport(){
-    var snap=__timezone_lookupSnap();
-    var resEl=document.getElementById('output');
-    var resText=(resEl&&resEl.textContent||'').replace(/\s+/g,' ').trim();
-    if(Object.keys(snap).length===0||!resText){
+    var q=window.__tzLastQuery;
+    if(!q||!q.results||!q.results.length){
         var msg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid current result to export.':'当前没有可导出的有效查询结果，请先输入城市或时区。';
         if(window.ToolBox&&typeof ToolBox.showToast==='function'){ToolBox.showToast(msg);}
         return;
     }
-    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||(typeof ToolBox!=='undefined'&&ToolBox.util&&ToolBox.util.isEn&&ToolBox.util.isEn);
-    var rows=[[en?'Field':'项目',en?'Value':'值']];
-    Object.keys(snap).forEach(function(k){rows.push([k,String(snap[k])]);});
-    rows.push([en?'Current result':'当前结果',resText]);
+    var en=!!q.en;
+    var now=q.at;function __pad2(n){return String(n).padStart(2,'0');}var stamp=now.getFullYear()+'-'+__pad2(now.getMonth()+1)+'-'+__pad2(now.getDate())+' '+__pad2(now.getHours())+':'+__pad2(now.getMinutes())+':'+__pad2(now.getSeconds());
+    var rows=[en?['Query time','Input','IANA zone','Name','Representative city','UTC offset','Local date','Local time','DST basis']:['查询时刻','输入','IANA 时区','名称','代表城市','UTC 偏移','当地日期','当地时间','夏令时口径']];
+    function __live(zone,date){
+        var p=new Intl.DateTimeFormat('en-US',{timeZone:zone,hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'short'}).formatToParts(date).reduce(function(a,x){a[x.type]=x.value;return a;},{});
+        var h=(+p.hour)%24, asUtc=Date.UTC(+p.year,+p.month-1,+p.day,h,+p.minute,+p.second), mins=Math.round((asUtc-date.getTime())/60000), abs=Math.abs(mins);
+        return {label:'UTC'+(mins>=0?'+':'-')+String(Math.floor(abs/60)).padStart(2,'0')+':'+String(abs%60).padStart(2,'0'),date:p.year+'-'+p.month+'-'+p.day,time:String(h).padStart(2,'0')+':'+p.minute+':'+p.second,abbr:p.timeZoneName||''};
+    }
+    q.results.forEach(function(r){
+        var live=__live(r.key,now);
+        var e=(typeof TZ_EN!=='undefined'&&TZ_EN[r.key])?TZ_EN[r.key]:null;
+        var cn=(en&&e)?e.cnEn:r.cn, city=(en&&e)?e.cityEn:r.city;
+        rows.push([stamp,q.raw,r.key,cn||'',city||'',live.label,live.date,live.time,en?'Offset computed by browser rules for the query date':'按查询日期由浏览器时区规则计算，已含夏令时']);
+    });
+    rows.push([]);
+    rows.push([en?'Note':'说明',en?'Queries use the browser time-zone database; current time refreshes every 30 seconds on screen. The CSV is a snapshot at the query time shown above.':'时区数据来自浏览器时区库；页面时间每 30 秒刷新，CSV 为上述查询时刻的快照。']);
     var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
     if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('timezone-lookup.csv',csv,'text/csv;charset=utf-8');}
 }

@@ -1255,6 +1255,10 @@ const CASES = [
 
 { slug:"healthcare/gfr-cockcroft", inputs:{age:"50",weight:"70",scr:"88.4",sex:"1",height:"50",wtBasis:"ibw"}, clicks:["calc()"], expect:["Devine 理想体重公式得到非正数"], ref:"第392批：身高 50 cm 代入 Devine 男性 IBW=50+0.91×(50−152.4) 为负，选择 IBW 口径时必须拒绝，不能拿负体重算 CrCl。" }
   ,{ slug:"healthcare/egfr-calculator", inputs:{scr:"1",age:"50",sex:"3",scrUnit:"mgdl"}, clicks:["calc()"], expect:["请选择合法性别"], ref:"第392批：性别只接受 1/2，枚举外值不得按男性计算。" }
+  ,{ slug: "healthcare/body-fat-estimator", inputs: {"weight":"20","height":"180","age":"1","sex":"1"}, expect: ["超出 Deurenberg"], ref: "第588批：儿童极端组合算出负体脂时不再输出数值，提示超出公式合理范围并建议其他方法；女性预设性别编码改为 2。" }
+
+  ,{ slug: "healthcare/body-fat-estimator", inputs: {"weight":"65","height":"170","age":"30","sex":"1"}, clicks: ["document.querySelectorAll('#body_fat_estimatorPresets button')[2].click()"], expect: ["30.7", "体脂率"], ref: "第588批：中年女性预设 sex 由 0 改为 2，点击后不再触发非法性别，按 60kg/165cm/42 岁算出 30.7%。" }
+
 ];
 
 async function main() {

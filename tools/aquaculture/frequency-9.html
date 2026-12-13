@@ -474,17 +474,32 @@ function __frequency_9Extras(){
     __frequency_9Render(keys,rk,en);
 }
 function __frequency_9Export(){
-    if(window.__aqValid===false){try{ToolBox.showToast('当前输入无效，请修正后再导出','warning');}catch(e){} return;}
-    if (typeof TBKit === 'undefined') return;
-    var snap=__frequency_9Snap(),keys=Object.keys(snap),en=(TBKit.util&&TBKit.util.isEn())?true:false,res=__frequency_9ResText();
-    if(!keys.length||!res||__frequency_9Score(res)===0){ToolBox.showToast(en?'No valid current result to export':'当前没有有效结果可导出','warning');return;}
-    var tbl=document.createElement('table'),hr=document.createElement('tr');
-    [en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',en?'Result':'结果']).forEach(function(x){var th=document.createElement('th');th.textContent=x;hr.appendChild(th);});tbl.appendChild(hr);
-    var tr=document.createElement('tr'),td=document.createElement('td');td.textContent=__frequency_9Time(Date.now());tr.appendChild(td);
-    keys.forEach(function(k){var c=document.createElement('td');c.textContent=snap[k];tr.appendChild(c);});
-    var vd=document.createElement('td');vd.textContent=en?'Pass':'通过';tr.appendChild(vd);
-    var rs=document.createElement('td');rs.textContent=res;tr.appendChild(rs);tbl.appendChild(tr);
-    TBKit.util.exportTable(tbl,'frequency-9-current.csv');
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+    if(window.__aqValid===false){try{ToolBox.showToast(en?'Fix the invalid inputs before exporting':'当前输入无效，请修正后再导出','warning');}catch(e){} return;}
+    if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportCsv) return;
+    var iv=readInputs();
+    if(!iv.valid){try{ToolBox.showToast(en?'Fix the invalid inputs before exporting':'当前输入无效，请修正后再导出','warning');}catch(e){} return;}
+    var br=baseRate(iv.weight), tf=tempFactor(iv.temp), rate=br*tf*iv.coef;
+    var daily=iv.hasBiomass?rate/100*iv.biomass:null;
+    var times=iv.temp<10?0:feedTimes(iv.weight);
+    var perTime=(daily!==null&&times>0)?daily/times:null;
+    var sel=document.getElementById('species');
+    var species=sel&&sel.selectedIndex>=0?sel.options[sel.selectedIndex].text:'';
+    var rows=[en?['Item','Value','Unit']:['项目','数值','单位']];
+    rows.push([en?'Calculated at':'计算时间',__frequency_9Time(Date.now()),'']);
+    rows.push([en?'Average fish weight':'鱼体均重',iv.weight,en?'g':'克']);
+    rows.push([en?'Water temperature':'水温',iv.temp,en?'degC':'℃']);
+    rows.push([en?'Stock biomass':'存塘总量',iv.hasBiomass?iv.biomass:(en?'(blank)':'（未填写）'),en?'kg':'公斤']);
+    rows.push([en?'Species / coefficient':'品种 / 系数',species+' / '+iv.coef.toFixed(1),'']);
+    rows.push([en?'Daily feeding rate':'日投喂率',rate.toFixed(2),'%']);
+    rows.push([en?'Daily feed':'日投喂量',daily===null?(en?'(not calculated; biomass blank)':'（未折算；存塘未填）'):daily.toFixed(2),daily===null?'':(en?'kg':'公斤')]);
+    rows.push([en?'Feedings per day':'建议投喂次数',times,'']);
+    rows.push([en?'Feed per feeding':'每次投喂量',perTime===null?(en?'(not calculated)':'（未折算）'):perTime.toFixed(2),perTime===null?'':(en?'kg':'公斤')]);
+    rows.push([en?'Feed per tonne of fish per day':'每吨鱼日投喂',(rate/100*1000).toFixed(2),en?'kg':'公斤']);
+    rows.push([en?'Suggested pellet size':'建议饲料粒径',pelletSize(iv.weight),'']);
+    rows.push([]);
+    rows.push([en?'Model limitation':'模型限制',en?'Empirical warm-water fish/shrimp rate adjusted by water temperature and species coefficient; not for cold-water or special species. Verify against actual feeding, water quality and weather.':'温水性鱼类/虾蟹经验投喂率，按水温系数与品种系数修正；不适用于冷水鱼或特殊品种，须结合实测采食、水质与天气调整。','']);
+    TBKit.util.exportCsv('frequency-9-current.csv',rows);
 }
 function __frequency_9Presets(){
     if (typeof TBKit === 'undefined') return;
