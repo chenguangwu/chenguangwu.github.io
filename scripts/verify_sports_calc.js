@@ -490,6 +490,10 @@ const CASES = [
 { slug: "sports/yoga-pose-generator", inputs: {"difficulty":"beginner","duration":"20","focus":"flexibility"}, clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/yoga-pose-generator.html','utf8');var ok=src.indexOf('Total hold (s)')>=0&&src.indexOf('保持口径')>=0&&src.indexOf('split it between left and right')>=0;document.getElementById('__tbProbe').textContent='YOGA588 '+(ok?'OK':'BAD');"], expect: ["YOGA588 OK"], ref: "第588批：瑜伽导出表头与阶段按当前语言输出，新增总保持时长与单侧左右分配说明，不再固定中文。"},
 { slug: "sports/heart-rate-3", inputs: {"hrPeak":"170","hr1":"35","hr2":"35","hr3":"35"}, expect: ["运动停止心率 100–230"], ref: "第590批：恢复心率 35 低于页面声明下限 40，不得继续给出优秀评级。" },
 { slug: "sports/heart-rate-3", inputs: {"hrPeak":"170","hr1":"120","hr2":"110","hr3":"100"}, expect: ["不能单独判定恢复能力正常"], ref: "第592批：无回升但仅凭三分钟残余比例也不得断言恢复节奏正常，改为描述本次比例并提示需专业评估。" }
+  ,{"slug":"sports/heart-rate-2","inputs":{"rrData":"800 900"},"expect":["SDSD (ms)","—","按样本标准差（分母 n−1）为未定义"],"ref":"第595批：2 个间期只有 1 个相邻差值，SDSD 按 n−1 应为未定义，不再显示 0。"},
+  {"slug":"sports/heart-rate-2","inputs":{"rrData":"800 900 850"},"expect":["SDSD (ms)","106.1"],"ref":"第595批：差值 100、−50，均值 25，样本方差 (75²+75²)/1=11250，SDSD=106.1。"}
+  ,{"slug":"sports/calc-heart-rate-1","inputs":{"age":"30.5","restHr":"60","formula":"fox"},"expect":["整数年龄（1–120 岁）"],"ref":"第595批：年龄声明 step=1，30.5 岁应报整数校验，不再继续出区间。"},
+  {"slug":"sports/calc-heart-rate-1","inputs":{"age":"30","restHr":"60","formula":"manual","maxHr":"500"},"expect":["有效的最大心率（100–240 bpm）"],"ref":"第595批：手动最大心率 500 超出 100–240，应报错并清空区间。"}
 ];
 
 // ---------------------------------------------------------------- main

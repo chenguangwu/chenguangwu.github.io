@@ -817,6 +817,7 @@ const CASES = [
   },
 
   { slug: "securities/beta-covariance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/securities/beta-covariance.html','utf8');var ok=h.indexOf('var __bcValid=false;')>=0&&h.indexOf('clearBcAux();')>=0&&h.indexOf('if (!__bcValid || !isFinite(cov)')>=0;document.getElementById('__tbProbe').textContent='BETASTALE576 '+(ok?'OK':'BAD');"], expect: ["BETASTALE576 OK"], ref: "第576批：输入变化即失效并清空辅助表，导出前共享有效状态。" }
+  ,{"slug":"securities/information-ratio","inputs":{"ex":"0.01,abc"},"clicks":["globalThis.TBKit=globalThis.TBKit||{};TBKit.util={isEn:function(){return true;}};calcTool();"],"expect":["are not valid numbers"],"ref":"第595批：英文态非法序列错误提示必须为英文，不再固定中文。"}
 ];
 
 async function main() {

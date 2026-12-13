@@ -138,7 +138,7 @@
     <h2 data-zh="由主动收益序列求信息比率">Information Ratio Calculator</h2>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">信息比率 IR = 平均主动收益 ÷ 跟踪误差；主动收益 = 组合收益 − 基准收益；跟踪误差 = 主动收益序列的标准差（年化再乘 √年周期数）；IR 越高说明单位主动风险的超额收益越稳定，一般 IR 大于 0.5 视为良好、大于 1.0 为优秀。</div>
+      <div class="formula-eq">信息比率 IR = 平均主动收益 ÷ 跟踪误差；主动收益 = 组合收益 − 基准收益；跟踪误差 = 主动收益序列的总体标准差（分母 N，本页不做年化，页面无周期输入）；IR 越高说明单位主动风险的超额收益越稳定。常见 >0.5 / >1.0 的说法只是经验参考，需结合策略、基准与统计周期判断。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入组合与基准的超额收益序列（逗号或空格分隔），求信息比率。">Compute the information ratio from a series of active returns.</p>
 
@@ -289,6 +289,7 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __irEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
 function __irEsc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function parseIrSeries(raw){
   var tokens=String(raw==null?'':raw).split(/[\s,;]+/).filter(Boolean);
@@ -306,15 +307,15 @@ function clearIrAux(){
 function calcTool(){
               var __ig=__tbInputGuard(['ex'],["超额收益序列"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));clearIrAux();return;}
 const p=parseIrSeries(document.getElementById('ex').value);
-            if(p.bad.length){ToolBox.setResult('result','<p style="color:var(--danger);">第 '+p.bad.slice(0,3).join('、')+' 项不是有效数值（不能含字母或残缺数字），请逐项核对后再计算。</p>');clearIrAux();return;}
+            if(p.bad.length){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__irEn()?'Item(s) '+p.bad.slice(0,3).join(', ')+' are not valid numbers (letters or partial numbers are not accepted); please correct them and recalculate.':'第 '+p.bad.slice(0,3).join('、')+' 项不是有效数值（不能含字母或残缺数字），请逐项核对后再计算。')+'</p>');clearIrAux();return;}
 const raw=p.vals;
             const mean=raw.reduce((a,b)=>a+b,0)/raw.length;
             let v=0; for(const x of raw){ v+=Math.pow(x-mean,2); }
             const te=Math.sqrt(v/raw.length);
-            if(te===0){ToolBox.setResult('result',dataGrid([['—','信息比率 IR']])+'<p style="color:var(--danger);">跟踪误差为 0（所有主动收益相等或仅一项），信息比率无法由该序列计算。</p>');clearIrAux();return;}
+            if(te===0){ToolBox.setResult('result',dataGrid([['—',__irEn()?'Information Ratio':'信息比率 IR']])+'<p style="color:var(--danger);">'+(__irEn()?'Tracking error is 0 (all active returns are equal, or only one value was entered), so the information ratio cannot be computed from this series.':'跟踪误差为 0（所有主动收益相等或仅一项），信息比率无法由该序列计算。')+'</p>');clearIrAux();return;}
             const ir=mean/te;
             const __g2=dataGrid([
-                [ir.toFixed(3),'信息比率 IR']
+                [ir.toFixed(3),__irEn()?'IR (not annualized)':'信息比率 IR（未年化）']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('ex').value = '0.01, -0.005, 0.008, 0.002, -0.003';
