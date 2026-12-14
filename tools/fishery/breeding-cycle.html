@@ -347,6 +347,7 @@ const SPECIES_DATA = {
 const TEMP_FACTOR = { low:0.5, opt:1.0, high:0.85 };
 
 let lastResult = '';
+let lastSnapshot = null;
 function num(id){ return +document.getElementById(id).value || 0; }
 
 function onSpeciesChange(){
@@ -428,6 +429,7 @@ const sp = document.getElementById('species').value;
   ];
 
   const tempLabel = tempRange==='low' ? (en?'Cold':'低温') : tempRange==='opt' ? (en?'Optimal':'最适') : (en?'Warm':'高温');
+  lastSnapshot = { sp, projName: document.getElementById('projName').value.trim() };
   lastResult = (en?`Breeding cycle plan - ${sName}
 ====================
 Stocking date: ${fmtDate(stockDate)}
@@ -488,11 +490,11 @@ function loadHistory(){
 }
 
 function saveHistory(){
-  if (!lastResult) { ToolBox.showToast(i18nText(), 'warning'); return; }
+  if (!lastResult || !lastSnapshot) { ToolBox.showToast(i18nText(), 'warning'); return; }
   var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const list = loadHistory();
-  const sp = document.getElementById('species').value;
-  const projName = document.getElementById('projName').value || `${en?SPECIES_DATA[sp].nameEn:SPECIES_DATA[sp].name}-${list.length+1}`;
+  const sp = lastSnapshot.sp;
+  const projName = lastSnapshot.projName || `${en?SPECIES_DATA[sp].nameEn:SPECIES_DATA[sp].name}-${list.length+1}`;
   list.unshift({
     name: projName,
     species: SPECIES_DATA[sp].name,
@@ -546,6 +548,8 @@ ToolBox.initToolTheme();
 </script><script>
 // tool-intro折叠交互
 document.addEventListener('DOMContentLoaded',function(){
+  var __pn=document.getElementById('projName');
+  if(__pn) __pn.addEventListener('input',function(){ lastResult=''; lastSnapshot=null; var __r=document.getElementById('result'); if(__r)__r.innerHTML=''; });
   var headers=document.querySelectorAll('.tool-intro-header');
   headers.forEach(function(h){
     h.addEventListener('click',function(){
