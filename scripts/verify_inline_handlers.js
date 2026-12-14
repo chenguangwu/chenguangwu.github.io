@@ -44,36 +44,105 @@ function staticFixedPages() {
   };
 }
 
+/**
+ * 全站内联处理器 → 全局函数解析（静态、无浏览器）。
+ * 判定口径：属性里被 `name(` 形式调用的标识符，必须能满足其一——
+ * ① 是 JS 关键字/内建全局；② 页内非 module 内联脚本里 `function name(`/`name = function`/`window.name =`；
+ * ③ 页面引用的本地外置脚本（/js/*.js、相对路径）里有同名定义。
+ * 历史缺陷：`copyRes()`（浓度稀释 / 木材收缩）、`downloadDraft()`（租赁合同）曾无定义，点击即 ReferenceError。
+ */
+const KEYWORDS = new Set([
+  "if", "else", "for", "while", "switch", "catch", "return", "typeof", "function", "new",
+  "var", "let", "const", "do", "try", "void", "delete", "in", "of", "instanceof", "yield",
+  "await", "async", "class", "throw", "case", "default", "break", "continue", "finally",
+  "with", "debugger", "export", "import", "extends", "super", "this",
+]);
+const JS_GLOBALS = new Set([
+  "alert", "confirm", "prompt", "print", "open", "close", "focus", "blur", "scrollTo", "scrollBy",
+  "postMessage", "setTimeout", "setInterval", "clearTimeout", "clearInterval", "requestAnimationFrame",
+  "parseInt", "parseFloat", "isNaN", "isFinite", "encodeURI", "encodeURIComponent", "decodeURI",
+  "decodeURIComponent", "eval", "Number", "String", "Boolean", "Array", "Object", "JSON", "Math",
+  "Date", "RegExp", "Error", "Promise", "Set", "Map", "Symbol", "BigInt", "Intl", "undefined",
+  "null", "true", "false", "window", "document", "event", "console", "localStorage",
+  "sessionStorage", "navigator", "location", "history", "screen", "URL", "URLSearchParams", "Blob",
+  "File", "FileReader", "FormData", "fetch", "atob", "btoa", "queueMicrotask", "structuredClone",
+  "crypto", "performance", "MutationObserver", "IntersectionObserver", "ResizeObserver", "Worker",
+  "WebSocket", "XMLHttpRequest", "Event", "CustomEvent", "AbortController", "getComputedStyle",
+  "matchMedia", "Image", "Audio", "Notification", "speechSynthesis", "requestIdleCallback",
+]);
+const SKIP_DIRS = new Set(["node_modules", ".git", "zh-tw", "_en-i18n", ".github", "scripts"]);
+
+function collectDefined(src, set) {
+  for (const m of src.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)) set.add(m[1]);
+  for (const m of src.matchAll(/\b(?:var|let|const)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)/g)) set.add(m[1]);
+  for (const m of src.matchAll(/(?:^|[;{}\s])([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?function\b/g)) set.add(m[1]);
+  for (const m of src.matchAll(/\bwindow\.([A-Za-z_$][\w$]*)\s*=/g)) set.add(m[1]);
+  for (const m of src.matchAll(/\bglobalThis\.([A-Za-z_$][\w$]*)\s*=/g)) set.add(m[1]);
+  return set;
+}
+
 function staticSiteHandlers() {
   const files = [];
   (function walk(dir) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.name.startsWith(".") && e.name !== ".nojekyll") continue;
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p);
+      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) walk(p); }
       else if (e.name.endsWith(".html")) files.push(p);
     }
-  })(path.join(ROOT, "tools"));
+  })(ROOT);
 
-  // 防空跑假绿：tools 目录缺失/为空时 files.length=0，不能判「0 页全部命中」
+  // 防空跑假绿：目录缺失/为空时不能判「0 页全部命中」
   if (files.length === 0) {
-    return { ok: false, got: "未扫描到任何工具页（tools 目录缺失或为空）" };
+    return { ok: false, got: "未扫描到任何 HTML 页（站点目录缺失或为空）" };
   }
+
+  const externalCache = new Map();
   const missing = [];
   for (const f of files) {
     const html = fs.readFileSync(f, "utf8");
-    const cleaned = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ");
-    for (const m of cleaned.matchAll(/\b(on\w+)\s*=\s*("[^"]*"|'[^']*')/gi)) {
-      for (const nm of m[2].slice(1, -1).matchAll(/(__[A-Za-z0-9_]+)\s*\(/g)) {
-        const n = nm[1];
-        if (SHARED[n] && SHARED[n].test(html)) continue;
-        const visible = new RegExp(`window\\.${n}\\s*=|function\\s+${n}\\s*\\(`).test(html);
-        if (!visible) missing.push(`${path.relative(ROOT, f)} | ${n}`);
+    if (!/\son[a-z]+\s*=/i.test(html)) continue;
+
+    const defined = new Set([...KEYWORDS, ...JS_GLOBALS]);
+    for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+      if (/\bsrc\s*=/.test(m[1] || "")) continue;
+      if (/type\s*=\s*["'](?:application\/ld\+json|application\/json|text\/template)["']/i.test(m[1] || "")) continue;
+      collectDefined(m[2], defined);
+    }
+    for (const m of html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)) {
+      const src = m[1];
+      if (/^(?:https?:)?\/\//i.test(src) || /^data:/i.test(src)) continue;
+      const rel = src.replace(/^\/+/, "").split("?")[0];
+      for (const cand of [path.join(ROOT, rel), path.join(path.dirname(f), rel)]) {
+        if (fs.existsSync(cand) && fs.statSync(cand).isFile()) {
+          if (!externalCache.has(cand)) externalCache.set(cand, fs.readFileSync(cand, "utf8"));
+          collectDefined(externalCache.get(cand), defined);
+          break;
+        }
+      }
+    }
+
+    const visible = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "<script></script>");
+    for (const m of visible.matchAll(/\son([a-z]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+      const body = (m[2] ?? m[3] ?? "").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+      if (!body.trim() || /\$\{/.test(body)) continue;
+      for (const c of body.matchAll(/([A-Za-z_$][\w$]*)\s*\(/g)) {
+        const name = c[1];
+        if (defined.has(name)) continue;
+        const before = body.slice(0, c.index).replace(/\s+$/, "");
+        if (before.endsWith(".") || before.endsWith("$") || /[\w$'"`]$/.test(before)) continue;
+        missing.push(`${path.relative(ROOT, f)} | on${m[1]} | ${name}`);
+      }
+      const lone = body.trim();
+      if (/^[A-Za-z_$][\w$]*$/.test(lone) && !defined.has(lone)) {
+        missing.push(`${path.relative(ROOT, f)} | on${m[1]} | ${lone}`);
       }
     }
   }
+  const uniq = [...new Set(missing)];
   return {
-    ok: missing.length === 0,
-    got: missing.length ? `缺定义 ${missing.length} 处: ${missing.slice(0, 5).join(" | ")}` : `${files.length} 页全部命中`,
+    ok: uniq.length === 0,
+    got: uniq.length ? `未解析处理器 ${uniq.length} 处: ${uniq.slice(0, 6).join(" | ")}` : `${files.length} 页内联处理器全部可全局解析`,
   };
 }
 
