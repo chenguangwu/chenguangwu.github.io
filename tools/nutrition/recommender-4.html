@@ -211,25 +211,28 @@
 </div>
 <script>
 const FOODS = [
-  {name:'燕麦', fiber:'10g/100g', suggestion:'早餐 30-50g'},
-  {name:'糙米', fiber:'3.5g/100g', suggestion:'替代白米饭 100-150g'},
-  {name:'黑豆', fiber:'15g/100g', suggestion:'煮粥或打豆浆 30g'},
-  {name:'苹果', fiber:'2.4g/100g', suggestion:'每日1个带皮吃'},
-  {name:'西兰花', fiber:'2.6g/100g', suggestion:'每日 100-200g'},
-  {name:'奇亚籽', fiber:'34g/100g', suggestion:'泡水或酸奶 10-15g'},
-  {name:'全麦面包', fiber:'6g/100g', suggestion:'早餐 50g'}
+  {name:'燕麦', fiber:'10g/100g', suggestion:'早餐 30-50g', en:'Oats', fiberEn:'10 g/100 g', suggEn:'30-50 g at breakfast'},
+  {name:'糙米', fiber:'3.5g/100g', suggestion:'替代白米饭 100-150g', en:'Brown rice', fiberEn:'3.5 g/100 g', suggEn:'100-150 g instead of white rice'},
+  {name:'黑豆', fiber:'15g/100g', suggestion:'煮粥或打豆浆 30g', en:'Black beans', fiberEn:'15 g/100 g', suggEn:'30 g in porridge or soy milk'},
+  {name:'苹果', fiber:'2.4g/100g', suggestion:'每日1个带皮吃', en:'Apple', fiberEn:'2.4 g/100 g', suggEn:'one a day, with the skin'},
+  {name:'西兰花', fiber:'2.6g/100g', suggestion:'每日 100-200g', en:'Broccoli', fiberEn:'2.6 g/100 g', suggEn:'100-200 g daily'},
+  {name:'奇亚籽', fiber:'34g/100g', suggestion:'泡水或酸奶 10-15g', en:'Chia seeds', fiberEn:'34 g/100 g', suggEn:'10-15 g in water or yogurt'},
+  {name:'全麦面包', fiber:'6g/100g', suggestion:'早餐 50g', en:'Whole wheat bread', fiberEn:'6 g/100 g', suggEn:'50 g at breakfast'}
 ];
 function rand(arr){return arr[Math.floor(Math.random()*arr.length)];}
 function gen(){
   const n=Math.min(+document.getElementById("cnt").value||5,50);
-  let h='<p style="margin-bottom:8px;">生成结果：</p>';
+  let h=(window.__tbIsEnNow&&window.__tbIsEnNow())?'<p style="margin-bottom:8px;">Generated foods:</p>':'<p style="margin-bottom:8px;">生成结果：</p>';
   for(let i=1;i<=n;i++){
     const f=rand(FOODS);
-    h+=`<p style="padding:4px 0;">${i}. <strong>${f.name}</strong>：膳食纤维 ${f.fiber}，建议 ${f.suggestion}。</p>`;
+    const en=(window.__tbIsEnNow?window.__tbIsEnNow():false);
+    h+=en?`<p style="padding:4px 0;">${i}. <strong>${f.en}</strong>: fiber ${f.fiberEn}, suggested ${f.suggEn}.</p>`:`<p style="padding:4px 0;">${i}. <strong>${f.name}</strong>：膳食纤维 ${f.fiber}，建议 ${f.suggestion}。</p>`;
   }
   const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById("res").innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById("res").innerHTML=__h0;
 }
 gen();
+// 解析期 isEn 不可靠（defer 的 i18n 尚未执行）⇒ 语言确定后重跑 gen()
+document.addEventListener('toolbox:langchange', function(){ try { gen(); } catch (e) {} });
 function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
 </script>
 
@@ -384,7 +387,7 @@ function __recommender_4Extras(){
     if(!keys.length) return;
     var res=__recommender_4ResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__recommender_4_last<1000) return;
@@ -411,7 +414,7 @@ function __recommender_4Export(){
         var box=document.querySelector('#recommender_4Table');
         if(!box||!box.querySelector('tr')){
             var snap=__recommender_4Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __recommender_4Render(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -442,7 +445,7 @@ else document.addEventListener('DOMContentLoaded', __recommender_4Boot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ ifwindow.__tbIsEnNow() en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -455,5 +458,27 @@ else document.addEventListener('DOMContentLoaded', __recommender_4Boot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['gen'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

@@ -211,30 +211,33 @@
 </div>
 <script>
 const FOODS = [
-  {name:'白米饭', gi:83, serve:150, carb:42},
-  {name:'燕麦片', gi:55, serve:40, carb:24},
-  {name:'全麦面包', gi:69, serve:30, carb:13},
-  {name:'红薯', gi:63, serve:150, carb:30},
-  {name:'苹果', gi:36, serve:120, carb:15},
-  {name:'香蕉', gi:51, serve:120, carb:28},
-  {name:'鹰嘴豆', gi:28, serve:150, carb:30},
-  {name:'西瓜', gi:72, serve:120, carb:11}
+  {name:'白米饭', gi:83, serve:150, carb:42, en:'White rice'},
+  {name:'燕麦片', gi:55, serve:40, carb:24, en:'Oats'},
+  {name:'全麦面包', gi:69, serve:30, carb:13, en:'Whole wheat bread'},
+  {name:'红薯', gi:63, serve:150, carb:30, en:'Sweet potato'},
+  {name:'苹果', gi:36, serve:120, carb:15, en:'Apple'},
+  {name:'香蕉', gi:51, serve:120, carb:28, en:'Banana'},
+  {name:'鹰嘴豆', gi:28, serve:150, carb:30, en:'Chickpeas'},
+  {name:'西瓜', gi:72, serve:120, carb:11, en:'Watermelon'}
 ];
 function gl(gi, carb){return gi * carb / 100;}
 // Per-serving GL categories: https://pmc.ncbi.nlm.nih.gov/articles/PMC9127965/
-function level(glVal){if(glVal>=20)return '高负荷';if(glVal>10)return '中负荷';return '低负荷';}
+function level(glVal, en){if(glVal>=20)return en?'High':'高负荷';if(glVal>10)return en?'Medium':'中负荷';return en?'Low':'低负荷';}
 function gen(){
   const n=Math.min(+document.getElementById("cnt").value||5,50);
-  let h='<p style="margin-bottom:8px;">生成结果：</p>';
+  let h=(window.__tbIsEnNow&&window.__tbIsEnNow())?'<p style="margin-bottom:8px;">Generated foods:</p>':'<p style="margin-bottom:8px;">生成结果：</p>';
   for(let i=1;i<=n;i++){
     const f=FOODS[Math.floor(Math.random()*FOODS.length)];
     const raw=gl(f.gi, f.carb);
     const val=raw.toFixed(1);
-    h+=`<p style="padding:4px 0;">${i}. <strong>${f.name}</strong>：GI ${f.gi}，每份 ${f.serve}g（碳水 ${f.carb}g），血糖负荷 ${val}（${level(raw)}）。</p>`;
+    const en=(window.__tbIsEnNow?window.__tbIsEnNow():false);
+    h+=en?`<p style="padding:4px 0;">${i}. <strong>${f.en}</strong>: GI ${f.gi}, serving ${f.serve} g (carbs ${f.carb} g), glycemic load ${val} (${level(raw, true)}).</p>`:`<p style="padding:4px 0;">${i}. <strong>${f.name}</strong>：GI ${f.gi}，每份 ${f.serve}g（碳水 ${f.carb}g），血糖负荷 ${val}（${level(raw)}）。</p>`;
   }
   const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById("res").innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById("res").innerHTML=__h0;
 }
 gen();
+// 解析期 isEn 不可靠（defer 的 i18n 尚未执行）⇒ 语言确定后重跑 gen()
+document.addEventListener('toolbox:langchange', function(){ try { gen(); } catch (e) {} });
 function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
 </script>
 
@@ -389,7 +392,7 @@ function __generator_glucose_loadExtras(){
     if(!keys.length) return;
     var res=__generator_glucose_loadResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__generator_glucose_load_last<1000) return;
@@ -416,7 +419,7 @@ function __generator_glucose_loadExport(){
         var box=document.querySelector('#generator_glucose_loadTable');
         if(!box||!box.querySelector('tr')){
             var snap=__generator_glucose_loadSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __generator_glucose_loadRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -447,7 +450,7 @@ else document.addEventListener('DOMContentLoaded', __generator_glucose_loadBoot)
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ ifwindow.__tbIsEnNow() en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -460,5 +463,27 @@ else document.addEventListener('DOMContentLoaded', __generator_glucose_loadBoot)
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['gen'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

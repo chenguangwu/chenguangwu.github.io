@@ -211,25 +211,28 @@
 </div>
 <script>
 const ITEMS = [
-  {name:'鸡蛋', protein:'6g/个', vitamin:'维生素D、B12'},
-  {name:'牛奶', protein:'3.3g/100ml', vitamin:'钙、维生素B2'},
-  {name:'豆腐', protein:'8g/100g', vitamin:'钙、铁'},
-  {name:'深海鱼', protein:'18g/100g', vitamin:'维生素D、Omega-3'},
-  {name:'西兰花', protein:'2.8g/100g', vitamin:'维生素C、K'},
-  {name:'坚果', protein:'15g/100g', vitamin:'维生素E、镁'},
-  {name:'瘦肉', protein:'20g/100g', vitamin:'维生素B6、锌'}
+  {name:'鸡蛋', protein:'6g/个', vitamin:'维生素D、B12', en:'Egg', proteinEn:'6 g each', vitEn:'Vitamin D, B12'},
+  {name:'牛奶', protein:'3.3g/100ml', vitamin:'钙、维生素B2', en:'Milk', proteinEn:'3.3 g/100 ml', vitEn:'Calcium, vitamin B2'},
+  {name:'豆腐', protein:'8g/100g', vitamin:'钙、铁', en:'Tofu', proteinEn:'8 g/100 g', vitEn:'Calcium, iron'},
+  {name:'深海鱼', protein:'18g/100g', vitamin:'维生素D、Omega-3', en:'Oily fish', proteinEn:'18 g/100 g', vitEn:'Vitamin D, omega-3'},
+  {name:'西兰花', protein:'2.8g/100g', vitamin:'维生素C、K', en:'Broccoli', proteinEn:'2.8 g/100 g', vitEn:'Vitamin C, K'},
+  {name:'坚果', protein:'15g/100g', vitamin:'维生素E、镁', en:'Nuts', proteinEn:'15 g/100 g', vitEn:'Vitamin E, magnesium'},
+  {name:'瘦肉', protein:'20g/100g', vitamin:'维生素B6、锌', en:'Lean meat', proteinEn:'20 g/100 g', vitEn:'Vitamin B6, zinc'}
 ];
 function rand(arr){return arr[Math.floor(Math.random()*arr.length)];}
 function gen(){
   const n=Math.min(+document.getElementById("cnt").value||5,50);
-  let h='<p style="margin-bottom:8px;">生成结果：</p>';
+  let h=(window.__tbIsEnNow&&window.__tbIsEnNow())?'<p style="margin-bottom:8px;">Generated foods:</p>':'<p style="margin-bottom:8px;">生成结果：</p>';
   for(let i=1;i<=n;i++){
     const it=rand(ITEMS);
-    h+=`<p style="padding:4px 0;">${i}. <strong>${it.name}</strong>：蛋白质 ${it.protein}，富含 ${it.vitamin}。</p>`;
+    const en=(window.__tbIsEnNow?window.__tbIsEnNow():false);
+    h+=en?`<p style="padding:4px 0;">${i}. <strong>${it.en}</strong>: protein ${it.proteinEn}, rich in ${it.vitEn}.</p>`:`<p style="padding:4px 0;">${i}. <strong>${it.name}</strong>：蛋白质 ${it.protein}，富含 ${it.vitamin}。</p>`;
   }
   const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById("res").innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById("res").innerHTML=__h0;
 }
 gen();
+// 解析期 isEn 不可靠（defer 的 i18n 尚未执行）⇒ 语言确定后重跑 gen()
+document.addEventListener('toolbox:langchange', function(){ try { gen(); } catch (e) {} });
 function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
 </script>
 
@@ -384,7 +387,7 @@ function __recommender_2Extras(){
     if(!keys.length) return;
     var res=__recommender_2ResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__recommender_2_last<1000) return;
@@ -411,7 +414,7 @@ function __recommender_2Export(){
         var box=document.querySelector('#recommender_2Table');
         if(!box||!box.querySelector('tr')){
             var snap=__recommender_2Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __recommender_2Render(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -442,7 +445,7 @@ else document.addEventListener('DOMContentLoaded', __recommender_2Boot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ ifwindow.__tbIsEnNow() en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -455,5 +458,27 @@ else document.addEventListener('DOMContentLoaded', __recommender_2Boot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['gen'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

@@ -211,25 +211,28 @@
 </div>
 <script>
 const ITEMS = [
-  {name:'猕猴桃', vitc:'90mg/100g', zinc:'0.1mg'},
-  {name:'橙子', vitc:'50mg/100g', zinc:'0.1mg'},
-  {name:'草莓', vitc:'60mg/100g', zinc:'0.2mg'},
-  {name:'牡蛎', vitc:'0mg', zinc:'16mg/100g'},
-  {name:'牛肉', vitc:'0mg', zinc:'4.8mg/100g'},
-  {name:'南瓜籽', vitc:'0mg', zinc:'7.8mg/100g'},
-  {name:'彩椒', vitc:'130mg/100g', zinc:'0.3mg'}
+  {name:'猕猴桃', vitc:'90mg/100g', zinc:'0.1mg', en:'Kiwi', vitcEn:'90 mg/100 g', zincEn:'0.1 mg'},
+  {name:'橙子', vitc:'50mg/100g', zinc:'0.1mg', en:'Orange', vitcEn:'50 mg/100 g', zincEn:'0.1 mg'},
+  {name:'草莓', vitc:'60mg/100g', zinc:'0.2mg', en:'Strawberry', vitcEn:'60 mg/100 g', zincEn:'0.2 mg'},
+  {name:'牡蛎', vitc:'0mg', zinc:'16mg/100g', en:'Oysters', vitcEn:'0 mg', zincEn:'16 mg/100 g'},
+  {name:'牛肉', vitc:'0mg', zinc:'4.8mg/100g', en:'Beef', vitcEn:'0 mg', zincEn:'4.8 mg/100 g'},
+  {name:'南瓜籽', vitc:'0mg', zinc:'7.8mg/100g', en:'Pumpkin seeds', vitcEn:'0 mg', zincEn:'7.8 mg/100 g'},
+  {name:'彩椒', vitc:'130mg/100g', zinc:'0.3mg', en:'Bell pepper', vitcEn:'130 mg/100 g', zincEn:'0.3 mg'}
 ];
 function rand(arr){return arr[Math.floor(Math.random()*arr.length)];}
 function gen(){
   const n=Math.min(+document.getElementById("cnt").value||5,50);
-  let h='<p style="margin-bottom:8px;">生成结果：</p>';
+  let h=(window.__tbIsEnNow&&window.__tbIsEnNow())?'<p style="margin-bottom:8px;">Generated foods:</p>':'<p style="margin-bottom:8px;">生成结果：</p>';
   for(let i=1;i<=n;i++){
     const it=rand(ITEMS);
-    h+=`<p style="padding:4px 0;">${i}. <strong>${it.name}</strong>：维生素C ${it.vitc}，锌 ${it.zinc}。</p>`;
+    const en=(window.__tbIsEnNow?window.__tbIsEnNow():false);
+    h+=en?`<p style="padding:4px 0;">${i}. <strong>${it.en}</strong>: vitamin C ${it.vitcEn}, zinc ${it.zincEn}.</p>`:`<p style="padding:4px 0;">${i}. <strong>${it.name}</strong>：维生素C ${it.vitc}，锌 ${it.zinc}。</p>`;
   }
   const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById("res").innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById("res").innerHTML=__h0;
 }
 gen();
+// 解析期 isEn 不可靠（defer 的 i18n 尚未执行）⇒ 语言确定后重跑 gen()
+document.addEventListener('toolbox:langchange', function(){ try { gen(); } catch (e) {} });
 function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
 </script>
 
@@ -384,7 +387,7 @@ function __recommender_3Extras(){
     if(!keys.length) return;
     var res=__recommender_3ResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__recommender_3_last<1000) return;
@@ -411,7 +414,7 @@ function __recommender_3Export(){
         var box=document.querySelector('#recommender_3Table');
         if(!box||!box.querySelector('tr')){
             var snap=__recommender_3Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __recommender_3Render(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -442,7 +445,7 @@ else document.addEventListener('DOMContentLoaded', __recommender_3Boot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ ifwindow.__tbIsEnNow() en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -455,5 +458,27 @@ else document.addEventListener('DOMContentLoaded', __recommender_3Boot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['gen'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>
