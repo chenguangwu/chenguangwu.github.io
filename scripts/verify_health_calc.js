@@ -710,6 +710,17 @@ const CASES = [
     "ref": "守卫用例：reps=42 超出 1–20 区间；修复后次数须为 1–20 整数，越界即清空 1RM 与分级，不出力量建议。"
   },
   {
+    "slug": "health/one-rep-max",
+    "inputs": {
+      "weight": "100",
+      "reps": "2.0000000000000001"
+    },
+    "expect": [
+      "请输入有效重量、1–20 次重复"
+    ],
+    "ref": "高精度小数守卫：parseFloat 会把 2.0000000000000001 舍入为 2，旧实现 Number.isInteger(2) 通过并生成建议；修复后按原始字符串正则判定整数字面量，该输入命中守卫、清空 1RM/分级/方案。"
+  },
+  {
     "slug": "health/insulin-dose",
     "inputs": {
       "currentBg": "42",
