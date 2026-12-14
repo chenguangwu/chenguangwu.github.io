@@ -531,7 +531,7 @@ const CASES = [
   },
   "checkIds": ["confirmObserved"],
   "clicks": [
-    "selectStage(\"3\",{classList:{add:function(){}}})"
+    "selectStage(\"3\",{classList:{add:function(){}}});document.getElementById('confirmObserved').checked=true;generate();"
   ],
   "expect": [
     "3期压力性损伤 · 创面 6×2×0.5cm · 渗出液 中等量浆液性 · 周围皮肤 红斑"
@@ -2314,6 +2314,12 @@ const CASES = [
     clicks: ["document.getElementById('m1').value='25';document.getElementById('m2').value='15';document.getElementById('m3').value='30';document.getElementById('m4').value='20';document.getElementById('m5').value='20';document.getElementById('m6').value='15';__morseConfirmAll();var n=String(globalThis.__EMR_NOTE||'');var ok=(n.indexOf('评估时间：20')>=0&&n.indexOf('跌倒史')>=0&&n.indexOf('精神状态')>=0);document.getElementById('res').innerHTML='<div>MORSETIME '+((ok)?'OK':'BAD note='+n.slice(0,240))+'</div>';"],
     expect: ["MORSETIME OK"],
     ref: "护理记录必须包含实际评估时间与六项选择/分值；旧实现固定空白评估日期。"
+  },
+  {
+    slug: "clinical-nursing/assessor-rater-risk",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-rater-risk.html','utf8');var ok=h.indexOf(\"',等级,'\")>=0&&h.indexOf('，等级，')<0;document.getElementById('res').innerHTML+='<div>MORSECSV '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["MORSECSV OK"],
+    ref: "CSV 汇总行必须用标准英文逗号分列；旧实现中文分支用全角逗号「，等级，」把等级与风险档并入同一字段，导出后列错位。"
   },
   {
     slug: "clinical-nursing/assessor-rater-risk",
