@@ -125,11 +125,14 @@ const rows = [];
 for (const s of slugs) {
   let nodes = [];
   try {
+    // 重试策略：单页并发/服务繁忙时，字典 fetch 可能赶不及，整页看起来「完全没翻译」
+    // （实测同一页串行复测 0、批量扫描 92）。因此残留偏多时多跑两次，取最小值。
     nodes = await probe(`tools/${s}.html`);
-    // 首次加载偶尔赶在字典 fetch 之前，重试一次（与 guide_en_probe 口径一致）
-    if (nodes.length > 3) {
+    for (let attempt = 0; attempt < 2 && nodes.length > 3; attempt++) {
+      await new Promise((r) => setTimeout(r, 600));
       const again = await probe(`tools/${s}.html`);
       if (again.length < nodes.length) nodes = again;
+      else break;
     }
   } catch (e) {
     rows.push({ slug: s, count: -1, error: String(e && e.message || e).slice(0, 120), nodes: [] });
