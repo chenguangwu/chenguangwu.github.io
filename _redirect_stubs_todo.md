@@ -114,6 +114,9 @@
 | https://chenguangwu.github.io/tools/hematology/quetie-juyou-rongxue-shiyanshijianbie.html | https://chenguangwu.github.io/tools/hematology/anemia-differential.html | 2026-09-22 | 2026-10-22 | 已删（本批次） | 2026-11-03 审计补登记；繁体同理 |
 | https://chenguangwu.github.io/tools/machinery/speed-cutting-feed.html | https://chenguangwu.github.io/tools/mechanical/cutting-speed.html | 2026-09-22 | 2026-10-22 | 已删（本批次） | 2026-11-03 审计补登记；繁体同理 |
 | https://chenguangwu.github.io/tools/machinery/zaoyin-shengya-pinpu-jiangzao-yugu.html | https://chenguangwu.github.io/tools/eco/noise-addition.html | 2026-09-22 | 2026-10-22 | 已删（本批次） | 2026-11-03 审计补登记；繁体同理 |
+| https://chenguangwu.github.io/guides/construction-calc-6-guide.html | https://chenguangwu.github.io/tools/construction/calc-6.html | 2026-12-08 | 2027-01-08 | 保留期内 | 2026-12-14 审计补登记：全站 228 个存量存根中唯一未登记者（指南页 meta-refresh）；繁体由 CI 生成后同步消失 |
+
+> 2026-12-14 审计结论：全站 228 个存量存根（工具页 `TOOLBOX-REDIRECT` 61 + 指南页 meta-refresh 167），除本行新增的一条外均已登记；无「已登记但文件已不存在」的悬空记录。
 
 ## 删除 SOP（到期执行）
 1. `cd /Users/cgw/project/cgw/chenguangwu.github.io`
