@@ -1,0 +1,134 @@
+#!/usr/bin/env node
+/**
+ * tool_en_dynamic_probe.mjs — 工具页英文态「动态渲染」残留探针（补 _en_i18n_probe.mjs 的盲区）
+ *
+ * 背景：_en_i18n_probe.mjs 以 runScripts:'outside-only' 加载页面、只手工 eval i18n.js/tool-i18n.js，
+ * 页面自身的脚本不执行 ⇒ 只在「页面 JS 渲染出来的内容」（默认示例结果、结果表、提示条、
+ * 动态插入的行）里出现的中文永远测不到。而真实浏览器英文态下这些文字是可见的。
+ * 本探针用 runScripts:'dangerously' 真实执行页面脚本（含 /js/tools/<slug>.js），再统计可见中文。
+ *
+ * 用法：
+ *   node scripts/tool_en_dynamic_probe.mjs --industry admin
+ *   node scripts/tool_en_dynamic_probe.mjs --slug admin/detector-time,it/gitignore-generator
+ *   node scripts/tool_en_dynamic_probe.mjs --industry admin --json-out _dyn/admin.json
+ *
+ * 需要本地静态服务：python -m http.server 8137 --bind 127.0.0.1
+ * 退出码：0 = 无残留；1 = 有残留（列出明细）。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { JSDOM } from 'jsdom';
+
+const ROOT = process.cwd();
+const BASE = process.env.TB_BASE || 'http://127.0.0.1:8137';
+const CJK = /[\u4e00-\u9fff\u3002\uFF0C\u3001\uFF1B\uFF1A\uFF01\uFF1F\u300C\u300D\uFF08\uFF09]/;
+const LANG_LABELS = new Set(['中文', '繁體中文', 'English', '简体中文', '繁體']);
+const WAIT_MS = Number(process.env.TB_DYN_WAIT || 3200);
+
+function localFetch(url) {
+  const p = String(url).replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+  const fp = path.join(ROOT, decodeURIComponent(p.replace(/^\//, '')));
+  if (!fs.existsSync(fp)) {
+    return Promise.resolve({ ok: false, status: 404, json: () => Promise.reject(new Error('404')), text: () => Promise.resolve('') });
+  }
+  const body = fs.readFileSync(fp, 'utf8');
+  return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(body)), text: () => Promise.resolve(body) });
+}
+
+function skipNode(node) {
+  for (let e = node.parentNode; e && e.nodeName && e.nodeName.toLowerCase() !== 'body'; e = e.parentNode) {
+    const cls = (e.getAttribute && e.getAttribute('class')) || '';
+    if (/(^|\s)t-zh(\s|$)/.test(cls) || /(^|\s)lang-switcher(\s|$)/.test(cls)) return true;
+    if (e.hasAttribute && (e.hasAttribute('hidden') || /display\s*:\s*none/i.test(e.getAttribute('style') || ''))) return true;
+  }
+  return false;
+}
+
+async function probe(rel) {
+  const dom = await JSDOM.fromURL(`${BASE}/${rel}?lang=en-US`, {
+    runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true,
+    beforeParse(w) {
+      w.fetch = localFetch;
+      w.lucide = { createIcons() {} };
+      w.scrollTo = () => {};
+      w.alert = () => {}; w.confirm = () => true; w.prompt = () => '';
+      try { w.Element.prototype.scrollIntoView = () => {}; } catch (e) {}
+      try { w.HTMLElement.prototype.scrollIntoView = () => {}; } catch (e) {}
+      try {
+        w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (t, k) => (k === 'canvas' ? { width: 300, height: 150 } : () => {}), set: () => true });
+      } catch (e) {}
+      try { w.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,'; } catch (e) {}
+    },
+  });
+  await new Promise((r) => setTimeout(r, WAIT_MS));
+  const doc = dom.window.document;
+  doc.querySelectorAll('script,style,noscript').forEach((n) => n.remove());
+  const nodes = [];
+  const walker = doc.createTreeWalker(doc.body, 0x4);
+  let n;
+  while ((n = walker.nextNode())) {
+    const t = (n.nodeValue || '').replace(/\s+/g, ' ').trim();
+    if (!t || !CJK.test(t) || LANG_LABELS.has(t) || skipNode(n)) continue;
+    const p = n.parentNode;
+    const where = (p.nodeName || '?').toLowerCase() + (p.id ? '#' + p.id : '') +
+      (p.getAttribute && p.getAttribute('class') ? '.' + String(p.getAttribute('class')).split(/\s+/)[0] : '');
+    nodes.push({ text: t, where });
+  }
+  for (const el of doc.querySelectorAll('[placeholder],[title],[aria-label],[alt]')) {
+    for (const a of ['placeholder', 'title', 'aria-label', 'alt']) {
+      const v = el.getAttribute(a);
+      if (v && CJK.test(v) && !/Language/i.test(v)) nodes.push({ text: `${a}="${v}"`, where: el.nodeName.toLowerCase() + '[attr]' });
+    }
+  }
+  dom.window.close();
+  return nodes;
+}
+
+const args = process.argv.slice(2);
+const get = (k) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : null; };
+const wants = get('json-out');
+const sample = Number(get('sample') || 0);
+
+let slugs = [];
+if (get('slug')) slugs = get('slug').split(',').map((s) => s.trim()).filter(Boolean);
+else if (get('industry')) {
+  const dir = path.join(ROOT, 'tools', get('industry'));
+  slugs = fs.readdirSync(dir)
+    .filter((f) => f.endsWith('.html') && f !== 'index.html')
+    .sort()
+    .map((f) => `${get('industry')}/${f.replace(/\.html$/, '')}`)
+    .filter((s) => !fs.readFileSync(path.join(ROOT, 'tools', s + '.html'), 'utf8').slice(0, 600).includes('TOOLBOX-REDIRECT'));
+} else {
+  console.error('need --industry <ind> or --slug a/b,c/d');
+  process.exit(2);
+}
+if (sample && slugs.length > sample) slugs = slugs.slice(0, sample);
+
+const rows = [];
+for (const s of slugs) {
+  let nodes = [];
+  try {
+    nodes = await probe(`tools/${s}.html`);
+    // 首次加载偶尔赶在字典 fetch 之前，重试一次（与 guide_en_probe 口径一致）
+    if (nodes.length > 3) {
+      const again = await probe(`tools/${s}.html`);
+      if (again.length < nodes.length) nodes = again;
+    }
+  } catch (e) {
+    rows.push({ slug: s, count: -1, error: String(e && e.message || e).slice(0, 120), nodes: [] });
+    console.log(`ERR\t${s}\t${String(e && e.message || e).slice(0, 100)}`);
+    continue;
+  }
+  rows.push({ slug: s, count: nodes.length, nodes });
+  if (nodes.length) {
+    const top = nodes.slice(0, 4).map((x) => `${x.where}:${x.text.slice(0, 34)}`).join(' | ');
+    console.log(`${nodes.length}\t${s}\t${top}`);
+  }
+}
+const bad = rows.filter((r) => r.count > 0).length;
+if (wants) {
+  fs.mkdirSync(path.dirname(path.resolve(wants)), { recursive: true });
+  fs.writeFileSync(wants, JSON.stringify(rows.filter((r) => r.count !== 0), null, 1) + '\n');
+}
+console.log(`\n[dynamic] 共 ${rows.length} 页，有残留 ${bad} 页`);
+process.exitCode = bad ? 1 : 0;

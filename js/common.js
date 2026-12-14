@@ -3645,11 +3645,11 @@ document.addEventListener('DOMContentLoaded', enhanceNumberInputs);
     var minuteStep = parseInt(input.getAttribute('data-minute-step') || '', 10);
     if (!minuteStep || minuteStep < 1 || minuteStep > 59 || 60 % minuteStep !== 0) minuteStep = 1;
     picker.innerHTML = '<div class="tb-time-fields">' +
-      '<select aria-label="小时">' + optionMarkup(23, initial.h, 1) + '</select>' +
+      '<select aria-label="小时" data-i18n-aria="tool.hour" data-i18n-aria-fb="小时">' + optionMarkup(23, initial.h, 1) + '</select>' +
       '<span class="tb-time-separator">:</span>' +
-      '<select aria-label="分钟">' + optionMarkup(59, Math.floor(initial.m / minuteStep) * minuteStep, minuteStep) + '</select>' +
-      (withSeconds ? '<span class="tb-time-separator">:</span><select aria-label="秒">' + optionMarkup(59, initial.s, 1) + '</select>' : '') +
-      '</div><button type="button" class="tb-time-apply">确定</button>';
+      '<select aria-label="分钟" data-i18n-aria="tool.minute" data-i18n-aria-fb="分钟">' + optionMarkup(59, Math.floor(initial.m / minuteStep) * minuteStep, minuteStep) + '</select>' +
+      (withSeconds ? '<span class="tb-time-separator">:</span><select aria-label="秒" data-i18n-aria="tool.second" data-i18n-aria-fb="秒">' + optionMarkup(59, initial.s, 1) + '</select>' : '') +
+      '</div><button type="button" class="tb-time-apply" data-i18n="tool.ok" data-i18n-fb="确定">确定</button>';
     wrapper.appendChild(picker);
 
     var selects = picker.querySelectorAll('select');
