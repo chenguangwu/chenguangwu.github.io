@@ -97,7 +97,7 @@ const CASES = [
 },
 {
   "slug": "home/paint-calculator",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/paint-calculator.html','utf8');var ex=h.indexOf('function exportResult');var cs=h.indexOf('function __paintExport');var exSeg=h.slice(ex,h.indexOf('function escapeHtml'));var csSeg=h.slice(cs,h.indexOf('var __paint_f0'));var ok=exSeg.indexOf('净涂刷面积')>=0&&exSeg.indexOf('门:')>=0&&csSeg.indexOf('net-area')>=0&&csSeg.indexOf('win-count')>=0;document.getElementById('__tbProbe').textContent='PAINTEXPORT '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/paint-calculator.html','utf8');var ex=h.indexOf('function exportResult');var cs=h.indexOf('function __paintExport');var exSeg=h.slice(ex,h.indexOf('function escapeHtml'));var csSeg=h.slice(cs,h.indexOf('var __paint_f0'));var ok=exSeg.indexOf('净涂刷面积')>=0&&exSeg.indexOf('门:')>=0&&csSeg.indexOf('s.netArea')>=0&&csSeg.indexOf('win-count')>=0;document.getElementById('__tbProbe').textContent='PAINTEXPORT '+(ok?'OK':'BAD');"],
   "expect": ["PAINTEXPORT OK"],
   "ref": "文本与 CSV 导出均须保留门窗输入、扣减、净面积、参数与结果；面积保留原始输入精度，不再固定一位小数。"
 },

@@ -281,6 +281,8 @@ const DICT=('listen silent enlist tinsel inlets lints lines line site sin tin le
 'one two three four five six seven eight nine ten eleven twelve '+
 'monday tuesday wednesday thursday friday saturday sunday').split(/\s+/);
 let cur,curValid,found,score,hintsUsed,lastLetters,hintIdx;
+// 最近一次反馈/提示的语义描述，用于语言切换后按当前语言重绘，不重新提交、不改变得分
+var __anOut=null,__anHint=null;
 
 function anEn(){ try{ return (typeof TBKit!=='undefined'&&TBKit.util.isEn()) || /[?&]lang=en/i.test(location.search); }catch(e){ return /[?&]lang=en/i.test(location.search); } }
 function anT(zh,en){ return anEn()?en:zh; }
@@ -305,6 +307,35 @@ function renderFound(){
   el.textContent=anT('进度：','Progress: ')+found.size+' / '+total+'　'+anT('已找：','Found: ')+[...found].map(w=>w.toUpperCase()).join(', ');
 }
 
+// 按语义描述重绘结果区；颜色随反馈类型，避免语言切换后残留上一语言文本
+function __anRenderOut(d){
+  var o=document.getElementById('output'); if(!o) return;
+  if(!d){ o.textContent=''; return; }
+  var msg='', cls='';
+  switch(d.kind){
+    case 'short': msg=anT('单词至少 3 个字母','Word must be at least 3 letters'); cls='danger'; break;
+    case 'already': msg=anT('已经找过这个单词','Already found this word'); cls='danger'; break;
+    case 'invalid': msg=anT('无法由这些字母拼出（请检查字母及重复次数）','Cannot be spelled with these letters (check letters and repeats)'); cls='danger'; break;
+    case 'notInDict': msg=anT('不在内置词库中，或不是该字母组的常见单词','Not in the built-in list, or not a common word for this letter set'); cls='danger'; break;
+    case 'success': msg=anT(`✅ 找到 ${d.word.toUpperCase()}（+${d.len} 分），共 ${d.size} / ${d.validLen} 个 / ${d.score} 分`, `✅ Found ${d.word.toUpperCase()} (+${d.len} points), ${d.size} / ${d.validLen} total / ${d.score} points`); cls='success'; break;
+    case 'all': msg=anT('🎉 全部找到！','🎉 All found!'); break;
+  }
+  o.innerHTML=cls?`<p style="color:var(--${cls});">${msg}</p>`:`<p>${msg}</p>`;
+}
+
+// 按语义描述重绘提示框
+function __anRenderHint(d){
+  var hb=document.getElementById('hintBox'); if(!hb) return;
+  if(!d){ hb.textContent=''; return; }
+  if(d.kind==='hint'){
+    hb.textContent=anT(`提示：以 ${d.letter.toUpperCase()} 开头，共 ${d.len} 个字母（已用 ${d.used} 次提示）`, `Hint: starts with ${d.letter.toUpperCase()}, ${d.len} letters (${d.used} hint${d.used>1?'s':''} used)`);
+  }else if(d.kind==='revealAll'){
+    hb.textContent=anT('所有有效词均已找到','All valid words are found');
+  }else if(d.kind==='reveal'){
+    hb.textContent=anT('揭晓剩余答案：','Reveal remaining: ')+d.remain.map(w=>w.toUpperCase()).sort().join(', ');
+  }
+}
+
 function levelLabel(lv){ return anT(LEVEL_LABEL[lv]||'', LEVEL_LABEL[lv]||''); }
 
 function start(){
@@ -318,6 +349,7 @@ function reset(){
   hintsUsed=0;
   hintIdx=0;
   const hb=document.getElementById('hintBox'); if(hb) hb.textContent='';
+  __anOut=null; __anHint=null;
   document.getElementById('baseWord').textContent='—';
   document.getElementById('answer').value='';
   document.getElementById('output').textContent=anT('点击"开始"按钮开始','Click the "Start" button to begin');
@@ -341,6 +373,7 @@ function newRound(){
   document.getElementById('baseWord').textContent=cur.letters.toUpperCase()+'　['+levelLabel(cur.level)+']';
   document.getElementById('answer').value='';
   const hb=document.getElementById('hintBox'); if(hb) hb.textContent='';
+  __anOut=null; __anHint=null;
   renderFound();
   const __h0=`<p>${anT('用这些字母造出英文单词（至少 3 个字母，来自内置常用词库）','Make English words from these letters (at least 3 letters, from the built-in list)')}</p>`;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;
   document.getElementById('answer').focus();
@@ -350,21 +383,21 @@ function hint(){
   if(!cur||!curValid) return;
   const remain=curValid.filter(w=>!found.has(w));
   const hb=document.getElementById('hintBox');
-  if(remain.length===0){ if(hb) hb.textContent=anT('所有有效词均已找到','All valid words are found'); return; }
+  if(remain.length===0){ __anHint={kind:'revealAll'}; __anRenderHint(__anHint); return; }
   if(hintIdx>=remain.length) hintIdx=0;
   const w=remain[hintIdx++];
   hintsUsed++;
-  const msg=anT(`提示：以 ${w[0].toUpperCase()} 开头，共 ${w.length} 个字母（已用 ${hintsUsed} 次提示）`,
-                `Hint: starts with ${w[0].toUpperCase()}, ${w.length} letters (${hintsUsed} hint${hintsUsed>1?'s':''} used)`);
-  if(hb) hb.textContent=msg;
+  __anHint={kind:'hint',letter:w[0],len:w.length,used:hintsUsed};
+  __anRenderHint(__anHint);
 }
 // 结束揭晓：列出当前尚未找到的有效词（不自动计入已找与得分）。
 function reveal(){
   if(!cur||!curValid) return;
   const remain=curValid.filter(w=>!found.has(w));
   const hb=document.getElementById('hintBox');
-  if(remain.length===0){ if(hb) hb.textContent=anT('所有有效词均已找到','All valid words are found'); return; }
-  if(hb) hb.textContent=anT('揭晓剩余答案：','Reveal remaining: ')+remain.map(w=>w.toUpperCase()).sort().join(', ');
+  if(remain.length===0){ __anHint={kind:'revealAll'}; __anRenderHint(__anHint); return; }
+  __anHint={kind:'reveal',remain:remain.slice()};
+  __anRenderHint(__anHint);
 }
 // 历史回填：按记录恢复同一道字母题、已找到单词与得分，不再随机开新题。
 function restoreRound(letters, foundCsv, scoreVal){
@@ -376,6 +409,7 @@ function restoreRound(letters, foundCsv, scoreVal){
   hintIdx=0;
   document.getElementById('baseWord').textContent=cur.letters.toUpperCase();
   const hb=document.getElementById('hintBox'); if(hb) hb.textContent='';
+  __anOut=null; __anHint=null;
   renderFound();
   document.getElementById('answer').value='';
   document.getElementById('answer').focus();
@@ -384,36 +418,39 @@ function check(){
   const v=document.getElementById('answer').value.trim().toLowerCase();
   if(!v||!cur)return;
   if(v.length<3){
-    const __h1='<p style="color:var(--danger);">'+anT('单词至少 3 个字母','Word must be at least 3 letters')+'</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
+    __anOut={kind:'short'}; __anRenderOut(__anOut);
     return;
   }
   if(found.has(v)){
-    const __h2='<p style="color:var(--text-muted);">'+anT('已经找过这个单词','Already found this word')+'</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h2;
+    __anOut={kind:'already'}; __anRenderOut(__anOut);
     return;
   }
   if(!canSpell(v,cur.letters)){
-    const __h3='<p style="color:var(--danger);">'+anT('无法由这些字母拼出（请检查字母及重复次数）','Cannot be spelled with these letters (check letters and repeats)')+'</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3;
+    __anOut={kind:'invalid'}; __anRenderOut(__anOut);
     return;
   }
   if(!curValid.includes(v)){
-    const __h3b='<p style="color:var(--danger);">'+anT('不在内置词库中，或不是该字母组的常见单词','Not in the built-in list, or not a common word for this letter set')+'</p>';if((typeof __h3b==='number'&&!isFinite(__h3b))||/Infinity/.test(String(__h3b))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3b)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3b;
+    __anOut={kind:'notInDict'}; __anRenderOut(__anOut);
     return;
   }
   found.add(v);
   score+=v.length;
-  const succ=anT(
-    `✅ 找到 ${v.toUpperCase()}（+${v.length} 分），共 ${found.size} / ${curValid.length} 个 / ${score} 分`,
-    `✅ Found ${v.toUpperCase()} (+${v.length} points), ${found.size} / ${curValid.length} total / ${score} points`
-  );
-  const __h4=`<p style="color:var(--success);">${succ}</p>`;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h4;
+  __anOut={kind:'success',word:v,len:v.length,size:found.size,validLen:curValid.length,score:score};
+  __anRenderOut(__anOut);
   renderFound();
   document.getElementById('answer').value='';
   document.getElementById('answer').focus();
   if(found.size===curValid.length){
-    const __h5='<p>'+anT('🎉 全部找到！','🎉 All found!')+'</p>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h5;
+    __anOut={kind:'all'}; __anRenderOut(__anOut);
   }
 }
 document.getElementById('answer').addEventListener('keydown',e=>{if(e.key==='Enter')check();});
+// 语言切换：保留语义状态与得分，按新语言重绘计分反馈、已找列表与提示框
+window.addEventListener('toolbox:langchange',function(){
+  __anRenderOut(__anOut);
+  __anRenderHint(__anHint);
+  renderFound();
+});
 function toggleToolTheme(){
   const cur=document.documentElement.getAttribute('data-theme');
   if(cur==='dark'){

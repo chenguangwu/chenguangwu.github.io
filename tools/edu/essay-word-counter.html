@@ -338,6 +338,7 @@
 </div>
 <script>
 const HISTORY_KEY = 'essay_word_history';
+var __essaySnap = null;
 
 function switchTab(name){
   const evt = (typeof event !== 'undefined' && event && event.target) ? event.target : null;
@@ -355,6 +356,7 @@ function count(){
   if(!text.trim()){
     const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
     document.getElementById('result').innerHTML='<p style="color:var(--text-muted);text-align:center;padding:16px;">'+(en?'Enter essay text to see character counts and grade.':'请输入作文正文后查看字数统计与等级。')+'</p>';
+    __essaySnap=null;
     return;
   }
   // 总字符按 Unicode 码点计：emoji 与扩展 B 汉字各算 1 个字符，不按 UTF-16 单元重复计。
@@ -365,7 +367,7 @@ function count(){
   const noSpace=Array.from(text.replace(/\s/g,'')).length;
   // 段落以换行分隔（兼容单换行与空行分段）
   const paragraphs=text.split(/\n+/).filter(p=>p.trim()).length;
-  const words=(text.match(/[a-zA-Z]+/g)||[]).length;
+  const words=(text.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g)||[]).length;
   const lines=text.split('\n').length;
   const numbers=(text.match(/\d+/g)||[]).length;
   // 纯文字字数 = 汉字 + 英文词（含连字符/缩写）+ 数字串；分级与平均句长都用它，避免数字被漏计。
@@ -373,7 +375,7 @@ function count(){
   function countSentences(src){
     // 常见英文缩写中的句点不计句末；小数点因后面不是空白或结尾，也不会命中句末规则。
     const protectedText=src.replace(/\b(Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs|etc|e\.g|i\.e)\./gi,'$1§');
-    const re=/[。！？!?…]+|\.+(?=\s|$|[^\x00-\x7F])/g;
+    const re=/[。！？!?…]+|\.+(?=\s|$|[^\x00-\x7F]|[A-Z])/g;
     let count=0,lastEnd=0,m;
     while((m=re.exec(protectedText))!==null){count++;lastEnd=re.lastIndex;}
     const tail=protectedText.slice(lastEnd).replace(/[。！？!?…\.]+/g,' ').trim();
@@ -416,7 +418,7 @@ function count(){
     <div class="tip-box tip-info" style="margin-top:12px;">💡 <strong>${en?'Tip':'提示'}：</strong>${en?'Exam essays usually count Chinese characters including punctuation, about ':'考试作文字数通常以中文字符（含标点）计算，约 '}${chineseChars + punctuation}${en?' characters':' 字'}</div>
     <p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:6px;">${en?'Counting rules: each Chinese character counts as 1; each English word (including abbreviations/hyphenated forms) and each standalone number counts as 1. School requirements may differ.':'统计口径：每个汉字计 1 字，每个英文词（含缩写/连字符）与每个独立数字串各计 1；不同学校要求可能不同。'}</p>
 
-  `;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
+  `;__essaySnap={chineseChars:chineseChars,words:words,pureChars:pureChars,totalChars:totalChars,noSpace:noSpace,punctuation:punctuation,paragraphs:paragraphs,avgSentence:avgSentence,lines:lines,grade:grade,tip:tip};if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
 }
 
 function countPureChars(text){
@@ -622,14 +624,25 @@ function __essay_word_counterExtras(){
 }
 function __essay_word_counterExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#essay_word_counterTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__essay_word_counterSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __essay_word_counterRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
+    try{ count(); }catch(e){}
+    if(!__essaySnap) return;
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var s=__essaySnap;
+    // 导出当前统计快照，不读 1s 节流历史表，避免导出上一批陈旧值。
+    var rows=[
+      [en?'Chinese characters':'中文字数',String(s.chineseChars)],
+      [en?'English words':'英文词数',String(s.words)],
+      [en?'Plain-text count':'纯文字字数',String(s.pureChars)],
+      [en?'Total characters':'总字符数',String(s.totalChars)],
+      [en?'Excluding whitespace':'不含空白符',String(s.noSpace)],
+      [en?'Punctuation':'标点符号',String(s.punctuation)],
+      [en?'Paragraphs':'段落数',String(s.paragraphs)],
+      [en?'Avg. sentence length':'平均句长',String(s.avgSentence)],
+      [en?'Lines':'行数',String(s.lines)],
+      [en?'Grade':'等级',s.grade],
+      [en?'Note':'建议',s.tip]
+    ];
+    TBKit.matrix.table('#essay_word_counterTable',{head:[en?'Item':'项目',en?'Value':'数值'],rows:rows});
     try { TBKit.util.exportTable('#essay_word_counterTable','essay-word-counter.csv'); } catch(e){}
 }
 function __essay_word_counterPresets(){

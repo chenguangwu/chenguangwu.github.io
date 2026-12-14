@@ -352,6 +352,7 @@
 </div>
 <script>
 const HISTORY_KEY = 'word_pages_history';
+var __wcpSnap = null;
 
 const formats={
   essay:{name:'方格稿纸',per:400},
@@ -384,6 +385,7 @@ function calc(){
   const w=readValidWords();
   if(w===null){
     document.getElementById('result').innerHTML='<p style="color:var(--danger)">请输入 ≥1 的正整数（短文也可估算占页）</p>';
+    __wcpSnap=null;
     return;
   }
   const f=document.getElementById('format').value;
@@ -403,7 +405,9 @@ function calc(){
   const fullPages=Math.floor(pages);
   const remain=Math.round((pages-fullPages)*effectivePer);
   const ceilPages=Math.ceil(pages);
+  const isWord=f==='doubleEn';
   
+  __wcpSnap={w:w,f:f,imgs:imgs,paper:paper,fontSize:fontSize,effectivePer:effectivePer,pages:pages,ceilPages:ceilPages,fullPages:fullPages,remain:remain,isWord:isWord};
   const __g1=`
     <h3>${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'📊 Estimate':'📊 估算结果'}</h3>
     <div style="text-align:center;padding:12px;">
@@ -412,8 +416,8 @@ function calc(){
       <p style="margin-top:6px;font-size:13px;color:var(--text-muted);">${en?'Estimated for '+__fn[f]+' format':'按'+formats[f].name+'格式估算'}</p>
     </div>
     <div class="data-grid">
-      <div class="data-card"><div class="num">${w}</div><div class="label">${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Total characters':'总字数'}</div></div>
-      <div class="data-card"><div class="num">${Math.round(effectivePer)}</div><div class="label">每页约字数</div></div>
+      <div class="data-card"><div class="num">${w}</div><div class="label">${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?(isWord?'Total words':'Total characters'):(isWord?'总词数':'总字数')}</div></div>
+      <div class="data-card"><div class="num">${Math.round(effectivePer)}</div><div class="label">${isWord?'每页约词数':'每页约字数'}</div></div>
       <div class="data-card"><div class="num">${fullPages}</div><div class="label">${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Full pages':'完整页数'}</div></div>
       <div class="data-card"><div class="num">${remain}</div><div class="label">${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Remaining equivalent cells':'剩余等效字位'}</div></div>
     </div>
@@ -422,7 +426,7 @@ function calc(){
         <tr><td>${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Layout':'排版格式'}</td><td style="text-align:right;">${en?__fn[f]:formats[f].name}</td></tr>
         <tr><td>${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Paper size':'纸张大小'}</td><td style="text-align:right;">${paper.toUpperCase()}</td></tr>
         <tr><td>${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Chart allowance':'图表篇幅增幅'}</td><td style="text-align:right;">${imgs*100}%</td></tr>
-        <tr><td>${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Adjusted per page':'调整后每页'}</td><td style="text-align:right;">${en?'approx. '+Math.round(effectivePer)+' chars':'约 '+Math.round(effectivePer)+' 字'}</td></tr>
+        <tr><td>${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Adjusted per page':'调整后每页'}</td><td style="text-align:right;">${en?(isWord?'approx. '+Math.round(effectivePer)+' words':'approx. '+Math.round(effectivePer)+' chars'):(isWord?'约 '+Math.round(effectivePer)+' 词':'约 '+Math.round(effectivePer)+' 字')}</td></tr>
         ${imgs>0?'<tr><td>图表折算</td><td style="text-align:right;">文字按 '+(1+imgs).toFixed(2)+' 倍占位；余量为等效字位，不等于剩余文字字符数</td></tr>':''}
       </tbody>
     </table>
@@ -638,14 +642,22 @@ function __word_count_pagesExtras(){
 }
 function __word_count_pagesExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#word_count_pagesTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__word_count_pagesSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __word_count_pagesRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
+    try{ calc(); }catch(e){}
+    if(!__wcpSnap) return;
+    var en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    var s=__wcpSnap, u=s.isWord?(en?'words':'词'):(en?'chars':'字');
+    // 导出当前计算快照，不读 1s 节流历史表，避免导出上一批陈旧值。
+    var rows=[
+      [en?'Layout':'排版格式',formats[s.f].name],
+      [en?'Words / chars':'字数',String(s.w)],
+      [en?'Per page':'每页约',String(Math.round(s.effectivePer))+' '+u],
+      [en?'Full pages':'完整页数',String(s.fullPages)],
+      [en?'Remaining':'剩余等效字位',String(s.remain)],
+      [en?'Estimated pages':'估算页数',String(s.ceilPages)],
+      [en?'Chart allowance':'图表增幅',(s.imgs*100)+'%'],
+      [en?'Paper':'纸张大小',s.paper.toUpperCase()]
+    ];
+    TBKit.matrix.table('#word_count_pagesTable',{head:[en?'Item':'项目',en?'Value':'数值'],rows:rows});
     try { TBKit.util.exportTable('#word_count_pagesTable','word-count-pages.csv'); } catch(e){}
 }
 function __word_count_pagesPresets(){
