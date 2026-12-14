@@ -706,8 +706,8 @@ const CASES = [
 
   { slug: "tax/tax-on-discount",
     inputs: { price: "", disc: "", r: "" },
-    expect: ["请填写「原价」后再计算。"],
-    ref: "空态守卫：首项 price 不合规 ⇒ 提示原价；默认 200/20/13 不触发。" },
+    expect: ["请填写「原价（不含税）」后再计算。"],
+    ref: "空态守卫：首项 price 不合规 ⇒ 提示原价（不含税）；默认 200/20/13 不触发。第653批标签补「不含税」口径。" },
 
   { slug: "tax/vat-from-exclusive",
     inputs: { ex: "", r: "" },

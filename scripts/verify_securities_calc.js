@@ -88,6 +88,12 @@ const CASES = [
     ref: "PEG=PE/增长率=30/12=2.50（默认 20/10 避开）",
   },
   {
+    slug: "securities/peg-ratio",
+    inputs: { PE: "20", g: "0" },
+    expect: ["是本计算的分母，不能为 0"],
+    ref: "g=0 主守卫拦截；辅助表与历史共享有效状态，不写 Infinity 与伪倒数（第652批复核）。",
+  },
+  {
     slug: "securities/option-breakeven-call",
     inputs: { k: "120", prem: "10" },
     expect: ["130.00"],

@@ -47,6 +47,12 @@ const CASES = [
   "ref": "注入 sales=375000、base=0、taxThreshold=5000，页面主结果提成 22,500.00 元；本批按卡片⑤将金额口径由取整元改为保留两位小数（分），expect 由旧「22,500 元」同步为「22,500.00 元」，合计与明细、图表、CSV 同源。"
 },
 {
+  "slug": "sales/commission-calc",
+  "inputs": { "sales": "375000", "base": "0", "taxThreshold": "5000", "cap": "0" },
+  "expect": [ "0.00 元" ],
+  "ref": "第653批：封顶值 0 是合法封顶（min(comm,0)=0），旧实现 cap>0 判定把 0 当不限；封顶后各档明细按比例回配到 0，阶梯表/图表/CSV 不承诺上限外提成。"
+},
+{
   "slug": "sales/commission-calculator",
   "inputs": {
     "sales": "150000",

@@ -329,7 +329,11 @@ function __cagrExport(){
 }
 function __cagrDatesToYears(){
     var sd=document.getElementById('startDate').value, ed=document.getElementById('endDate').value;
-    if(!sd||!ed) return;
+    if(!sd||!ed){
+        document.getElementById('years').value='';
+        ToolBox.setResult('result','<div class="tip-box tip-error">起止日期需同时填写后才换算年数；年数已清空，请补全日期或手动填写年数。</div>');
+        __cagrClearExtras(); return;
+    }
     var ms=new Date(ed).getTime()-new Date(sd).getTime();
     if(!isFinite(ms)||ms<0){
         document.getElementById('years').value='';
@@ -354,7 +358,15 @@ function __cagrBackSolve(){
         ToolBox.setResult('result','<div class="tip-box tip-error">反推结果超出可表示范围，请调整目标年化率或年数。</div>');
         __cagrClearExtras(); return;
     }
-    document.getElementById('end').value=end.toFixed(4);
+    // 极小正值不得被 toFixed(4) 舍入为 0，否则正向 CAGR 会被误判为 −100%
+    var endStr = (end>0 && end<1e-4) ? end.toExponential(6) : end.toFixed(4);
+    document.getElementById('end').value=endStr;
+    // 倒算后正向复核：舍入/量级导致与目标年化率偏差过大时提示，不静默采用
+    var g2=Math.pow(end/s,1/n)-1;
+    if(Math.abs(g2-g/100) > 1e-6){
+        ToolBox.setResult('result','<div class="tip-box tip-error">终值量级过小，舍入后与目标年化率存在偏差，请调整目标率或年数。</div>');
+        __cagrClearExtras(); return;
+    }
     __cagrRestoring=true; try{calcTool();}finally{__cagrRestoring=false;}
 }
 function __cagrPresets(){
