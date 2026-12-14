@@ -432,15 +432,27 @@ function __ipv6_converterExtras(){
     __ipv6_converterRender(keys,rk,en);
 }
 function __ipv6_converterExport(){
-    if (typeof TBKit === 'undefined') return;
-    // 导出前先把当前有效结果记入历史，避免导出上一条旧快照
-    try{ __ipv6_converterExtras(); }catch(e){}
-    var snap=__ipv6_converterSnap(); var keys=Object.keys(snap);
-    var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
-    var res=__ipv6_converterResText();
-    if(!res){ ToolBox.showToast(en?'No valid result to export':'当前无有效结果可导出','warning'); return; }
-    __ipv6_converterRender(keys,en?'Result':'结果',en);
-    try { TBKit.util.exportTable('#ipv6_converterTable','ipv6-converter.csv'); } catch(e){}
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')));
+    var raw=document.getElementById('addr').value.trim();
+    var ip=raw.split('/')[0].trim();
+    var segs=expand(ip);
+    if(!segs){
+        ToolBox.showToast(en?'Enter a valid IPv6 address first':'请先输入合法的 IPv6 地址','warning');
+        return;
+    }
+    // 明细只导出「当前输入」的真实解析结果（历史表另有入口），不再统一走历史数据表
+    var prefixM=raw.slice(ip.length).trim();
+    var rows=[['item','value'],
+      [en?'input':'输入地址',raw],
+      [en?'full form':'完整八段',segs.join(':')],
+      [en?'compressed':'压缩形式',compressV6(segs)]];
+    var mv=segsMappedV4(segs);
+    if(mv) rows.push([en?'IPv4-mapped mixed':'IPv4 映射混合','::ffff:'+mv]);
+    if(prefixM) rows.push([en?'prefix length':'前缀长度',prefixM]);
+    segs.forEach(function(s,i){ rows.push(['['+i+']',s]); });
+    var csv=rows.map(function(r){ return r.map(function(c){ return (typeof csvCell==='function'?csvCell(c):'"'+String(c).replace(/"/g,'""')+'"'); }).join(','); }).join('\r\n');
+    try{ (typeof downloadText==='function'?downloadText:null) && downloadText('\ufeff'+csv,'ipv6-converter.csv'); }catch(e){}
+    ToolBox.showToast(en?'Current address detail exported':'已导出当前地址明细','success');
 }
 function __ipv6_converterPresets(){
     if (typeof TBKit === 'undefined') return;

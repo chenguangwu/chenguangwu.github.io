@@ -1668,6 +1668,18 @@ const CASES = [
   },
   {
     slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var m=h.indexOf(\"toolbox:langchange\");var seg=h.slice(m,m+700);var ok=seg.indexOf('__md5_skip=true')>=0&&seg.indexOf('finally')>=0&&seg.indexOf('__md5_skip=false')>=0&&seg.indexOf('calcText()')>=0;document.getElementById('__tbProbe').textContent='MD5LANG '+(ok?'OK':'BAD');"],
+    expect: ["MD5LANG OK"],
+    ref: "第606批：语言切换只重绘文案/结果，不得新增历史记录——旧实现 langchange 直接调 calcText()，节流窗口外切换语言即多一条历史；修复后以 __md5_skip 抑制并在 finally 复位（harness 的 document/window 无 dispatchEvent，本用例以源码结构守卫代替事件模拟）。",
+  },
+  {
+    slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var ok=h.indexOf('__md5_tail')>=0&&h.indexOf('clearTimeout(__md5_tail)')>=0&&h.indexOf('handleFile')>=0&&h.indexOf('hmacResult')>=0&&h.indexOf('lineResults')>=0&&h.indexOf('__md5_skip=true')>=0;document.getElementById('__tbProbe').textContent='MD5HIST '+(ok?'OK':'BAD');"],
+    expect: ["MD5HIST OK"],
+    ref: "第606批：MD5 历史三处补强——1 秒节流改为尾随补记（连续输入的最后值不再漏记）、HMAC/文件模式也进历史、__md5ResText 只读结果节点且恢复时先清空四类结果区，避免把复制按钮文案当结果、旧摘要与新输入并列。",
+  },
+  {
+    slug: "it/md5",
     inputs: { textInput: "hello" },
     expect: ["5d41402abc4b2a76b9719d911017c592"],
     ref: "MD5('hello') = 5d41402abc4b2a76b9719d911017c592（RFC 1321 常见向量）",
@@ -2285,6 +2297,12 @@ const CASES = [
     inputs: { input: "en-u-ca-gregory-u-nu-latn" },
     expect: ["不符合 BCP 47 格式"],
     ref: "IT-N421：重复扩展单例 u 必须拒绝。`en-u-ca-gregory-u-nu-latn` 含两个 u 扩展单例，Intl.getCanonicalLocales 拒绝；现单例去重检查拦截。expect 命中「不符合 BCP 47 格式」（默认态不命中）⇒ 强判别。"
+  },
+  {
+    slug: "it/ipv6-converter",
+    clicks: ["var a=document.getElementById('addr');a.value='2001:db8:abcd:1234:5678:9abc:def0:1234';a.dispatchEvent(new Event('input'));"],
+    expect: ["5678:9abc:def0:1234"],
+    ref: "第606批：地址输入变化必须实时重算并让旧结果失效——旧实现只有按钮触发 calcTool，改地址后仍显示上一条的展开/压缩结果；导出也改为按当前输入重建八段明细，不再读历史表。",
   },
   {
     slug: "it/ipv6-converter",
@@ -8992,6 +9010,18 @@ const CASES = [
     clicks: ["var __gp=null;TBKit={preset:{bar:function(h,l,a){__gp=l;}}};__gitignore_generatorPresets();var __ids=['top_py','top_node','top_go','top_rust','top_java','top_dotnet','top_c','top_ide'];var __groups=[['top_node'],['top_py','top_node'],['top_go','top_rust','top_java'],['top_c','top_ide']];var __ok=!!(__gp&&__gp.length===4);if(__ok){__gp.forEach(function(p,i){var v=p.values||{};__ok=__ok&&__ids.every(function(id){return Object.prototype.hasOwnProperty.call(v,id)&&(String(v[id])==='0'||String(v[id])==='1');});__ok=__ok&&__ids.every(function(id){return String(v[id])===((__groups[i].indexOf(id)>=0)?'1':'0');});});}document.getElementById('__tbProbe').textContent='GPRE '+(__ok?'OK':'BAD');"],
     expect: ["GPRE OK"],
     ref: "IT-N271：TBKit.preset.bar 只把 values 列出的键写回控件，旧版除「默认参数」外只列 2~3 个 tech key，且默认参数传 'py'/'node' 等裸字符串（在真实 setValue 语义下全部解释为勾选）⇒ 切换预设叠加旧勾选、默认 8 栈全勾。修复后 4 个预设均显式写全 8 个 checkbox 且值严格为 '0'/'1'，每个预设只勾自己的技术栈。捕获 preset.bar 的第二参数逐项断言，默认态不执行该 clicks，探针串不出现 ⇒ 零逃生。",
+  },
+  {
+    slug: "it/pdf-signature-checker",
+    clicks: ["var s='%PDF-1.7\\n% << /ByteRange [0 1 2 3] /Contents <AB> >>\\n1 0 obj<</Type /Page>>endobj';var b=new Uint8Array(s.length);for(var bi=0;bi<s.length;bi++)b[bi]=s.charCodeAt(bi)&255;window.FileReader=function(){this.onload=null;this.onerror=null;this.readAsArrayBuffer=function(){this.onload({target:{result:b.buffer}});};};globalThis.FileReader=window.FileReader;document.getElementById('file').files=[{size:b.length}];check();var r=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='PDFX '+(r.indexOf('\u672a\u68c0\u6d4b\u5230\u6570\u5b57\u7b7e\u540d')>=0?'OK':'BAD '+r.slice(0,60));"],
+    expect: ["PDFX OK"],
+    ref: "第606批：注释行里的 << /ByteRange … /Contents … >> 不得被判为签名——旧实现直接对整个文件文本做正则，注释即满足「确认签名存在」；修复后先剔除注释行与 stream 内容再定位关联字典。",
+  },
+  {
+    slug: "it/pdf-signature-checker",
+    clicks: ["var s='%PDF-1.7\\n1 0 obj << /ByteRange [0 10 20 5] /Contents <AABB> >> endobj';var b=new Uint8Array(s.length);for(var bi=0;bi<s.length;bi++)b[bi]=s.charCodeAt(bi)&255;window.FileReader=function(){this.onload=null;this.onerror=null;this.readAsArrayBuffer=function(){this.onload({target:{result:b.buffer}});};};globalThis.FileReader=window.FileReader;document.getElementById('file').files=[{size:b.length}];check();var r=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='PDFX '+(r.indexOf('\u7f3a\u5c11 /Type /Sig')>=0?'OK':'BAD '+r.slice(0,60));"],
+    expect: ["PDFX OK"],
+    ref: "第606批：同字典内有 /ByteRange 与 /Contents 但缺少 /Type /Sig、/SubFilter 等签名标识时只能报「可疑」，不得确认签名；旧实现两项命中即结论成功。",
   },
   {
     slug: "it/pdf-signature-checker",
@@ -23546,6 +23576,18 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-path.html','utf8');var bi=h.indexOf('JSONPath expression must start with');var noFilter=h.indexOf('__h3')<0&&h.indexOf('结果含无效值，请检查输入是否为有效正数')<0;document.getElementById('__tbProbe').textContent='JPATH '+(bi>=0&&noFilter?'OK':'BAD');"],
     expect: ["JPATH OK"],
     ref: "JSONPath：非 $ 开头路径抛双语错误；catch 不再对错误消息文本做 Infinity/NaN 数值过滤提前返回，异常路径统一更新状态与计数。"
+  },
+  {
+    slug: "it/json-path",
+    clicks: ["document.getElementById('input').value='{\"a\":1}';document.getElementById('path').value='$.a[<script>]';doQuery();var o=String(document.getElementById('output').innerHTML);var ok=o.indexOf('❌')>=0&&o.indexOf('<script')<0&&window.__jpValid===false;document.getElementById('__tbProbe').textContent='JPESC '+(ok?'OK':'BAD '+o.slice(0,80));"],
+    expect: ["JPESC OK"],
+    ref: "第606批：错误信息回显必须转义（旧实现把 e.message 直接拼进 innerHTML），且失败查询必须保持 __jpValid=false，避免失败后仍可复制上一次成功结果。",
+  },
+  {
+    slug: "it/json-to-yaml",
+    clicks: ["document.getElementById('input').value='{\"a\":42,\"b\":\"__NUM_x\"}';document.getElementById('err').textContent='';doYaml();"],
+    expect: ["a: 42"],
+    ref: "第606批：碰撞判定不得误报——数字位置本身以占位符字符串承载，对 data 直接判等会把所有含数字的 JSON 判为不可无损；改为逐字符串字面量解码探测（\\u005f 等转义无法绕过）。",
   },
   {
     slug: "it/json-minify",

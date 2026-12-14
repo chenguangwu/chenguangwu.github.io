@@ -517,7 +517,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __md5_last=0,__md5_skip=false;
+var __md5_last=0,__md5_skip=false,__md5_tail=null;
 function __md5Snap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -534,9 +534,13 @@ function __md5Snap(){
     return out;
 }
 function __md5ResText(){
-    var r=document.querySelector('.result-box');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    // 只读结果节点，不读整个 .result-box：否则复制按钮/标签文案会被当成“结果”记进历史，且与真实输出不同步
+    var ids=['textResult','hmacResult','fileResult','lineResults'], parts=[];
+    for(var i=0;i<ids.length;i++){
+        var e=document.getElementById(ids[i]);
+        if(e&&e.textContent) parts.push(e.textContent);
+    }
+    var t=parts.join(' ').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0, 2000);
@@ -568,6 +572,13 @@ function __md5Render(keys,rk,en){
         TBKit.history.mount('#md5Hist',function(rec){
             __md5_skip=true;
             try{
+                // 恢复历史前先清空所有结果区（文本/HMAC/文件/逐行），避免旧结果与回填输入不同步
+                ['textResult','hmacResult','fileResult','lineResults'].forEach(function(id){
+                    var e=document.getElementById(id);
+                    if(e){ e.innerHTML=''; }
+                });
+                var __lr=document.getElementById('lineResults'); if(__lr) __lr.style.display='none';
+                var __fr=document.getElementById('fileResult'); if(__fr) __fr.style.display='none';
                 // 恢复前先清空未记录的勾选：旧记录是稀疏的（只存勾选中的项），
                 // 不清理会把当前多勾的权限带过来（600→777→恢复 600 仍显示 777）。
                 var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');
@@ -619,7 +630,12 @@ function __md5Extras(){
     var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__md5_last<1000) return;
+    if(now-__md5_last<1000){
+        // 1 秒内的变更不立即记，但要尾随补记，否则连续调整时最后那次真实结果永远进不了历史
+        clearTimeout(__md5_tail);
+        __md5_tail=setTimeout(function(){ try{ __md5Extras(); }catch(e){} }, 1000-(now-__md5_last));
+        return;
+    }
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -630,6 +646,7 @@ function __md5Extras(){
         if(same&&String(last[rk])===String(res)) return;
     }
     __md5_last=now;
+    clearTimeout(__md5_tail);
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
@@ -660,6 +677,21 @@ var __md5_f0=(typeof calcText==='function')?calcText:null;
 if(__md5_f0){
     calcText=function(){ var __r=__md5_f0.apply(null,arguments); try{ __md5Extras(); }catch(e){} return __r; };
 }
+// HMAC 与文件哈希同样要进历史（此前只有 calcText 被包装，切到这两模时历史不记录）
+['calcHmac','handleFile'].forEach(function(fn){
+    var orig=window[fn];
+    if(typeof orig!=='function') return;
+    window[fn]=function(){
+        var __r=orig.apply(this,arguments);
+        if(fn==='handleFile'){
+            // 文件哈希是异步的：结果稍后才落盘，轮询补记（__md5Extras 会去重）
+            [800,2000,4000].forEach(function(d){ setTimeout(function(){ try{ __md5Extras(); }catch(e){} },d); });
+        }else{
+            try{ __md5Extras(); }catch(e){}
+        }
+        return __r;
+    };
+});
 function __md5Boot(){ try{ __md5Presets(); }catch(e){} }
 function __md5Redraw(){
   if(typeof TBKit==='undefined') return;
@@ -670,10 +702,14 @@ function __md5Redraw(){
 document.addEventListener('toolbox:langchange', function(){
   try{
     var ti=document.getElementById('textInput');
-    if(ti && ti.value.trim()){ calcText(); }
+    if(ti && ti.value.trim()){
+      // 语言切换只重算展示文案，不得新增历史记录
+      __md5_skip=true;
+      try{ calcText(); } finally { __md5_skip=false; }
+    }
     else{ var lr=document.getElementById('lineResults'); if(lr){lr.innerHTML='';lr.style.display='none';} }
     __md5Redraw();
-  }catch(e){}
+  }catch(e){ __md5_skip=false; }
 });
 if (document.readyState && document.readyState !== 'loading') __md5Boot();
 else document.addEventListener('DOMContentLoaded', __md5Boot);

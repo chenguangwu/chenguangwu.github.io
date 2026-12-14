@@ -299,16 +299,18 @@ function toYaml(v, indent){
   return keys.map(k => pad + yamlScalar(k) + ': ' + (typeof v[k] === 'object' && v[k] !== null ? (Array.isArray(v[k]) && v[k].length === 0 ? '[]' : Object.keys(v[k]).length === 0 ? '{}' : '\n' + toYaml(v[k], indent + 1)) : yamlScalar(v[k]))).join('\n');
 }
 var __numRaw = {};
+var __numStrHit = false;
 var __yamlFresh = false;
 // 扫描原始 JSON 词法：把数字字面量替换成占位符（字符串形式），解析后再按原始词法回填，
 // 避免 JSON.parse 对大整数舍入、1e-400 下溢为 0、1e400 溢出为 Infinity 而丢失信息。
 function __subNumbers(raw){
   __numRaw = {};
+  __numStrHit = false;
   if(raw == null) return '';
   // 占位前缀随机生成并确保原文本中不存在，避免用户字符串与占位符碰撞
   var __numPrefix = '__NUM_' + Date.now().toString(36) + '_' + Math.floor(Math.random()*1e9) + '_';
   while(raw.indexOf(__numPrefix) >= 0) __numPrefix += 'x';
-  var out = '', i = 0, inStr = false, esc = false;
+  var out = '', i = 0, inStr = false, esc = false, strStart = -1;
   var numRe = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?/;
   while(i < raw.length){
     var ch = raw[i];
@@ -316,11 +318,18 @@ function __subNumbers(raw){
       out += ch;
       if(esc){ esc = false; }
       else if(ch === '\\'){ esc = true; }
-      else if(ch === '"'){ inStr = false; }
+      else if(ch === '"'){
+        inStr = false;
+        // 字符串字面量闭合时解码一次，检查其真实内容是否等于内部占位符（\u005f 之类转义可绕过原文前缀探测）
+        try{
+          var dec = JSON.parse(raw.slice(strStart, i + 1));
+          if(typeof dec === 'string' && dec.indexOf(__numPrefix) === 0) __numStrHit = true;
+        }catch(e0){}
+      }
       i++;
       continue;
     }
-    if(ch === '"'){ inStr = true; out += ch; i++; continue; }
+    if(ch === '"'){ inStr = true; strStart = i; out += ch; i++; continue; }
     var m = raw.slice(i).match(numRe);
     if(m && /^-?\d/.test(m[0])){
       var tok = m[0];
@@ -352,8 +361,11 @@ function __convert(){
     return null;
   }
   var unsafe = Object.keys(__numRaw).some(function(k){ return __numUnsafe(__numRaw[k]); });
-  if(__yamlPlaceholderCollision(data)) unsafe = true;
-  return { data: data, unsafe: unsafe };
+  // 碰撞只在“用户字符串解码后本身就等于内部占位符”时成立（由 __subNumbers 逐字面量探测），
+  // 不能对 data 直接判等：数字位置本身也是占位符字符串，会导致任何含数字的 JSON 都被误判。
+  var collide = __numStrHit;
+  if(collide) unsafe = true;
+  return { data: data, unsafe: unsafe, collide: collide };
 }
 // 解码后的字符串值/键若与内部数字占位符相同（用户数据恰好等于占位串），无法与数字掩码区分，标记不安全并提示人工核对。
 function __yamlPlaceholderCollision(v){
@@ -375,12 +387,23 @@ function __renderYaml(data, compact){
 }
 function doYaml(){
   var r = __convert(); if(!r) return;
+  if(r.collide){
+    // 与内部数字占位符同名时无法无损还原，直接拒绝输出，避免把用户字符串静默改写成数字
+    setOut(''); __yamlFresh = false;
+    setErr('❌ 无法无损转换：数据中存在与内部数字占位符相同的键或值，请重命名后重试');
+    return;
+  }
   setOut(__renderYaml(r.data, false));
   __yamlFresh = true;
   setErr(r.unsafe ? '⚠ 含超出安全整数范围或上/下溢的数值，已按原始词法保留，请人工核对量级' : '✅ 转换成功');
 }
 function doMinYaml(){
   var r = __convert(); if(!r) return;
+  if(r.collide){
+    setOut(''); __yamlFresh = false;
+    setErr('❌ 无法无损转换：数据中存在与内部数字占位符相同的键或值，请重命名后重试');
+    return;
+  }
   setOut(__renderYaml(r.data, true));
   __yamlFresh = true;
   setErr(r.unsafe ? '⚠ 含超出安全整数范围或上/下溢的数值，已按原始词法保留，请人工核对量级' : '✅ 压缩转换');

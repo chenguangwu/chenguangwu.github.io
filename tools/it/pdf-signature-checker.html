@@ -283,18 +283,32 @@ var __pdfSigReq=0;
 // 结构解析：只承认「同一个签名字典对象内同时出现 /ByteRange 与 /Contents」为关联签名；
 // 普通页面内容的 /Contents、注释或不相关对象里孤立出现的 /ByteRange 不能互相佐证。
 function __pdfSigAnalyze(text){
-  if(!text)return{head:false,br:null,ct:null,paired:false,brAny:false,ctAny:false};
+  if(!text)return{head:false,br:null,ct:null,paired:false,brAny:false,ctAny:false,sigMark:false,rangeOk:true};
   var head=/^%PDF-\d\.\d/.test(text.slice(0,8));
+  // 先剔除注释行与流内容：注释里的 << /ByteRange … >> 和内容流里的 /Contents 都不构成签名证据
+  var body=text.replace(/([\r\n])%[^\r\n]*/g,'$1').replace(/stream\r?\n[\s\S]*?endstream/g,'');
   var brRe=/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/;
   var ctRe=/\/Contents\s*\[?\s*(<[0-9A-Fa-f\s]+>|\d+)\s*\]?/;
-  var brAny=text.match(brRe), ctAny=text.match(ctRe);
-  var paired=null, dictRe=/<<\s*([\s\S]*?)\s*>>/g, m;
-  while((m=dictRe.exec(text))){
+  var brAny=body.match(brRe), ctAny=body.match(ctRe);
+  var paired=null, sigMark=false, dictRe=/<<\s*([\s\S]*?)\s*>>/g, m;
+  while((m=dictRe.exec(body))){
     var br=brRe.exec(m[1]), ct=ctRe.exec(m[1]);
-    if(br&&ct){paired={br:br,ct:ct};break;}
+    if(br&&ct){
+      // 关联字典还须像签名对象：/Type /Sig、/SubFilter 或 Adobe.PPKLite 之一
+      paired={br:br,ct:ct};
+      sigMark=/\/Type\s*\/Sig|\/SubFilter|\/Adobe\.PPKLite|\/Filter\s*\/Adobe/.test(m[1]);
+      break;
+    }
+  }
+  var rangeOk=true;
+  if(paired){
+    try{
+      var b0=BigInt(paired.br[1]), l0=BigInt(paired.br[2]), b1=BigInt(paired.br[3]), l1=BigInt(paired.br[4]);
+      rangeOk = (b0===BigInt(0)) && (b0+l0+0)<=BigInt(text.length)+BigInt(1e6) && (b1+l1)<=BigInt(text.length)+BigInt(1e6);
+    }catch(e){ rangeOk=false; }
   }
   return {head:head, br:paired?paired.br:brAny, ct:paired?paired.ct:ctAny,
-          paired:!!paired, brAny:!!brAny, ctAny:!!ctAny};
+          paired:!!paired, brAny:!!brAny, ctAny:!!ctAny, sigMark:sigMark, rangeOk:rangeOk};
 }
 function __pdfSigResetCells(){
   ['d_head','d_size','d_br','d_ct','d_bytes'].forEach(function(id){var el=document.getElementById(id);if(el){el.textContent='—';el.style.color='';}});
@@ -305,7 +319,10 @@ function check(){
   if(!f){__pdfSigReq++;__pdfSigResetCells();out.innerHTML='';return;}
   var req=++__pdfSigReq;
   out.innerHTML='';
-  setCell('d_size',fmtSize(f.size));
+  // 新读取开始：先清空全部明细，避免上一份文件的文件头/ByteRange/Contents 与新文件大小并列显示
+  __pdfSigResetCells();
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')));
+  setCell('d_size',fmtSize(f.size)+' · '+(en?'reading…':'读取中…'));
   var reader=new FileReader();
   reader.onload=function(e){
     if(req!==__pdfSigReq)return; // 较新文件已选择，旧读取结果不得回写
@@ -321,8 +338,12 @@ function check(){
     else{setCell('d_br','未找到','var(--danger)');setCell('d_bytes','—');}
     if(a.ct){setCell('d_ct','已找到（'+a.ct[1].replace(/\s+/g,'').length+' hex 字符）','var(--success)');}
     else{setCell('d_ct','未找到','var(--danger)');}
-    if(a.paired&&a.head){
-      out.innerHTML='<p style="color:var(--success)">✅ 检测到数字签名：定位到关联签名字典（ByteRange 与 Contents 同属一个签名对象）</p><p style="font-size:12px;color:var(--muted,#6B7280);">注：仅确认签名存在，未做签名有效性/证书链验证</p>';
+    if(a.paired&&a.head&&a.sigMark){
+      out.innerHTML='<p style="color:var(--success)">✅ 检测到数字签名：定位到关联签名字典（ByteRange 与 Contents 同属一个签名对象）</p>'
+        + ((!a.rangeOk)?'<p style="color:var(--warning)">⚠️ 该字典的 ByteRange 偏移/长度超出文件范围，结构可疑，请用专业 PDF 工具复核</p>':'')
+        + '<p style="font-size:12px;color:var(--muted,#6B7280);">注：仅确认签名存在，未做签名有效性/证书链验证</p>';
+    }else if(a.paired&&a.head){
+      out.innerHTML='<p style="color:var(--warning)">⚠️ 发现含 /ByteRange 与 /Contents 的字典，但缺少 /Type /Sig、/SubFilter 等签名标识；不能确认存在数字签名，请用专业 PDF 工具复核。</p>';
     }else if(a.brAny||a.ctAny){
       out.innerHTML='<p style="color:var(--warning)">⚠️ 仅发现孤立的 /ByteRange 或 /Contents 字节标记，未定位到二者关联的签名字典；不能确认存在数字签名，请用专业 PDF 工具复核。</p>';
     }else{
@@ -331,6 +352,7 @@ function check(){
   };
   reader.onerror=function(){
     if(req!==__pdfSigReq)return;
+    __pdfSigResetCells();
     out.innerHTML='<p style="color:var(--danger)">⚠ 文件读取失败，请重新选择 PDF 文件。</p>';
   };
   reader.readAsArrayBuffer(f);
