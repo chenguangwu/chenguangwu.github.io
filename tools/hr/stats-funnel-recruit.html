@@ -311,9 +311,10 @@ function __tbInputGuardCore(_ids,_labels){
 function fmt(n,d){d=d==null?0:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function chNum(id){var e=document.getElementById(id);if(!e)return NaN;return e.value.trim()===''?NaN:parseFloat(e.value);}
 function __sfrE(v){ return ToolBox.escHtml(String(v==null?'':v)); }
-var __sfrLastExport=null;
+var __sfrLastExport=null,__sfrValid=false;
 function calc(){
   __sfrLastExport=null;
+  __sfrValid=false;
   var box=document.getElementById('res');
   var LABEL={cost:'花费',resume:'简历',interview:'面试',offer:'Offer',hire:'入职'};
   var chans=[],warn=[];
@@ -347,6 +348,7 @@ function calc(){
   var withHire=chans.filter(function(c){return c.hire>0;});
   var best=withHire.length?withHire.slice().sort(function(a,b){return a.cost/a.hire-b.cost/b.hire;})[0]:null;
   __sfrLastExport={chans:chans,tot:tot,overall:overall,blended:blended};
+  __sfrValid=true;
   var g='<div class="data-grid">'+
     '<div class="data-card"><div class="num">¥'+fmt(tot.cost)+'</div><div class="label">总花费（元）</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(tot.hire)+'</div><div class="label">总入职（人）</div></div>'+
@@ -487,9 +489,11 @@ function __stats_funnel_recruitResText(){
     return t.slice(0, 2000);
 }
 function __stats_funnel_recruitScore(t){
-    var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
+    // 结构化有效状态：错误提示（非法人数/未逐级递减/简历为 0 等）不标通过、不写历史
+    return __sfrValid?1:0;
+}
+function __stats_funnel_recruitClearAux(){
+    ['stats_funnel_recruitTable','stats_funnel_recruitDiff','stats_funnel_recruitChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
 }
 function __stats_funnel_recruitTime(t){
     var d=new Date(t);
@@ -546,6 +550,7 @@ function __stats_funnel_recruitRender(keys,rk,en){
 function __stats_funnel_recruitExtras(force){
     if (typeof TBKit === 'undefined') return;
     if (__stats_funnel_recruit_skip) return;
+    if(!__sfrValid){ __stats_funnel_recruitClearAux(); return; }
     var snap=__stats_funnel_recruitSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;

@@ -201,7 +201,20 @@ button.thumb-item {
   opacity: 0.6;
   color: var(--text-muted);
   justify-content: center;
+  cursor: default;
 }
+.thumb-item.thumb-failed .thumb-retry {
+  display: inline-block;
+  margin: 6px auto;
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+.thumb-item.thumb-failed .thumb-retry:disabled { opacity: 0.5; cursor: default; }
 
 /* 缩略图加载中 */
 .thumb-loading {
@@ -911,6 +924,53 @@ function applyThumbSelection(item, on){
     : '第 ' + pageNum + ' 页，' + (on ? '已选中' : '未选中'));
 }
 
+// 单页缩略图渲染：成功返回可选按钮，失败抛错（由调用方做失败占位 + 重试入口）
+async function renderPageThumb(doc, i, en, targetWidth) {
+  const page = await doc.getPage(i);
+  const baseViewport = page.getViewport({ scale: 1 });
+  let scale = targetWidth / baseViewport.width;
+  // 超长页主动压缩画布：限制最大边 ≤ 260px，避免超高画布撑爆内存
+  const maxSide = 260;
+  const estH = baseViewport.height * scale;
+  if (estH > maxSide) scale = maxSide / baseViewport.height;
+  const viewport = page.getViewport({ scale: scale });
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.floor(viewport.width));
+  canvas.height = Math.max(1, Math.floor(viewport.height));
+  const ctx = canvas.getContext('2d');
+
+  await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+  const item = document.createElement('button');
+  item.type = 'button';
+  item.className = 'thumb-item';
+  item.dataset.page = i;
+  item.appendChild(canvas);
+
+  const check = document.createElement('span');
+  check.className = 'thumb-check';
+  check.textContent = '✓';
+  check.setAttribute('aria-hidden', 'true');
+  item.appendChild(check);
+
+  const num = document.createElement('div');
+  num.className = 'thumb-num';
+  num.textContent = en ? 'Page ' + i : '第 ' + i + ' 页';
+  item.appendChild(num);
+
+  item.addEventListener('click', function() {
+    if (isExtracting) return;   // 提取期间锁定选页，避免结果与当前选择错配
+    const pageNum = parseInt(this.dataset.page, 10);
+    const next = !selectedPages.has(pageNum);
+    if (next) selectedPages.add(pageNum);
+    else selectedPages.delete(pageNum);
+    applyThumbSelection(this, next);
+    updateThumbStatus();
+  });
+  return item;
+}
+
 // 渲染缩略图
 async function renderThumbnails() {
   if (!pdfjsDoc) return;
@@ -932,8 +992,7 @@ async function renderThumbnails() {
   const grid = document.getElementById('thumbGrid');
   const loading = document.getElementById('thumbLoading');
   loading.style.display = '';
-  const __h2 = '';
-  grid.innerHTML = __h2;
+  grid.innerHTML = '';
 
   const targetWidth = 150;
 
@@ -942,62 +1001,34 @@ async function renderThumbnails() {
       if (stale()) return;
       let item = null;
       try {
-        const page = await doc.getPage(i);
-        if (stale()) return;
-        const baseViewport = page.getViewport({ scale: 1 });
-        const scale = targetWidth / baseViewport.width;
-        const viewport = page.getViewport({ scale: scale });
-
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.floor(viewport.width);
-        canvas.height = Math.floor(viewport.height);
-        const ctx = canvas.getContext('2d');
-
-        await page.render({
-          canvasContext: ctx,
-          viewport: viewport
-        }).promise;
-        if (stale()) return;
-
-        // 用原生 button 表达每页及选中状态，支持 Tab / Enter / Space
-        item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'thumb-item';
-        item.dataset.page = i;
-        item.appendChild(canvas);
-
-        const check = document.createElement('span');
-        check.className = 'thumb-check';
-        check.textContent = '✓';
-        check.setAttribute('aria-hidden', 'true');
-        item.appendChild(check);
-
-        const num = document.createElement('div');
-        num.className = 'thumb-num';
-        num.textContent = en ? 'Page ' + i : '第 ' + i + ' 页';
-        item.appendChild(num);
-
-        item.addEventListener('click', function() {
-          if (isExtracting) return;   // 提取期间锁定选页，避免结果与当前选择错配
-          const pageNum = parseInt(this.dataset.page, 10);
-          const next = !selectedPages.has(pageNum);
-          if (next) selectedPages.add(pageNum);
-          else selectedPages.delete(pageNum);
-          applyThumbSelection(this, next);
-          updateThumbStatus();
-        });
+        item = await renderPageThumb(doc, i, en, targetWidth);
       } catch (pageErr) {
         if (stale()) return;
-        // 单页渲染失败不中断后续页面：保留该页占位与页码，标记失败状态。
-        item = document.createElement('button');
-        item.type = 'button';
+        // 单页渲染失败不中断后续页面：保留页码占位、失败状态与单页重试入口。
+        item = document.createElement('div');
         item.className = 'thumb-item thumb-failed';
         item.dataset.page = i;
-        item.disabled = true;
         const fnum = document.createElement('div');
         fnum.className = 'thumb-num';
         fnum.textContent = en ? 'Page ' + i + ' (failed)' : '第 ' + i + ' 页（生成失败）';
         item.appendChild(fnum);
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'thumb-retry';
+        retry.textContent = en ? 'Retry' : '重试';
+        retry.addEventListener('click', async function() {
+          if (stale()) return;
+          retry.disabled = true;
+          try {
+            const ok = await renderPageThumb(doc, i, en, targetWidth);
+            item.replaceWith(ok);
+            applyThumbSelection(ok, selectedPages.has(i));
+          } catch (e2) {
+            retry.disabled = false;
+            fnum.textContent = en ? 'Page ' + i + ' (failed, retry again)' : '第 ' + i + ' 页（生成失败，可重试）';
+          }
+        });
+        item.appendChild(retry);
       }
 
       applyThumbSelection(item, selectedPages.has(i));
@@ -1500,6 +1531,14 @@ function __pdf_splitRender(keys,rk,en){
                 // 旧实现在此处直接下载：有缓存则莫名产出 PDF，无缓存则弹错误提示。
                 updateRangePreview();
                 invalidateExtraction();
+                // 历史记录不保留源文件：若记录涉及文件/选页而当前无打开文档，清空可视选择并明确提示需重开原文件
+                var hasHistSrc = rec['源文件'] || rec['提取页码'];
+                if(hasHistSrc && !pdfFile && !pdfjsDoc){
+                    selectedPages.clear();
+                    var hGrid=document.getElementById('thumbGrid'); if(hGrid) hGrid.innerHTML='';
+                    var hMsg=document.getElementById('resultMsg');
+                    if(hMsg) hMsg.textContent=__pdfMsg('历史记录仅恢复页码/参数；源文件未保留，请重新打开原 PDF 后再核对并选择页面。','History restores page numbers/options only; the source file was not kept. Reopen the original PDF to verify and re-select pages.');
+                }
             }catch(e2){}
             __pdf_split_skip=false;
         });

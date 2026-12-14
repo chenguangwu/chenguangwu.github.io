@@ -839,10 +839,12 @@ async function mergePDFs(){
         const src = await PDFDocument.load(buf, { ignoreEncryption: true });
         if(src.isEncrypted) throw new Error('encrypted');
         const features = (typeof PDFStructure !== 'undefined') ? PDFStructure.detect(src) : (item.features || {});
+        let flattenedThisFile = false;
         if(flattenForms && features.forms > 0){
           try{
             src.getForm().flatten();
             flattenedFiles++;
+            flattenedThisFile = true;
           }catch(flatErr){
             flattenFailed++;
           }
@@ -867,6 +869,7 @@ async function mergePDFs(){
         mergedFiles++;
       }catch(err){
         // 单个文件失败只标记该文件，继续合并其余文件；最终按实际写入数报告。
+        if(flattenedThisFile) flattenedFiles--;
         item.status = 'error';
         item.error = err && err.message === 'encrypted' ? 'encrypted' : 'unreadable';
         failedNames.push(item.name);

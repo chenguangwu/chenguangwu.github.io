@@ -375,7 +375,14 @@ function __commValidate(){
     comm = sales*useRate/100;
     details.push({range:'全部销售额', sales:sales, rate:useRate, comm:comm});
   }
-  if(cap!=null && cap>0) comm = Math.min(comm, cap);
+  // 合法 0 封顶值同样生效（min(comm, 0)=0）；留空才表示不限
+  var grossComm = comm;
+  if(cap!=null) comm = Math.min(comm, cap);
+  // 封顶后按比例回配各档明细，保证阶梯表 / 图表 / CSV 与封顶后合计一致，不承诺上限外提成
+  if(grossComm>0 && comm<grossComm){
+    var __scale=comm/grossComm;
+    details.forEach(function(d){ d.comm=+((d.comm*__scale).toFixed(4)); });
+  }
 
   var total = base + comm;
   // 单月简化个税估算（非累计预扣，未考虑专项扣除/已预扣税额，仅参考）
