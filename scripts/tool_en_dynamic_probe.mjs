@@ -72,7 +72,7 @@ async function probe(rel) {
     const p = n.parentNode;
     const where = (p.nodeName || '?').toLowerCase() + (p.id ? '#' + p.id : '') +
       (p.getAttribute && p.getAttribute('class') ? '.' + String(p.getAttribute('class')).split(/\s+/)[0] : '');
-    nodes.push({ text: t, where });
+    nodes.push({ text: t, raw: (n.nodeValue || '').trim(), where });
   }
   for (const el of doc.querySelectorAll('[placeholder],[title],[aria-label],[alt]')) {
     for (const a of ['placeholder', 'title', 'aria-label', 'alt']) {
@@ -90,7 +90,24 @@ const wants = get('json-out');
 const sample = Number(get('sample') || 0);
 
 let slugs = [];
-if (get('slug')) slugs = get('slug').split(',').map((s) => s.trim()).filter(Boolean);
+if (get('all')) {
+  // 全站扫描：按 lane 切分行业目录（i % lanes === lane），每道 lane 产出独立 JSON。
+  // 页数 4.4k、单页约 3.4s ⇒ 单进程约 4 小时，务必开 4–8 道并行。
+  const lanes = Number(get('lanes') || 1);
+  const lane = Number(get('lane') || 0);
+  const inds = fs.readdirSync(path.join(ROOT, 'tools'))
+    .filter((d) => fs.statSync(path.join(ROOT, 'tools', d)).isDirectory())
+    .sort();
+  const mine = inds.filter((_, i) => i % lanes === lane);
+  for (const ind of mine) {
+    for (const f of fs.readdirSync(path.join(ROOT, 'tools', ind))) {
+      if (!f.endsWith('.html') || f === 'index.html') continue;
+      const s = `${ind}/${f.replace(/\.html$/, '')}`;
+      if (fs.readFileSync(path.join(ROOT, 'tools', s + '.html'), 'utf8').slice(0, 600).includes('TOOLBOX-REDIRECT')) continue;
+      slugs.push(s);
+    }
+  }
+} else if (get('slug')) slugs = get('slug').split(',').map((s) => s.trim()).filter(Boolean);
 else if (get('industry')) {
   const dir = path.join(ROOT, 'tools', get('industry'));
   slugs = fs.readdirSync(dir)

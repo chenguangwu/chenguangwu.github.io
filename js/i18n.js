@@ -517,6 +517,10 @@ var LANG_REGISTRY = [
       'tool.hour': 'Hour',
       'tool.minute': 'Minute',
       'tool.second': 'Second',
+      // 自绘下拉（js/common.js 的 tb-select）无障碍标签与搜索框
+      'tool.select_option': 'Select an option',
+      'tool.option_list': 'Option list',
+      'tool.search_options': 'Search options',
       'tool.result_actions': 'Result actions',
       'tool.shipping_note': 'The table shows common public “first-weight / additional-weight (CNY/kg)” examples for relative comparison only; actual quotes vary with monthly contracts, promotions, and local branches. Custom first/additional prices replace only the “economy express” row while the other three keep reference prices, for like-for-like comparison.',
       'tool.gravitational_formula': 'Gravitational potential energy (as implemented here): E_p = m × g × h (J; m mass in kg, g acceleration in m/s², h height in m, with g defaulting to 9.81); linked value: MJ = E_p ÷ 10⁶. Validation: mass, gravity, and height are required; empty values stop calculation and clear the chart. Note: no fixed grading; potential energy is proportional to mass, gravity, and height, with the reference plane at h = 0.',

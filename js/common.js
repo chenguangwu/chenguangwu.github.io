@@ -3767,6 +3767,11 @@ document.addEventListener('DOMContentLoaded', enhanceNumberInputs);
       if (selLab) selLabel = (selLab.textContent || '').trim();
     }
     trigger.setAttribute('aria-label', selLabel || '选择选项');
+    // 英文态读屏：没有现成 label 时（selLabel 为空）用字典兜底，避免英文态仍念中文
+    if (!selLabel) {
+      trigger.setAttribute('data-i18n-aria', 'tool.select_option');
+      trigger.setAttribute('data-i18n-aria-fb', '选择选项');
+    }
     var valSpan = document.createElement('span');
     valSpan.className = 'tb-select-value';
     var caret = document.createElement('span');
@@ -3780,6 +3785,8 @@ document.addEventListener('DOMContentLoaded', enhanceNumberInputs);
     popup.className = 'tb-select-popup';
     popup.setAttribute('role', 'listbox');
     popup.setAttribute('aria-label', '选项列表');
+    popup.setAttribute('data-i18n-aria', 'tool.option_list');
+    popup.setAttribute('data-i18n-aria-fb', '选项列表');
     wrap.appendChild(popup);
 
     function syncTrigger(){
@@ -3796,7 +3803,11 @@ document.addEventListener('DOMContentLoaded', enhanceNumberInputs);
         search.type = 'text';
         search.className = 'tb-select-search';
         search.placeholder = '搜索选项…';
+        search.setAttribute('data-i18n-ph', 'tool.search_options');
+        search.setAttribute('data-i18n-ph-fb', '搜索选项…');
         search.setAttribute('aria-label', '搜索选项');
+        search.setAttribute('data-i18n-aria', 'tool.search_options');
+        search.setAttribute('data-i18n-aria-fb', '搜索选项');
         popup.appendChild(search);
         search.addEventListener('click', function(e){ e.stopPropagation(); });
         search.addEventListener('input', function(){ buildOptions(search.value); });
