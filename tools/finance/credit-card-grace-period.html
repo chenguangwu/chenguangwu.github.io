@@ -307,15 +307,17 @@ function __ccCycle(purchase,b,d,delay){
   var due=__ccDueFor(stmt,b,d);
   return {purchase:purchase,posting:posting,stmt:stmt,due:due,grace:Math.round((due-purchase)/86400000)};
 }
-function __ccCycleLabel(c){ return __ccLabel(c.stmt)+'账单 → '+__ccLabel(c.due)+'还款'; }
+function __ccCycleLabel(c){ return __ccEnNow() ? (__ccLabel(c.stmt)+' statement → '+__ccLabel(c.due)+' due') : (__ccLabel(c.stmt)+'账单 → '+__ccLabel(c.due)+'还款'); }
 function __ccGraceOne(purchase,b,d,delay){
   var posting=__ccAddDays(purchase,delay);
   var stmt=__ccBillOnOrAfter(posting,b);
   var due=__ccDueFor(stmt,b,d);
   return Math.round((due-purchase)/86400000);
 }
-function __ccLabel(dt){ return (dt.getMonth()+1)+'月'+dt.getDate()+'日'; }
-function __ccLabelY(dt){ return dt.getFullYear()+'年'+(dt.getMonth()+1)+'月'+dt.getDate()+'日'; }
+var __CC_MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function __ccEnNow(){ return !!(window.__tbIsEnNow && window.__tbIsEnNow()); }
+function __ccLabel(dt){ return __ccEnNow() ? (__CC_MON[dt.getMonth()] + ' ' + dt.getDate()) : ((dt.getMonth()+1)+'月'+dt.getDate()+'日'); }
+function __ccLabelY(dt){ return __ccEnNow() ? (__CC_MON[dt.getMonth()] + ' ' + dt.getDate() + ', ' + dt.getFullYear()) : (dt.getFullYear()+'年'+(dt.getMonth()+1)+'月'+dt.getDate()+'日'); }
 function ccGrace(billRaw,dueRaw,delayRaw){
   const b=parseInt(billRaw,10), d=parseInt(dueRaw,10);
   if(!isFinite(b)||b<1||b>31||!isFinite(d)||d<1||d>31) return null;
@@ -348,8 +350,11 @@ function calcTool(){
    const yldRaw=document.getElementById('yield').value.trim();
    const amt=amtRaw===''?NaN:Number(amtRaw);
    const yld=yldRaw===''?NaN:Number(yldRaw)/100;
+   const __en=__ccEnNow();
+   const L=function(zh,enx){ return __en?enx:zh; };
+   const DAY=function(n){ return __en?(n+' days'):(n+' 天'); };
    const g=ccGrace(billRaw,dueRaw,delayRaw);
-   if(!g){ToolBox.setResult('result','<p class="tip-error">请输入有效的账单日与还款日。</p>');return;}
+   if(!g){ToolBox.setResult('result','<p class="tip-error">'+(__en?'Enter valid statement and due days.':'请输入有效的账单日与还款日。')+'</p>');return;}
    const maxGrace=g.maxGrace, minGrace=g.minGrace, billDay=g.graceForBillDay, dueDay=g.dueDayGrace, prevDay=g.prevDayGrace;
    const moneyOk=isFinite(amt)&&amt>=0&&isFinite(yld)&&yld>=0;
    const interestBest=moneyOk?amt*yld/365*maxGrace:NaN;
@@ -357,31 +362,34 @@ function calcTool(){
    const gap=moneyOk?interestBest-interestBill:NaN;
    const mv=function(n){return moneyOk?'¥'+n.toFixed(2):'—';};
    let html=dataGrid([
-     [maxGrace+' 天','最长免息期（'+g.bestLabel+'消费）'],
-     [minGrace+' 天','最短免息期（'+g.minLabel+'消费）'],
-     [billDay+' 天','账单日当天消费'],
-     [dueDay+' 天','还款日当天消费'],
-     [g.bestLabel,'最长免息期的消费日'],
-     [mv(interestBest), moneyOk ? '该笔资金收益（'+(yld*100)+'%年化）' : '填写金额与收益率后显示'],
-     [mv(gap),'最长 vs 账单日当天收益差']
+     [DAY(maxGrace), L('最长免息期（'+g.bestLabel+'消费）','Longest grace period (spend on '+g.bestLabel+')')],
+     [DAY(minGrace), L('最短免息期（'+g.minLabel+'消费）','Shortest grace period (spend on '+g.minLabel+')')],
+     [DAY(billDay), L('账单日当天消费','Spend on the statement date')],
+     [DAY(dueDay), L('还款日当天消费','Spend on the due date')],
+     [g.bestLabel, L('最长免息期的消费日','Spend date for the longest grace period')],
+     [mv(interestBest), moneyOk ? L('该笔资金收益（'+(yld*100)+'%年化）','Yield on this amount ('+(yld*100)+'% annualized)') : L('填写金额与收益率后显示','Enter an amount and yield to see this')],
+     [mv(gap), L('最长 vs 账单日当天收益差','Yield gap: longest vs statement-date spend')]
    ]);
-   if(!moneyOk) html += '<div class="tip-mini" style="margin-top:8px;font-size:12.5px;color:var(--text-muted);">⚠ 金额或年化收益为空/非法，暂不输出资金收益；日期与免息期仍按当前账单日、还款日计算。</div>';
-   html += '<div style="margin-top:12px;font-size:13px;"><b>免息期示意（入账延迟 '+g.delay+' 天）</b></div>'+
+   if(!moneyOk) html += '<div class="tip-mini" style="margin-top:8px;font-size:12.5px;color:var(--text-muted);">'+L('⚠ 金额或年化收益为空/非法，暂不输出资金收益；日期与免息期仍按当前账单日、还款日计算。','⚠ Amount or annualized yield is empty or invalid, so no yield figures are shown; dates and grace periods still use the current statement and due days.')+'</div>';
+   html += '<div style="margin-top:12px;font-size:13px;"><b>'+L('免息期示意（入账延迟 '+g.delay+' 天）','Grace-period illustration (posting delay '+g.delay+' days)')+'</b></div>'+
      '<table class="csv-prev" style="margin-top:6px;border-collapse:collapse;width:100%;font-size:12.5px;">'+
-     '<tr><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">消费日期</th>'+
-     '<th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">入账账单</th>'+
-     '<th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">最迟还款日</th>'+
-     '<th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">免息期约</th></tr>'+
-     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">'+g.bestLabel+' 消费（入账 '+__ccLabel(g.bestCycle.posting)+'）</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccCycleLabel(g.bestCycle)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccLabel(g.bestCycle.due)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+maxGrace+' 天</td></tr>'+
-     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">'+g.minLabel+' 消费（入账 '+__ccLabel(g.worstCycle.posting)+'）</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccCycleLabel(g.worstCycle)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccLabel(g.worstCycle.due)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+minGrace+' 天</td></tr>'+
-     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">账单日 '+__ccLabel(g.billCycle.purchase)+' 消费（入账 '+__ccLabel(g.billCycle.posting)+'）</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccCycleLabel(g.billCycle)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccLabel(g.billCycle.due)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+billDay+' 天</td></tr>'+
-     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">账单日次日 '+__ccLabel(g.nextCycle.purchase)+' 消费（入账 '+__ccLabel(g.nextCycle.posting)+'）</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccCycleLabel(g.nextCycle)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccLabel(g.nextCycle.due)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+g.nextCycle.grace+' 天</td></tr>'+
+     '<tr><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">'+L('消费日期','Spend date')+'</th>'+
+     '<th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">'+L('入账账单','Statement')+'</th>'+
+     '<th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">'+L('最迟还款日','Latest due date')+'</th>'+
+     '<th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">'+L('免息期约','Grace period')+'</th></tr>'+
+     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">'+L(g.bestLabel+' 消费（入账 '+__ccLabel(g.bestCycle.posting)+'）','Spend '+g.bestLabel+' (posted '+__ccLabel(g.bestCycle.posting)+')')+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccCycleLabel(g.bestCycle)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccLabel(g.bestCycle.due)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+DAY(maxGrace)+'</td></tr>'+
+     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">'+L(g.minLabel+' 消费（入账 '+__ccLabel(g.worstCycle.posting)+'）','Spend '+g.minLabel+' (posted '+__ccLabel(g.worstCycle.posting)+')')+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccCycleLabel(g.worstCycle)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccLabel(g.worstCycle.due)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+DAY(minGrace)+'</td></tr>'+
+     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">'+L('账单日 '+__ccLabel(g.billCycle.purchase)+' 消费（入账 '+__ccLabel(g.billCycle.posting)+'）','Spend on statement date '+__ccLabel(g.billCycle.purchase)+' (posted '+__ccLabel(g.billCycle.posting)+')')+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccCycleLabel(g.billCycle)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccLabel(g.billCycle.due)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+DAY(billDay)+'</td></tr>'+
+     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">'+L('账单日次日 '+__ccLabel(g.nextCycle.purchase)+' 消费（入账 '+__ccLabel(g.nextCycle.posting)+'）','Spend one day after statement date '+__ccLabel(g.nextCycle.purchase)+' (posted '+__ccLabel(g.nextCycle.posting)+')')+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccCycleLabel(g.nextCycle)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+__ccLabel(g.nextCycle.due)+'</td><td style="border:1px solid #d1d5db;padding:5px 8px;">'+DAY(g.nextCycle.grace)+'</td></tr>'+
      '</table>';
    html += '<div class="tip-mini" style="margin-top:10px;font-size:13px;color:var(--text-muted);">'+
-     '最长免息期通常出现在账单日当天或次日（取决于入账延迟与银行截止时点）；本次计算的最短免息期对应 '+g.minLabel+' 消费（按当前入账延迟 '+g.delay+' 天推算，不同延迟下最短消费日会随入账时点前移/后移）。取现与分期无免息期。'+
-     (moneyOk?'若将 ¥'+fmtMoney(amt)+' 延后 '+maxGrace+' 天还款并按 '+(yld*100)+'% 年化理财，可多赚约 ¥'+interestBest.toFixed(2)+'（需确保还款日按时还清，否则利息远超收益）。':'')+'</div>';
+     L('最长免息期通常出现在账单日当天或次日（取决于入账延迟与银行截止时点）；本次计算的最短免息期对应 '+g.minLabel+' 消费（按当前入账延迟 '+g.delay+' 天推算，不同延迟下最短消费日会随入账时点前移/后移）。取现与分期无免息期。',
+       'The longest grace period usually falls on the statement date or the next day (depending on the posting delay and the issuer cut-off); the shortest one here is a spend on '+g.minLabel+' (computed with a '+g.delay+'-day posting delay, which shifts the shortest-spend date). Cash advances and installments have no grace period.')+
+     (moneyOk?L('若将 ¥'+fmtMoney(amt)+' 延后 '+maxGrace+' 天还款并按 '+(yld*100)+'% 年化理财，可多赚约 ¥'+interestBest.toFixed(2)+'（需确保还款日按时还清，否则利息远超收益）。',
+       'If you pay ¥'+fmtMoney(amt)+' '+maxGrace+' days later and earn '+(yld*100)+'% annualized in the meantime, you gain about ¥'+interestBest.toFixed(2)+' (pay on time, or the interest charged will far exceed the gain).'):'')+'</div>';
    html += '<div class="tip-mini" style="margin-top:6px;font-size:12.5px;color:var(--text-muted);">'+
-     '口径：从今天起向后扫描约两年，按真实自然日计算，账单日与还款日落在不存在的日期时取当月最后一天；默认消费次日入账。银行实际入账时点、账单截止规则与免息条件可能不同，请以发卡行账单为准。</div>';
+     L('口径：从今天起向后扫描约两年，按真实自然日计算，账单日与还款日落在不存在的日期时取当月最后一天；默认消费次日入账。银行实际入账时点、账单截止规则与免息条件可能不同，请以发卡行账单为准。',
+       'Method: scans about two years ahead using real calendar days; if the statement or due day does not exist in a month, the last day of that month is used; posting defaults to the next day. Actual posting times, cut-offs and grace conditions vary by issuer - rely on your statement.')+'</div>';
    const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
 function resetForm(){document.getElementById('bill').value='10';
@@ -407,7 +415,7 @@ function __credit_card_grace_periodExtras(){
     var interestBest=moneyOk?amt*yld/365*g.maxGrace:NaN;
     var interestBill=moneyOk?amt*yld/365*g.graceForBillDay:NaN;
     var gap=moneyOk?interestBest-interestBill:NaN;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     TBKit.matrix.table('#credit_card_grace_periodTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
@@ -451,7 +459,7 @@ function __ccChart(){
   var delayRaw=parseInt(document.getElementById('posting').value,10);
   var g=ccGrace(billRaw,dueRaw,delayRaw);
   if(!g)return;
-  var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
+  var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&window.__tbIsEnNow());
   TBKit.chart.bar('#credit_card_grace_periodChart',{title:en?'Interest-Free Period Comparison (Days)':'免息期对比（天）',labels:[en?'Longest':'最长免息期',en?'Shortest':'最短免息期',en?'Bill-day':'账单日当天'],series:[{name:en?'Days':'天数',data:[g.maxGrace,g.minGrace,g.graceForBillDay]}]});
 }
 var __ccFn=calcTool;calcTool=function(){try{__ccFn();}catch(e){}try{__ccChart();}catch(e){}};
@@ -469,7 +477,7 @@ document.addEventListener('toolbox:langchange',function(){try{__ccChart();}catch
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ ifwindow.__tbIsEnNow() en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -482,5 +490,27 @@ document.addEventListener('toolbox:langchange',function(){try{__ccChart();}catch
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calcTool'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>
