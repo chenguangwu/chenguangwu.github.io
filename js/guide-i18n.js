@@ -67,7 +67,11 @@
     var back = document.querySelector('.back a');
     if (back) {
       var t = back.textContent;
-      back.textContent = t.replace('→ 打开', '→ Open').replace(/工具$/, 'Tool');
+      // 先按字典整串命中（正常路径）；未命中才做兜底改写，且必须补空格，
+      // 否则会拼出「Opentool名Tool」这种中英粘连文本。
+      var en = pickEn(t.trim());
+      if (en) back.textContent = en;
+      else back.textContent = t.replace('→ 打开', '→ Open ').replace(/工具$/, ' tool');
     }
   }
 
