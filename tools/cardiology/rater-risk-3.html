@@ -233,6 +233,8 @@ function clearRaterDerived(){
   });
 }
 function calc(){
+  var en=false;
+  try{ en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){}
   // 用原始字符串判定空值（此前 +'' === 0 使空输入绕过校验并被当作极值）
   var ids=['age','hr','sbp','cr'], raw={}, vals={}, bad=false;
   for(var i=0;i<ids.length;i++){
@@ -249,7 +251,7 @@ function calc(){
   var ageInt=Math.floor(vals.age)===vals.age, hrInt=Math.floor(vals.hr)===vals.hr, sbpInt=Math.floor(vals.sbp)===vals.sbp;
   var cr2=Math.abs(vals.cr*100-Math.round(vals.cr*100))<1e-8;
   if(bad||vals.age<=0||vals.age>120||vals.hr<=0||vals.hr>300||vals.sbp<=0||vals.sbp>300||vals.cr<=0||vals.cr>20||!ageInt||!hrInt||!sbpInt||!cr2){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger)">请填写完整的临床指标：年龄/心率/收缩压须为整数（年龄 1–120、心率 1–300、收缩压 1–300），肌酐 0.01–20 mg/dL 且最多 2 位小数；并选择全部评分项。</p>';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger)">'+(en?'Please enter all clinical indicators: age/heart rate/systolic BP must be integers (age 1–120, HR 1–300, SBP 1–300), creatinine 0.01–20 mg/dL with up to 2 decimals; select every scored item.':'请填写完整的临床指标：年龄/心率/收缩压须为整数（年龄 1–120、心率 1–300、收缩压 1–300），肌酐 0.01–20 mg/dL 且最多 2 位小数；并选择全部评分项。')+'</p>';
     clearRaterDerived();
     return;
   }
@@ -266,17 +268,17 @@ function calc(){
   // 院内死亡率查表
   var mort=seg(total,[[60,0.2],[70,0.3],[80,0.4],[90,0.6],[100,0.8],[110,1.2],[120,1.8],[130,2.7],[140,4.0],[150,5.8],[160,8.3],[170,11.2],[180,14.6],[190,18.4],[200,22.6],[99999,27.0]]);
   var level, color, advice, risk6m, mort6m;
-  if(total<=108){ level='低危'; color='var(--success)'; advice='院内死亡风险较低，建议规范药物治疗并密切随访。'; }
-  else if(total<=140){ level='中危'; color='var(--warning)'; advice='中等风险，建议尽早行冠脉造影评估，个体化选择血运重建策略。'; }
-  else { level='高危'; color='var(--danger)'; advice='死亡风险显著升高，建议尽早（<24h）冠脉造影及血运重建，强化抗栓与监护治疗。'; }
-  if(total<=88){risk6m='低危';mort6m='<3%';} else if(total<=118){risk6m='中危';mort6m='3–8%';} else {risk6m='高危';mort6m='>8%';}
-  var html='<p>GRACE 总分：<strong style="font-size:28px;color:'+color+';">'+total+'</strong> 分</p>';
-  html+='<p>预估院内死亡率：约 <strong style="color:'+color+';">'+mort+'%</strong></p>';
-  html+='<p>风险分层：<strong style="color:'+color+';">'+level+'</strong></p>';
-  html+='<table style="margin-top:8px;font-size:12px;"><thead><tr><th>项目</th><th>分值</th></tr></thead><tbody>';
-  html+='<tr><td>年龄</td><td>'+sAge+'</td></tr><tr><td>心率</td><td>'+sHr+'</td></tr><tr><td>收缩压</td><td>'+sSbp+'</td></tr><tr><td>血肌酐</td><td>'+sCr+'</td></tr><tr><td>Killip分级</td><td>'+sKillip+'</td></tr><tr><td>心脏骤停</td><td>'+sArrest+'</td></tr><tr><td>ST段偏移</td><td>'+sSt+'</td></tr><tr><td>心肌酶升高</td><td>'+sEnz+'</td></tr>';
+  if(total<=108){ level=en?'Low risk':'低危'; color='var(--success)'; advice=en?'Lower in-hospital mortality risk; standard medical therapy and close follow-up.':'院内死亡风险较低，建议规范药物治疗并密切随访。'; }
+  else if(total<=140){ level=en?'Intermediate risk':'中危'; color='var(--warning)'; advice=en?'Intermediate risk: early coronary angiography assessment; revascularization individualized.':'中等风险，建议尽早行冠脉造影评估，个体化选择血运重建策略。'; }
+  else { level=en?'High risk':'高危'; color='var(--danger)'; advice=en?'Markedly elevated mortality risk: early (<24h) coronary angiography and revascularization, intensified anti-thrombotic therapy and monitoring.':'死亡风险显著升高，建议尽早（<24h）冠脉造影及血运重建，强化抗栓与监护治疗。'; }
+  if(total<=88){risk6m=en?'Low risk':'低危';mort6m='<3%';} else if(total<=118){risk6m=en?'Intermediate risk':'中危';mort6m='3–8%';} else {risk6m=en?'High risk':'高危';mort6m='>8%';}
+  var html='<p>'+(en?'GRACE total: ':'GRACE 总分：')+'<strong style="font-size:28px;color:'+color+';">'+total+'</strong> '+(en?'points':'分')+'</p>';
+  html+='<p>'+(en?'Estimated in-hospital mortality: about ':'预估院内死亡率：约 ')+'<strong style="color:'+color+';">'+mort+'%</strong></p>';
+  html+='<p>'+(en?'Risk stratum: ':'风险分层：')+'<strong style="color:'+color+';">'+level+'</strong></p>';
+  html+='<table style="margin-top:8px;font-size:12px;"><thead><tr><th>'+(en?'Item':'项目')+'</th><th>'+(en?'Score':'分值')+'</th></tr></thead><tbody>';
+  html+='<tr><td>'+(en?'Age':'年龄')+'</td><td>'+sAge+'</td></tr><tr><td>'+(en?'Heart rate':'心率')+'</td><td>'+sHr+'</td></tr><tr><td>'+(en?'Systolic BP':'收缩压')+'</td><td>'+sSbp+'</td></tr><tr><td>'+(en?'Creatinine':'血肌酐')+'</td><td>'+sCr+'</td></tr><tr><td>'+(en?'Killip class':'Killip分级')+'</td><td>'+sKillip+'</td></tr><tr><td>'+(en?'Cardiac arrest':'心脏骤停')+'</td><td>'+sArrest+'</td></tr><tr><td>'+(en?'ST-segment deviation':'ST段偏移')+'</td><td>'+sSt+'</td></tr><tr><td>'+(en?'Elevated cardiac enzymes':'心肌酶升高')+'</td><td>'+sEnz+'</td></tr>';
   html+='</tbody></table>';
-  html+='<div class="tip-box tip-'+(total>140?'error':total>108?'warn':'success')+'" style="margin-top:10px;"><strong>临床解读：</strong>'+advice+'</div>';
+  html+='<div class="tip-box tip-'+(total>140?'error':total>108?'warn':'success')+'" style="margin-top:10px;"><strong>'+(en?'Clinical interpretation: ':'临床解读：')+'</strong>'+advice+'</div>';
   const __g2=html;try{ if(typeof total==='number'&&isFinite(total)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:total,unit:'',bands:[{"lo":0,"hi":109,"label":{"zh":"低危","en":"Low risk"},"color":"var(--success)"},{"lo":109,"hi":141,"label":{"zh":"中危","en":"Intermediate risk"},"color":"var(--warning)"},{"lo":141,"hi":null,"label":{"zh":"高危","en":"High risk"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -292,6 +294,7 @@ function resetForm(){
   calc();
 }
 calc();
+document.addEventListener('toolbox:langchange',function(){try{calc();}catch(e){}});
 </script>
 
 <!-- SEO 介绍区块 -->
@@ -327,7 +330,7 @@ calc();
 <li>危险分层与侵入时机：≤108 低危、109–140 中危、&gt;140 高危；高危倾向 24h 内造影 + 血运重建。</li>
 <li>适用范围：仅覆盖院内死亡风险，不含 6 个月死亡或缺血事件预测；出院二级预防与随访按指南另行制定。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">默认数据演练（GRACE 院内死亡风险）</div><div class="dd-ex-body">输入：男、61 岁、心率 96、收缩压 118、肌酐 1.0 mg/dL（≈88 μmol/L）、Killip I、肌钙蛋白 +、ST 压低、无骤停。工具输出：GRACE 总分 147、预估院内死亡率约 5.8%、风险分层 高危、建议 24h 内冠脉造影及血运重建。提示：血肌酐单位为 mg/dL，勿直接填 μmol/L 数值。</div></div>
+<div class="dd-example"><div class="dd-ex-title">默认数据演练（GRACE 院内死亡风险）</div><div class="dd-ex-body">输入：男、61 岁、心率 96、收缩压 118、肌酐 1.0 mg/dL（≈88 μmol/L）、Killip I、肌钙蛋白 +、ST 压低、无骤停。工具输出：GRACE 总分 144、预估院内死亡率约 5.8%、风险分层 高危、建议 24h 内冠脉造影及血运重建。提示：血肌酐单位为 mg/dL，勿直接填 μmol/L 数值。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>GRACE 与 TIMI 怎么选？</dt><dd>两者均用于 ACS 风险；GRACE 项目更全（含血压/肾/ Killip）、预测死亡更稳，指南多用以定侵入时机；TIMI 项目少、偏缺血事件。可互补，不必二选一。</dd>

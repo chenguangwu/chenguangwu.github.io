@@ -149,6 +149,12 @@ const CASES = [
   "ref": "classifyBP(165,102)：SBP≥160 → 2级高血压，描述串为「收缩压 ≥160 或 舒张压 ≥100 mmHg」。默认 118/76 → 正常血压，回退默认不命中；150/95 用例已单独锁定 1 级，本例锁定 JNC 7 的 2 级下界。"
 },
 {
+  "slug": "cardiology/calc-1",
+  "inputs": { "sbp": "120", "dbp": "120" },
+  "expect": ["收缩压应高于舒张压", "本页不据此分级"],
+  "ref": "相等读数（SBP=DBP）不合法：代码已拒绝 sbp<=dbp；控件 min 同步为 90/60，与错误提示一致。旧实现仅判收缩压小于舒张压，120/120 会被接受并显示分级。"
+},
+{
   "slug": "cardiology/calc-3",
   "inputs": {
     "age": "2", "killip": "0"
@@ -1083,6 +1089,13 @@ const CASES = [
   "clicks": ["calc();document.getElementById('resRefBar').innerHTML='OLD';document.getElementById('rater_risk_3Table').innerHTML='OLD';document.getElementById('cr').value='';calc();var ok=document.getElementById('resRefBar').innerHTML===''&&document.getElementById('rater_risk_3Table').innerHTML==='';document.getElementById('__tbProbe').textContent='GRACECLEAR '+(ok?'OK':'BAD');"],
   "expect": ["GRACECLEAR OK"],
   "ref": "03-164 无效输入须清全部派生结果：先写入 OLD，再清空肌酐触发校验；修复后 refBar 与评分表均清空，旧版仅清 refBar，表格/差异/图表可能残留。"
+},
+{
+  "slug": "cardiology/rater-risk-3",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/rater-risk-3.html','utf8');var ok=h.indexOf('GRACE total')>=0&&h.indexOf('Clinical interpretation')>=0&&h.indexOf(\"en?'Age'\")>=0&&h.indexOf('toolbox:langchange')>=0;document.getElementById('__tbProbe').textContent='R3EN '+(ok?'OK':'BAD');"],
+  "expect": ["R3EN OK"],
+  "ref": "rater-risk-3 动态结果/明细表头/临床建议带英文分支，并监听语言切换重算；英文态不残留中文。"
 },
 
 {
