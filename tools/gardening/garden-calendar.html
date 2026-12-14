@@ -574,8 +574,8 @@ var __tbm=function(){
   try{var r=document.getElementById('content');if(r){lab=(r.textContent||'').replace(/\s+/g,' ').trim().slice(0,40);}}catch(e){}
   if(!lab)return;
   var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
-  var T=EN?{hist:'Calendar Browse History',no:'#',time:'Time',item:'Item',freq:'Views',exp:'Export CSV',file:'garden-calendar-history.csv',hint:'Browse more than two months to see your history.'}
-          :{hist:'月历浏览记录',no:'序号',time:'时间',item:'条目',freq:'查看次数',exp:'导出 CSV',file:'garden-calendar-history.csv',hint:'查看 2 个以上月份后显示浏览记录。'};
+  var T=EN?{hist:'Calendar Browse History',no:'#',time:'Time',zone:'Zone',month:'Month',item:'Item',freq:'Views',exp:'Export CSV',file:'garden-calendar-history.csv',restore:'Restore',hint:'Browse more than two months to see your history.'}
+          :{hist:'月历浏览记录',no:'序号',time:'时间',zone:'地区',month:'月份',item:'条目',freq:'查看次数',exp:'导出 CSV',file:'garden-calendar-history.csv',restore:'恢复',hint:'查看 2 个以上月份后显示浏览记录。'};
   var KEY='__tbm_tcm_garden';
   var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
   if(!Array.isArray(hist))hist=[];
@@ -592,8 +592,22 @@ var __tbm=function(){
   var entries=Object.keys(cnt).map(function(k){return [k,cnt[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,8);
   host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'</h3><div id="__tbmChart"></div><div id="__tbmTable"></div>';
   if(TBKit.chart&&TBKit.chart.bar){try{TBKit.chart.bar('#__tbmChart',{labels:entries.map(function(e){return e[0];}),series:[{name:T.freq,data:entries.map(function(e){return e[1];})}]});}catch(e){}}
-  var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.l];});
-  if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbmTable',{head:[T.no,T.time,T.item],rows:rows,search:false});}catch(e){}}
+  var rows=hist.map(function(h,i){
+    var zn=h.zone==='south'?(EN?'South':'南方'):(h.zone==='north'?(EN?'North':'北方'):'');
+    var mn=h.month?MONTHS[h.month-1]:'';
+    return ['#'+(i+1),new Date(h.t).toLocaleString(),zn,mn,h.l];
+  });
+  if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbmTable',{head:[T.no,T.time,T.zone,T.month,T.item],rows:rows,search:false});}catch(e){}}
+  var restoreBox=document.createElement('div');
+  restoreBox.style.cssText='margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;';
+  hist.slice().reverse().forEach(function(h){
+    var b=document.createElement('button');
+    b.type='button';b.className='btn';b.style.fontSize='12px';
+    b.textContent=(h.zone==='south'?'南方':'北方')+' · '+(MONTHS[h.month-1]||'');
+    b.onclick=function(){ if(h.zone) setZone(h.zone); if(h.month) setMonth(h.month); };
+    restoreBox.appendChild(b);
+  });
+  host.appendChild(restoreBox);
   var btn=document.createElement('button');
   btn.type='button';btn.className='btn';btn.textContent=T.exp;
   btn.onclick=function(){if(TBKit.util&&TBKit.util.exportTable)TBKit.util.exportTable('#__tbmTable',T.file);};

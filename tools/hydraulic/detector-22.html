@@ -296,38 +296,38 @@ function calcISO(){
   var code6=getISOCode(p6);
   var code14=getISOCode(p14);
   var isoStr=code4+'/'+code6+'/'+code14;
-  /* 以≥6μm代码为主判定等级 */
-  var mainCode=code6;
+  /* 适用性判定：与下方三档对照表共用同一组目标与同一判定 */
+  var isoApps=[
+    {name:'伺服系统',req:[16,14,11]},
+    {name:'比例阀系统',req:[18,16,13]},
+    {name:'一般高压系统',req:[19,17,14]},
+    {name:'一般工业系统',req:[20,18,15]}
+  ];
+  var isoPass=isoApps.map(function(a){return code4<=a.req[0]&&code6<=a.req[1]&&code14<=a.req[2];});
+  var bestTier=-1;
+  isoPass.forEach(function(p,i){ if(p) bestTier=i; });
   var level,color,advice;
-  if(mainCode<=14){level='超清洁';color='var(--success)';advice='清洁度极高，适用于航空液压、精密伺服系统。';}
-  else if(mainCode<=16){level='很清洁';color='var(--success)';advice='适用于伺服阀、比例阀等精密液压系统。';}
-  else if(mainCode<=18){level='清洁';color='#1D4ED8';advice='适用于一般比例阀系统、高压系统。';}
-  else if(mainCode<=20){level='一般';color='var(--warning)';advice='适用于一般工业液压系统，建议定期监测。';}
-  else if(mainCode<=22){level='偏高';color='var(--warning)';advice='污染偏高，建议更换滤芯或过滤油液。';}
-  else{level='污染';color='var(--danger)';advice='污染严重，需立即换油并检查污染源。';}
+  if(bestTier===0){level='超清洁';color='var(--success)';advice='清洁度极高，适用于航空液压、精密伺服系统。';}
+  else if(bestTier===1){level='很清洁';color='var(--success)';advice='适用于伺服阀、比例阀等精密液压系统。';}
+  else if(bestTier===2){level='清洁';color='#1D4ED8';advice='适用于一般比例阀系统、高压系统。';}
+  else if(bestTier===3){level='一般';color='var(--warning)';advice='适用于一般工业液压系统，建议定期监测。';}
+  else{level='污染';color='var(--danger)';advice='不符合上述任一类系统的三档代码要求，建议更换滤芯或过滤油液；污染严重时需立即换油并排查污染源。';}
   var html='<p>ISO 4406 清洁度等级：<strong style="font-size:28px;color:'+color+';">'+isoStr+'</strong></p>';
   html+='<p>清洁度评价：<strong style="color:'+color+';">'+level+'</strong></p>';
-  html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+Math.min(mainCode/28*100,100)+'%;background:'+color+';"></div></div>';
+  html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+Math.min(Math.max(code4,code6,code14)/28*100,100)+'%;background:'+color+';"></div></div>';
   html+='<table style="margin-top:10px;"><thead><tr><th>粒径</th><th>颗粒数（个/100mL）</th><th>换算每 mL</th><th>代码</th></tr></thead><tbody>';
   html+='<tr><td>≥4μm(c)</td><td>'+c4.toLocaleString()+'</td><td>'+fmtPerMl(p4)+'</td><td>'+code4+'</td></tr>';
   html+='<tr><td>≥6μm(c)</td><td>'+c6.toLocaleString()+'</td><td>'+fmtPerMl(p6)+'</td><td>'+code6+'</td></tr>';
   html+='<tr><td>≥14μm(c)</td><td>'+c14.toLocaleString()+'</td><td>'+fmtPerMl(p14)+'</td><td>'+code14+'</td></tr>';
   html+='</tbody></table>';
   html+='<table style="margin-top:8px;"><thead><tr><th>系统类型</th><th>要求等级</th><th>判定</th></tr></thead><tbody>';
-  var apps=[
-    {name:'伺服系统',req:'16/14/11'},
-    {name:'比例阀系统',req:'18/16/13'},
-    {name:'一般高压系统',req:'19/17/14'},
-    {name:'一般工业系统',req:'20/18/15'}
-  ];
-  apps.forEach(function(a){
-    var reqs=a.req.split('/').map(Number);
-    var pass=code4<=reqs[0]&&code6<=reqs[1]&&code14<=reqs[2];
-    html+='<tr><td>'+a.name+'</td><td>'+a.req+'</td><td style="color:'+(pass?'var(--success)':'var(--danger)')+';">'+(pass?'符合':'不符合')+'</td></tr>';
+  isoApps.forEach(function(a,i){
+    var pass=isoPass[i];
+    html+='<tr><td>'+a.name+'</td><td>'+a.req.join('/')+'</td><td style="color:'+(pass?'var(--success)':'var(--danger)')+';">'+(pass?'符合':'不符合')+'</td></tr>';
   });
   html+='</tbody></table>';
   html+='<p style="font-size:12px;color:var(--text-muted);">单位换算：输入为每 100 mL 颗粒数，ISO 4406 代码表按每 mL 计数，判定前已将输入除以 100；系统适用性按三档代码逐项全部满足判定，不只看 ≥6μm 单档。</p>';
-  html+='<div class="tip-box '+(mainCode<=18?'tip-success':mainCode<=21?'tip-warn':'tip-error')+'" style="margin-top:10px;"><strong>专业建议：</strong>'+advice+'</div>';
+  html+='<div class="tip-box '+(Math.max(code4,code6,code14)<=18?'tip-success':Math.max(code4,code6,code14)<=21?'tip-warn':'tip-error')+'" style="margin-top:10px;"><strong>专业建议：</strong>'+advice+'</div>';
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){const __h1='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h1;return;}document.getElementById('res').innerHTML=__h1;
 }
 function calcNAS(){
