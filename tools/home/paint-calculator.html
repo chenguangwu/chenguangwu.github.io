@@ -259,6 +259,7 @@
 <script>
 const STORAGE_KEY = 'home_paint_surfaces';
 const UNDO_KEY = 'home_paint_surfaces_undo';
+var __paintSnap = null;
 
 function __paintUndoBtn(show){ var b=document.getElementById('paint-undo-btn'); if(b) b.style.display=show?'inline-flex':'none'; }
 function __paintSnapshot(){
@@ -404,6 +405,7 @@ function calc(){
    const box=document.getElementById('paintDeductBox');
    if(box)box.textContent=__paintIsEn()?'Please enter valid paint parameters; coats must be an integer from 1 to 5, coverage and bucket size must be positive, price must be nonnegative.':'请填写油漆计算参数：遍数须为 1–5 的整数，覆盖率和容量须大于 0，价格须为非负数。';
    ['total-area','net-area','total-paint','total-buckets','total-cost'].forEach(function(id){const e=document.getElementById(id);if(e)e.textContent='—';});
+   __paintSnap=null;
    return false;
  }
  const coats=params[0], coverage=params[1], bucketSize=params[2], bucketPrice=params[3];
@@ -412,6 +414,7 @@ function calc(){
     const box = document.getElementById('paintDeductBox');
     if(box) box.innerHTML = '<p style="color:var(--danger);">⚠ ' + deductRaw.msg + '</p>';
     ['total-area','net-area','total-paint','total-buckets','total-cost'].forEach(function(id){ const e=document.getElementById(id); if(e) e.textContent='—'; });
+    __paintSnap=null;
     return false;
   }
   const deduct = deductRaw;
@@ -419,6 +422,7 @@ function calc(){
     const box = document.getElementById('paintDeductBox');
     if(box) box.innerHTML = '<p style="color:var(--danger);">⚠ ' + (__paintIsEn()?'Deducted door/window area exceeds the gross paintable area; please check the counts and areas.':'门窗扣减总面积超过涂刷面毛面积，请核对门窗数量与单扇面积。') + '</p>';
     ['total-area','net-area','total-paint','total-buckets','total-cost'].forEach(function(id){ const e=document.getElementById(id); if(e) e.textContent='—'; });
+    __paintSnap=null;
     return false;
   }
   const netArea = Math.max(totalArea - deduct.total, 0);
@@ -435,16 +439,23 @@ function calc(){
  const __g4=buckets;document.getElementById('total-buckets').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
  const __g5=cost.toFixed(0);document.getElementById('total-cost').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
  try{ renderDeductBox(totalArea, deduct, netArea, savedPaint, buckets); }catch(e){}
+ __paintSnap={
+  list:list.map(function(s){return {name:s.name,area:s.area};}),
+  totalArea:totalArea, deduct:deduct, netArea:netArea,
+  totalPaint:totalPaint, buckets:buckets, cost:cost,
+  coats:coats, coverage:coverage, bucketSize:bucketSize, bucketPrice:bucketPrice
+ };
  return true;
 }
 
 function exportResult(){
  const list = getSurfaces();
  if(!list.length){ ToolBox.showToast(i18nText('toast.msg427'),'warn'); return; }
- if(!calc()) return;
+ if(!calc()||!__paintSnap){ return; }
+ const s=__paintSnap;
  const dc=document.getElementById('door-count').value, da=document.getElementById('door-area').value;
  const wc=document.getElementById('win-count').value, wa=document.getElementById('win-area').value;
- const t = `油漆用量计算 - ${new Date().toLocaleString('zh-CN')}\n${'='.repeat(40)}\n\n涂刷面清单:\n${list.map(s => `  - ${s.name}: ${s.area} m²`).join('\n')}\n\n门窗扣减:\n  门: ${dc} 扇 × ${da} m²/扇\n  窗: ${wc} 扇 × ${wa} m²/扇\n\n参数:\n  涂刷遍数: ${document.getElementById('coats').value}\n  覆盖率: ${document.getElementById('coverage').value} m²/L/遍\n  单桶容量: ${document.getElementById('bucket-size').value} L\n  单桶价格: ${document.getElementById('bucket-price').value} 元\n\n汇总:\n  毛面积: ${document.getElementById('total-area').textContent} m²\n  净涂刷面积: ${document.getElementById('net-area').textContent} m²\n  总用量: ${document.getElementById('total-paint').textContent} L\n  建议购买: ${document.getElementById('total-buckets').textContent} 桶\n  预估成本: ${document.getElementById('total-cost').textContent} 元\n`;
+ const t = `油漆用量计算 - ${new Date().toLocaleString('zh-CN')}\n${'='.repeat(40)}\n\n涂刷面清单:\n${s.list.map(s => `  - ${s.name}: ${s.area} m²`).join('\n')}\n\n门窗扣减:\n  门: ${dc} 扇 × ${da} m²/扇（扣减 ${s.deduct.door.toFixed(2)} m²）\n  窗: ${wc} 扇 × ${wa} m²/扇（扣减 ${s.deduct.win.toFixed(2)} m²）\n  合计扣减: ${s.deduct.total.toFixed(2)} m²\n\n参数:\n  涂刷遍数: ${s.coats}\n  覆盖率: ${s.coverage} m²/L/遍\n  单桶容量: ${s.bucketSize} L\n  单桶价格: ${s.bucketPrice} 元\n\n汇总:\n  毛面积: ${s.totalArea.toFixed(2)} m²\n  净涂刷面积: ${s.netArea.toFixed(2)} m²\n  总用量: ${s.totalPaint.toFixed(2)} L\n  建议购买: ${s.buckets} 桶\n  预估成本: ${s.cost.toFixed(0)} 元\n`;
  ToolBox.downloadText(`paint-estimate-${Date.now()}.txt`, t);
 }
 
@@ -469,21 +480,25 @@ function __paintExport(){
   if(!calc()) return;
   var en=TBKit.util.isEn();
   var t=document.getElementById('paintHidden'); if(!t) return;
+  if(!__paintSnap) return;
+  var s=__paintSnap;
   var raw=function(id){ return document.getElementById(id).value; };
-  var txt=function(id){ var e=document.getElementById(id); return e?e.textContent:''; };
-  var rows=list.map(function(s){ return [s.name, String(s.area)]; });
+  var rows=s.list.map(function(x){ return [x.name, Number(x.area).toFixed(2)]; });
   rows.push(['', '']);
   rows.push([en?'Doors (count × area)':'门（数量 × 单扇面积）', raw('door-count')+' × '+raw('door-area')]);
+  rows.push([en?'Door deduction (m²)':'门洞扣减 (m²)', s.deduct.door.toFixed(2)]);
   rows.push([en?'Windows (count × area)':'窗（数量 × 单扇面积）', raw('win-count')+' × '+raw('win-area')]);
-  rows.push([en?'Coats':'涂刷遍数', raw('coats')]);
-  rows.push([en?'Coverage (m²/L/coat)':'覆盖率 (m²/L/遍)', raw('coverage')]);
-  rows.push([en?'Bucket size (L)':'单桶容量 (L)', raw('bucket-size')]);
-  rows.push([en?'Bucket price (¥)':'单桶价格 (元)', raw('bucket-price')]);
-  rows.push([en?'Gross area (m²)':'毛面积 (m²)', txt('total-area')]);
-  rows.push([en?'Net area (m²)':'净涂刷面积 (m²)', txt('net-area')]);
-  rows.push([en?'Paint needed (L)':'总用量 (L)', txt('total-paint')]);
-  rows.push([en?'Buckets to buy':'建议购买（桶）', txt('total-buckets')]);
-  rows.push([en?'Estimated cost (¥)':'预估成本 (元)', txt('total-cost')]);
+  rows.push([en?'Window deduction (m²)':'窗洞扣减 (m²)', s.deduct.win.toFixed(2)]);
+  rows.push([en?'Total deduction (m²)':'合计扣减 (m²)', s.deduct.total.toFixed(2)]);
+  rows.push([en?'Coats':'涂刷遍数', String(s.coats)]);
+  rows.push([en?'Coverage (m²/L/coat)':'覆盖率 (m²/L/遍)', String(s.coverage)]);
+  rows.push([en?'Bucket size (L)':'单桶容量 (L)', String(s.bucketSize)]);
+  rows.push([en?'Bucket price (¥)':'单桶价格 (元)', String(s.bucketPrice)]);
+  rows.push([en?'Gross area (m²)':'毛面积 (m²)', s.totalArea.toFixed(2)]);
+  rows.push([en?'Net area (m²)':'净涂刷面积 (m²)', s.netArea.toFixed(2)]);
+  rows.push([en?'Paint needed (L)':'总用量 (L)', s.totalPaint.toFixed(2)]);
+  rows.push([en?'Buckets to buy':'建议购买（桶）', String(s.buckets)]);
+  rows.push([en?'Estimated cost (¥)':'预估成本 (元)', s.cost.toFixed(0)]);
   t.querySelector('thead').innerHTML='<tr><th>'+(en?'Item':'项目')+'</th><th>'+(en?'Value':'数值')+'</th></tr>';
   t.querySelector('tbody').innerHTML=rows.map(function(r){return '<tr><td>'+escapeHtml(String(r[0]))+'</td><td>'+escapeHtml(String(r[1]))+'</td></tr>';}).join('');
   TBKit.util.exportTable('#paintHidden', en?'paint-estimate.csv':'油漆用量.csv');
