@@ -248,18 +248,32 @@ calcTool();
 function __edN(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __edList(s){return (s||'').split(/[\s,]+/).map(parseFloat).filter(function(v){return isFinite(v);});}
 function __edL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
+function __edClearAux(){['edChart','edTable','edDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
+// 输入变更即令旧结果/旧辅助表失效，避免有效计算后改坏参数仍复制/导出上一轮旧表。
+function __edMarkStale(){
+  var res=document.getElementById('result'); if(res) res.innerHTML='';
+  __edClearAux();
+}
+function __edInputsValid(){
+  var R=__edN('R'), D=__edN('D');
+  return isFinite(R)&&isFinite(D)&&R>0&&D>0&&D<180;
+}
 
 var __edT={'外距 E (米)':'External E (m)','曲线长 L (米)':'Arc length L (m)','切线长 T (米)':'Tangent T (m)','圆心角 (°)':'Central angle (°)'};
 var __tb_ed_dg=dataGrid;
 dataGrid=function(rows){if(typeof TBKit!=='undefined'&&TBKit.util.isEn()){rows=rows.map(function(r){return[(typeof r[0]==='string'?(__edT[r[0]]||r[0]):r[0]),(r[1]==null?r[1]:(__edT[r[1]]||r[1]))];});}return __tb_ed_dg(rows);};
 
 
-function __edExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#edTable','external-distance-curve.csv');}catch(e){} }
+function __edExport(){
+  if(typeof TBKit==='undefined')return;
+  if(!__edInputsValid()){ __edClearAux(); ToolBox.showToast(__edL('Enter a valid radius and deflection before exporting.','请先输入有效半径与转角再导出'),'warning'); return; }
+  try{TBKit.util.exportTable('#edTable','external-distance-curve.csv');}catch(e){}
+}
 function __edExtras(){
     if(typeof TBKit==='undefined')return;
     try{
         var R=__edN('R'), D=__edN('D');
-        if(!(R>0&&D>0&&D<180))return;
+        if(!(R>0&&D>0&&D<180)){__edClearAux();return;}
         var rad=D*Math.PI/180, h=rad/2;
         var E=2*R*Math.pow(Math.sin(h/2),2)/Math.cos(h), Lr=R*rad, T=R*Math.tan(h), M=2*R*Math.pow(Math.sin(h/2),2);
         TBKit.chart.bar('#edChart',{labels:[__edL('external E','外距 E'),__edL('tangent T','切线长 T'),__edL('arc L','弧长 L'),__edL('mid ordinate M','中点垂距 M')],series:[{name:__edL('length (m)','长度 (m)'),data:[E,T,Lr,M]}],height:220,title:__edL('Curve elements at R='+R+'m Δ='+D+'°','圆曲线要素（R='+R+'m Δ='+D+'°）')});
@@ -283,9 +297,16 @@ function __edPresets(){
     }catch(e){}
 }
 
+function __edAttachStale(){
+  ['R','D'].forEach(function(id){
+    var e=document.getElementById(id);
+    if(!e)return;
+    ['input','change'].forEach(function(ev){ e.addEventListener(ev,function(){ __edMarkStale(); }); });
+  });
+}
 var __tb_ed0 = calcTool;
 calcTool = function(){ __tb_ed0(); try{ __edExtras(); }catch(e){} };
-function __edBoot(){ try{ __edPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
+function __edBoot(){ try{ __edAttachStale(); }catch(e){} try{ __edPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 // readyState 判定须防「桩环境无 readyState」：harness 的 document 桩不提供 readyState（undefined），
 // 旧写法 `=== "loading"` 会走 else 在脚本求值时立即启动 boot，早于页面自身 DOMContentLoaded init
 // ⇒ 元素创建顺序改变 ⇒ 跨元素多行 expect 失配。生产浏览器解析期 readyState==="loading" ⇒ 走

@@ -1243,7 +1243,11 @@ function evaluateObservation() {
   var totalScore = Math.max(0, Math.min(100, Math.round(moonScore + bortleScore + cloudAdj)));
 
   var grade, gradeEn, gradeClass, gradeDesc, gradeDescEn;
-  if (totalScore >= 80) {
+  if (uncertain) {
+    grade = '待确认'; gradeEn = 'Pending'; gradeClass = 'grade-pass';
+    gradeDesc = '月亮地平线状态或云量未知，评分仅按已知项估算；补齐条件后再判定，当前优劣与目标建议均为条件性参考，不能作为确定性结论。';
+    gradeDescEn = 'The Moon horizon state or cloud cover is unknown; the score is estimated from known items only. The rating and target advice are conditional references until the missing conditions are confirmed.';
+  } else if (totalScore >= 80) {
     grade = '优秀'; gradeEn = 'Excellent'; gradeClass = 'grade-excellent';
     gradeDesc = '在已知月相、月亮地平线状态与光污染下条件很好；仍需结合实际云量、透明度和视宁度确认。';
     gradeDescEn = 'Conditions are good given the known moon phase, Moon horizon state and light pollution; still confirm against actual cloud cover, transparency and seeing.';
@@ -1264,6 +1268,10 @@ function evaluateObservation() {
   // Observation suggestions
   var suggestions = [];
   var suggestionsEn = [];
+  if (uncertain) {
+    suggestions.push('请补充月亮是否在地平线上与云量情况，再确认观测目标与建议；当前不给出确定性的适用目标。');
+    suggestionsEn.push('Fill in whether the Moon is above the horizon and the cloud cover before confirming targets and advice; no definitive target is listed for now.');
+  } else {
   if (totalScore >= 70) {
     suggestions.push('适合观测银河、星云、星团等深空天体');
     suggestions.push('适合长曝光天文摄影');
@@ -1292,16 +1300,17 @@ function evaluateObservation() {
     suggestions.push('适合尝试流星雨观测');
     suggestionsEn.push('Suitable for trying meteor observing');
   }
+  }
   if (bortle >= 7) {
     suggestions.push('光污染严重，考虑前往郊区或山区暗天地点');
     suggestionsEn.push('Light pollution is heavy; consider a suburban or mountain dark site');
   }
 
   // Observable objects
-  var deepSky = totalScore >= 60;
-  var planets = totalScore >= 20;
-  var meteor = totalScore >= 50 && bortle <= 4;
-  var milkyWay = totalScore >= 75 && bortle <= 3;
+  var deepSky = !uncertain && totalScore >= 60;
+  var planets = !uncertain && totalScore >= 20;
+  var meteor = !uncertain && totalScore >= 50 && bortle <= 4;
+  var milkyWay = !uncertain && totalScore >= 75 && bortle <= 3;
 
   var scoreBars = '';
   for (var i = 0; i < 10; i++) {
@@ -1388,9 +1397,16 @@ function evaluateObservation() {
     { label: '月面观测', labelEn: 'Lunar surface', ok: moonPhase !== 'new' }
   ];
   targets.forEach(function(t) {
-    var cls = t.ok ? 'tag' : 'tag';
-    var style = t.ok ? 'background:rgba(16,185,129,0.1);color:var(--success);' : 'background:rgba(107,114,128,0.1);color:#6B7280;';
-    html += '<span class="' + cls + '" style="' + style + '">' + (t.ok ? '✓ ' : '✗ ') + (enObs?t.labelEn:t.label) + '</span>';
+    var cls = 'tag';
+    var mark, style;
+    if (uncertain && t.label !== '月面观测') {
+      mark = '? '; style = 'background:rgba(107,114,128,0.1);color:#6B7280;';
+    } else if (t.ok) {
+      mark = '✓ '; style = 'background:rgba(16,185,129,0.1);color:var(--success);';
+    } else {
+      mark = '✗ '; style = 'background:rgba(107,114,128,0.1);color:#6B7280;';
+    }
+    html += '<span class="' + cls + '" style="' + style + '">' + mark + (enObs?t.labelEn:t.label) + '</span>';
   });
   html += '</div></div>';
 

@@ -634,6 +634,7 @@ const CASES = [
   { slug:"materials/specific-heat-capacity", inputs:{"m":"2","c":"4200","dT":"-20"}, expect:["-168000.00"], ref:"负温差为放热，Q=-168000 J 保留负号；证明吸放热方向。" },
   { slug:"materials/specific-heat-capacity", inputs:{"m":"2","c":"4200","dT":"0"}, expect:["0.00","热容 8400"], ref:"ΔT=0 合法，Q=0；热容仍为 8400 J/K。" },
   { slug:"materials/youngs-modulus", inputs:{"s":"-200e6","eps":"-0.001"}, expect:["2.000e+11"], ref:"压缩同号数据合法：E=(-200e6)/(-0.001)=2.000e+11 Pa。" },
+  { slug:"materials/youngs-modulus", inputs:{"s":"-1e-200","eps":"-1e-200"}, expect:["1.000e+0"], ref:"第635批：极小同号负值不被乘积下溢误拒——旧码 s*eps<=0 在两负数乘积下溢为 0 时判非法；比值 E=(-1e-200)/(-1e-200)=1 Pa，符号改按 (s<0)!==(eps<0) 显式比较。" },
   { slug:"materials/youngs-modulus", inputs:{"s":"200e6","eps":"-0.001"}, expect:["异号会得负模量"], ref:"应力与应变异号会得负 E，旧实现直接输出 -2e11；修复后拒绝。" },
   { slug:"materials/youngs-modulus", inputs:{"s":"0","eps":"0.001"}, expect:["无法由比值确定模量"], ref:"零应力不是分母问题，而是比值不能确定材料模量；修复后明确说明。" },
   { slug:"materials/hooke-strain", inputs:{"s":"200e6","E":"-200e9"}, expect:["弹性模量 E 须为有限正数"], ref:"负模量旧实现输出 -0.001 应变并写历史；修复后拒绝并清明细。" },
