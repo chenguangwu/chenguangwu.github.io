@@ -1259,6 +1259,19 @@
     [/第\s*(\d+)\s*周/g, 'Week $1'],
     [/kcal\/日/g, 'kcal/day'],
     [/(\d[\d,.]*)\s*勺/g, '$1 tbsp'],
+    // 数学/组合类结果行的括号后缀（前缀是随输入的数值，只能按后缀识别）
+    [/（对比，精确整数；n 小于 r 时 0）/g, ' (for comparison; exact integer; 0 when n < r)'],
+    [/（对比，精确整数）/g, ' (for comparison; exact integer)'],
+    [/（精确整数）/g, ' (exact integer)'],
+    [/（科学计数）/g, ' (scientific notation)'],
+    [/（12 个底）/g, ' (12 bases)'],
+    [/（a、b 均非零时）/g, ' (when both a and b are non-zero)'],
+    [/（n 小于 r 时 0）/g, ' (0 when n < r)'],
+    [/\(精确整数\)/g, ' (exact integer)'],
+    [/\(科学计数\)/g, ' (scientific notation)'],
+    [/(\d[\d,()]*)\s*排列数/g, '$1 permutations'],
+    [/(\d[\d,()]*)\s*组合数/g, '$1 combinations'],
+    [/^(\d+)\s*的判定$/g, 'Primality check for $1'],
   ];
   function translateNumUnits(s) {
     var t = String(s || '');
