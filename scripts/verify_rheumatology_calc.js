@@ -402,6 +402,20 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
+  "slug": "rheumatology/guguanjieyan-womac-zhishu",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/guguanjieyan-womac-zhishu.html','utf8');var ok=h.indexOf('role=\"radiogroup\"')>=0&&h.indexOf('<legend>')>=0&&h.indexOf('dispatchEvent(new Event(')>=0&&h.indexOf('__womacSave()')>=0&&h.indexOf('toolbox:langchange')>=0;document.getElementById('__tbProbe').textContent='WOMACACC '+(ok?'OK':'BAD');"],
+  "expect": ["WOMACACC OK"],
+  "ref": "WOMAC答卷：单选组用 fieldset/legend 关联题干并显示分值+程度名；预设预案写入选中态后派发 change 并保存 localStorage；语言切换重建答卷。"
+},
+{
+  "slug": "rheumatology/womac",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/womac.html','utf8');var ok=h.indexOf('rebuildWomacSelects')>=0&&h.indexOf('toolbox:langchange')>=0;document.getElementById('__tbProbe').textContent='WOMACLANG '+(ok?'OK':'BAD');"],
+  "expect": ["WOMACLANG OK"],
+  "ref": "WOMAC 指数页：语言切换后保留 24 项已选分值重建下拉、结果与图表；旧实现下拉/结果/导出仅在初始化按一种语言生成。"
+},
+{
   "slug": "rheumatology/itp-immune",
   "inputs": {
     "plt": "38"
@@ -503,6 +517,7 @@ const CASES = [
 { slug:"rheumatology/das28", inputs:{"tjc":"","sjc":"","markerVal":""}, expect:["请填写：压痛关节数、肿胀关节数、ESR/CRP 值"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
 { slug:"rheumatology/gout-uric-acid", inputs:{"ua":""}, expect:["请填写血尿酸值"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
 { slug:"rheumatology/igg4-level", inputs:{"igg4":"","igg":""}, expect:["请填写IgG4 与 IgG 水平"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
+{ slug:"rheumatology/igg4-level", inputs:{"igg4":"5.8","igg":"18","c3":"-1.3"}, expect:["C3 必须为不小于 0"], ref:"补体 C3 负值不是有效检验值，旧实现仅判非有限数，负值可进入判读；新守卫应拦截。" },
 { slug:"rheumatology/il6-inflammation", inputs:{"il6":"","crp":""}, expect:["请填写IL-6 与 CRP 水平"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
 { slug:"rheumatology/itp-immune", inputs:{"plt":""}, expect:["请填写血小板计数"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
 { slug:"rheumatology/mda5-antibody", inputs:{"ferritin":""}, expect:["请填写铁蛋白水平"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },

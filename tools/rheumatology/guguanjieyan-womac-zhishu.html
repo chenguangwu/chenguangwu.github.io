@@ -20,8 +20,8 @@
 <style>
   .section-title { margin:18px 0 10px; font-size:14px; font-weight:700; color:var(--text-primary); }
   .question-grid { display:grid; gap:10px; }
-  .question-row { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:var(--bg-body); border-radius:12px; border:1px solid var(--border-color); }
-  .question-row label { flex:1; font-size:13px; color:var(--text-secondary); padding-right:12px; }
+  .question-row { margin:0 0 10px; padding:10px 12px; background:var(--bg-body); border-radius:12px; border:1px solid var(--border-color); }
+  .question-row legend { font-size:13px; color:var(--text-secondary); padding:0 4px; margin-bottom:6px; }
   .likert { display:flex; gap:4px; }
   .likert label { display:flex; flex-direction:column; align-items:center; justify-content:center; width:36px; height:36px; border-radius:8px; border:1px solid var(--border-color); background:var(--card-bg); cursor:pointer; font-size:12px; color:var(--text-primary); padding:0; }
   .likert input { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
@@ -169,7 +169,7 @@
     <div id="womacChart" style="margin-top:12px;"></div>
     <table id="womacHidden" style="display:none"><thead><tr><th data-zh="章节" scope="col">Section</th><th data-zh="项目" scope="col">Item</th><th data-zh="得分" scope="col">Score</th></tr></thead><tbody></tbody></table>
 
-    <div class="info-box">💡 WOMAC 总分 0~96 分（Likert 5 级版，24 项 × 0~4 分），分数越高表示症状/功能障碍越重：轻度 &lt;25，中度 25~48，重度 49~72，极重度 ≥73。</div>
+    <div class="info-box">💡 WOMAC 总分 0~96 分（Likert 5 级版，24 项 × 0~4 分），分数越高表示症状/功能障碍越重：轻度 &lt;25，中度 25~48，重度 49~72，极重度 ≥73。答卷仅保存在本机浏览器 localStorage，不上传服务器；点击「重置」或清除本站点浏览器数据即可删除已存答卷。</div>
 
     <div class="tool-notes" style="--tool-accent:#7C3AED;">
 <div class="card" id="constRefBox">
@@ -227,16 +227,34 @@ const funcItems = [
   '繁重的家务活', '轻度的家务活'
 ];
 
+function __womacDeg(){
+  try{ return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn()) ? ['None','Mild','Moderate','Severe','Extreme'] : ['无','轻度','中度','重度','极重度']; }catch(e){ return ['无','轻度','中度','重度','极重度']; }
+}
 function renderQuestions(items, containerId, prefix) {
   const container = document.getElementById(containerId);
+  const deg=__womacDeg();
   const __g1=items.map((text, idx) => {
     const name = prefix + '_' + idx;
-    return '<div class="question-row">' +
-      '<label>' + (idx + 1) + '. ' + text + '</label>' +
+    return '<fieldset class="question-row" role="radiogroup" aria-label="' + (idx + 1) + '. ' + text + '">' +
+      '<legend>' + (idx + 1) + '. ' + text + '</legend>' +
       '<div class="likert">' +
-      [0, 1, 2, 3, 4].map(v => '<input type="radio" name="' + name + '" id="' + name + '_' + v + '" value="' + v + '" onchange="calc()"><label for="' + name + '_' + v + '">' + v + '</label>').join('') +
-      '</div></div>';
+      [0, 1, 2, 3, 4].map(v => '<input type="radio" name="' + name + '" id="' + name + '_' + v + '" value="' + v + '" onchange="calc()"><label for="' + name + '_' + v + '">' + v + ' ' + deg[v] + '</label>').join('') +
+      '</div></fieldset>';
   }).join('');container.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+}
+function __womacRebuild(){
+  var saved={};
+  [['pain',5],['stiff',2],['func',17]].forEach(function(pair){
+    for(var i=0;i<pair[1];i++){var r=document.querySelector('input[name="'+pair[0]+'_'+i+'"]');if(r)saved[pair[0]+'_'+i]=r.value;}
+  });
+  renderQuestions(painItems,'painQuestions','pain');
+  renderQuestions(stiffItems,'stiffQuestions','stiff');
+  renderQuestions(funcItems,'funcQuestions','func');
+  Object.keys(saved).forEach(function(name){
+    var r=document.querySelector('input[name="'+name+'"][value="'+saved[name]+'"]');
+    if(r) r.checked=true;
+  });
+  calc();
 }
 function applyWomacPreset(kind){
   if(!kind) return;
@@ -245,9 +263,10 @@ function applyWomacPreset(kind){
   [['pain',5],['stiff',2],['func',17]].forEach(function(pair){
     for(var i=0;i<pair[1];i++){
       var r=document.querySelector('input[name="'+pair[0]+'_'+i+'"][value="'+V+'"]');
-      if(r) r.checked=true;
+      if(r){ r.checked=true; r.dispatchEvent(new Event('change',{bubbles:true})); }
     }
   });
+  __womacSave();
   calc();
 }
 function sumSection(prefix, count) {
@@ -298,7 +317,9 @@ function resetAll() {
 function __womacSave(){
   var snap={};
   document.querySelectorAll('input[type="radio"]:checked').forEach(function(el){snap[el.name]=el.value;});
-  try{localStorage.setItem(TB_KEY,JSON.stringify(snap));}catch(e){}
+  try{localStorage.setItem(TB_KEY,JSON.stringify(snap));}catch(e){
+    if(typeof ToolBox!=='undefined'&&ToolBox.showToast){ ToolBox.showToast(i18nText('toast.storage_unavailable','答卷仅保存在本机浏览器；当前存储不可用，刷新后可能无法恢复。'),'warning'); }
+  }
 }
 function __womacRestore(){
   var snap=null;
@@ -319,6 +340,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if(e.target&&e.target.type==='radio'){__womacSave();}
   });
 });
+document.addEventListener('toolbox:langchange', __womacRebuild);
 
 function __womacExtras() {
   if (typeof TBKit === 'undefined') return;
