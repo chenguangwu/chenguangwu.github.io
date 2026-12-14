@@ -2165,12 +2165,20 @@ function validateNumberInput(el){
 }
 
 // 保存替换前的旧对象引用（通常是页面 <head> 注入的 compat 占位桩），供下方回填使用。
+// 双语字面量：页面脚本里「数字插值叙述句」无法用字典覆盖（每次输入数字都变），
+// 统一改成 ToolBox.L('中文模板','English template') 就地分支。缺英文时回退中文，不产出空串。
+function tbBiText(zh, en){
+  if (isEnglishMode()) return (en === undefined || en === null || en === '') ? zh : en;
+  return zh;
+}
+
 var __tbPrevToolBox = global.ToolBox;
 
 global.ToolBox = {
   $: $,
   qs: qs,
   qsa: qsa,
+  L: tbBiText,
   toggleToolTheme: toggleToolTheme,
   applyTheme: applyTheme,
   initToolTheme: initToolTheme,
