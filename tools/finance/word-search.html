@@ -265,7 +265,7 @@ const THEME_WORDS={
 };
 const DIFFICULTY={easy:{size:10,count:6},medium:{size:12,count:8},hard:{size:14,count:10}};
 let grid,words,found,selecting,startCell,placements,cursor,timerId,startedAt,elapsedMs;
-function wsEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+function wsEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&window.__tbIsEnNow());}catch(e){return false;}}
 function T(zh,en){return wsEn()?en:zh;}
 function start(){reset();newGame();}
 function stopTimer(){if(timerId){clearInterval(timerId);timerId=null;}}
@@ -331,6 +331,15 @@ function placeWord(w){
   }
   return false;
 }
+function wsAria(r,c,ch){
+  return (window.__tbIsEnNow&&window.__tbIsEnNow())?`Row ${r+1}, column ${c+1}, letter ${ch}`:`第 ${r+1} 行第 ${c+1} 列，字母 ${ch}`;
+}
+function wsRelabel(){
+  document.querySelectorAll('#grid .cell').forEach(function(el){
+    var r=parseInt(el.dataset.r,10), c=parseInt(el.dataset.c,10);
+    el.setAttribute('aria-label', wsAria(r,c,grid[r][c]));
+  });
+}
 function render(){
   const g=document.getElementById('grid');
   g.innerHTML='';
@@ -338,7 +347,7 @@ function render(){
   for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
     const cell=document.createElement('div');
     cell.className='cell'; cell.textContent=grid[r][c]; cell.dataset.r=r; cell.dataset.c=c;
-    cell.setAttribute('role','gridcell'); cell.setAttribute('aria-label',`第 ${r+1} 行第 ${c+1} 列，字母 ${grid[r][c]}`);
+    cell.setAttribute('role','gridcell'); cell.setAttribute('aria-label',wsAria(r,c,grid[r][c]));
     cell.onmousedown=e=>{e.preventDefault();g.focus();startSelect(r,c);};
     cell.onmouseover=()=>overCell(r,c);
     cell.onmouseup=()=>endSelect();
@@ -351,6 +360,9 @@ function render(){
   words.forEach(w=>{const s=document.createElement('span');s.textContent=w;s.dataset.w=w;if(found.has(w))s.classList.add('found');wEl.appendChild(s);});
   markCursor();
 }
+document.addEventListener('toolbox:langchange', function(){ try { wsRelabel(); } catch (e) {}
+  try { var el=document.getElementById('output'); if(el&&Array.isArray(words)&&words.length){ el.textContent=T(`已生成 ${words.length} 个单词，开始寻找（鼠标拖动、触摸或键盘选择）`,`Generated ${words.length} words. Start hunting with mouse, touch, or keyboard.`); } } catch (e) {}
+});
 function markCursor(){
   document.querySelectorAll('.cell.cursor').forEach(c=>c.classList.remove('cursor'));
   const cell=document.querySelector(`.cell[data-r="${cursor.r}"][data-c="${cursor.c}"]`);
@@ -535,7 +547,7 @@ var __tbn=function(){
   if(typeof TBKit==='undefined')return;
   var acc=__tbnCur;
   if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
-  var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+  var EN=false;try{EN=window.__tbIsEnNow();}catch(e){}
   var LBL=EN?'Words Found':'已找到词数'; // F-N167：英文分支原与中文分支字面相同，英文态泄漏 CJK
   var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv'}
           :{hist:'历史记录',sc:'记录值',no:'序号',time:'时间',exp:'导出 CSV',file:'history.csv'};
@@ -569,6 +581,28 @@ if (document.readyState && document.readyState !== 'loading') __word_searchBoot(
 else document.addEventListener('DOMContentLoaded', __word_searchBoot);
 // F-N165：不再在 render（开局）里自动记录成绩——那会在 found 为空时记 0。
 // 成绩改由 newGame（上一局收尾）与 endSelect 通关处按真实 found.size 记录。
+</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['render'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
 </script>
 </body>
 </html>

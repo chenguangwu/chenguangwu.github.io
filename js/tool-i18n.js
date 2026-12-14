@@ -1236,6 +1236,7 @@
     // 纯「数字 + 量词」短串（结果卡里的 "13个尺寸"、"300 人"、"100.00 元 / 1,000 件"）。
     // translateNumUnits 只在整串已无汉字时才返回，因此这里可以放心收量词，不会产出中英混排。
     [/(\d[\d,.]*)\s*亿元/g, '$1 × 100M CNY'],
+    [/(\d[\d,.]+)\s*万(?!元|次|人|件|份|张|条|项|个)/g, function(m, n){ var v = parseFloat(String(n).replace(/,/g, '')) * 10000; return isFinite(v) ? Math.round(v).toLocaleString('en-US') : m; }],
     [/(\d[\d,.]*)\s*万元/g, '$1 × 10k CNY'],
     [/(\d[\d,.]*)\s*元/g, '$1 CNY'],
     [/(\d[\d,.]*)\s*个尺寸/g, '$1 sizes'],
@@ -1259,6 +1260,7 @@
     [/第\s*(\d+)\s*周/g, 'Week $1'],
     [/kcal\/日/g, 'kcal/day'],
     [/(\d[\d,.]*)\s*勺/g, '$1 tbsp'],
+    [/(\d[\d,.]*)\s*倍/g, '$1x'],
     // 数学/组合类结果行的括号后缀（前缀是随输入的数值，只能按后缀识别）
     [/（对比，精确整数；n 小于 r 时 0）/g, ' (for comparison; exact integer; 0 when n < r)'],
     [/（对比，精确整数）/g, ' (for comparison; exact integer)'],
