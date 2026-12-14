@@ -1,7 +1,7 @@
 /* 全站行业字典（中文名 + emoji 图标）—— 由 scripts/gen_industry_info.py 生成，勿手改 */
 /* 数据来源：_build.py INDUSTRY_DEFS 短名（权威，268/268）+ 语义 emoji 映射；仅显示用短名，描述走页面 meta */
 window.INDUSTRY_INFO = {
-  'it'                   : { name: 'IT 开发', icon: '💻', hot: 30289284 },
+  'it'                   : { name: 'IT 开发', icon: '💻', hot: 30289287 },
   'life'                 : { name: '日常生活', icon: '🏠', hot: 11659144 },
   'finance'              : { name: '金融财务', icon: '💰', hot: 9163368 },
   'design'               : { name: '设计创意', icon: '🎨', hot: 7127107 },
@@ -79,7 +79,7 @@ window.INDUSTRY_INFO = {
   'food-processing'      : { name: '食品加工', icon: '🏭', hot: 226757 },
   'tcm-chemistry'        : { name: '中药化学', icon: '🌿', hot: 220739 },
   'rehabilitation'       : { name: '康复医学', icon: '🦾', hot: 219034 },
-  'clinical-nursing'     : { name: '临床护理', icon: '💉', hot: 217474 },
+  'clinical-nursing'     : { name: '临床护理', icon: '💉', hot: 217473 },
   'ecommerce'            : { name: '电子商务', icon: '🛍️', hot: 201648 },
   'forestry'             : { name: '林业资源', icon: '🌲', hot: 200041 },
   'metallurgy'           : { name: '冶金材料', icon: '🔩', hot: 196562 },
