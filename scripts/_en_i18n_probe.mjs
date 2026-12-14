@@ -615,7 +615,8 @@ async function smoke(targets, opts) {
         // 真实浏览器均正常加载，属环境限制而非页面缺陷，归入 envNotes。
         if (/Not implemented|TBKit is not defined|PDFLib is not defined/.test(msg)) envNotes.push(msg); else errors.push(msg);
       });
-      const dom = new JSDOM(fs.readFileSync(t.file, 'utf8'), {
+      const pageHtml = fs.readFileSync(t.file, 'utf8');
+      const dom = new JSDOM(pageHtml, {
         url: 'https://toolbox.local/' + BASE + '/' + ind + '/' + t.slug + '.html?lang=' + (opts.en ? 'en-US' : 'zh-CN'),
         runScripts: 'dangerously',
         pretendToBeVisual: true,
@@ -637,6 +638,29 @@ async function smoke(targets, opts) {
           // 缺失该桩会让所有顶层 ToolBox.* 调用报 ReferenceError（甚至把进程打崩），
           // 属测试环境伪报；此处按真实加载顺序注入同一份桩，保证烟测只暴露真问题。
           try { w2.eval(fs.readFileSync(path.join(ROOT, 'js/toolbox-stub.js'), 'utf8')); } catch (e) {}
+          // 真实页面在 head 以 defer 加载 /js/common.js，其末尾兼容层把 csvCell / downloadText /
+          // formatNumber 挂到全局（AGENTS.md「共享脚本与全局符号」有记载）。jsdom 不取 <script src>，
+          // 缺这三者会让带导出的页面在点导出时伪报「csvCell is not defined」——2026-12-14 复核：
+          // life/age-calculator、analysis-23、analysis-cost-9、countdown-2、recommender-8、stats-13
+          // 六页在真机正常，纯属烟测环境缺口。仅当页面确实引用 /js/common.js 时才注入，
+          // 避免掩盖「页面漏引 common.js」的真实缺陷；实现与 js/common.js 保持一致。
+          if (/\/js\/common\.js/.test(pageHtml)) {
+            if (typeof w2.csvCell === 'undefined') {
+              w2.csvCell = function (value) {
+                let v = String(value == null ? '' : value);
+                if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+                return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+              };
+            }
+            if (typeof w2.downloadText === 'undefined') w2.downloadText = function () {};
+            if (typeof w2.formatNumber === 'undefined') {
+              w2.formatNumber = function (n, decimals) {
+                if (typeof n !== 'number' || isNaN(n)) return String(n);
+                const d = decimals != null ? decimals : 0;
+                return n.toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
+              };
+            }
+          }
           // 真实页面在 head 之后加载 /js/tool-kit.js（零外部依赖的自绘组件库）；它提供
           // TBKit.util.isEn()，缺它会让依赖 TBKit 判断语言的页面在烟测里走中文分支（伪报）。
           try { w2.eval(fs.readFileSync(path.join(ROOT, 'js/tool-kit.js'), 'utf8')); } catch (e) { envNotes.push('tool-kit: ' + e.message); }

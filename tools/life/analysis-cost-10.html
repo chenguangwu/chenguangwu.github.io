@@ -257,7 +257,6 @@ function splitCsvLine(raw){
 }
 
 lines.forEach(function(raw,idx){
-__ac10Rows=[];
 // 名称允许含空格：先归一化全角数字/千分位/单位后缀，再按分隔符拆列
 raw=norm(raw);
 var cells=splitCsvLine(raw);
@@ -305,6 +304,7 @@ const __g2='<p>成本项数：<strong>'+n+'</strong></p>'+
 (skipped.length?'<p style="color:var(--warning);">存在无法解析的行，已跳过。</p><p class="muted">'+skipped.map(esc).join('；')+'</p>':'')+
 (neg.length?'<p style="color:var(--warning);">预算或实际为负的行已按无效处理（成本预算不能为负）：</p><p class="muted">'+neg.map(esc).join('；')+'</p>':'')+
 '<table><thead><tr><th>成本项</th><th>预算（元）</th><th>实际（元）</th><th>差异</th><th>差异率</th><th>判定</th></tr></thead><tbody>'+rows+'</tbody></table>';document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+window.__ac10Export={rows:__ac10Rows,tb:tb,ta:ta};
 }
 calc();function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
 </script>
@@ -477,17 +477,18 @@ function __analysis_cost_10Extras(){
 function __analysis_cost_10Export(){
     if (typeof TBKit === 'undefined') return;
     // 导出当前结构化成本明细（当前输入解析出的成本项），历史摘要另见历史面板矩阵表。
-    if(!__ac10Rows.length){ ToolBox.showToast((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid cost items to export.':'暂无有效成本项可导出。','warning'); return; }
+    var st=window.__ac10Export||{rows:[],tb:0,ta:0};
+    if(!st.rows.length){ ToolBox.showToast((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid cost items to export.':'暂无有效成本项可导出。','warning'); return; }
     var en=TBKit.util.isEn();
     var lines=[];
     lines.push([en?'Item':'成本项',en?'Budget':'预算',en?'Actual':'实际',en?'Variance':'差异',en?'Variance rate':'差异率',en?'Verdict':'判定'].map(csvCell).join(','));
-    __ac10Rows.forEach(function(r){
+    st.rows.forEach(function(r){
         var verdict=r.d>0?(en?'Over':'超支'):r.d<0?(en?'Under':'节约'):(en?'Balanced':'持平');
         lines.push([csvCell(r.name),r.b.toFixed(2),r.a.toFixed(2),(r.d>0?'+':'')+r.d.toFixed(2),String(r.dr),verdict].join(','));
     });
     lines.push('');
-    lines.push((en?'Total budget':'总预算')+','+tb.toFixed(2));
-    lines.push((en?'Total actual':'总实际')+','+ta.toFixed(2));
+    lines.push((en?'Total budget':'总预算')+','+st.tb.toFixed(2));
+    lines.push((en?'Total actual':'总实际')+','+st.ta.toFixed(2));
     downloadText('analysis-cost-10.csv', lines.join('\n'), 'text/csv');
 }
 function __analysis_cost_10Presets(){
