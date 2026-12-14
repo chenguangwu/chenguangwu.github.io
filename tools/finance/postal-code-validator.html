@@ -277,19 +277,29 @@ const FORMATS = [
   {country:'Hong Kong', cn:'中国香港', code:'HK', pattern:/.*/, desc:'香港无邮编系统（输入 HK: 任意内容即确认）', descEn:'Hong Kong has no postal code system (any content after HK: confirms)', explicitOnly:true},
   {country:'Mexico', cn:'墨西哥', code:'MX', pattern:/^\d{5}$/, desc:'5 位数字', descEn:'5 digits'}
 ];
-function __postalIsEn(){ return (typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()); }
+function __postalIsEn(){ return !!(window.__tbIsEnNow && window.__tbIsEnNow()); }
 function __postalName(f,en){ return en?f.country:f.cn; }
 function __postalDesc(f,en){ return en?(f.descEn||f.desc):f.desc; }
-function __postalFillCountries(){
-  const sel = document.getElementById('countrySel'); if(!sel || sel.options.length > 1) return;
+function __postalFillCountries(force){
+  const sel = document.getElementById('countrySel'); if(!sel) return;
+  if(!force && sel.options.length > 1) return;
+  const en = __postalIsEn();
+  const keep = sel.value;
+  sel.innerHTML = '';
+  const first = document.createElement('option'); first.value = '';
+  first.textContent = en ? 'Auto-detect (format only, country not verified)' : '自动识别（仅格式，不判定真实国家）';
+  sel.appendChild(first);
   FORMATS.forEach(function(f){
-    const o = document.createElement('option'); o.value = f.code; o.textContent = (__postalIsEn() ? f.country : f.cn) + '（' + f.code + '）'; sel.appendChild(o);
+    const o = document.createElement('option'); o.value = f.code;
+    o.textContent = en ? (f.country + ' (' + f.code + ')') : (f.cn + '（' + f.code + '）');
+    sel.appendChild(o);
   });
+  if(keep){ sel.value = keep; }
 }
 function validate(forcedSelected){
   const raw = document.getElementById('input').value.trim().toUpperCase();
   const out = document.getElementById('output');
-  if(!raw){ const __h0=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Waiting for input...":"等待输入...");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
+  if(!raw){ const __h0=((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Waiting for input...":"等待输入...");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
   const safeRaw = raw.replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
   const en = __postalIsEn();
   let html = `<p><strong>${en?'Input:':'输入：'}</strong>${safeRaw}</p>`;
@@ -339,6 +349,7 @@ function validate(forcedSelected){
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
 }
 __postalFillCountries();
+document.addEventListener('toolbox:langchange', function(){ try { __postalFillCountries(true); validate(); } catch (e) {} });
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
   if(cur === 'dark'){
@@ -458,7 +469,7 @@ function __postal_code_validatorExtras(force){
     if(!keys.length) return;
     var res=__postal_code_validatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__postal_code_validator_last<1000){
@@ -489,7 +500,7 @@ function __postal_code_validatorExport(){
         var box=document.querySelector('#postal_code_validatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__postal_code_validatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __postal_code_validatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -575,7 +586,7 @@ else document.addEventListener('DOMContentLoaded', __postal_code_validatorBoot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ ifwindow.__tbIsEnNow() en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -588,5 +599,27 @@ else document.addEventListener('DOMContentLoaded', __postal_code_validatorBoot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['__postalFillCountries'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

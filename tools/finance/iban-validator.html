@@ -398,7 +398,7 @@ function __ibanBbanCheck(bban, pattern){
 function validate(){
   const raw = document.getElementById('ibanInput').value.trim().toUpperCase().replace(/\s|-/g, '');
   const resultBox = document.getElementById('result');
-  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var en=window.__tbIsEnNow();
 
   if(!raw){
     const __h0='<p style="color:#999;">'+(en?'Enter an IBAN above to start the check':'请在上方输入 IBAN 以开始校验')+'</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){resultBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultBox.innerHTML=__h0;
@@ -479,7 +479,7 @@ function loadExample(cc){
     document.getElementById('ibanInput').value = EXAMPLES[cc];
     validate();
   } else {
-    ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'No example IBAN for this country; check it manually against the table length rule.':'该国暂无示例 IBAN，可按表格长度规则手工核对', 'info');
+    ToolBox.showToast(window.__tbIsEnNow()?'No example IBAN for this country; check it manually against the table length rule.':'该国暂无示例 IBAN，可按表格长度规则手工核对', 'info');
   }
 }
 
@@ -492,7 +492,7 @@ function clearAll(){
 function buildCountryTable(){
   const tbl = document.getElementById('countryTable');
   let html = '';
-  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var en=!!(window.__tbIsEnNow && window.__tbIsEnNow());
   for(const c of IBAN_COUNTRIES){
     const hasEx = !!EXAMPLES[c.cc];
     const rowAttr = hasEx
@@ -518,11 +518,16 @@ function __ibanFilterCountries(){
     if(hit) shown++;
   });
   const note = document.getElementById('countryFilterNote');
-  if(note) note.textContent = kw ? `匹配 ${shown} 个国家/地区` : `共 ${rows.length} 个国家/地区；${Object.keys(EXAMPLES).length} 个提供示例，其余仅展示规则。`;
+  var __en = !!(window.__tbIsEnNow && window.__tbIsEnNow());
+  if(note) note.textContent = kw
+    ? (__en ? `${shown} countries/regions matched` : `匹配 ${shown} 个国家/地区`)
+    : (__en ? `${rows.length} countries/regions in total; ${Object.keys(EXAMPLES).length} have a sample IBAN, the rest show rules only.` : `共 ${rows.length} 个国家/地区；${Object.keys(EXAMPLES).length} 个提供示例，其余仅展示规则。`);
 }
 
 buildCountryTable();
 __ibanFilterCountries();
+document.addEventListener('toolbox:langchange', function(){ try { buildCountryTable(); __ibanFilterCountries(); } catch (e) {} });
+document.addEventListener('toolbox:dictready', function(){ try { buildCountryTable(); __ibanFilterCountries(); } catch (e) {} });
 </script><script>
 // tool-intro折叠交互
 document.addEventListener('DOMContentLoaded',function(){
@@ -640,7 +645,7 @@ function __iban_validatorExtras(force){
     if(!keys.length) return;
     var res=__iban_validatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__iban_validator_last<1000){
@@ -671,7 +676,7 @@ function __iban_validatorExport(){
         var box=document.querySelector('#iban_validatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__iban_validatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __iban_validatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -757,7 +762,7 @@ else document.addEventListener('DOMContentLoaded', __iban_validatorBoot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ ifwindow.__tbIsEnNow() en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -770,5 +775,27 @@ else document.addEventListener('DOMContentLoaded', __iban_validatorBoot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['buildCountryTable', 'validate'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

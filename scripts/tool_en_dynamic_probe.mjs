@@ -38,7 +38,11 @@ function localFetch(url) {
 function skipNode(node) {
   for (let e = node.parentNode; e && e.nodeName && e.nodeName.toLowerCase() !== 'body'; e = e.parentNode) {
     const cls = (e.getAttribute && e.getAttribute('class')) || '';
+    // lang-switcher / t-zh：语言切换器与中文态专用节点，设计如此。
     if (/(^|\s)t-zh(\s|$)/.test(cls) || /(^|\s)lang-switcher(\s|$)/.test(cls)) return true;
+    // 历史记录快照：存的是「当时那次计算」的原文（与输入值同等性质），
+    // 事后切语言不应改写已存档记录，故不计入英文态 UI 残留。
+    if (/(^|\s)tbk-history/.test(cls) || /(^|\s)tb-history/.test(cls)) return true;
     if (e.hasAttribute && (e.hasAttribute('hidden') || /display\s*:\s*none/i.test(e.getAttribute('style') || ''))) return true;
   }
   return false;
