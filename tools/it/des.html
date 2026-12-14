@@ -135,7 +135,7 @@
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="🔐 DES / Triple DES (3DES) 加密解密">🔐 DES / 3DES Encrypt Decrypt</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">加密时用 UTF-8 编码输入，开启填充时按 PKCS#7 补齐到 8 字节的整数倍，未开启且字节长度不是 8 的倍数时报错；解密时若输入去掉空白后为纯十六进制且长度为偶数则按十六进制解析为字节，否则按 Base64 解析。按所选算法（DES 或 3DES）与模式（ECB 或 CBC，CBC 需要初始向量）调用对应实现，加密与解密方向由开关取反后传入；解密且开启填充时再做 PKCS#7 去填充。输出时加密按所选格式转为十六进制或 Base64，解密按 UTF-8 解码（解码失败时回退为十六进制形式）</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">加密时用 UTF-8 编码输入，开启填充时按 PKCS#7 补齐到 8 字节的整数倍，未开启且字节长度不是 8 的倍数时报错；解密时按「密文编码」严格解析：Hex 校验字符集与偶数长度，Base64 校验字母表与填充；自动模式下若输入同时符合两种字符集且长度足够，报歧义并要求用户明确选择，不再静默按 Hex 处理。明文按严格 UTF-8 解码，非法 UTF-8 回退为十六进制原始字节，并附原始字节 Hex 视图与「填充通过不代表密钥或密文正确」提示。加密与解密方向由开关取反后传入；解密且开启填充时再做 PKCS#7 去填充。输出时加密按所选格式转为十六进制或 Base64。</div>
   <div class="formula-desc">DES / 3DES 分组加密与解密。</div>
   <ul class="formula-list">
     <li><b>DES</b>：分组 64 位、有效密钥 56 位（含 8 位奇偶校验共 64 位），16 轮 Feistel 结构。</li>
@@ -225,7 +225,7 @@
 </div>
 <div class="output-group">
       <label>输出结果</label>
-      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__desExport()">导出明细 CSV</button></div><textarea id="output" readonly rows="5" placeholder="结果将显示在这里..." aria-label="结果将显示在这里..."></textarea> <div id="desTable"></div> <div id="desDiff"></div> <div id="desChart"></div> <div id="desHist"></div>
+      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__desExport()">导出明细 CSV</button></div><textarea id="output" readonly rows="5" placeholder="结果将显示在这里..." aria-label="结果将显示在这里..."></textarea> <div id="desByteView" style="margin-top:6px;font-size:12px;line-height:1.5;color:var(--text-muted);word-break:break-all;"></div> <div id="desTable"></div> <div id="desDiff"></div> <div id="desChart"></div> <div id="desHist"></div>
     </div>
   </div>
 
@@ -505,6 +505,7 @@ function des3Cbc(data,keyBytes,ivBytes,decrypt){
 
 function process(isEncrypt){
   document.getElementById('output').value='';   // 失败时不保留上一次结果，避免误认为当前输入的输出
+  var __bv0=document.getElementById('desByteView'); if(__bv0) __bv0.textContent='';
   var algo=document.getElementById('algo').value;
   var mode=document.getElementById('mode').value;
   var format=document.getElementById('outputFormat').value;
@@ -525,13 +526,18 @@ function process(isEncrypt){
       var compact=t.replace(/\s/g,'');
       var isHex=/^[0-9a-fA-F]+$/.test(compact);
       var isB64=/^[A-Za-z0-9+/=]+$/.test(compact) && compact.length%4===0;
-      var parseHex=function(){ if(compact.length%2!==0)throw new Error('密文 hex 长度必须为偶数'); return hexToBytes(t); };
+      var parseHex=function(){
+        if(!/^[0-9a-fA-F]+$/.test(compact))throw new Error('密文不是合法的十六进制字符');
+        if(compact.length%2!==0)throw new Error('密文 hex 长度必须为偶数');
+        return hexToBytes(compact);
+      };
       var parseB64=function(){ try{return base64ToBytes(t);}catch(e){throw new Error('密文必须是合法的 hex 或 Base64 文本');} };
       if(fmtIn==='hex'){ data=parseHex(); }
       else if(fmtIn==='base64'){ data=parseB64(); }
       else if(isHex && compact.length%2===0){
-        // Hex 与 Base64 字符集在 0-9/a-f 上重叠；自动模式下两者都合法时必须提示用户明确选择。
-        if(isB64 && /[a-fA-F]/.test(compact) && compact.length>=8){
+        // Hex 与 Base64 字符集在 0-9/a-f 上完全重叠：32 个 0 既是 16 字节 Hex 也是 24 字节 Base64。
+        // 自动模式无法凭形状判定，凡两种解析同时成立就必须要求用户明确选择，不再静默按 Hex 处理。
+        if(isB64 && compact.length>=8){
           throw new Error('该密文同时符合 Hex 与 Base64 字符集，请在「密文编码」中明确选择 Hex 或 Base64');
         }
         data=parseHex();
@@ -558,17 +564,23 @@ function process(isEncrypt){
       ToolBox.showToast('加密成功');
     }else{
       // 严格 UTF-8 解码：无效字节不得被 U+FFFD 静默替换成“看起来成功”的乱码。
-      var plainOk=false;
+      // ignoreBOM:true 让文本视图保留原始前导 BOM 字节，信息不丢。
+      var hexStr=bytesToHex(result);
+      var textOut=null;
       try{
-        document.getElementById('output').value=new TextDecoder('utf-8',{fatal:true}).decode(result);
-        plainOk=true;
-      }catch(e){
+        textOut=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(result);
+      }catch(e){ textOut=null; }
+      var bv=document.getElementById('desByteView');
+      if(textOut===null){
         // 保留原始字节（Hex 无损），并明确提示：填充通过不代表密钥/密文正确。
-        document.getElementById('output').value=bytesToHex(result);
+        document.getElementById('output').value=hexStr;
+        if(bv) bv.textContent='原始明文字节（Hex）：'+hexStr+' ｜ 明文不是合法 UTF-8，已按字节输出；填充通过不代表密钥或密文正确。';
         ToolBox.showToast('明文不是合法 UTF-8，结果为原始字节 Hex；填充通过不代表密钥或密文正确','warning');
         return;
       }
-      if(plainOk) ToolBox.showToast('解密成功');
+      document.getElementById('output').value=textOut;
+      if(bv) bv.textContent='原始明文字节（Hex）：'+hexStr.slice(0,256)+(hexStr.length>256?' …（已截断，可用「导出明细 CSV」取完整值）':'')+' ｜ 填充与长度检查通过，不代表密钥或密文一定正确。';
+      ToolBox.showToast('解密成功（已附原始字节 Hex；填充通过不代表密钥或密文正确）','warning');
     }
   }catch(e){
     ToolBox.showToast('处理失败: '+e.message,'error');

@@ -135,10 +135,12 @@ def _seo_skel(s):
 
 def _seo_split_clauses(src):
     """按标点切分候选修饰；保护数字区间中的 en/em dash（如 0–360°），
-    避免标题在 0 处被截成半截范围。"""
+    避免标题在 0 处被截成半截范围。同时保护 `UTF-8`／`ISO-8859-1` 这类
+    字母-数字连字符术语，否则会被切成「UTF」+「8 中文…」并在 <title> 里留下悬空的 8。"""
     src = re.sub(r'(\d)\s*[–—]\s*(\d)', '\\1\ue000\\2', src or '')
+    src = re.sub(r'([A-Za-z])\s*-\s*(\d)', '\\1\ue001\\2', src)
     parts = re.split(r'[，。；：、！？,;|/—–\-（）()\[\]]', src)
-    return [p.replace('\ue000', '–') for p in parts]
+    return [p.replace('\ue000', '–').replace('\ue001', '-') for p in parts]
 
 
 def _seo_ind_label(ind_label):

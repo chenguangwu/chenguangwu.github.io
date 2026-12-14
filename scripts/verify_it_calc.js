@@ -8806,6 +8806,24 @@ const CASES = [
     ref: "3DES EDE 标准向量（Node des-ede3）：K1=0123…cdef、K2=2345…ef01、K3=4567…0123，明文 0123456789abcdef → f2afd84ee809e2b5；解密必须 D(K3)-E(K2)-D(K1) 才能还原。旧实现错用 D(K1)-E(K2)-D(K3)，第二段不是原文。默认参数为 3DES-CBC/Base64，不命中。",
   },
   {
+    slug: "it/des",
+    clicks: ["var cap=[];var old=ToolBox.showToast;ToolBox.showToast=function(m){cap.push(String(m));};document.getElementById('input').value='0'.repeat(32);document.getElementById('inputFormat').value='auto';decrypt();ToolBox.showToast=old;document.getElementById('__tbProbe').textContent='DESAMB2 '+((cap.join('|').indexOf('同时符合 Hex 与 Base64')>=0)?'OK':'BAD');"],
+    expect: ["DESAMB2 OK"],
+    ref: "第603批：32 个 0 同时是 16 字节 Hex 与 24 字节 Base64，且都不含 a-f；旧实现只凭 /[a-fA-F]/ 判定，会静默按 Hex 解密。现自动模式两种解析都成立即报歧义。",
+  },
+  {
+    slug: "it/des",
+    clicks: ["var cap=[];var old=ToolBox.showToast;ToolBox.showToast=function(m){cap.push(String(m));};document.getElementById('input').value='zz';document.getElementById('inputFormat').value='hex';decrypt();ToolBox.showToast=old;document.getElementById('__tbProbe').textContent='DESHEX '+((cap.join('|').indexOf('合法的十六进制')>=0)?'OK':'BAD');"],
+    expect: ["DESHEX OK"],
+    ref: "第603批：显式 Hex 模式必须校验字符集，旧 parseHex 只查偶数长度，hexToBytes 的 parseInt 会把非法字节变成别的数值。",
+  },
+  {
+    slug: "it/des",
+    clicks: ["document.getElementById('input').value='Hi';document.getElementById('key').value='0123456789abcdef0123456789abcdef0123456789abcdef';document.getElementById('algo').value='3des';document.getElementById('mode').value='ECB';document.getElementById('outputFormat').value='hex';document.getElementById('pkcs7').checked=true;encrypt();var c=document.getElementById('output').value;document.getElementById('input').value=c;document.getElementById('inputFormat').value='hex';decrypt();var bv=String(document.getElementById('desByteView').textContent);document.getElementById('__tbProbe').textContent='DESBV '+((bv.indexOf('原始明文字节')>=0&&document.getElementById('output').value==='Hi')?'OK':'BAD');"],
+    expect: ["DESBV OK"],
+    ref: "第603批：合法 UTF-8 明文也必须附无损 Hex 字节视图与「填充通过不代表密钥正确」提示；旧实现只输出文本并提示解密成功。",
+  },
+  {
     slug: "it/ksuid-generator",
     inputs: { count: "5", fmt: "base62" },
     clicks: ["var s=String(__ksuid_generatorExport);document.getElementById('__tbProbe').textContent='KSFN '+(/exportCsv/.test(s)&&/code-row/.test(s)?'OK':'BAD');"],
@@ -22499,6 +22517,26 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-converter.html','utf8');var ok=h.indexOf('payload = encoded;')>=0&&h.indexOf('URL-safe Base64')>=0;document.getElementById('__tbProbe').textContent='B64URLS '+(ok?'OK':'BAD');"],
     expect: ["B64URLS OK"],
     ref: "R20A：URL 安全模式文件结果输出裸负载（不带 data:…;base64, 前缀），标签区分 URL-safe Base64 与标准 Data URI；旧实现仍沿用 Data URI 前缀与标签。"
+  },
+  {
+    slug: "it/base64-converter",
+    clicks: ["document.getElementById('batchInput').value='a'+String.fromCharCode(10)+'b';batchEncode();var box=String(document.getElementById('batchResult').innerHTML);document.getElementById('__tbProbe').textContent='B64CPY '+((box.indexOf('copyBatchItem(0)')>=0&&box.indexOf('copyBatchItem(1)')>=0)?'OK':'BAD');"],
+    expect: ["B64CPY OK"],
+    ref: "第603批：批量成功行的复制按钮必须有 onclick（旧实现只渲染按钮不绑事件，点了没反应）。断言行内绑定的是结果索引。",
+  },
+  {
+    slug: "it/base64-converter",
+    clicks: ["document.getElementById('batchInput').value='#bad';batchDecode();var r=window._batchResults&&window._batchResults[0];var ok=!!(r&&r.ok===false&&window.__b64Pairs&&window.__b64Pairs[r.dst]);document.getElementById('output').value='B64PAIR '+(ok?'OK':'BAD');"],
+    expect: ["B64PAIR OK"],
+    ref: "第603批：失败信息在运算时被固化成单一语言（旧实现 r.dst 存已翻译字符串），切语言重绘仍显示旧语言。修复后错误文案的双语对照随 __b64L 记入 __b64Pairs，渲染时按当前语言取值；本用例断言失败行的 dst 在对照表里可还原（旧实现无此表 ⇒ BAD）。",
+  },
+  {
+    slug: "it/base64-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-converter.html','utf8');var ok=h.indexOf('__b64IsEn() ? __pr[0] : __pr[1]')>=0&&h.indexOf('else __batchInvalidate()')>=0&&h.indexOf('onclick=\"copyBatchItem(')>=0;document.getElementById('output').value='B64SRC '+(ok?'OK':'BAD');"],
+    expect: ["B64SRC OK"],
+    ref: "第603批：渲染失败行必须按当前语言取对照表（__b64IsEn() ? __pr[0] : __pr[1]）；无批量结果时重绘要重新本地化空态（else __batchInvalidate()）；成功行复制按钮必须绑 onclick=copyBatchItem(i)。三处源码判据。",
+    ref: "DBG3",
+    ref: "第603批：渲染失败行必须按当前语言取对照表（__b64IsEn() ? __pr[0] : __pr[1]）；无批量结果时重绘要重新本地化空态（else __batchInvalidate()）；成功行复制按钮必须绑 onclick=copyBatchItem(i)。三处源码判据。",
   },
   // ── 第1060批：八进制可逆格式 / 非 BMP / 进制解码严格校验 ──
   {
