@@ -3499,6 +3499,13 @@ const CASES = [
     ref: "独立复算：标准正态 Φ(1.96)=0.975（Z 分数公式 (x−μ)/σ 一致 ⇒ 分步区显示 Z = 1.96、Φ = 0.975）。**只锚这一条**：同页还有 α=0.05 双侧临界值 `1.96` 与「0.025 / 0.975」等常量，默认态同命中（判据⑤），锚须带 `P(X ≤ …)` 前缀才唯一。",
   },
   {
+    slug: "it/normal-distribution",
+    inputs: { mu: "0", sigma: "1", a: "-10", b: "-9" },
+    clicks: ["currentMode=1;calculate();var h=String(document.getElementById('output').innerHTML);document.getElementById('__tbProbe').textContent='NORMTAILL '+((h.indexOf('1.12851221e-19')>=0)?'OK':'BAD');"],
+    expect: ["NORMTAILL OK"],
+    ref: "第602批：左尾同侧深尾 [−10,−9]，Φ(−9) 与 Φ(−10) 在双精度下相减为 0，须走 Tail(−Z(b))−Tail(−Z(a)) = 1.12851221e-19；旧实现把两项顺序写反（Tail(−za)−Tail(−zb)）得负值再被 clamp 成 0 ⇒ BAD。默认模式为单点（currentMode=0），不命中该串。",
+  },
+  {
     slug: "it/video-bitrate",
     inputs: { w: "1920", h: "1080", fps: "30", dur: "60", br: "5" },
     expect: ["3433.2 MiB"],
@@ -4426,6 +4433,20 @@ const CASES = [
     clicks: ["calculate();var h=String(document.getElementById('output').innerHTML||'');document.getElementById('__tbProbe').textContent='EXPM1 '+(h.indexOf('e-20')>=0?'OK':'BAD');"],
     expect: ["EXPM1 OK"],
     ref: "λ=1、x=1e-20 时 CDF≈1e-20；旧 1−exp(−λx) 浮点消减得 0。改用 −expm1(−λx) 稳定计算，小概率以科学计数法显示，不再舍成 0。",
+  },
+  {
+    slug: "it/exponential-distribution",
+    inputs: { lambda: "1", x: "1e-20" },
+    clicks: ["calculate();var h=String(document.getElementById('output').innerHTML);document.getElementById('__tbProbe').textContent='EXPPCT '+((h.indexOf('1.00e-18%')>=0&&h.indexOf('1.00e-20%')<0)?'OK':'BAD');"],
+    expect: ["EXPPCT OK"],
+    ref: "第602批：解读里的百分比必须先 v×100 再判科学计数。λ=1、x=1e-20 时 CDF=1e-20 ⇒ 百分比 1.00e-18%；旧实现按 v（漏乘 100）输出 1.00e-20%，少两个数量级 ⇒ BAD。",
+  },
+  {
+    slug: "it/exponential-distribution",
+    inputs: { lambda: "1", x: "1e-11" },
+    clicks: ["calculate();var h=String(document.getElementById('output').innerHTML);document.getElementById('__tbProbe').textContent='EXPSTEP '+((h.indexOf('1 − 1')<0)?'OK':'BAD');"],
+    expect: ["EXPSTEP OK"],
+    ref: "第602批：生存概率 1−1e−11 被 fmt() 舍入显示为 1，步骤 2 不得再写「1 − 1 = …」这种自相矛盾等式。判据改为按显示精度（fmt(survival)==='1'）决定是否代入；旧实现按原始 survival===1 判断 ⇒ 仍写出 1 − 1 ⇒ BAD。",
   },
   {
     slug: "it/barcode-ean",
@@ -22295,6 +22316,18 @@ const CASES = [
     clicks: ["var N=String.fromCharCode(10);document.getElementById('input').value='{'+N+' \"a\": 1,'+N+'}';validateJSON();var t=document.getElementById('inputTag').textContent;document.getElementById('__tbProbe').textContent='FMTLC '+(t.indexOf('行')>=0&&t.indexOf('列')>=0?'OK':'BAD:'+t);"],
     expect: ["FMTLC OK"],
     ref: "卡100：解析错误位置按原始输入换算成行号与列号并展示（旧 fail() 只报字符偏移，正文/FAQ 承诺的行列定位与提示不符）；多行尾随逗号用例覆盖。",
+  },
+  {
+    slug: "it/json-formatter",
+    clicks: ["var C=String.fromCharCode(13),N=String.fromCharCode(10);var r=__jsonLineCol('a'+C+N+'x',3),r2=__jsonLineCol('a'+N+'x',2),r3=__jsonLineCol('a'+C+'x',2);document.getElementById('__tbProbe').textContent='FMTCRLF '+r.line+','+r.col+'|'+r2.line+','+r2.col+'|'+r3.line+','+r3.col;"],
+    expect: ["FMTCRLF 2,1|2,1|2,1"],
+    ref: "第602批：CRLF 占两个码元，列号基准须取最后一个换行序列的结束位置−1。旧实现取 match.index，`a\\r\\nx` 的 x 被算成第 2 列；LF/CR 本来就是第 1 列，三种换行必须一致。",
+  },
+  {
+    slug: "it/json-schema-generator",
+    clicks: ["var a=isDateTime('2026-01-01T12:30:00+99:99'),b=isDateTime('2026-01-01T12:30:00+05:30'),c=isDateTime('2026-01-01T12:30:00Z'),d=isDateTime('2026-01-01T12:30:00+23:59');document.getElementById('__tbProbe').textContent='JSTZOFF '+[a,b,c,d].join(' ');"],
+    expect: ["JSTZOFF false true true true"],
+    ref: "第602批：RFC 3339 时区偏移须校验小时 00–23、分钟 00–59；+99:99 形状合法但不是合法时间，旧实现只校验形状 ⇒ 推断出 date-time 后格式验证器会拒绝原样本。",
   },
   {
     slug: "it/json-formatter",
