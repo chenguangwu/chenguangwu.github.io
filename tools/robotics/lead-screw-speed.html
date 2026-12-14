@@ -273,9 +273,14 @@ function __lead_screw_speedNum(id){var e=document.getElementById(id);var v=e?par
 function __lead_screw_speedExtras(){
     function __lead_screw_speedRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var n = num('n'), p = num('p');
+    var nRaw=String(__lead_screw_speedRaw('n')).trim(), pRaw=String(__lead_screw_speedRaw('p')).trim();
+    var n=__lead_screw_speedNum('n'), p=__lead_screw_speedNum('p');
+    // 空值/非有限/导程≤0 与主计算同口径：清空旧表，不把上一批值写进历史。
+    if (nRaw===''||pRaw===''||!isFinite(n)||!isFinite(p)||p<=0){
+        TBKit.matrix.table('#lead_screw_speedTable',{head:[],rows:[]});
+        return;
+    }
     var v = n * p / 60;
-    if (!isFinite(__lead_screw_speedNum('n')) || !isFinite(__lead_screw_speedNum('p'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#lead_screw_speedTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -336,26 +341,27 @@ else document.addEventListener('DOMContentLoaded', __lead_screw_speedBoot);
 <script>
 function __lssSweep(){
   var n0=num('n'), p=num('p');
-  if(!isFinite(n0)||!isFinite(p)||n0<=0||p<=0)return null;
+  var nRaw=document.getElementById('n').value.trim(), pRaw=document.getElementById('p').value.trim();
+  if(nRaw===''||pRaw===''||!isFinite(n0)||!isFinite(p)||p<=0)return null;
   var labels=[],dV=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var k=0;k<mults.length;k++){
     var n=n0*mults[k], v=n*p/60;
     labels.push((Math.round(n*100)/100).toFixed(0));
-    dV.push(Math.round(v*1000)/1000);
-    rows.push([(Math.round(n*100)/100).toFixed(0),(Math.round(v*1000)/1000).toFixed(4)]);
+    dV.push(v);
+    rows.push([(Math.round(n*100)/100).toFixed(0), v.toFixed(6)+' m/s ('+(v*1000).toFixed(2)+' mm/s)']);
   }
   return {labels:labels,dV:dV,rows:rows};
 }
 function __lssChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__lssSweep(); if(!s)return;
+  var s=__lssSweep(); if(!s){document.getElementById('lssChart').innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#lssChart',{title:en?'Lead Screw Linear Speed vs RPM (v = n p / 60)':'丝杠线速度随转速线性变化（v = n·p/60）',labels:s.labels,series:[{name:en?'Linear speed v (m/s)':'线速度 v (m/s)',data:s.dV}]});
 }
 function __lssTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__lssSweep(); if(!s)return;
+  var s=__lssSweep(); if(!s){document.getElementById('lssTable').innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.matrix.table('#lssTable',{head:en?['Speed n (RPM)','Linear v (m/s)']:['转速 n (RPM)','线速度 v (m/s)'],rows:s.rows});
 }
