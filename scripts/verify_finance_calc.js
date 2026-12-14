@@ -1901,8 +1901,8 @@ const CASES = [
   {
     slug: "finance/pan-validator",
     inputs: { input: "AAACN0927F" },
-    expect: ["末位字母： F（PAN 无算术校验位，仅结构校验） ✅ PAN 号码格式有效"],
-    ref: "印度 PAN：10 位，第 4 位 C = Company，前 5 位 AAACN 为实体代码，0927 为序号，末位 F 为结构字母。F-N200 把误导性「校验位」改为诚实标注。默认态不同 ⇒ 不命中。",
+    expect: ["✅ PAN 号码格式有效", "已脱敏"],
+    ref: "印度 PAN：10 位结构校验。第654批脱敏：结果/历史/CSV 不再回显完整 PAN（前 5 位、序号、末位字母均不回显），仅保留实体类型标签与有效结论。默认态不同 ⇒ 不命中。",
   },
   {
     slug: "finance/pan-validator",
@@ -1925,8 +1925,8 @@ const CASES = [
   {
     slug: "finance/uan-validator",
     inputs: { input: "333333333333" },
-    expect: ["前 2 位（展示切片，非官方语义）： 33 中 5 位（展示切片，非官方语义）： 33333"],
-    ref: "F-N149 分段口径中性化：旧输出「区域：33 / EPFO 办公室：33333」暗示官方字段语义但 EPFO 未公开该映射；改为纯展示切片并显式标注非官方语义，绑定输入值 33/33333 ⇒ 默认态不命中、旧源码无该文案。",
+    expect: ["已脱敏", "⚠️ 通常以 1 开头（首字符已脱敏）"],
+    ref: "第654批脱敏：结果/历史/CSV 不再回显完整 UAN（前 2/中 5/后 5 切片与格式化号码均不回显）；首字符非 1 仅给脱敏提示。默认态不同 ⇒ 不命中。",
   },
   {
     slug: "finance/sort-code-validator-validator",
@@ -3913,9 +3913,10 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "abc123测试\n输入： ABC123测试 长度： 8 字符（应为 10） ❌ 长度必须为 10 字符"
+      "已输入 8 字符（已脱敏，不在结果中回显原号码）",
+      "❌ 长度必须为 10 字符"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，输出区含「abc123测试\n输入： ABC123测试 长度： 8 字符（应为 10） ❌ …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "第654批脱敏：注入非默认输入后结果不回显原号码，仅保留长度与格式报错；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "finance/option-profit-calculator",
@@ -5220,9 +5221,9 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/uan-validator",
     inputs: { input: "10-1234567890" },
-    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='UANHY '+document.getElementById('input').value+' '+((h.indexOf('101234567890')>=0&&h.indexOf('12 位')>=0&&h.indexOf('UAN 格式有效')>=0&&h.indexOf('非法字符')<0)?'OK':'BAD');"],
-    expect: ["UANHY 10-1234567890 OK"],
-    ref: "F-N148 防误伤：连字符分隔是合法写法，去掉分隔符后 101234567890 共 12 位、首字符 1 ⇒ 格式有效且不报非法字符。探针 AND 四项并绑输入号（静态结论串「✅ UAN 格式有效」在默认态也命中会成逃生，故走探针）⇒ 零逃生。",
+    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='UANHY '+((h.indexOf('✅ UAN 格式有效')>=0&&h.indexOf('101234567890')<0&&h.indexOf('12 位')>=0&&h.indexOf('非法字符')<0)?'OK':'BAD');"],
+    expect: ["UANHY OK"],
+    ref: "F-N148 防误伤：连字符分隔是合法写法，去分隔符后 12 位、首字符 1 ⇒ 格式有效且不报非法字符；第654批脱敏后结果不回显完整号码，探针校验有效结论 + 原始格式化号码不出现。",
   },
   {
     slug: "finance/aadhaar-validator",
