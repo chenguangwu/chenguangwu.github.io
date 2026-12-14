@@ -19187,6 +19187,24 @@ const CASES = [
     ref: "第604批：转换失败后旧结果必须清空且复制被拒；旧实现 catch 只 setErr、不清 #output，复制按钮无条件复制旧结果。",
   },
   {
+    slug: "it/http-status",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/http-status.html','utf8');var ok=h.indexOf('__httpExpanded.has(String(s.code))')>=0&&h.indexOf('__httpExpanded.add(String(code))')>=0&&h.indexOf('aria-expanded=\"false\" onclick=\"toggleDetail(this)\"')<0;document.getElementById('__tbProbe').textContent='HTTPEXP '+(ok?'OK':'BAD');"],
+    expect: ["HTTPEXP OK"],
+    ref: "第605批：语言切换/搜索/分类都会整段重建 statusList，旧实现每张卡写死 aria-expanded=false，已展开详情被折叠。现按状态码维护 __httpExpanded 集合并据此写 class 与 aria-expanded。",
+  },
+  {
+    slug: "it/barcode-code128",
+    clicks: ["var d=JSON.parse(globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/it.json','utf8'));var t=String((d['barcode-code128']['zh-CN']||{}).intro||'');var e=String((d['barcode-code128']['en-US']||{}).intro||'');var ok=t.indexOf('单一 A、B 或 C')<0&&t.indexOf('自动选择子集')>=0&&e.indexOf('automatic subset selection')>=0;document.getElementById('__tbProbe').textContent='C128META '+(ok?'OK':'BAD');"],
+    expect: ["C128META OK"],
+    ref: "第605批：描述由 i18n intro 派生到 description/og/twitter/WebApplication。旧 intro 称「选择单一 A、B 或 C 子集」，与库的 A/B 动态切换能力冲突；现改为按输入自动选子集 + 动态切换。",
+  },
+  {
+    slug: "it/json-to-tsv",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-to-tsv.html','utf8');var ok=h.indexOf('按 CRLF、单独 CR、LF 三种换行统一切分记录')>=0&&h.indexOf('先去掉回车符再按换行切分')<0&&h.indexOf('都不是无损操作')>=0;document.getElementById('__tbProbe').textContent='J2TPIPE '+(ok?'OK':'BAD');"],
+    expect: ["J2TPIPE OK"],
+    ref: "第605批：反向解析早已改为 /\\r\\n|\\r|\\n/ 统一切分，但工作原理仍写「先去掉回车符再按换行切分」（与实现矛盾）；同时正向三种换行处理（空格/删除/字面 \\n）并非无损，需在说明区注明只有字面 \\n 可还原。",
+  },
+  {
     slug: "it/tiny-url",
     clicks: ["var el=document.querySelector('#output .code-row');document.getElementById('__tbProbe').textContent=(el?'COPYSEL OK':'BAD no code-row');"],
     expect: ["COPYSEL OK"],

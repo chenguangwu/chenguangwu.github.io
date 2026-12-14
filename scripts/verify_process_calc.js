@@ -442,6 +442,13 @@ const CASES = [
   "ref": "零缺陷大样本精度：N=1e16 时精确上界 1−0.05^(1/N)=2.9957e-16，DPMO 应为 3.00e-10；旧实现 1−u 消减误差显示 3.33e-10。"
 },
 {
+  "slug": "process/dpmo-calc",
+  "inputs": { "def": "20", "units": "1", "opp": "10" },
+  "clicks": ["window.__dpmoPendingMode=true;calcTool();var r=String(document.getElementById('result').innerHTML);var t=String(document.getElementById('dpmo_calcTable').innerHTML);document.getElementById('__tbProbe').textContent='DPMPEND '+((r.indexOf('未保存计数口径')>=0&&t==='')?'OK':'BAD');"],
+  "expect": ["DPMPEND OK"],
+  "ref": "第605批：旧历史记录缺 countMode 时，回放必须暂停计算——旧实现提示后立即 calcTool()，按当前下拉口径出结果并写历史。现 __dpmoPendingMode 期间 calcTool 直接拒绝且明细表清空；用户改口径即解除。"
+},
+{
   "slug": "process/rolled-throughput-yield",
   "inputs": { "y1": "98", "y2": "100", "y3": "99" },
   "expect": ["97.02", "100% 工序不降低 RTY"],

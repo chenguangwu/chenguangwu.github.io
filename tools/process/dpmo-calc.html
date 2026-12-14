@@ -312,6 +312,8 @@ function calcTool(){
 const d=num('def'),u=num('units'),o=num('opp');
 const mode=(document.getElementById('countMode')||{}).value||'strict';
 function __dpmoBad(msg){ToolBox.setResult('result','<p style="color:var(--danger);font-size:13px;">'+msg+'</p>');var tb=document.getElementById('dpmo_calcTable');if(tb)tb.innerHTML='';}
+// 旧历史记录（没有 countMode 字段）回放后必须由用户重新确认口径，期间禁止自动计算与写历史
+if(window.__dpmoPendingMode){__dpmoBad('该旧记录未保存计数口径，请先选择「每机会最多 1 个缺陷 / 同一机会可多项缺陷」再计算。');return;}
 if(!Number.isInteger(d)||d<0){__dpmoBad('缺陷数须为非负整数');return;}
 if(!Number.isInteger(u)||u<=0){__dpmoBad('单位数须为正整数');return;}
 if(!isFinite(o)||o<=0){__dpmoBad('每单位机会数须为大于 0 的有限数（可为平均值）');return;}
@@ -337,6 +339,7 @@ function __dpmo_calcExtras(){
     var d=num('def'),u=num('units'),o=num('opp');
     if (!isFinite(__dpmo_calcNum('def')) || !isFinite(__dpmo_calcNum('units')) || !isFinite(__dpmo_calcNum('opp'))) return;
     var mode=(document.getElementById('countMode')||{}).value||'strict';
+    if (window.__dpmoPendingMode) return;   // 旧记录口径未确认时不出明细，也不写历史
     if (!Number.isInteger(d) || d<0 || !Number.isInteger(u) || u<=0 || !(o>0) || (mode==='strict'&&d>u*o)){var tx=document.getElementById('dpmo_calcTable');if(tx)tx.innerHTML='<p style="color:var(--danger);">输入无效，未生成明细</p>';return;}
     var total=u*o;
     var en=TBKit.util.isEn();
@@ -354,7 +357,15 @@ function __dpmo_calcExtras(){
     TBKit.history.mount('#dpmo_calcHist',function(rec){
       var old=!Object.prototype.hasOwnProperty.call(rec,'countMode');
       __dpmo_calcRestore(rec);
-      if(old&&TBKit.showToast)TBKit.showToast('该旧记录未保存计数口径，已沿用当前下拉值，请核对后再计算。','warning');
+      if(old){
+        // 旧记录没存口径：回填输入但不自动计算、不写历史，等用户切一次口径再算
+        window.__dpmoPendingMode=true;
+        var tb=document.getElementById('dpmo_calcTable'); if(tb) tb.innerHTML='';
+        ToolBox.setResult('result','<p style="color:var(--danger);font-size:13px;">该旧记录未保存计数口径，请先选择「每机会最多 1 个缺陷 / 同一机会可多项缺陷」并重新计算。</p>');
+        if(TBKit.showToast)TBKit.showToast('该旧记录未保存计数口径，已暂停自动计算，请确认后重新计算。','warning');
+        return;
+      }
+      window.__dpmoPendingMode=false;
       calcTool();
     });
     TBKit.util.diffBox('#dpmo_calcDiff',['d']);
@@ -373,7 +384,13 @@ function __dpmo_calcPresets(){
 }
 var __tb_fn0 = calcTool;
 calcTool = function(){ __tb_fn0(); try{ __dpmo_calcExtras(); }catch(e){} };
-function __dpmo_calcBoot(){ try{ __dpmo_calcPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
+function __dpmo_calcBoot(){
+  window.__dpmoPendingMode=false;
+  // 用户一旦改口径即视为重新确认，允许按新口径计算并写历史
+  var cm=document.getElementById('countMode');
+  if(cm&&cm.addEventListener) cm.addEventListener('change',function(){ window.__dpmoPendingMode=false; });
+  try{ __dpmo_calcPresets(); }catch(e){} try{ calcTool(); }catch(e){}
+}
 if (document.readyState && document.readyState !== 'loading') __dpmo_calcBoot();
 else document.addEventListener('DOMContentLoaded', __dpmo_calcBoot);
 </script>
