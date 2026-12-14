@@ -137,7 +137,7 @@ window.INDUSTRY_INFO = {
   'sales'                : { name: '销售管理', icon: '📈', hot: 102475 },
   'fire'                 : { name: '消防安全', icon: '🚒', hot: 96736 },
   'startup'              : { name: '创业孵化', icon: '🚀', hot: 95778 },
-  'security'             : { name: '网络安全', icon: '🔒', hot: 93751 },
+  'security'             : { name: '网络安全', icon: '🔒', hot: 93757 },
   'baking'               : { name: '烘焙甜点', icon: '🧁', hot: 93233 },
   'audio'                : { name: '音频处理', icon: '🎧', hot: 88803 },
   'forex'                : { name: '外汇交易', icon: '💱', hot: 87767 },

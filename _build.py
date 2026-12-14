@@ -3405,9 +3405,19 @@ def _dedupe_guide_desc(d):
 
 
 def _close_guide_desc(d):
-    """把被硬切在半个词上的描述收口到最后一个逗号/分号，并补句末标点。"""
+    """把被硬切在半个词上的描述收口到最后一个逗号/分号，并补句末标点。
+
+    省略号收尾（2026-12-14）：早期生成器按字数硬切后补「…」，仍有 33 页把摘要
+    停在「…用于确定…」这类断句上，搜索结果里就是一个悬空省略号。这里先去掉
+    末尾省略号再按标点收口，保证最终以「。」等句末标点结束。
+    """
     d = _dedupe_guide_desc(d)
-    if not d or d[-1] in '。！？）」』"”…':
+    if not d:
+        return d
+    d = re.sub(r'(?:…|\.{3})+$', '', d).rstrip('，；：、,;: ')
+    if not d:
+        return d
+    if d[-1] in '。！？）」』"”':
         return d
     cut = max(d.rfind('，'), d.rfind('；'), d.rfind('：'))
     if cut >= 40:

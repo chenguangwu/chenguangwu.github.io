@@ -42,6 +42,11 @@ GATES = (
     ("clarity privacy integration", ("node", "scripts/verify_clarity_privacy.cjs")),
     ("static tests", ("python3", "_test_static.py")),
     ("dead-link audit", ("python3", "_audit_links.py", "--check")),
+    # 死链门禁只校验文件是否存在，不校验 #锚点；站内 234 个锚点曾无人校验。
+    ("anchor target audit", ("node", "scripts/audit_anchor_targets.mjs")),
+    # 可索引页面（含 3,450 个指南页）必须自带 <title> 与 meta description（≥40 字、全站不重复）；
+    # 重定向存根 / noindex / 站点验证文件豁免。防新页漏写描述。
+    ("site meta coverage", ("node", "scripts/audit_site_meta.mjs")),
     ("asset audit", ("python3", "_audit_assets.py", "--check")),
     ("related tools dedupe", ("python3", "scripts/audit_related_tool_duplicates.py")),
     # AGENTS.md §4.6：重定向存根最长保留 1 个月，到期须物理删除且必须登记。
@@ -428,6 +433,9 @@ GATES = (
     ("preset bounds audit", ("python3", "scripts/audit_preset_bounds.py", "--check")),
     # 指南页英文头部回归锁：119 个加载 guide-en-pack 的页面 head 键/词典/title/desc 必须完整。
     ("guide en head audit", ("python3", "scripts/audit_guide_en_head.py")),
+    # 指南正文英文走 i18n/guides/<slug>.json 运行时字典（guide-i18n.js 按 slug fetch）；
+    # 缺字典的页在 ?lang=en-US 下整页中文。本条只查结构覆盖，不查译文质量。
+    ("guide dict coverage", ("python3", "scripts/audit_guide_dict_coverage.py")),
     # 中文态 data-zh 还原覆盖锁：新增标签/子标记必须纳入 restoreAllDataZh，防中文默认态英文回潮。
     ("zh data-zh restore audit", ("python3", "scripts/audit_zh_data_restore.py")),
     # 英文单页词典 index 双向一致性：列出的文件必须存在、存在的文件必须列出，

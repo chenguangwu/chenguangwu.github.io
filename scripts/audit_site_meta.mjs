@@ -1,0 +1,78 @@
+// 门禁：可索引页面的 `<title>` / meta description 必须存在且不重复。
+// 首页由构建脚本单独维护，重定向存根（TOOLBOX-REDIRECT / noindex）不要求描述；
+// Google / Bing / ByteDance 等站点验证文件本身是裸 HTML，豁免。
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const SKIP_DIRS = new Set(['node_modules', '.git', 'zh-tw', '_en-i18n', '.github', 'scripts']);
+const EXEMPT = /^(google[a-z0-9]*|BingSiteAuth|yandex_[a-z0-9]+|ByteDanceVerify)\.html$/i;
+const MIN_DESC = 40;
+
+const files = [];
+(function walk(d) {
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (e.name.startsWith('.')) continue;
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) walk(p); }
+    else if (e.name.endsWith('.html')) files.push(p);
+  }
+})(ROOT);
+
+function attr(tag, name) {
+  const re = new RegExp('\\b' + name + '\\s*=\\s*("([^"]*)"|\'([^\']*)\')', 'i');
+  const m = tag.match(re);
+  if (!m) return null;
+  return m[2] !== undefined ? m[2] : m[3];
+}
+
+const problems = [];
+const titles = new Map();
+const descs = new Map();
+let checked = 0;
+
+for (const f of files) {
+  const rel = path.relative(ROOT, f).replace(/\\/g, '/');
+  if (rel === 'index.html' || EXEMPT.test(path.basename(f))) continue;
+  const s = fs.readFileSync(f, 'utf8');
+  if (s.includes('<!-- TOOLBOX-REDIRECT -->')) continue;
+  const robots = s.match(/<meta[^>]*name=["']robots["'][^>]*>/i);
+  if (robots && /noindex/i.test(robots[0])) continue;
+  checked++;
+
+  const tm = s.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  if (!tm || !tm[1].trim()) problems.push(`${rel}: 缺少 <title>`);
+  else {
+    const t = tm[1].trim();
+    if (!titles.has(t)) titles.set(t, []);
+    titles.get(t).push(rel);
+  }
+
+  const metas = s.match(/<meta\b[^>]*>/gi) || [];
+  let desc = null;
+  for (const tag of metas) {
+    if ((attr(tag, 'name') || '').toLowerCase() === 'description') { desc = attr(tag, 'content'); break; }
+  }
+  if (desc === null || desc === undefined || !desc.trim()) problems.push(`${rel}: 缺少 meta description`);
+  else {
+    const d = desc.trim();
+    if ([...d].length < MIN_DESC) problems.push(`${rel}: description 仅 ${[...d].length} 字（要求 ≥${MIN_DESC}）`);
+    if (!descs.has(d)) descs.set(d, []);
+    descs.get(d).push(rel);
+  }
+
+  // 规范链接与结构化数据：除 404 外每个可索引页面都必须有 canonical 与至少一段 JSON-LD。
+  // 2026-12-14 实测 ui/* 原型页与 embed.html 既无 canonical 也无 noindex，属重复内容风险，
+  // 已统一加 noindex,follow；本条防新增页面再次漏挂。
+  if (rel !== '404.html') {
+    if (!/rel=["']canonical["']/i.test(s)) problems.push(`${rel}: 缺少 canonical`);
+    if (!/application\/ld\+json/i.test(s)) problems.push(`${rel}: 缺少 JSON-LD 结构化数据`);
+  }
+}
+
+for (const [k, v] of titles) if (v.length > 1) problems.push(`重复 title（${v.length} 页）：${k} :: ${v.slice(0, 3).join(', ')}`);
+for (const [k, v] of descs) if (v.length > 1) problems.push(`重复 description（${v.length} 页）：${k.slice(0, 40)} :: ${v.slice(0, 3).join(', ')}`);
+
+console.log(`site meta: ${checked} 个可索引页面，问题 ${problems.length} 条`);
+for (const p of problems.slice(0, 30)) console.log('  ' + p);
+if (problems.length) process.exit(1);
