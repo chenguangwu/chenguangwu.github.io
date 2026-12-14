@@ -934,7 +934,53 @@
     if (EN_DICT && EN_DICT[key]) return EN_DICT[key];
     if (EN_COMMON && EN_COMMON[key]) return EN_COMMON[key];
     if (BODY_PHRASE_MAP && BODY_PHRASE_MAP.hasOwnProperty(key)) return BODY_PHRASE_MAP[key];
+    return pickEnComposite(key);
+  }
+
+  // ---- 组合键兜底（2026-12-14）----
+  // 结果标签常由 JS 拼成「标签 + 单位」「标签 + 拉丁缩写」：`年摊销额 (元)`、`现金转换周期 CCC (天)`、
+  // `偿债保障倍数 DSCR`。这类整串永远查不到表（单位随下拉变化 ⇒ 组合无穷），此前只能逐页硬编码。
+  // 现按两条规则还原：① 剥掉尾部的 `(单位)`，单位走小词表；② 剥掉尾部拉丁缩写（CCC/DPO/%），
+  // 命中基础词后原样拼回。仅在整串未命中时触发，不影响既有精确键；基础词查不到即返回 null（不猜）。
+  var EN_UNIT = {
+    '元': 'CNY', '万元': '10k CNY', '亿元': '100M CNY', '千元': 'k CNY',
+    '天': 'days', '日': 'days', '月': 'months', '年': 'years', '周': 'weeks', '小时': 'hrs', '分钟': 'min', '秒': 's',
+    '次/年': 'times/yr', '次/月': 'times/mo', '次': 'times', '%': '%',
+    '米': 'm', '千米': 'km', '厘米': 'cm', '毫米': 'mm', '平方米': 'm²', '立方米': 'm³',
+    '千克': 'kg', '克': 'g', '吨': 't', '升': 'L', '毫升': 'mL',
+    '个': 'pcs', '件': 'pcs', '人': 'people', '人/天': 'person-days', '人/月': 'person-months',
+    '页': 'pages', '字': 'chars', '行': 'lines', '笔': 'entries', '项': 'items'
+  };
+  function pickExact(key) {
+    if (EN_DICT && EN_DICT[key]) return EN_DICT[key];
+    if (EN_COMMON && EN_COMMON[key]) return EN_COMMON[key];
+    if (BODY_PHRASE_MAP && BODY_PHRASE_MAP.hasOwnProperty(key)) return BODY_PHRASE_MAP[key];
     return null;
+  }
+  function pickEnComposite(key) {
+    var base = key, unit = '';
+    var mu = /^(.+?)\s*[(（]([^()（）]{1,10})[)）]$/.exec(key);
+    if (mu) { base = mu[1]; unit = mu[2]; }
+    // 单位必须在小词表内才肯拼（未知单位原样返回中文 ⇒ 不接这个活，交给字典）
+    if (unit && !EN_UNIT[unit]) return null;
+    if (!HAS_CJK_RE.test(base)) {
+      // 纯拉丁标签 + 单位（`EBIT (万元)`）：只译单位，标签原样保留
+      return unit ? base + ' (' + EN_UNIT[unit] + ')' : null;
+    }
+    var hit = pickExact(base);
+    var tail = '';
+    if (!hit) {
+      // 尾部拉丁缩写（CCC / DPO / DSCR / EBIT / WC / ROI…）不参与查表，命中后原样拼回
+      var mt = /^(.+?)\s+([A-Za-z][A-Za-z0-9/%\-]{0,10})$/.exec(base);
+      if (mt) {
+        hit = pickExact(mt[1]);
+        if (hit) tail = ' ' + mt[2];
+      }
+    }
+    if (!hit) return null;
+    var out = hit + tail;
+    if (unit) out += ' (' + EN_UNIT[unit] + ')';
+    return out;
   }
   // 供 canvas / data-labels 等非 DOM 文本复用同一套字典（未加载或未命中返回 null）
   window.__tbEnLookup = pickEn;
