@@ -246,7 +246,7 @@ const FOODS = [
 ];
 
 function renderFoods() {
-  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var en=window.__tbIsEnNow();
   const grid = document.getElementById('foodGrid');
   let html = '';
   FOODS.forEach((f, i) => {
@@ -257,7 +257,7 @@ function renderFoods() {
            role="button"
            tabindex="0"
            aria-pressed="false"
-           aria-label="${en?'Select ':'选择 '}${nm}，${f.fiber} ${en?'g':'克'}"
+           aria-label="${en?'Select ':'选择 '}${nm}${en?', ':'，'}${f.fiber} ${en?'g':'克'}"
            onclick="toggleCard(this, ${i}, event)"
            onkeydown="toggleCard(this, ${i}, event)"
            data-idx="${i}">
@@ -279,7 +279,7 @@ function toggleCard(card, idx, event) {
   card.setAttribute('aria-pressed', selected ? 'false' : 'true');
   card.style.borderColor = selected ? 'var(--border)' : 'var(--primary)';
   card.style.background = selected ? 'var(--card-bg)' : 'var(--bg-hover)';
-  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var __en=window.__tbIsEnNow();
   card.querySelector('div:last-child').textContent = selected ? (__en?'Tap to select':'点击选择') : (__en?'Selected':'已选择');
   saveSelection();
 }
@@ -305,7 +305,7 @@ function loadSelection() {
 }
 
 function calculate() {
-  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var en=window.__tbIsEnNow();
   const selected = getSelected();
   const total = selected.reduce((sum, idx) => sum + FOODS[idx].fiber, 0);
 
@@ -343,7 +343,7 @@ function clearAll() {
   document.querySelectorAll('#foodGrid .data-card[data-selected="1"]').forEach(card => {
     toggleCard(card, parseInt(card.dataset.idx));
   });
-  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var __en=window.__tbIsEnNow();
   const __h2=__en?'<p>Select foods, then tap estimate.</p>':'<p>选择食物后点击估算。</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML=__en?'<p style="color:var(--danger)">⚠ Result contains invalid values; check inputs are valid positive numbers.</p>':'<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
 }
 
@@ -362,7 +362,7 @@ loadSelection();
 const FIBER_GRADE_EN = {'摄入不足':'Insufficient','接近建议':'Near adequate','摄入充足':'Adequate','摄入偏高':'Excessive'};
 function __fiberExport(){
   if(typeof TBKit==='undefined') return;
-  const en = TBKit.util.isEn();
+  const en = window.__tbIsEnNow();
   const tbody = document.querySelector('#fiberHidden tbody');
   if(!tbody) return;
   tbody.innerHTML='';
@@ -429,7 +429,7 @@ function __fiberExport(){
   function __fibChart(){
     if(typeof TBKit==='undefined'||!TBKit.chart) return;
     if(!document.getElementById('fibChart')) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     TBKit.chart.bar('#fibChart',{
       labels:FOODS.map(function(f){return en?(f.nameEn||f.name):f.name;}),
       series:[{name:en?'Fiber (g)':'纤维(克)',data:FOODS.map(function(f){return f.fiber;})}],
@@ -440,7 +440,7 @@ function __fiberExport(){
   function __fibTable(){
     if(typeof TBKit==='undefined') return;
     var t=document.getElementById('fibTbody'); if(!t) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     t.innerHTML=FOODS.map(function(f,i){
       return '<tr><td>'+(i+1)+'</td><td>'+(en?(f.nameEn||f.name):f.name)+'</td><td>'+f.fiber+'</td></tr>';
     }).join('');
@@ -450,7 +450,7 @@ function __fiberExport(){
     var h2=document.getElementById('fibTh2'); if(h2) h2.textContent=en?'Fiber (g)':'纤维(克)';
   }
   function __fibFillTabs(){
-    var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+    var en=(typeof TBKit!=='undefined'&&window.__tbIsEnNow());
     var b=document.querySelectorAll('#fibTabs .tab-btn');
     if(b[0]) b[0].textContent=en?'Chart':'图表';
     if(b[1]) b[1].textContent=en?'Table':'明细表';
@@ -472,6 +472,28 @@ function __fiberExport(){
   function __fibAll(){try{__fibChart();}catch(e){}try{__fibTable();}catch(e){}__fibFillTabs();}
   document.addEventListener('DOMContentLoaded',function(){__fibBindTabs();__fibAll();});
   document.addEventListener('toolbox:langchange',function(){__fibAll();});
+})();
+</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['renderFoods', 'calculate'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
 })();
 </script>
 </body>

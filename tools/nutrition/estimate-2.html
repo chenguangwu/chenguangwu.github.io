@@ -244,7 +244,7 @@ const FOODS = [
 ];
 
 function renderFoods() {
-  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var en=window.__tbIsEnNow();
   const grid = document.getElementById('foodGrid');
   let html = '';
   FOODS.forEach((f, i) => {
@@ -265,7 +265,7 @@ function toggleCard(card, idx) {
   card.dataset.selected = selected ? '0' : '1';
   card.style.borderColor = selected ? 'var(--border)' : 'var(--primary)';
   card.style.background = selected ? 'var(--card-bg)' : 'var(--bg-hover)';
-  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var __en=window.__tbIsEnNow();
   card.querySelector('div:last-child').textContent = selected ? (__en?'Click to select':'点击选择') : (__en?'Selected':'已选择');
   saveSelection();
 }
@@ -295,7 +295,7 @@ function loadSelection() {
 }
 
 function calculate() {
-  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var en=window.__tbIsEnNow();
   const selected = getSelected();
   const extraRaw = document.getElementById('extraSodium').value.trim();
   const extra = extraRaw === '' ? 0 : parseFloat(extraRaw);
@@ -342,7 +342,7 @@ function clearAll() {
     toggleCard(card, parseInt(card.dataset.idx));
   });
   document.getElementById('extraSodium').value = 0;
-  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var __en=window.__tbIsEnNow();
   const __h2=__en?'<p>Select foods, then tap estimate.</p>':'<p>选择食物后点击估算。</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML=__en?'<p style="color:var(--danger)">⚠ Result contains invalid values; check inputs are valid positive numbers.</p>':'<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
   saveSelection();
 }
@@ -438,7 +438,7 @@ function __estimate_2Extras(){
     if(!keys.length) return;
     var res=__estimate_2ResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__estimate_2_last<1000) return;
@@ -465,7 +465,7 @@ function __estimate_2Export(){
         var box=document.querySelector('#estimate_2Table');
         if(!box||!box.querySelector('tr')){
             var snap=__estimate_2Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __estimate_2Render(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -530,7 +530,7 @@ else document.addEventListener('DOMContentLoaded', __estimate_2Boot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ ifwindow.__tbIsEnNow() en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -543,5 +543,27 @@ else document.addEventListener('DOMContentLoaded', __estimate_2Boot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['renderFoods', 'calculate'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

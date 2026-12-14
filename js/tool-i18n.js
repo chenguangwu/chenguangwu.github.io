@@ -1255,6 +1255,10 @@
     [/(\/\s*)转化/g, '$1conversion'],
     [/(\/\s*)人/g, '$1person'],
     [/(\/\s*)件/g, '$1pc'],
+    // 「第 3 周」「770 kcal/日」「橄榄油≥4勺」这类进度轴/剂量标签（数值随输入变化）
+    [/第\s*(\d+)\s*周/g, 'Week $1'],
+    [/kcal\/日/g, 'kcal/day'],
+    [/(\d[\d,.]*)\s*勺/g, '$1 tbsp'],
   ];
   function translateNumUnits(s) {
     var t = String(s || '');
