@@ -276,11 +276,19 @@ function calculate(){
   // 双曲函数
   html+='<p style="margin-top:12px;"><strong>'+__t('双曲函数：','Hyperbolic functions:')+'</strong></p>';
   const __ax=Math.abs(x);
-  const sinh=(x>=0?1:-1)*(Math.exp(__ax-Math.LN2)-Math.exp(-__ax)/2);
-  const cosh=Math.exp(__ax-Math.LN2)+Math.exp(-__ax)/2;
-  // 避免 |x| 大时 eˣ/e⁻ˣ 溢出为 ∞ 导致 sinh/cosh=∞、tanh=NaN；用稳定式 tanh=±(1−e^(−2|x|))/(1+e^(−2|x|))。
-  const tanhAbs=(1-Math.exp(-2*Math.abs(x)))/(1+Math.exp(-2*Math.abs(x)));
-  const tanh=x>=0?tanhAbs:-tanhAbs;
+  var __sinh,__cosh,__tanh;
+  if(__ax<700){
+    // 小/中量级：原生函数在 x≈0 无消减误差（Math.sinh(x)≈x、Math.tanh(x)≈x）
+    __sinh=Math.sinh(x);__cosh=Math.cosh(x);__tanh=Math.tanh(x);
+  }else{
+    // 大量级：防溢出稳定路径；tanh=±(1−e^(−2|x|))/(1+e^(−2|x|))
+    const tanhAbs=(1-Math.exp(-2*__ax))/(1+Math.exp(-2*__ax));
+    __tanh=x>=0?tanhAbs:-tanhAbs;
+    const epos=Math.exp(__ax-Math.LN2);
+    __sinh=(x>=0?1:-1)*(epos-Math.exp(-__ax)/2);
+    __cosh=epos+Math.exp(-__ax)/2;
+  }
+  const sinh=__sinh,cosh=__cosh,tanh=__tanh;
   html+='<div class="func-grid">';
   html+='<div class="func-card"><div class="name">sinh(x) = (eˣ−e⁻ˣ)/2</div><div class="val">'+fmtExp(sinh)+'</div></div>';
   html+='<div class="func-card"><div class="name">cosh(x) = (eˣ+e⁻ˣ)/2</div><div class="val">'+fmtExp(cosh)+'</div></div>';

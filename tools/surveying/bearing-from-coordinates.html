@@ -282,8 +282,21 @@ dataGrid=function(rows){if(typeof TBKit!=='undefined'&&TBKit.util.isEn()){rows=r
 
 
 
-function __bfExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#bfTable','bearing-from-coordinates.csv');}catch(e){} }
+function __bfExport(){ if(typeof TBKit==='undefined')return;
+  if(!__bfInputsValid()){ __bfClearPanels(); ToolBox.showToast(__bfL('Enter valid increments before exporting.','请先输入有效坐标增量再导出'),'warning'); return; }
+  try{TBKit.util.exportTable('#bfTable','bearing-from-coordinates.csv');}catch(e){} }
 function __bfClearPanels(){['bfChart','bfTable','bfDiff'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});}
+// 输入变更即令旧结果/旧辅助表失效，避免有效计算后清空/改坏参数仍复制/导出上一轮旧表。
+function __bfMarkStale(){
+  var res=document.getElementById('result'); if(res) res.innerHTML='';
+  __bfClearPanels();
+}
+function __bfInputsValid(){
+  var n=__bfN('dN'), e=__bfN('dE');
+  if(!isFinite(n)||!isFinite(e)) return false;
+  if(n===0&&e===0) return false; // 重合点方位角未定义，辅助表/导出不适用
+  return true;
+}
 function __bfExtras(){
     if(typeof TBKit==='undefined')return;
     try{
@@ -319,9 +332,16 @@ function __bfPresets(){
     }catch(e){}
 }
 
+function __bfAttachStale(){
+  ['dN','dE'].forEach(function(id){
+    var e=document.getElementById(id);
+    if(!e)return;
+    ['input','change'].forEach(function(ev){ e.addEventListener(ev,function(){ __bfMarkStale(); }); });
+  });
+}
 var __tb_bf0 = calcTool;
 calcTool = function(){ __tb_bf0(); try{ __bfExtras(); }catch(e){} };
-function __bfBoot(){ try{ __bfPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
+function __bfBoot(){ try{ __bfAttachStale(); }catch(e){} try{ __bfPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 // readyState 判定须防「桩环境无 readyState」：harness 的 document 桩不提供 readyState（undefined），
 // 旧写法 `=== "loading"` 会走 else 在脚本求值时立即启动 boot，早于页面自身 DOMContentLoaded init
 // ⇒ 元素创建顺序改变 ⇒ 跨元素多行 expect 失配。生产浏览器解析期 readyState==="loading" ⇒ 走

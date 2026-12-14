@@ -224,12 +224,14 @@ function fit(pts){
   // 阈值按数据自身量级归一化比较，避免用固定绝对值误拒 mmol/L 等小单位或 mV 等大单位的有效数据
   if(xRange<=1e-12*Math.max(1,Math.abs(xb)))return {err:'标准样浓度全部相同，无法拟合斜率；请至少给出两个不同浓度。'};
   var k=sxy/sxx,b=yb-k*xb;
+  if(!isFinite(k)||!isFinite(b)) return {err:'拟合中间量超出双精度范围；请缩小单位或改用归一化数据后重试。'};
   if(Math.abs(k)*xRange<=1e-12*Math.max(Math.abs(yb),yRange,1e-300))return {err:'拟合斜率接近 0，仪器响应几乎不随浓度变化，无法可靠反算浓度。'};
   var sse=0,maxAbs=0;
   var residuals=pts.map(function(p){
-    var r=p.y-(k*p.x+b);sse+=r*r;if(Math.abs(r)>maxAbs)maxAbs=Math.abs(r);
-    return {x:p.x,y:p.y,pred:k*p.x+b,r:r};
+    var pred=k*p.x+b;var r=p.y-pred;sse+=r*r;if(Math.abs(r)>maxAbs)maxAbs=Math.abs(r);
+    return {x:p.x,y:p.y,pred:pred,r:r};
   });
+  if(!residuals.every(function(p){return isFinite(p.pred)&&isFinite(p.r);})) return {err:'拟合值或残差超出双精度范围；请缩小单位后重试。'};
   var r2=(syy>1e-12*Math.max(Math.abs(yb)*Math.abs(yb),1e-60))?(1-sse/syy):NaN;
   return {n:n,k:k,b:b,r2:r2,maxAbs:maxAbs,residuals:residuals,minX:Math.min.apply(null,pts.map(function(p){return p.x;})),maxX:Math.max.apply(null,pts.map(function(p){return p.x;})),minY:Math.min.apply(null,pts.map(function(p){return p.y;})),maxY:Math.max.apply(null,pts.map(function(p){return p.y;}))};
 }
@@ -251,6 +253,7 @@ function calc(){
   if(yRaw!==''){
     var xMeas=(y0-f.b)/f.k;
     var xOrig=xMeas*dil;
+    if(!isFinite(xMeas)||!isFinite(xOrig)){setResult('<p class="tip-error">⚠ 反算浓度或稀释后原液浓度已溢出/下溢为非有限值；请缩小响应或浓度单位后重试，结果不予保存。</p>');return;}
     var outConc=(xMeas<f.minX||xMeas>f.maxX);
     var outResp=(y0<f.minY||y0>f.maxY);
     estimate={y0:y0,xMeas:xMeas,xOrig:xOrig,outConc:outConc,outResp:outResp};

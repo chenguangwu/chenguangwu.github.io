@@ -325,9 +325,26 @@ calc();
 function __dcN(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __dcList(s){return (s||'').split(/[\s,]+/).map(parseFloat).filter(function(v){return isFinite(v);});}
 function __dcL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
+function __dcClearAux(){['dcChart','dcTable','dcDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
+// 辅助表/导出只在当前参数可计算时给出；重合点、零距离、负距离、非数值均属退化/无效态。
+function __dcInputsValid(){
+  var md=(typeof mode!=='undefined'&&mode==='fwd')?'fwd':'inv';
+  if(md==='fwd'){
+    var fx1=__dcN('fx1'),fy1=__dcN('fy1'),fs=__dcN('fs'),fa=__dcN('fa');
+    return [fx1,fy1,fs,fa].every(isFinite)&&fs>1e-9;
+  }
+  var x1=__dcN('x1'),y1=__dcN('y1'),x2=__dcN('x2'),y2=__dcN('y2');
+  if([x1,y1,x2,y2].some(function(n){return !isFinite(n);}))return false;
+  var dx=x2-x1,dy=y2-y1;
+  return Math.sqrt(dx*dx+dy*dy)>1e-9;
+}
 
 
-function __dcExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#dcTable','distance-calc.csv');}catch(e){} }
+function __dcExport(){
+  if(typeof TBKit==='undefined')return;
+  if(!__dcInputsValid()){ __dcClearAux(); ToolBox.showToast(__dcL('Enter valid coordinates and distance before exporting.','请先输入有效坐标与距离再导出'),'warning'); return; }
+  try{TBKit.util.exportTable('#dcTable','distance-calc.csv');}catch(e){}
+}
 function __dcExtras(){
     if(typeof TBKit==='undefined')return;
     try{
@@ -335,9 +352,9 @@ function __dcExtras(){
         var rows, pts, title;
         if(md==='inv'){
             var x1=__dcN('x1'),y1=__dcN('y1'),x2=__dcN('x2'),y2=__dcN('y2');
-            if([x1,y1,x2,y2].some(function(n){return isNaN(n);}))return;
+            if([x1,y1,x2,y2].some(function(n){return !isFinite(n);})){__dcClearAux();return;}
             var dx=x2-x1,dy=y2-y1,S=Math.sqrt(dx*dx+dy*dy);
-            if(S<1e-9)return;
+            if(S<1e-9){__dcClearAux();return;}
             var az=Math.atan2(dx,dy)*180/Math.PI; if(az<0)az+=360;
             pts=[[x1,y1],[x2,y2]];
             title=__dcL('Inverse: A to B (S='+S.toFixed(2)+' m)','坐标反算：A→B（距离 '+S.toFixed(2)+' m）');
@@ -347,8 +364,8 @@ function __dcExtras(){
             TBKit.history.record({S:Number(S.toFixed(3)),md:'inv',x1:x1,y1:y1,x2:x2,y2:y2,fx1:document.getElementById('fx1').value,fy1:document.getElementById('fy1').value,fs:document.getElementById('fs').value,fa:document.getElementById('fa').value});
         }else{
             var fx1=__dcN('fx1'),fy1=__dcN('fy1'),fs=__dcN('fs'),fa=__dcN('fa');
-            if([fx1,fy1,fs,fa].some(function(n){return isNaN(n);}))return;
-            if(fs<0)return;
+            if([fx1,fy1,fs,fa].some(function(n){return !isFinite(n);})){__dcClearAux();return;}
+            if(fs<1e-9){__dcClearAux();return;}
             var ar=fa*Math.PI/180, ex=fx1+fs*Math.sin(ar), ey=fy1+fs*Math.cos(ar);
             pts=[[fx1,fy1],[ex,ey]];
             title=__dcL('Forward: start to end (S='+fs.toFixed(2)+' m)','坐标正算：起点→终点（距离 '+fs.toFixed(2)+' m）');

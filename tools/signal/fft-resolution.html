@@ -313,14 +313,18 @@ const fs = num('fs'), N = num('N'), Ns = num('Ns');
             if(!isFinite(fs)||fs<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 采样率 f_s 必须为大于 0 的有限值。</p>');return;}
             if(!isFinite(N)||N<=0||!Number.isInteger(N)||!isFinite(Ns)||Ns<=0||!Number.isInteger(Ns)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ FFT 长度与实际采样点数必须为正整数。</p>');return;}
             const df = fs / N, Nused = Math.min(Ns, N), T = Nused / fs;
+            const __over = Ns > N;
             const __g2=dataGrid([
                 [df.toFixed(4), 'FFT 栅格间隔 Δf (Hz)'],
                 [(1 / df).toFixed(1), '栅格间隔倒数 1/Δf (s)'],
-                [T.toFixed(4), '观测时长 T (s，按 min(N_s,N_fft) 点）'],
+                [T.toFixed(4), '观测时长 T (s，按 N_used 点）'],
                 [Nused, '参与单次 FFT 的点数 N_used'],
                 [(fs/2).toFixed(2), '奈奎斯特频率 (Hz)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-            __fft_resolution_valid=true;
+            ]);
+            var __warnHtml='';
+            if(__over){__warnHtml='<p class="tip-error" style="margin-top:10px;">⚠ 实际采样点数 N_s='+Ns+' 大于 FFT 长度 N_fft='+N+'：单次 FFT 仅截取前 '+N+' 个样本，有效观测时长按 '+N+'/f_s 计；若要纳入全部 '+Ns+' 点，请增大 N_fft（补零）或分段处理，不能把 '+Ns+'/f_s 当作单次变换的有效窗口。</p>';}
+            ToolBox.setResult('result',__g2+__warnHtml);
+            __fft_resolution_valid=!__over;
         }
 function resetForm(){document.getElementById('fs').value = '1000';
       document.getElementById('N').value = '1024';
@@ -333,7 +337,7 @@ function __fft_resolutionExtras(){
     function __fft_resolutionRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var fs = num('fs'), N = num('N'), Ns = num('Ns');
-    if (!isFinite(__fft_resolutionNum('fs')) || !isFinite(__fft_resolutionNum('N')) || !isFinite(__fft_resolutionNum('Ns')) || fs<=0 || N<=0 || Ns<=0 || !Number.isInteger(N) || !Number.isInteger(Ns)) {
+    if (!isFinite(__fft_resolutionNum('fs')) || !isFinite(__fft_resolutionNum('N')) || !isFinite(__fft_resolutionNum('Ns')) || fs<=0 || N<=0 || Ns<=0 || !Number.isInteger(N) || !Number.isInteger(Ns) || Ns>N) {
         var t0=document.getElementById('fft_resolutionTable'); if(t0)t0.innerHTML=''; __fft_resolution_valid=false; return;
     }
     var df = fs / N, Nused = Math.min(Ns, N), T = Nused / fs;
@@ -343,7 +347,7 @@ function __fft_resolutionExtras(){
         rows: [
             ['FFT 栅格间隔 Δf (Hz)', df.toFixed(4)],
             ['栅格间隔倒数 1/Δf (s)', (1 / df).toFixed(1)],
-            ['观测时长 T (s，按 min(N_s,N_fft) 点）', T.toFixed(4)],
+            ['观测时长 T (s，按 N_used 点）', T.toFixed(4)],
             ['参与单次 FFT 的点数 N_used', Nused],
             ['奈奎斯特频率 (Hz)', (fs/2).toFixed(2)],
         ]

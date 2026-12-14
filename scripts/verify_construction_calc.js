@@ -530,6 +530,13 @@ const CASES = [
     "ref": "注入非默认(默认 area=20/cu=0.5/mf=0.8/lux=75/lamp=90|18)。独立复算：总光通量 = lux×area÷(cu×mf) = 300×45÷(0.6×0.9)=25000 lm；单灯光通 = 24W×60lm/W=1440 lm；灯具数量 = 25000÷1440=17.36→18 盏；总功率 = 18×24=432 W；功率密度 = 432÷45=9.6 W/m²。lamp 选 60W/24lm-W 即 '60|24'。默认态 3750 lm / 2.7 / 90|18，三条均不命中。"
   },
   {
+    "slug": "construction/calc-area-lux",
+    "inputs": {},
+    "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/construction/calc-area-lux.html','utf8');var ok=h.indexOf('符合节能要求')<0&&h.indexOf('本页不直接判定节能达标')>=0;document.getElementById('__tbProbe').textContent='LUXDOC '+(ok?'OK':'BAD');"],
+    "expect": ["LUXDOC OK"],
+    "ref": "第635批：功率密度不得凭固定 9 W/m² 直接判定“符合节能要求”；9 W/m² 仅作办公参考量级，合规须按 GB 50034/GB 51348 与场所核定，页面不直接出节能达标结论。探针读源码断言旧判定串已移除、参考口径说明在位。"
+  },
+  {
     "slug": "construction/calc-dosage",
     "inputs": { "area": "30", "fLen": "1000", "fWid": "200", "waste": "8", "perBox": "12", "shape": "1.3" },
     "expect": [

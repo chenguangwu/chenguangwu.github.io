@@ -256,6 +256,15 @@ function __svReq(id,label,minN){
 }
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function __clClearAux(){['clChart','clTable','clDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
+// 输入变更即令旧结果/旧辅助表失效：避免有效计算后改坏角度（不重新点计算）仍复制/导出上一轮旧表。
+function __clMarkStale(){
+  var res=document.getElementById('result'); if(res) res.innerHTML='';
+  __clClearAux();
+}
+function __clInputsValid(){
+  var R=__clN('R'), D=__clN('D');
+  return isFinite(R)&&isFinite(D)&&R>0&&D>0&&D<180;
+}
 function calcTool(){
             var __bad=__svReq('R','半径 R (米)')||__svReq('D','转角 Δ (度)');
             if(__bad){__clClearAux();ToolBox.setResult('result',__bad);return;}
@@ -284,7 +293,11 @@ dataGrid=function(rows){if(typeof TBKit!=='undefined'&&TBKit.util.isEn()){rows=r
 
 
 
-function __clExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#clTable','chord-length-curve.csv');}catch(e){} }
+function __clExport(){
+  if(typeof TBKit==='undefined')return;
+  if(!__clInputsValid()){ __clClearAux(); ToolBox.showToast(__clL('Enter a valid radius and deflection before exporting.','请先输入有效半径与转角再导出'),'warning'); return; }
+  try{TBKit.util.exportTable('#clTable','chord-length-curve.csv');}catch(e){}
+}
 function __clExtras(){
     if(typeof TBKit==='undefined')return;
     try{
@@ -313,6 +326,15 @@ function __clExtras(){
         TBKit.history.mount('#clHist',function(v){ if(v.C!=null){document.getElementById('R').value=v.R;document.getElementById('D').value=v.D;} calcTool(); });
     }catch(e){}
 }
+function __clAttachStale(){
+  ['R','D'].forEach(function(id){
+    var e=document.getElementById(id);
+    if(!e)return;
+    ['input','change'].forEach(function(ev){
+      e.addEventListener(ev,function(){ __clMarkStale(); });
+    });
+  });
+}
 function __clPresets(){
     if(typeof TBKit==='undefined')return;
     try{
@@ -326,7 +348,7 @@ function __clPresets(){
 
 var __tb_cl0 = calcTool;
 calcTool = function(){ __tb_cl0(); try{ __clExtras(); }catch(e){} };
-function __clBoot(){ try{ __clPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
+function __clBoot(){ try{ __clAttachStale(); }catch(e){} try{ __clPresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 // readyState 判定须防「桩环境无 readyState」：harness 的 document 桩不提供 readyState（undefined），
 // 旧写法 `=== "loading"` 会走 else 在脚本求值时立即启动 boot，早于页面自身 DOMContentLoaded init
 // ⇒ 元素创建顺序改变 ⇒ 跨元素多行 expect 失配。生产浏览器解析期 readyState==="loading" ⇒ 走
