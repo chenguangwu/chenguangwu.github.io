@@ -147,7 +147,12 @@
     scheduleHead();
     if (!EN_DICT && !EN_COMMON) return;
     var roots = [];
-    var main = document.querySelector('main'); if (main) roots.push(main);
+    // 旧版指南页（170 页）没有 <main>，正文在 .guide-article[role=main] 里，导航在 .guide-nav；
+    // 不兼容这两处会让整页英文态保持中文，故一并纳入遍历根。
+    var main = document.querySelector('main, .guide-article, [role="main"]');
+    if (main) roots.push(main);
+    var legacyNav = document.querySelector('.guide-nav');
+    if (legacyNav) roots.push(legacyNav);
     var bc = document.querySelector('.breadcrumb'); if (bc) roots.push(bc);
     var faq = document.querySelector('.faq'); if (faq) roots.push(faq);
     var rel = document.querySelector('.related'); if (rel) roots.push(rel);
