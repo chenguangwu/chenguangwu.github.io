@@ -329,7 +329,9 @@ var items = [
   ]}
 ];
 var scores = {eating:null,bathing:null,grooming:null,dressing:null,bowels:null,bladder:null,toilet:null,transfer:null,walking:null,stairs:null};
+var __biTouched={eating:false,bathing:false,grooming:false,dressing:false,bowels:false,bladder:false,toilet:false,transfer:false,walking:false,stairs:false};
 var __biExample=false;
+function __biAllTouched(){for(var i=0;i<items.length;i++){if(!__biTouched[items[i].key])return false;}return true;}
 
 function __biEn(){try{return __emrEn();}catch(e){return false;}}
 function __biAllSelected(){for(var i=0;i<items.length;i++){if(scores[items[i].key]===null||typeof scores[items[i].key]!=='number')return false;}return true;}
@@ -373,6 +375,7 @@ function barthelKey(e, btn){
 
 function selectScore(key, val){
   scores[key] = val;
+  __biTouched[key]=true;
   __biExample=false;
   renderItems();
   calc();
@@ -380,6 +383,7 @@ function selectScore(key, val){
 
 function __biExport(){
   if(!__biAllSelected()){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(__biEn()?'Select all 10 items before exporting':'请先完成 10 项评分再导出'); return; }
+  if(!__biAllTouched()){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(__biEn()?'Some items still come from the trial example; re-select every item before exporting.':'部分条目仍来自示例试算；逐项重新确认后再导出。'); return; }
   if(typeof TBKit==='undefined')return;
   var en=TBKit.util.isEn();
   var tbody=document.querySelector('#biHidden tbody');
@@ -433,10 +437,12 @@ try{ if(typeof total==='number'&&isFinite(total)&&typeof TBKit!=='undefined'&&TB
 
 function resetAll(){
   scores = {eating:null,bathing:null,grooming:null,dressing:null,bowels:null,bladder:null,toilet:null,transfer:null,walking:null,stairs:null};
+  for(var tk in __biTouched) __biTouched[tk]=false;
   __biExample=false; renderItems(); calc();
 }
 function __biExampleFill(){
   scores={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};
+  for(var ek in __biTouched) __biTouched[ek]=false;
   __biExample=true; renderItems(); calc();
 }
 
@@ -448,6 +454,7 @@ function __biDetailLines(en){
 }
 function copyResult(){
   if(!__biAllSelected()){ ToolBox.showToast(__biEn()?'Select all 10 items before copying':'请先完成 10 项评分再复制'); return; }
+  if(!__biAllTouched()){ ToolBox.showToast(__biEn()?'Some items still come from the trial example; re-select every item before copying.':'部分条目仍来自示例试算；逐项重新确认后再复制。'); return; }
   var en=__biEn(), total=0; for(var k in scores) total+=scores[k];
   var label=document.getElementById('totalLabel').textContent;
   var lines=[en?('Barthel Index ADL assessment'+(__biExample?' (TRIAL EXAMPLE, NOT A REAL ASSESSMENT)':'')):('Barthel指数ADL评估'+(__biExample?'（试算示例，非真实评估）':''))];
@@ -460,6 +467,7 @@ function copyResult(){
 }
 function copyBrief(){
   if(!__biAllSelected()){ ToolBox.showToast(__biEn()?'Select all 10 items before copying':'请先完成 10 项评分再复制'); return; }
+  if(!__biAllTouched()){ ToolBox.showToast(__biEn()?'Some items still come from the trial example; re-select every item before copying.':'部分条目仍来自示例试算；逐项重新确认后再复制。'); return; }
   var en=__biEn(), total=0; for(var k in scores) total+=scores[k];
   var label=document.getElementById('totalLabel').textContent;
   var text=(en?'Barthel Index ADL assessment (brief)\nTotal: ':'Barthel指数ADL评估（简洁版）\n总分：')+total+(en?'/100\nBand: ':'分\n等级：')+label+'\n'+(en?'Assessed at: ':'评估时间：')+new Date().toLocaleString(en?'en-US':'zh-CN');
@@ -608,7 +616,8 @@ document.addEventListener('DOMContentLoaded',function(){
 
 <script>
 var __TBNKEY='__tbn_barthel';
-function __tbnHist(){var h=[];try{h=JSON.parse(localStorage.getItem(__TBNKEY)||'[]');}catch(e){h=[];}if(!Array.isArray(h))h=[];return h;}
+function __tbnRead(){var h=[],err=false;try{var raw=localStorage.getItem(__TBNKEY);h=JSON.parse(raw||'[]');if(!Array.isArray(h))h=[];}catch(e){h=[];err=true;}return{list:h,err:err};}
+function __tbnHist(){return __tbnRead().list;}
 function __tbnIsEn(){try{return TBKit.util.isEn();}catch(e){return false;}}
 function __tbnRender(){
   var host=document.getElementById('__tbnExtras'); if(!host)return;
@@ -633,7 +642,7 @@ function __tbnRender(){
 function saveAssessment(){
   var en=__tbnIsEn();
   if(!__biAllSelected()){if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'Select all 10 items before saving':'请先完成 10 项评分再保存');return;}
-  if(__biExample){if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'Trial example is not saved; complete a real assessment first':'示例试算不会保存，请完成真实评估后再保存');return;}
+  if(__biExample||!__biAllTouched()){if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'Trial example or items not individually confirmed are not saved; complete a real assessment first':'示例试算或未逐项确认的条目不会保存，请逐项完成真实评估后再保存');return;}
   var total=0,k,snap={};for(k in scores){total+=scores[k];snap[k]=scores[k];}
   var label=document.getElementById('totalLabel').textContent;
   var tagEl=document.getElementById('biPatientTag');
@@ -652,13 +661,17 @@ function clearTrend(){
   var tagEl=document.getElementById('biPatientTag');
   var tag=(tagEl&&tagEl.value||'').trim()||'默认';
   // 患者隔离后只能清除当前评估对象的趋势，不能把其他标识的历史一并删掉。
-  var keep=__tbnHist().filter(function(h){return (h.p||'默认')!==tag;});
-  try{
-    if(keep.length) localStorage.setItem(__TBNKEY,JSON.stringify(keep));
-    else localStorage.removeItem(__TBNKEY);
-    ok=(__tbnHist().filter(function(h){return (h.p||'默认')===tag;}).length===0);
-  }catch(e){ok=false;}
-  try{if(typeof TBKit!=='undefined'&&TBKit.history&&typeof TBKit.history.clear==='function')TBKit.history.clear();}catch(e){}
+  var rd=__tbnRead();
+  if(rd.err){ ok=false; }
+  else{
+    var keep=rd.list.filter(function(h){return (h.p||'默认')!==tag;});
+    try{
+      if(keep.length) localStorage.setItem(__TBNKEY,JSON.stringify(keep));
+      else localStorage.removeItem(__TBNKEY);
+      ok=(__tbnRead().list.filter(function(h){return (h.p||'默认')===tag;}).length===0);
+    }catch(e){ok=false;}
+  }
+  // 本页趋势只存于 __TBNKEY，不调用通用 TBKit.history.clear()，避免误清其他工具/页面共用的历史。
   __tbnRender();
   if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(ok?(en?'Trend for this identifier cleared':'已清除当前评估对象的趋势记录'):(en?'Clear failed: the local trend may still exist; check browser storage permissions':'清除失败：当前评估对象的趋势可能仍在，请检查浏览器存储权限'));
 }
