@@ -49,6 +49,12 @@ function skipNode(node) {
 }
 
 async function probe(rel) {
+  // TOOLBOX-REDIRECT 存根是临时过渡页（noindex、已移出 sitemap、到期物理删除），
+  // 本身不引 i18n 运行时脚本，英文态无意义，直接跳过。
+  try {
+    const fp = path.join(ROOT, rel.replace(/^\//, ''));
+    if (fs.existsSync(fp) && fs.readFileSync(fp, 'utf8').indexOf('<!-- TOOLBOX-REDIRECT -->') >= 0) return [];
+  } catch (e) {}
   const dom = await JSDOM.fromURL(`${BASE}/${rel}?lang=en-US`, {
     runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true,
     beforeParse(w) {
