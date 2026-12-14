@@ -240,8 +240,10 @@ var CROP_DLI = {
   veryhigh: {min:30, max:45, name:'强光需求作物', crops:'玫瑰、黄瓜结果期、果菜高产期'}
 };
 var lastResultText='';
+var lastValid=false;
 function calc(){
   lastResultText='';
+  lastValid=false;
   var rawVal=function(id){var el=document.getElementById(id);return el?el.value.trim():'';};
   var ppfdRaw=rawVal('ppfd'),hoursRaw=rawVal('hours'),lpRaw=rawVal('lightPPFD'),lhRaw=rawVal('lightHours'),mpRaw=rawVal('maxPhotoperiod');
   if(ppfdRaw===''||hoursRaw===''){ToolBox.setResult('result','<p style="color:var(--danger);">请填写自然光的平均 PPFD 与有效光照时长；未测量不等于 0。</p>');return;}
@@ -300,6 +302,7 @@ function calc(){
   html+='<div class="tip-box '+tipType+'" style="margin-top:12px;">'+tipContent+'</div>';
   html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>计算公式：</strong><br>DLI(mol/m²/d) = PPFD(μmol/m²/s) × 小时 × 3600 ÷ 1,000,000<br>总DLI = 自然光DLI + 补光DLI</div>';
   lastResultText='1';
+  lastValid=true;
   const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
 }
 function copyResult(){
@@ -426,6 +429,7 @@ function __dli_calculatorResText(){
     return t.slice(0, 2000);
 }
 function __dli_calculatorScore(t){
+    if(!lastValid) return 0;
     var s=String(t||'');
     if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|请填写|请核对|无法排入|超过一天|不能为负|超过 24|已超过设定|必须同时填写|未测量不等于 0|请缩短补光|Waiting/i.test(s)) return 0;
     return 1;
@@ -506,6 +510,7 @@ function __dli_calculatorExtras(){
 function __exportCurrentDetail(sel){
     try{
         var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?true:false;
+        if(!lastValid){ if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Current result is empty or invalid; nothing exported':'当前结果为空或无效，未导出','warning'); return; }
         var box=document.querySelector(sel);
         var txt=box?(box.textContent||'').replace(/\s+/g,' ').trim():'';
         if(!txt||/⚠|错误|无效|失败|Invalid|Failed|must be|Please enter|请输入|请填写|请核对|无法排入|超过一天|不能为负|超过 24|已超过设定|必须同时填写|未测量不等于 0|请缩短补光/.test(txt)){
