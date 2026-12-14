@@ -306,6 +306,16 @@
   }
 
   /* ============================ 图表 ============================ */
+  // 图表无标题时 svg 的 aria-label 兜底色：英文态给 "Chart"，中文态给「图表」。
+  // 同时挂 data-i18n-aria="chart.aria"，让 i18n 在语言切换时统一刷新（js/i18n.js 已收录该键）。
+  function __tbChartAriaLabel() {
+    try {
+      var lang = String(document.documentElement.getAttribute('lang') || '').toLowerCase();
+      if (lang.indexOf('en') === 0) return 'Chart';
+      if (window.TBKit && window.TBKit.util && typeof window.TBKit.util.isEn === 'function' && window.TBKit.util.isEn()) return 'Chart';
+    } catch (e) {}
+    return '图表';
+  }
 
   /**
    * 通用画布：返回 {svg, w, h}，统一 viewBox 与内边距。
@@ -328,7 +338,8 @@
       height: h,
       preserveAspectRatio: 'xMidYMid meet',
       role: 'img',
-      'aria-label': opts.title || '图表',
+      'aria-label': opts.title || __tbChartAriaLabel(),
+      'data-i18n-aria': opts.title ? null : 'chart.aria',
       style: 'display:block;max-width:100%;overflow:visible;'
     });
     if (opts.title) svg.appendChild(s('title', {}, [document.createTextNode(opts.title)]));

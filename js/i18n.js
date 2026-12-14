@@ -42,6 +42,7 @@ var LANG_REGISTRY = [
       'nav.search': 'Search',
       'nav.theme': 'Toggle theme',
       'ast.tree': 'AST syntax tree',
+      'chart.aria': 'Chart',
       'nav.hot': 'Hot tools',
       'nav.recent': 'Recent',
       'nav.fav': 'Favorites',

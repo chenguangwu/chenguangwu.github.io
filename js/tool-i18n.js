@@ -1045,6 +1045,20 @@
     return out === s ? null : out;
   }
 
+  // 译文尾部的人民币单位兜底（2026-12-15）：页面常按「标签：值 + ' 元'」拼接结果串，
+  // 标签走字典译成英文后数字后面仍挂中文单位（"Total interest:7572.26 元"）。这里只处理
+  // 「数字 + 元/万元/亿元」且译文中确有汉字的情形 ⇒ 绝不会把整句英文或用户数据改坏。
+  var UNIT_RE_1 = /(\d[\d,.]*)\s*亿元/g;
+  var UNIT_RE_2 = /(\d[\d,.]*)\s*万元/g;
+  var UNIT_RE_3 = /(\d[\d,.]*)\s*元/g;
+  function polishUnitSuffix(s) {
+    if (!s || !HAS_CJK_RE.test(s)) return s;
+    return String(s)
+      .replace(UNIT_RE_1, '$1 × 100M CNY')
+      .replace(UNIT_RE_2, '$1 × 10k CNY')
+      .replace(UNIT_RE_3, '$1 CNY');
+  }
+
   function applyEnDict(isZh) {
     restoreEn();
     if (isZh || (!EN_DICT && !EN_COMMON)) { stopDynObserver(); return; }
@@ -1100,6 +1114,7 @@
       }
       if (!en) en = convertPunct(k, parent);
       if (!en || en === k) continue;
+      en = polishUnitSuffix(en);
       var idx = raw.indexOf(matchedKey);
       EN_ORIG.push({ node: n, orig: raw });
       // 前缀/子串替换后仍可能残留「英文 + 全角标点」（如 EN_PREFIX "示例文字"→"Sample text "
@@ -1295,6 +1310,7 @@
         }
       }
       if (!out || out === key) return;
+      out = polishUnitSuffix(out);
       var at = raw.indexOf(matchedKey);
       EN_ORIG.push({ node: node, orig: raw });
       var nv2 = raw.slice(0, at) + out + raw.slice(at + matchedKey.length);

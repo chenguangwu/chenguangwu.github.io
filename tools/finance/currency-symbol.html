@@ -676,6 +676,12 @@ function search(){
   renderCurrencies(q, currentRegion);
 }
 
+// 语言切换后按当前语言重绘卡片：卡片是 JS 渲染，语言探测（TBKit.util.isEn）早在首屏渲染时
+// 可能尚未就绪，仅在 render 里分支会产生「首屏中文、切英文仍中文」的死内容。
+document.addEventListener('toolbox:langchange', function(){
+  try { search(); } catch (e) {}
+});
+
 function filterRegion(region, btn){
   currentRegion = region;
   document.querySelectorAll('.filter-tab').forEach(function(t){t.classList.remove('active');t.setAttribute('aria-pressed','false');});
@@ -749,23 +755,26 @@ function renderCurrencies(query, region){
            (c.symbol && c.symbol.includes(query));
   });
 
-  document.getElementById('resultStat').textContent = '共找到 ' + list.length + ' 种货币';
+  var __enR = __curIsEn();
+  document.getElementById('resultStat').textContent = __enR ? ('Found ' + list.length + ' currencies') : ('共找到 ' + list.length + ' 种货币');
 
   var grid = document.getElementById('currencyGrid');
   if(list.length === 0){
-    const __h0='<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-muted);">未找到匹配的货币</div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h0;
+    const __h0='<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-muted);">' + (__enR ? 'No matching currency found' : '未找到匹配的货币') + '</div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h0;
     return;
   }
 
   var html = '';
   list.forEach(function(c, i){
     var __idx = currencies.indexOf(c);
-    html += '<button type="button" class="currency-card" aria-label="查看 ' + c.name + '（' + c.code + '）详情" onclick="showDetail(' + __idx + ')">';
+    var __en2 = __curIsEn();
+    var __nm = __en2 ? c.nameEn : c.name;
+    html += '<button type="button" class="currency-card" aria-label="' + (__en2 ? ('View ' + c.nameEn + ' (' + c.code + ') details') : ('查看 ' + c.name + '（' + c.code + '）详情')) + '" onclick="showDetail(' + __idx + ')">';
     html += '<div class="currency-symbol">' + (c.symbol || c.code) + '</div>';
-    html += '<div class="currency-code">' + c.code + ' · ' + c.name + '</div>';
-    html += '<div class="currency-name">' + c.nameEn + '</div>';
+    html += '<div class="currency-code">' + c.code + ' · ' + __nm + '</div>';
+    html += '<div class="currency-name">' + (__en2 ? c.unit : c.nameEn) + '</div>';
     html += '<div class="currency-country">' + ((typeof __curIsEn==='function'&&__curIsEn())?c.countryEn:c.country) + '</div>';
-    if(c.status) html += '<div class="currency-country" style="color:var(--warning);">' + (c.status==='obsolete' ? '已停用/已取代' : '非 ISO 4217') + '</div>';
+    if(c.status) html += '<div class="currency-country" style="color:var(--warning);">' + (c.status==='obsolete' ? (__en2 ? 'Obsolete / superseded' : '已停用/已取代') : (__en2 ? 'Non-ISO 4217' : '非 ISO 4217')) + '</div>';
     html += '</button>';
   });
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h1;
@@ -791,20 +800,20 @@ function showDetail(index){
   var c = currencies[index];
   if(!c) return;
   window.__curLastFocus = document.activeElement;
-  document.getElementById('detailTitle').textContent = (c.symbol || c.code) + ' ' + c.name + ' (' + c.code + ')';
-  var html = '';
-  html += '<div class="detail-row"><span class="label">货币代码</span><span class="value">' + c.code + '</span></div>';
-  html += '<div class="detail-row"><span class="label">货币符号</span><span class="value">' + (c.symbol || '-') + '</span></div>';
-  html += '<div class="detail-row"><span class="label">中文名称</span><span class="value">' + c.name + '</span></div>';
-  html += '<div class="detail-row"><span class="label">英文名称</span><span class="value">' + c.nameEn + '</span></div>';
-  html += '<div class="detail-row"><span class="label">发行国家/地区</span><span class="value">' + c.country + '</span></div>';
-  html += '<div class="detail-row"><span class="label">所属区域</span><span class="value">' + getRegionName(c.region) + '</span></div>';
-  html += '<div class="detail-row"><span class="label">主单位</span><span class="value">' + c.unit + '</span></div>';
   var enD = __curIsEn();
+  document.getElementById('detailTitle').textContent = (c.symbol || c.code) + ' ' + (enD ? c.nameEn : c.name) + ' (' + c.code + ')';
+  var html = '';
+  html += '<div class="detail-row"><span class="label">' + (enD?'Currency code':'货币代码') + '</span><span class="value">' + c.code + '</span></div>';
+  html += '<div class="detail-row"><span class="label">' + (enD?'Symbol':'货币符号') + '</span><span class="value">' + (c.symbol || '-') + '</span></div>';
+  html += '<div class="detail-row"><span class="label">' + (enD?'Name (ZH)':'中文名称') + '</span><span class="value">' + c.name + '</span></div>';
+  html += '<div class="detail-row"><span class="label">' + (enD?'Name (EN)':'英文名称') + '</span><span class="value">' + c.nameEn + '</span></div>';
+  html += '<div class="detail-row"><span class="label">' + (enD?'Country / Region':'发行国家/地区') + '</span><span class="value">' + (enD ? c.countryEn : c.country) + '</span></div>';
+  html += '<div class="detail-row"><span class="label">' + (enD?'Region':'所属区域') + '</span><span class="value">' + getRegionName(c.region) + '</span></div>';
+  html += '<div class="detail-row"><span class="label">' + (enD?'Major unit':'主单位') + '</span><span class="value">' + c.unit + '</span></div>';
   html += '<div class="detail-row"><span class="label">' + (enD?'Sub unit':'辅单位') + '</span><span class="value">' + (c.subunit || (enD?'N/A (no sub unit data)':'暂无数据（无辅单位）')) + '</span></div>';
   html += '<div class="detail-row"><span class="label">' + (enD?'Conversion':'换算比例') + '</span><span class="value">' + (c.subunit && c.subunitRate ? '1 ' + c.unit + ' = ' + c.subunitRate + ' ' + c.subunit : (enD?'N/A (no confirmed sub unit conversion)':'不适用（无辅单位换算关系）')) + '</span></div>';
-  if(c.status) html += '<div class="detail-row"><span class="label">状态</span><span class="value" style="color:var(--warning);">' + c.statusNote + '</span></div>';
-  html += '<div class="detail-row"><span class="label">主要货币</span><span class="value">' + (c.major ? '是 ✅' : '否') + '</span></div>';
+  if(c.status) html += '<div class="detail-row"><span class="label">' + (enD?'Status':'状态') + '</span><span class="value" style="color:var(--warning);">' + (enD ? (c.status==='obsolete' ? 'Obsolete / superseded' : 'Non-ISO 4217') : c.statusNote) + '</span></div>';
+  html += '<div class="detail-row"><span class="label">' + (enD?'Major currency':'主要货币') + '</span><span class="value">' + (c.major ? (enD ? 'Yes ✅' : '是 ✅') : (enD ? 'No' : '否')) + '</span></div>';
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('detailContent').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('detailContent').innerHTML=__h2;
   document.getElementById('detailOverlay').classList.add('active');
   __curBackdropInert(true);
@@ -835,7 +844,8 @@ document.addEventListener('keydown', function(e){
 
 function getRegionName(region){
   var map = {asia:'亚洲', europe:'欧洲', americas:'美洲', africa:'非洲', oceania:'大洋洲', all:'全球'};
-  return map[region] || region;
+  var mapEn = {asia:'Asia', europe:'Europe', americas:'Americas', africa:'Africa', oceania:'Oceania', all:'Worldwide'};
+  return (typeof __curIsEn === 'function' && __curIsEn() ? mapEn : map)[region] || region;
 }
 
 var __cur0 = renderCurrencies; renderCurrencies = function(q, r){ __cur0(q, r); try{ __curExtras(); }catch(e){} };
