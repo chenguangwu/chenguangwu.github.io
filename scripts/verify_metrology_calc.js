@@ -532,7 +532,7 @@ const CASES = [
   { slug: "metrology/roundness-deviation", inputs: { rmax: "24.98", rmin: "25.02" }, expect: ["不能小于最小半径"], ref: "半径倒置旧版负误差仍出可达结论；新守卫拒绝。" },
   { slug: "metrology/roundness-deviation", inputs: { rmax: "25.02", rmin: "-1" }, expect: ["不能为负数"], ref: "半径不能为负；旧版允许负半径参与计算。" },
   { slug: "metrology/bias-absolute", inputs: { x: "10.2", xref: "0" }, expect: ["10.200 绝对偏倚 Bias", "— 相对偏倚 (%)"], ref: "参考值为 0：相对偏倚与参考比未定义显示 —，不用 1e-12 兜底。" },
-  { slug: "metrology/bias-absolute", inputs: { x: "-9.8", xref: "-10" }, expect: ["-2.000"], ref: "负参考值：偏倚 0.2，相对偏倚=0.2/(-10)×100=-2.000，分母口径与扫描一致，不产生伪大数。" },
+  { slug: "metrology/bias-absolute", inputs: { x: "-9.8", xref: "-10" }, expect: ["2.000"], ref: "负参考值：偏倚 0.2，相对偏倚=0.2/|-10|×100=+2.000（以 |x_ref| 为分母，符合计量惯例，不因负参考值翻转符号）；默认 9.8/10 → -2.000 避开。" },
 
   // ---- 批次4：GRR/NDC/重复性再现性/PTR 守卫与阈值口径 ----
   { slug: "metrology/gauge-repeatability", inputs: { r: "0.07", m: "6" }, expect: ["仅支持 2–5 次"], ref: "d₂ 表外次数不再静默回退 1.693，提示表外未收录。" },

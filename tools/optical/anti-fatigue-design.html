@@ -453,6 +453,11 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     if(!isFinite(ampM)||!isFinite(nearPhoria)||!isFinite(nra)||!isFinite(pra)||!isFinite(workDistA)){ToolBox.setResult('result','<p style="color:var(--danger)">请输入有效的视功能检查数值。</p>');return;}
     if(ampM<0){ToolBox.setResult('result','<p style="color:var(--danger)">实测调节幅度不能为负数。</p>');return;}
     if(workDistA<=0){ToolBox.setResult('result','<p style="color:var(--danger)">工作距离须大于 0 cm。</p>');return;}
+    // 符号与范围约定（临床）：NRA 记正值（常见 +1.50~+2.50D），PRA 记负值（常见 −1.00~−3.00D）；
+    // 本工具统一取 PRA 绝对值参与 NRA/PRA 平衡法，并在结果中注明原始输入符号，避免符号混用导致误判。
+    var praInputSign = (pra < 0 ? -1 : 1);
+    if(nra < 0 || nra > 6){ToolBox.setResult('result','<p style="color:var(--danger)">NRA（正相对调节）应记为正值，常见范围 0–6D；请核对符号（如 +2.00D）。</p>');return;}
+    if(Math.abs(pra) === 0 || Math.abs(pra) > 8){ToolBox.setResult('result','<p style="color:var(--danger)">PRA（负相对调节）绝对值应在 0–8D 之间；请核对是否把 NRA 与 PRA 填反。</p>');return;}
     pra = Math.abs(pra);
 
     accomDemand = 100 / workDistA;
@@ -485,7 +490,8 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     html += '<p>调节需求 = 100 / '+workDistA+' = <strong>'+accomDemand.toFixed(2)+'D</strong></p>';
     html += '<p>方法1(保留法)：ADD = '+accomDemand.toFixed(2)+' − '+available.toFixed(2)+' = <strong>'+addMethod1.toFixed(2)+'D</strong></p>';
     html += '<p>方法2(NRA/PRA法)：ADD = ('+pra.toFixed(2)+' − '+nra.toFixed(2)+')/2 = <strong>'+addMethod2.toFixed(2)+'D</strong></p>';
-    html += '<p>NRA/PRA差值：<strong>'+balance.toFixed(2)+'D</strong>'+(balance > 0.5 ? '（调节紧张，需下加光）' : '（基本平衡）')+'</p>';
+    html += '<p>NRA/PRA差值 = |PRA| − NRA = <strong>'+balance.toFixed(2)+'D</strong>'+(balance > 0.5 ? '（正值偏大，提示调节紧张/调节滞后，倾向需下加光）' : '（|PRA| ≈ NRA，调节储备较平衡）')+'</p>';
+    html += '<p style="color:var(--text-muted);font-size:12px;">符号约定：NRA 记正值、PRA 记负值（本次 PRA 输入为 '+(praInputSign<0?'负值':'正值')+'，已按绝对值 '+(pra)+'D 参与计算）。ADD 上限 1.00D 为抗疲劳镜片的常用初始下加光经验值（再高通常转渐进多焦点），实际处方须结合试戴、隐斜与调节功能复查，由验光师确定。</p>';
     html += '<p>近距隐斜：<strong>'+nearPhoria+'Δ</strong>（'+(nearPhoria>=0?'外隐斜':'内隐斜')+'）</p>';
     html += '<p>综合建议下加光 = <strong>'+add.toFixed(2)+'D</strong></p>';
     html += '</div>';
