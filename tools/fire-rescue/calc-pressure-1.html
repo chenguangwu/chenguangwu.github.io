@@ -189,8 +189,15 @@ function num(id){var v=parseFloat(document.getElementById(id).value);return isNa
 function calc(){
   var Dm=document.getElementById('diam').value/1000;
   var C=parseFloat(document.getElementById('htype').value);
-  var L=num('len'), Q=num('flow')/1000;
-  if(L<=0||Q<=0||Dm<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入大于 0 的长度和流量。</p>';lastResult='';lastSummary='';return;}
+  var lenRaw=String(document.getElementById('len').value).trim();
+  var flowRaw=String(document.getElementById('flow').value).trim();
+  if(lenRaw===''||flowRaw===''){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写水带长度与流量；留空不会按 0 计算。</p>';lastResult='';lastSummary='';return;}
+  if(!isFinite(C)||C<=0||!isFinite(Dm)||Dm<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">水带直径与类型须有效（直径 &gt;0）。</p>';lastResult='';lastSummary='';return;}
+  var L=parseFloat(lenRaw), Ql=parseFloat(flowRaw);
+  if(!isFinite(L)||L<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">水带长度须大于 0 m；0 长度不构成水带。</p>';lastResult='';lastSummary='';return;}
+  if(!isFinite(Ql)||Ql<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">流量不能为负；静止（0 L/s）是合法输入，此时沿程损失为 0。</p>';lastResult='';lastSummary='';return;}
+  var Q=Ql/1000;
+  var noFlow=(Q===0);
   var hf=10.67*Math.pow(Q,1.852)*L/(Math.pow(C,1.852)*Math.pow(Dm,4.87));
   var dP=hf*0.00980665;
   var per100=L>0?dP*100/L:0;
@@ -206,7 +213,8 @@ function calc(){
     '<div class="data-card"><div class="num">'+vel.toFixed(2)+'</div><div class="label">流速 (m/s)</div></div>'+
     '<div class="data-card"><div class="num">'+(dP*1.2).toFixed(4)+'</div><div class="label">含局部损失估算 (MPa)</div></div>'+
     '</div>'+
-    '<p style="margin-top:10px;">口径 <strong>'+document.getElementById('diam').value+' mm</strong>，长度 <strong>'+L+' m</strong>，流量 <strong>'+num('flow')+' L/s</strong>，C='+C+'。</p>';
+    '<p style="margin-top:10px;">口径 <strong>'+document.getElementById('diam').value+' mm</strong>，长度 <strong>'+L+' m</strong>，流量 <strong>'+Ql+' L/s</strong>，C='+C+'。</p>'+
+    (noFlow?'<p style="margin-top:6px;color:var(--text-muted);font-size:12.5px;">流量为 0（静止）时无沿程水头损失，h_f = ΔP = 0；此结果仅用于校验输入，实际供水须有非零流量。</p>':'');
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   lastResult='水带压力损失计算\n口径: '+document.getElementById('diam').value+'mm\n长度: '+L+' m\n流量: '+num('flow')+' L/s\n沿程水头损失: '+hf.toFixed(2)+' mH2O\n压力损失: '+dP.toFixed(4)+' MPa\n每百米损失: '+per100.toFixed(4)+' MPa\n流速: '+vel.toFixed(2)+' m/s';
   lastSummary='Φ'+document.getElementById('diam').value+' / '+L+'m / '+num('flow')+'L/s → '+dP.toFixed(4)+' MPa';

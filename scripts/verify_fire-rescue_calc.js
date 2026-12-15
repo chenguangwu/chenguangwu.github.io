@@ -12,6 +12,13 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
+  "slug": "fire-rescue/calc-pressure-1",
+  "inputs": { "len": "30", "flow": "0" },
+  "clicks": ["calc()"],
+  "expect": ["0.00 沿程水头损失", "流量为 0（静止）时无沿程水头损失"],
+  "ref": "第571批：零流量为合法输入（静止无沿程损失），旧实现把 Q<=0 与长度 0 一并拒绝并报错；现 Q=0 出 0 损失并附静止说明，长度 0 仍拒绝。默认 6.5 L/s 情形不含该串 ⇒ 强判别。"
+},
+{
   "slug": "fire-rescue/calc-time-response",
   "inputs": {
     "rti": "75",
