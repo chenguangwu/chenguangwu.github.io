@@ -148,7 +148,8 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
       <div class="formula-eq">MSISDN 校验（E.164 格式与查表）：归一化后须为数字且不超过 15 位；按前缀识别国家码，缺少国内号码时报错。中国大陆按 11 位手机号格式检查，NANP 检查国内号码是否为 10 位；其他已识别国家仅提示国家码，未校验国内号码格式或长度。未显式提供 + 时不按前缀猜测国际区号；离线表未收录的国家码不等于号码错误。格式检查不代表号码真实可用。</div>
-  <div class="formula-desc">依据 E.164 规则校验国际移动号码(MSISDN)格式，允许数字与 +、空格、连字符；用于国际手机号格式核验与表单校验（不验证真实性）。</div>
+  <div class="formula-desc">依据 ITU-T E.164 规则校验国际移动号码(MSISDN)格式，允许数字与 +、空格、连字符；用于国际手机号格式核验与表单校验（不验证真实性）。</div>
+<p data-zh="数据范围与版本：内置国家码表为 ITU-T E.164 分配的离线节选（参照 ITU-T E.164 国家码规划，版本核对 2026-11；官方查询入口 https://www.itu.int → E.164），不是全量注册表；同一国家码下可能存在共享/多长度号码计划，未收录国家码不等于号码错误，本页只对少数国家校验国内号码长度，不完整覆盖 E.164 全量区号，也不验证号码真实性、归属或可接通状态。">Data scope and version: the built-in country-code table is a partial offline excerpt of ITU-T E.164 assignments, not the full registry; shared or multi-length numbering plans may exist under one country code, and an unlisted country code does not mean the number is wrong. This page checks national-number length only for a few countries, does not fully cover all E.164 codes, and does not verify authenticity, ownership or reachability.</p>
 </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入带国家码的移动号码，校验数字及 +、空格、连字符格式，用于国际手机号格式核验与表单前置校验；不验证号码真实性或可接通状态。">Validate an international mobile number with country code, allowing digits, + and separators. Format check only.</p>
 
@@ -371,11 +372,19 @@ function __msisdn_validatorMask(v){
 function __msisdn_validatorMaskText(t,vals){
     var out=String(t||'');
     vals=vals||[];
+    var keep=[];
+    function prot(s){ keep.push(s); return '\u0000'+String.fromCharCode(65+keep.length-1)+'\u0000'; }
+    // 已是「前2后4」掩码的片段原样保留，避免二次掩码改写承诺的披露范围
+    out=out.replace(/\d{2}\*{4}\d{4}/g,function(m){return prot(m);});
     for(var i=0;i<vals.length;i++){
         var raw=String(vals[i]==null?'':vals[i]).trim();
-        if(raw.length>=6 && out.indexOf(raw)>=0) out=out.split(raw).join(__msisdn_validatorMask(raw));
+        if(raw.length>=6 && out.indexOf(raw)>=0) out=out.split(raw).join(prot(__msisdn_validatorMask(raw)));
     }
-    out=out.replace(/\d{7,}/g,function(m){return __msisdn_validatorMask(m);});
+    // 长串仅保留前2后4；其余派生数字段（MCC/MNC/TAC/SNR/序列号/长度等）统一以 ** 或 **** 隐藏，避免组合披露超过整号掩码
+    out=out.replace(/\d{10,}/g,function(m){return m.slice(0,2)+'****'+m.slice(-4);});
+    out=out.replace(/\d{4,9}/g,'****');
+    out=out.replace(/\d{2,3}/g,'**');
+    out=out.replace(/\u0000([A-Z])\u0000/g,function(_,i){return keep[i.charCodeAt(0)-65]||'****';});
     return out;
 }
 function __msisdn_validatorClearHistory(){
@@ -426,10 +435,10 @@ function __msisdn_validatorRender(keys,rk,en){
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__msisdn_validatorTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':__msisdn_validatorMaskText(v,[]));}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
+            var r=it.d[rk];row.push(r==null?'':__msisdn_validatorMaskText(r,[]));
             return row;
         });
         TBKit.matrix.table('#msisdn_validatorTable',{head:head,rows:rows});
@@ -437,6 +446,7 @@ function __msisdn_validatorRender(keys,rk,en){
         TBKit.history.mount('#msisdn_validatorHist',function(rec){
             __msisdn_validator_skip=true;clearTimeout(__msisdn_validator_timer);__msisdn_validator_timer=null;
             try{
+                var __esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
@@ -445,7 +455,8 @@ function __msisdn_validatorRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                validate();
+                var __out=document.getElementById('output');
+                if(__out) __out.innerHTML='<p style="color:var(--text-muted);">'+(en?'History snapshot (masked, read-only; masked values are not re-validated): ':'历史快照（脱敏只读；不对掩码值重新校验）：')+__esc(__msisdn_validatorMaskText(rec[rk]||'',[]))+'</p>';
             }catch(e2){}
             __msisdn_validator_skip=false;
         });
@@ -455,7 +466,7 @@ function __msisdn_validatorRender(keys,rk,en){
             if(isFinite(v)){nums.push(v);labels.push(__msisdn_validatorTime(arr[j].t));}
         }
         if(nums.length>=2){
-            TBKit.chart.line('#msisdn_validatorChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+            TBKit.chart.line('#msisdn_validatorChart',{labels:labels,series:[{name:en?'Local format/check result history (not real-world status)':'本地格式/校验结果历史（非真实状态）',data:nums}]});
         }
     }catch(e3){}
 }

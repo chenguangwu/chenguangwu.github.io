@@ -149,6 +149,7 @@
   <div class="formula-title">📐 工作原理与说明</div>
       <div class="formula-eq">15 位 IMEI：由右至左偶位 × 2（> 9 减 9）后求和，总和 mod 10 = 0；16 位 IMEISV = 8 位 TAC + 6 位 SNR + 2 位 SVN，不含校验位</div>
   <div class="formula-desc">15 位 IMEI 按 Luhn 校验；14 位本体仅计算建议校验位，16 位 IMEISV 仅解析结构，不含校验位。结果不验证设备真实性。</div>
+<p data-zh="数据范围与版本：TAC 型号库仅为少量常见码的示例节选，不代表权威设备归属；TAC 分配以 GSMA 官方数据库为准。历史/CSV 中的派生字段（TAC、型号码、序列号等）统一脱敏，不逐项展示原数字。">Data scope and version: the TAC model table is only a small illustrative subset of common codes and is not authoritative device attribution; TAC assignments follow the official GSMA database. Derived fields (TAC, model code, serial number, etc.) are uniformly masked in history/CSV and their raw digits are not shown.</p>
 </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="支持 14 位 IMEI 本体、15 位 IMEI 的 Luhn 校验及 16 位 IMEISV 结构解析；IMEISV 不含校验位，结果不验证设备真实性。">Check a 15-digit IMEI with Luhn, calculate the check digit for a 14-digit body, or parse a 16-digit IMEISV without a check digit. This does not verify device authenticity.</p>
 
@@ -342,11 +343,19 @@ function __imei_validatorMask(v){
 function __imei_validatorMaskText(t,vals){
     var out=String(t||'');
     vals=vals||[];
+    var keep=[];
+    function prot(s){ keep.push(s); return '\u0000'+String.fromCharCode(65+keep.length-1)+'\u0000'; }
+    // 已是「前2后4」掩码的片段原样保留，避免二次掩码改写承诺的披露范围
+    out=out.replace(/\d{2}\*{4}\d{4}/g,function(m){return prot(m);});
     for(var i=0;i<vals.length;i++){
         var raw=String(vals[i]==null?'':vals[i]).trim();
-        if(raw.length>=6 && out.indexOf(raw)>=0) out=out.split(raw).join(__imei_validatorMask(raw));
+        if(raw.length>=6 && out.indexOf(raw)>=0) out=out.split(raw).join(prot(__imei_validatorMask(raw)));
     }
-    out=out.replace(/\d{7,}/g,function(m){return __imei_validatorMask(m);});
+    // 长串仅保留前2后4；其余派生数字段（MCC/MNC/TAC/SNR/序列号/长度等）统一以 ** 或 **** 隐藏，避免组合披露超过整号掩码
+    out=out.replace(/\d{10,}/g,function(m){return m.slice(0,2)+'****'+m.slice(-4);});
+    out=out.replace(/\d{4,9}/g,'****');
+    out=out.replace(/\d{2,3}/g,'**');
+    out=out.replace(/\u0000([A-Z])\u0000/g,function(_,i){return keep[i.charCodeAt(0)-65]||'****';});
     return out;
 }
 function __imei_validatorClearHistory(){
@@ -406,10 +415,10 @@ function __imei_validatorRender(keys,rk,en){
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__imei_validatorTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':__imei_validatorMaskText(v,[]));}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
+            var r=it.d[rk];row.push(r==null?'':__imei_validatorMaskText(r,[]));
             return row;
         });
         TBKit.matrix.table('#imei_validatorTable',{head:head,rows:rows});
@@ -417,6 +426,7 @@ function __imei_validatorRender(keys,rk,en){
         TBKit.history.mount('#imei_validatorHist',function(rec){
             __imei_validator_skip=true;clearTimeout(__imei_validator_timer);__imei_validator_timer=null;
             try{
+                var __esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
@@ -425,7 +435,8 @@ function __imei_validatorRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                validate();
+                var __out=document.getElementById('output');
+                if(__out) __out.innerHTML='<p style="color:var(--text-muted);">'+(en?'History snapshot (masked, read-only; masked values are not re-validated): ':'历史快照（脱敏只读；不对掩码值重新校验）：')+__esc(__imei_validatorMaskText(rec[rk]||'',[]))+'</p>';
             }catch(e2){}
             __imei_validator_skip=false;
         });
@@ -435,7 +446,7 @@ function __imei_validatorRender(keys,rk,en){
             if(isFinite(v)){nums.push(v);labels.push(__imei_validatorTime(arr[j].t));}
         }
         if(nums.length>=2){
-            TBKit.chart.line('#imei_validatorChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+            TBKit.chart.line('#imei_validatorChart',{labels:labels,series:[{name:en?'Local format/check result history (not real-world status)':'本地格式/校验结果历史（非真实状态）',data:nums}]});
         }
     }catch(e3){}
 }

@@ -148,7 +148,8 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
       <div class="formula-eq">IMSI = MCC(3 位) + MNC(2~3 位) + MSIN；本工具检查 14~15 位，仅对 MCC 310 和 460 确定 MNC 位数，其他不推测分段。</div>
-  <div class="formula-desc">依据 3GPP 规范校验 IMSI 的前缀与长度，并解析 MCC（国家码）与 MNC（网络码）含义；用于通信数据核验，纯前端不联网。</div>
+  <div class="formula-desc">依据 3GPP TS 23.003 的 IMSI 结构检查前缀与长度，并解析 MCC/MNC 表中已收录的含义；用于通信数据核验，纯前端不联网。</div>
+<p data-zh="数据范围与版本：3GPP 允许 MNC 为 2 或 3 位，仅凭前 3 位 MCC 无法对所有国家/地区判定 MNC 位数；本页只对内置规则明确的 MCC 310/460 分段，其他 MCC 不推测，内置 MCC/MNC 表为节选，归属以 GSMA/ITU 最新分配表为准。">Data scope and version: 3GPP allows a 2- or 3-digit MNC, so the MNC length cannot be determined for every country/region from the 3-digit MCC alone. This page splits only MCC 310/460 where the built-in rule is explicit and does not infer other MCCs; the built-in MCC/MNC table is a partial list and assignments follow the latest GSMA/ITU allocation tables.</p>
 </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="按结构校验 IMSI（国际移动用户标识）的前缀与位数，提示 MCC/MNC 含义，用于通信数据核验，纯前端校验不联网。">Check an IMSI's prefix and length and read the MCC/MNC meaning for telecom data verification.</p>
 
@@ -352,11 +353,19 @@ function __imsi_validatorMask(v){
 function __imsi_validatorMaskText(t,vals){
     var out=String(t||'');
     vals=vals||[];
+    var keep=[];
+    function prot(s){ keep.push(s); return '\u0000'+String.fromCharCode(65+keep.length-1)+'\u0000'; }
+    // 已是「前2后4」掩码的片段原样保留，避免二次掩码改写承诺的披露范围
+    out=out.replace(/\d{2}\*{4}\d{4}/g,function(m){return prot(m);});
     for(var i=0;i<vals.length;i++){
         var raw=String(vals[i]==null?'':vals[i]).trim();
-        if(raw.length>=6 && out.indexOf(raw)>=0) out=out.split(raw).join(__imsi_validatorMask(raw));
+        if(raw.length>=6 && out.indexOf(raw)>=0) out=out.split(raw).join(prot(__imsi_validatorMask(raw)));
     }
-    out=out.replace(/\d{7,}/g,function(m){return __imsi_validatorMask(m);});
+    // 长串仅保留前2后4；其余派生数字段（MCC/MNC/TAC/SNR/序列号/长度等）统一以 ** 或 **** 隐藏，避免组合披露超过整号掩码
+    out=out.replace(/\d{10,}/g,function(m){return m.slice(0,2)+'****'+m.slice(-4);});
+    out=out.replace(/\d{4,9}/g,'****');
+    out=out.replace(/\d{2,3}/g,'**');
+    out=out.replace(/\u0000([A-Z])\u0000/g,function(_,i){return keep[i.charCodeAt(0)-65]||'****';});
     return out;
 }
 function __imsi_validatorClearHistory(){
@@ -410,10 +419,10 @@ function __imsi_validatorRender(keys,rk,en){
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__imsi_validatorTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':__imsi_validatorMaskText(v,[]));}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
+            var r=it.d[rk];row.push(r==null?'':__imsi_validatorMaskText(r,[]));
             return row;
         });
         TBKit.matrix.table('#imsi_validatorTable',{head:head,rows:rows});
@@ -421,6 +430,7 @@ function __imsi_validatorRender(keys,rk,en){
         TBKit.history.mount('#imsi_validatorHist',function(rec){
             __imsi_validator_skip=true;clearTimeout(__imsi_validator_timer);__imsi_validator_timer=null;
             try{
+                var __esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
@@ -429,7 +439,8 @@ function __imsi_validatorRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                validate();
+                var __out=document.getElementById('output');
+                if(__out) __out.innerHTML='<p style="color:var(--text-muted);">'+(en?'History snapshot (masked, read-only; masked values are not re-validated): ':'历史快照（脱敏只读；不对掩码值重新校验）：')+__esc(__imsi_validatorMaskText(rec[rk]||'',[]))+'</p>';
             }catch(e2){}
             __imsi_validator_skip=false;
         });
@@ -439,7 +450,7 @@ function __imsi_validatorRender(keys,rk,en){
             if(isFinite(v)){nums.push(v);labels.push(__imsi_validatorTime(arr[j].t));}
         }
         if(nums.length>=2){
-            TBKit.chart.line('#imsi_validatorChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+            TBKit.chart.line('#imsi_validatorChart',{labels:labels,series:[{name:en?'Local format/check result history (not real-world status)':'本地格式/校验结果历史（非真实状态）',data:nums}]});
         }
     }catch(e3){}
 }
