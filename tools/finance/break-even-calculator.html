@@ -382,6 +382,7 @@ function calcBEP(fc, price, vc){
 }
 
 function calc(){
+  var __beEn = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
   var p = getParams();
   var err = validateParams(p, false);
   if(err){
@@ -426,18 +427,20 @@ function calc(){
   const __g1=statHtml;document.getElementById('statGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   
   var html = '';
-  html += '<p><strong>' + ToolBox.escHtml(p.pname) + '</strong> 经营分析：</p>';
-  html += '<p>销售收入：<strong>' + ToolBox.formatNumber(revenue, 2) + '</strong> 元</p>';
-  html += '<p>变动成本总额：' + ToolBox.formatNumber(totalVC, 2) + ' 元</p>';
-  html += '<p>固定成本总额：' + ToolBox.formatNumber(p.fc, 2) + ' 元</p>';
-  html += '<p>总成本：' + ToolBox.formatNumber(totalCost, 2) + ' 元</p>';
+  html += '<p><strong>' + ToolBox.escHtml(p.pname) + '</strong>' + (__beEn ? ' — operating analysis:' : ' 经营分析：') + '</p>';
+  html += '<p>' + (__beEn ? 'Revenue: ' : '销售收入：') + '<strong>' + ToolBox.formatNumber(revenue, 2) + '</strong> ' + (__beEn ? 'CNY' : '元') + '</p>';
+  html += '<p>' + (__beEn ? 'Total variable cost: ' : '变动成本总额：') + ToolBox.formatNumber(totalVC, 2) + (__beEn ? ' CNY' : ' 元') + '</p>';
+  html += '<p>' + (__beEn ? 'Total fixed cost: ' : '固定成本总额：') + ToolBox.formatNumber(p.fc, 2) + (__beEn ? ' CNY' : ' 元') + '</p>';
+  html += '<p>' + (__beEn ? 'Total cost: ' : '总成本：') + ToolBox.formatNumber(totalCost, 2) + (__beEn ? ' CNY' : ' 元') + '</p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">';
-  html += '<p>息税前利润：<strong style="color:' + (profit >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + ToolBox.formatNumber(profit, 2) + '</strong> 元</p>';
-  html += '<p>所得税（' + p.taxRate + '%）：' + ToolBox.formatNumber(tax, 2) + ' 元</p>';
-  html += '<p style="font-size:16px;">净利润：<strong style="color:' + (netProfit >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + ToolBox.formatNumber(netProfit, 2) + '</strong> 元</p>';
+  html += '<p>' + (__beEn ? 'EBIT: ' : '息税前利润：') + '<strong style="color:' + (profit >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + ToolBox.formatNumber(profit, 2) + '</strong> ' + (__beEn ? 'CNY' : '元') + '</p>';
+  html += '<p>' + (__beEn ? 'Income tax (' : '所得税（') + p.taxRate + '%)' + (__beEn ? ': ' : '：') + ToolBox.formatNumber(tax, 2) + (__beEn ? ' CNY' : ' 元') + '</p>';
+  html += '<p style="font-size:16px;">' + (__beEn ? 'Net profit: ' : '净利润：') + '<strong style="color:' + (netProfit >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + ToolBox.formatNumber(netProfit, 2) + '</strong> ' + (__beEn ? 'CNY' : '元') + '</p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">';
   if (isFinite(bep.qty)) {
-    html += '<p>保本口径：连续计算保本销量 ' + ToolBox.formatNumber(bep.qty, 2) + ' 件、对应收入 ' + ToolBox.formatNumber(bep.revenue, 0) + ' 元；销量只能按整件交付时，最低需卖 ' + integerQty + ' 件、收入 ' + ToolBox.formatNumber(integerRevenue, 0) + ' 元（差 ' + ToolBox.formatNumber(integerRevenue - bep.revenue, 0) + ' 元）。下方安全边际量按连续口径计算。</p>';
+    html += __beEn
+      ? '<p>Break-even basis: continuous break-even volume ' + ToolBox.formatNumber(bep.qty, 2) + ' units, revenue ' + ToolBox.formatNumber(bep.revenue, 0) + ' CNY; if only whole units can be delivered, you must sell at least ' + integerQty + ' units for ' + ToolBox.formatNumber(integerRevenue, 0) + ' CNY (gap ' + ToolBox.formatNumber(integerRevenue - bep.revenue, 0) + ' CNY). The margin of safety below uses the continuous basis.</p>'
+      : '<p>保本口径：连续计算保本销量 ' + ToolBox.formatNumber(bep.qty, 2) + ' 件、对应收入 ' + ToolBox.formatNumber(bep.revenue, 0) + ' 元；销量只能按整件交付时，最低需卖 ' + integerQty + ' 件、收入 ' + ToolBox.formatNumber(integerRevenue, 0) + ' 元（差 ' + ToolBox.formatNumber(integerRevenue - bep.revenue, 0) + ' 元）。下方安全边际量按连续口径计算。</p>';
   }
   html += '<p>安全边际量：<strong>' + ToolBox.formatNumber(safetyMargin, 0) + '</strong> 件' + (safetyMargin < 0 ? '（为负，表示距保本还差 ' + ToolBox.formatNumber(Math.abs(safetyMargin), 0) + ' 件）' : '') + '</p>';
   html += '<p>安全边际率：<strong>' + (safetyMarginDefined ? safetyMarginRatio.toFixed(2) + '%' : '不可定义') + '</strong> ' + (!safetyMarginDefined ? '<span style="color:var(--text-muted);">（实际销量为 0，比率没有分母；请改用上方带符号的安全边际量判断缺口）</span>' : safetyMarginRatio >= 0 ? getSafetyRating(safetyMarginRatio) : '<span style="color:var(--danger);">低于保本，缺口 ' + ToolBox.formatNumber(Math.abs(safetyMargin), 0) + ' 件</span>') + '</p>';
@@ -727,6 +730,7 @@ function clearScenarios(){
 }
 
 function renderScenarios(){
+  var __scEn = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
   var html = '';
   scenarios.forEach(function(s, i){
     var bep = calcBEP(s.fc, s.price, s.vc);
@@ -734,19 +738,19 @@ function renderScenarios(){
     html += '<div class="scenario-card">';
     html += '<div class="scenario-header">';
     html += '<span class="scenario-name"><input type="text" value="' + ToolBox.escHtml(s.name) + '" onchange="renameScenario(' + i + ', this.value)" style="width:120px;padding:4px 8px;font-size:13px;"></span>';
-    html += '<div><button type="button" class="btn" style="padding:4px 10px;font-size:12px;" onclick="loadScenario(' + i + ')">加载</button> <span class="scenario-remove" onclick="removeScenario(' + i + ')">删除</span></div>';
+    html += '<div><button type="button" class="btn" style="padding:4px 10px;font-size:12px;" onclick="loadScenario(' + i + ')">' + (__scEn ? 'Load' : '加载') + '</button> <span class="scenario-remove" onclick="removeScenario(' + i + ')">' + (__scEn ? 'Delete' : '删除') + '</span></div>';
     html += '</div>';
     html += '<div style="font-size:12px;color:var(--text-light);display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;">';
-    html += '<span>固定成本: ' + ToolBox.formatNumber(s.fc, 0) + '</span>';
-    html += '<span>售价: ' + s.price + '</span>';
-    html += '<span>单位变动: ' + s.vc + '</span>';
-    html += '<span>销量: ' + ToolBox.formatNumber(s.qty, 0) + '</span>';
-    html += '<span>BEP销量: ' + (isFinite(bep.qty) ? Math.ceil(bep.qty) : '-') + '</span>';
-    html += '<span>利润: <span style="color:' + (profit >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + ToolBox.formatNumber(profit, 0) + '</span></span>';
+    html += '<span>' + (__scEn ? 'Fixed cost: ' : '固定成本: ') + ToolBox.formatNumber(s.fc, 0) + '</span>';
+    html += '<span>' + (__scEn ? 'Price: ' : '售价: ') + s.price + '</span>';
+    html += '<span>' + (__scEn ? 'Unit variable cost: ' : '单位变动: ') + s.vc + '</span>';
+    html += '<span>' + (__scEn ? 'Volume: ' : '销量: ') + ToolBox.formatNumber(s.qty, 0) + '</span>';
+    html += '<span>' + (__scEn ? 'Break-even volume: ' : 'BEP销量: ') + (isFinite(bep.qty) ? Math.ceil(bep.qty) : '-') + '</span>';
+    html += '<span>' + (__scEn ? 'Profit: ' : '利润: ') + '<span style="color:' + (profit >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + ToolBox.formatNumber(profit, 0) + '</span></span>';
     html += '</div></div>';
   });
   if(scenarios.length === 0){
-    html = '<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:13px;">暂无场景，点击上方按钮添加</div>';
+    html = '<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:13px;">' + (__scEn ? 'No scenarios yet — use the button above to add one' : '暂无场景，点击上方按钮添加') + '</div>';
   }
   const __g3=html;document.getElementById('scenarioList').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
@@ -1231,7 +1235,7 @@ function __break_even_calculatorExtras(force){
     if(!keys.length) return;
     var res=__break_even_calculatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__break_even_calculator_last<1000){
@@ -1264,7 +1268,7 @@ function __break_even_calculatorExport(){
         var box=document.querySelector('#break_even_calculatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__break_even_calculatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __break_even_calculatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -1340,5 +1344,27 @@ else document.addEventListener('DOMContentLoaded', __break_even_calculatorBoot);
     </div>
 </div>
 <!-- /SEO 介绍区块 -->
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

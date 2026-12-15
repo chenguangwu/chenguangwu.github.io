@@ -279,6 +279,7 @@ function parseRows(){
   return out;
 }
 function calc(){
+  var __rEn = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
   var d=parseInt(document.getElementById('dec').value,10);
   if(!(d>=0&&d<=6))d=2;
   var totalRaw=String(document.getElementById('total').value || '').trim();
@@ -333,7 +334,7 @@ function calc(){
   }
   var sumDisplayed=displayShares.reduce(function(a,b){return a+b;},0);
   var html='<h3 style="margin-bottom:10px;font-size:15px;">📋 分摊明细</h3>';
-  html+='<p>待分摊总成本 = <strong>'+fmt(total,d)+'</strong> 元，按「'+esc(baseName)+'」分摊，分摊率 = '+fmt(total,d)+' ÷ '+fmt(sumBase,d)+' = <strong>'+fmt(rate,d)+'</strong> 元 / 单位基数</p>';
+  html+='<p>'+(__rEn?'Total cost to allocate = ':'待分摊总成本 = ')+'<strong>'+fmt(total,d)+'</strong> '+(__rEn?'CNY, allocated on "'+esc(baseName)+'", rate = ':'元，按「'+esc(baseName)+'」分摊，分摊率 = ')+fmt(total,d)+' ÷ '+fmt(sumBase,d)+' = <strong>'+fmt(rate,d)+'</strong> '+(__rEn?'CNY per unit of base':'元 / 单位基数')+'</p>';
   html+='<table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th>成本对象</th><th>分摊基数</th><th>占比</th><th>分摊额</th><th>本成本池单位分摊额</th></tr></thead><tbody>';
   var sumShare=0;
   rows.forEach(function(r,i){
@@ -354,7 +355,7 @@ function calc(){
   }else if(!(sumQty>0)){
     html+='<div class="tip-box tip-warn">产量合计为 0，无法折算本成本池单位分摊额。</div>';
   }else{
-    html+='<div class="tip-box tip-success">单位分摊额已按分摊额 ÷ 产量折算：本成本池合计单位分摊额 = '+fmt(total,d)+' ÷ '+fmt(sumQty,d)+' = '+fmt(unitTotal,d)+' 元 / 件。</div>';
+    html+='<div class="tip-box tip-success">'+(__rEn?'Unit allocation = allocated amount ÷ output: this cost pool total unit allocation = ':'单位分摊额已按分摊额 ÷ 产量折算：本成本池合计单位分摊额 = ')+fmt(total,d)+' ÷ '+fmt(sumQty,d)+' = '+fmt(unitTotal,d)+(__rEn?' CNY per unit.':' 元 / 件。')+'</div>';
   }
   if(minBase<0){
     html+='<div class="tip-box tip-warn">存在负分摊基数（'+esc(minBname)+'：'+fmt(minBase,d)+'），分摊额为负。若源于退货或冲减，请确认是否符合企业成本核算口径。</div>';
@@ -531,7 +532,7 @@ function __analysis_cost_1Extras(force){
     if(!keys.length) return;
     var res=__analysis_cost_1ResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__analysis_cost_1_last<1000){
@@ -562,7 +563,7 @@ function __analysis_cost_1Export(){
         var box=document.querySelector('#analysis_cost_1Table');
         if(!box||!box.querySelector('tr')){
             var snap=__analysis_cost_1Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __analysis_cost_1Render(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -596,7 +597,7 @@ else document.addEventListener('DOMContentLoaded', __analysis_cost_1Boot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow()) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -609,5 +610,27 @@ else document.addEventListener('DOMContentLoaded', __analysis_cost_1Boot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc', 'copyRes'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

@@ -263,6 +263,7 @@
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function fx(x,d){return isFinite(x)?x.toFixed(d):'—';}
 function calc(){
+  var __rEn = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
   function __raw(id){return String(document.getElementById(id).value==null?'':document.getElementById(id).value).trim();}
   function __fail(msg){
     document.getElementById('statGrid').innerHTML='';
@@ -313,11 +314,11 @@ function calc(){
   html+='<p>DFL = '+fx(ebit,d)+' ÷ ('+fx(ebit,d)+' − '+fx(i,d)+') = <strong>'+fx(dfl,d)+'</strong>：EBIT 每变动 1%，EPS 变动约 '+fx(dfl,d)+'%</p>';
   html+='<p>DCL = '+fx(dol,d)+' × '+fx(dfl,d)+' = <strong>'+fx(dcl,d)+'</strong>：营业收入每变动 1%，EPS 变动约 '+fx(dcl,d)+'%</p>';
   html+='<p>利息保障倍数 = '+fx(ebit,d)+' ÷ '+fx(i,d)+' = <strong>'+fx(icr,d)+'</strong></p>';
-  html+='<p>税前利润 = EBIT '+fx(ebit,d)+' − 利息 '+fx(i,d)+' = <strong>'+fx(ebt,d)+'</strong> 元；所得税 = <strong>'+fx(taxAmt,d)+'</strong> 元'+(ebt<=0&&!lossBenefit?'（亏损年度按 0 处理，未确认亏损抵税）':(ebt<=0?'（按勾选确认亏损抵税 '+fx(-taxAmt,d)+' 元）':''))+'；净利润 = <strong>'+fx(net,d)+'</strong> 元；EPS = '+fx(net,d)+' ÷ '+(n>0?fx(n,0):'—')+' = <strong>'+fx(eps,d)+'</strong> 元/股</p>';
+  html+='<p>'+(__rEn?'Profit before tax = EBIT '+fx(ebit,d)+' − interest '+fx(i,d)+' = ':'税前利润 = EBIT '+fx(ebit,d)+' − 利息 '+fx(i,d)+' = ')+'<strong>'+fx(ebt,d)+'</strong> '+(__rEn?'CNY; income tax = ':'元；所得税 = ')+'<strong>'+fx(taxAmt,d)+'</strong> '+(__rEn?'CNY':'元')+((ebt<=0&&!lossBenefit)?(__rEn?' (loss year treated as 0; no loss carry-back recognised)':'（亏损年度按 0 处理，未确认亏损抵税）'):((ebt<=0)?(__rEn?' (loss offset confirmed: '+fx(-taxAmt,d)+' CNY)':'（按勾选确认亏损抵税 '+fx(-taxAmt,d)+' 元）'):''))+(__rEn?'；net profit = ':'；净利润 = ')+'<strong>'+fx(net,d)+'</strong> '+(__rEn?'CNY; EPS = ':'元；EPS = ')+fx(net,d)+' ÷ '+(n>0?fx(n,0):'—')+' = <strong>'+fx(eps,d)+'</strong> '+(__rEn?'CNY/share':'元/股')+'</p>';
 
   html+='<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
   html+='<p style="font-weight:600;">营业收入敏感性分析：</p>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin:0 0 6px;">假设：变动成本率保持不变，营收变动时变动成本同比例调整（不是把变动成本总额固定不变）；固定成本、利息、税率与股数不变。</p>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin:0 0 6px;">'+(__rEn?'Assumption: variable cost ratio stays constant, so variable cost moves proportionally with revenue (total variable cost is not held fixed); fixed cost, interest, tax rate and share count are unchanged.':'假设：变动成本率保持不变，营收变动时变动成本同比例调整（不是把变动成本总额固定不变）；固定成本、利息、税率与股数不变。')+'</p>';
   html+='<table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th>营收变动</th><th>营业收入</th><th>EBIT</th><th>EBIT 变动</th><th>税前利润</th><th>所得税</th><th>净利润</th><th>EPS（元）</th><th>EPS 变动</th></tr></thead><tbody>';
   var vRatio = s !== 0 ? v / s : 0;
   [-10,-5,0,5,10].forEach(function(pct){
@@ -521,7 +522,7 @@ function __analysis_riskExtras(force){
     if(!keys.length) return;
     var res=__analysis_riskResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__analysis_risk_last<1000){
@@ -552,7 +553,7 @@ function __analysis_riskExport(){
         var box=document.querySelector('#analysis_riskTable');
         if(!box||!box.querySelector('tr')){
             var snap=__analysis_riskSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __analysis_riskRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -586,7 +587,7 @@ else document.addEventListener('DOMContentLoaded', __analysis_riskBoot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow()) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -599,5 +600,27 @@ else document.addEventListener('DOMContentLoaded', __analysis_riskBoot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc', 'copyRes'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

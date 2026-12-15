@@ -449,6 +449,8 @@ GATES = (
     ("guide desc fallback audit", ("python3", "scripts/audit_guide_desc_fb.py")),
     # late-lang 重绘钩子必须真实存在：钩子名写错会静默失效（2026-12-15 第710批）。
     ("late-lang hook audit", ("python3", "scripts/audit_late_lang_hooks.py")),
+    # 内联 <script> 语法必须能编译：一次替换吃掉 `if(` 括号就让整块脚本静默失效（2026-12-15 第711批）。
+    ("inline js syntax audit", ("node", "scripts/audit_inline_js_syntax.mjs")),
 )
 
 

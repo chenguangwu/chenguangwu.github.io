@@ -171,7 +171,7 @@
 // —— 利率口径导航（F1）：名义 vs 实际，多口径互链 ——
 function __rateNav(cur){
   var box=document.getElementById('rateNavBox'); if(!box) return;
-  var en=false; try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+  var en=false; try{ if(window.__tbIsEnNow()) en=window.__tbIsEnNow(); }catch(e){}
   var items=[
     ['compound-interest','复利终值（储蓄/理财复利）','Compound interest (savings & investments)'],
     ['simple-interest','单利（短期借贷不计复利）','Simple interest (short-term, no compounding)'],
@@ -320,7 +320,7 @@ function simulateMinimum(bill, dailyRate, minRatio) {
 
 function calc() {
   var __ccEn=false;
-  try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) __ccEn=TBKit.util.isEn(); }catch(e){}
+  try{ if(window.__tbIsEnNow()) __ccEn=window.__tbIsEnNow(); }catch(e){}
   try{ if(!__ccEn && new URLSearchParams(location.search).get('lang')==='en-US') __ccEn=true; }catch(e){}
   var __ccTx=function(zh,txt){ return __ccEn?txt:zh; };
   var type = document.getElementById('repayType').value;
@@ -439,7 +439,9 @@ function calc() {
       html += '<p style="color:var(--danger);">⚠️ 还款额低于当期利息，已发生负摊还，本金将持续增加</p>';
     }
     var ear = (Math.pow(1 + dailyRate * 30, 12) - 1) * 100;
-    html += '<p style="color:var(--danger);">⚠️ 最低还款利息成本很高，按日计息折合有效年利率约 ' + ear.toFixed(2) + '%</p>';
+    html += (window.__tbIsEnNow && window.__tbIsEnNow())
+      ? '<p style="color:var(--danger);">⚠️ Minimum-payment interest is expensive: daily accrual works out to an effective annual rate of about ' + ear.toFixed(2) + '%</p>'
+      : '<p style="color:var(--danger);">⚠️ 最低还款利息成本很高，按日计息折合有效年利率约 ' + ear.toFixed(2) + '%</p>';
 
     renderSchedule(schedule);
     document.getElementById('scheduleCard').style.display = 'block';
@@ -602,11 +604,22 @@ function updateAdvice() {
   var earRate = (Math.pow(1 + dailyRate * 30, 12) - 1) * 100;
 
   var advice = '';
-  advice += '<div class="step-line"><strong>1. 优先全额还款</strong><br>全额还款可享受免息期，是最优选择。如果暂时资金紧张，可考虑账单分期。</div>';
-  advice += '<div class="step-line"><strong>2. 谨慎使用最低还款</strong><br>最低还款有效年利率约 ' + earRate.toFixed(2) + '%（名义年化 ' + nominalRate.toFixed(2) + '%），远高于普通贷款，仅适合短期周转。</div>';
-  advice += '<div class="step-line"><strong>3. 对比分期与最低还款</strong><br>哪种方式更省取决于当期手续费率、剩余本金与分期期数，请以本页「对比分析」算出的利息/手续费为准，不宜默认分期一定更划算。</div>';
-  advice += '<div class="step-line"><strong>4. 注意还款日</strong><br>错过还款日会产生违约金并影响征信，建议设置自动还款。</div>';
-  advice += '<div class="step-line"><strong>5. 合理规划消费</strong><br>信用卡是工具不是收入，建议每月还款额不超过月收入的20%。</div>';
+  var __ciEn = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
+  advice += __ciEn
+    ? '<div class="step-line"><strong>1. Pay in full first</strong><br>Paying the full statement keeps your interest-free period — always the best option. If cash is tight, consider an installment plan instead.</div>'
+    : '<div class="step-line"><strong>1. 优先全额还款</strong><br>全额还款可享受免息期，是最优选择。如果暂时资金紧张，可考虑账单分期。</div>';
+  advice += __ciEn
+    ? '<div class="step-line"><strong>2. Use minimum payments sparingly</strong><br>The effective annual rate of minimum payments is about ' + earRate.toFixed(2) + '% (nominal annualized ' + nominalRate.toFixed(2) + '% plus-daily basis), far above ordinary loans — only suitable for very short-term cash flow.</div>'
+    : '<div class="step-line"><strong>2. 谨慎使用最低还款</strong><br>最低还款有效年利率约 ' + earRate.toFixed(2) + '%（名义年化 ' + nominalRate.toFixed(2) + '%），远高于普通贷款，仅适合短期周转。</div>';
+  advice += __ciEn
+    ? '<div class="step-line"><strong>3. Compare installments with minimum payments</strong><br>Which is cheaper depends on the current fee rate, outstanding principal and number of periods; rely on the interest/fee figures from the comparison above rather than assuming installments are always cheaper.</div>'
+    : '<div class="step-line"><strong>3. 对比分期与最低还款</strong><br>哪种方式更省取决于当期手续费率、剩余本金与分期期数，请以本页「对比分析」算出的利息/手续费为准，不宜默认分期一定更划算。</div>';
+  advice += __ciEn
+    ? '<div class="step-line"><strong>4. Watch the due date</strong><br>Missing a due date triggers a late fee and hurts your credit record — set up automatic repayment.</div>'
+    : '<div class="step-line"><strong>4. 注意还款日</strong><br>错过还款日会产生违约金并影响征信，建议设置自动还款。</div>';
+  advice += __ciEn
+    ? '<div class="step-line"><strong>5. Plan spending sensibly</strong><br>A credit card is a tool, not income; keep monthly repayment within 20% of monthly income.</div>'
+    : '<div class="step-line"><strong>5. 合理规划消费</strong><br>信用卡是工具不是收入，建议每月还款额不超过月收入的20%。</div>';
 
   const __g4=advice;document.getElementById('adviceBox').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
@@ -710,7 +723,7 @@ function __credit_card_interestExtras(force){
     if(!keys.length) return;
     var res=__credit_card_interestResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__credit_card_interest_last<1000){
@@ -738,7 +751,7 @@ function __credit_card_interestExport(){
     if (typeof TBKit === 'undefined') return;
     // 导出读「当前逐期还款计划」，不读历史矩阵表；历史摘要保留在历史面板。
     var sch=window.__ccSchedule||[];
-    var en=(TBKit.util&&TBKit.util.isEn())?TBKit.util.isEn():false;
+    var en=(TBKit.util&&window.__tbIsEnNow())?window.__tbIsEnNow():false;
     var head=en?['Period','Payment','Principal','Interest/fee','Remaining balance']
                :['期数','还款金额','本金','利息/手续费','剩余本金'];
     var rows=[head];
@@ -833,7 +846,7 @@ else document.addEventListener('DOMContentLoaded', __credit_card_interestBoot);
 (function(){
 
   function __finIsEn(){
-    try { if (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn()) return true; } catch(e){}
+    try { if (typeof TBKit !== 'undefined' && TBKit.util && window.__tbIsEnNow()) return true; } catch(e){}
     try { return new URLSearchParams(location.search).get('lang') === 'en-US'; } catch(e){}
     return false;
   }
@@ -936,5 +949,27 @@ else document.addEventListener('DOMContentLoaded', __credit_card_interestBoot);
 })();
 </script>
 
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

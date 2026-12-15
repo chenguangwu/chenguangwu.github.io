@@ -239,7 +239,7 @@ function save(){ try{ const data={a:$('amount').value,r:$('rate').value,y:$('yea
 function load(){ try{ const data=JSON.parse(localStorage.getItem(STORE_KEY)||'{}'); if(data.a!=null) $('amount').value=data.a; if(data.r!=null) $('rate').value=data.r; if(data.y!=null) $('years').value=data.y; if(data.t!=null) $('type').value=data.t; }catch(e){} }
 function fmt(n,d){ return ToolBox.formatNumber(n,d); }
 function __calc4Stop(msg){
-  const __en=(typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn());
+  const __en=(typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && window.__tbIsEnNow());
   $('summary').innerHTML='';
   const __tb=$('schedule') && $('schedule').querySelector('tbody'); if(__tb) __tb.innerHTML='';
   const __full=$('scheduleFull') && $('scheduleFull').querySelector('tbody'); if(__full) __full.innerHTML='';
@@ -301,15 +301,15 @@ function calc(){
     }
   }
   const summary=[
-    {num:fmt(type==='equal-interest'?firstMonth:firstMonth,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),label:'首月还款'},
+    {num:fmt(type==='equal-interest'?firstMonth:firstMonth,2)+((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?" CNY":" 元"),label:'首月还款'},
     {num:fmt(totalPayment,2),label:'还款总额（元）'},
     {num:fmt(totalInterest,2),label:'总利息（元）'},
     {num:n+' 期',label:'还款期数'}
   ];
-  if(type==='equal-principal') summary[0].num = fmt(firstMonth,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元");
+  if(type==='equal-principal') summary[0].num = fmt(firstMonth,2)+((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?" CNY":" 元");
   const __g1=summary.map(s=>`<div class="data-card"><div class="num">${s.num}</div><div class="label">${s.label}</div></div>`).join('');$('summary').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __rounded = Math.abs(years*12-n) > 1e-9;
-  const __g2=`<p>首月还款：<strong>${fmt(firstMonth,2)} 元</strong>${type==='equal-principal'?`，末月还款 <strong>${fmt(lastMonth,2)} 元</strong>`:''}</p><p>还款总额：<strong>${fmt(totalPayment,2)} 元</strong>（利息 ${fmt(totalInterest,2)} 元）</p><p>贷款本金：<strong>${fmt(P,2)} 元</strong></p>${__rounded?`<p style="font-size:12px;color:var(--text-muted);">${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?`Term uses whole months: ${years} years rounds to ${n} periods (${(n/12).toFixed(2)} years).`:`期限按整月计息：输入 ${years} 年按四舍五入采用 ${n} 期（${(n/12).toFixed(2)} 年）。`}</p>`:''}`;$('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g2=`<p>首月还款：<strong>${fmt(firstMonth,2)} 元</strong>${type==='equal-principal'?`，末月还款 <strong>${fmt(lastMonth,2)} 元</strong>`:''}</p><p>还款总额：<strong>${fmt(totalPayment,2)} 元</strong>（利息 ${fmt(totalInterest,2)} 元）</p><p>贷款本金：<strong>${fmt(P,2)} 元</strong></p>${__rounded?`<p style="font-size:12px;color:var(--text-muted);">${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&window.__tbIsEnNow())?`Term uses whole months: ${years} years rounds to ${n} periods (${(n/12).toFixed(2)} years).`:`期限按整月计息：输入 ${years} 年按四舍五入采用 ${n} 期（${(n/12).toFixed(2)} 年）。`}</p>`:''}`;$('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const tbody = $('schedule').querySelector('tbody');
   const shown = schedule.length>13 ? schedule.filter(r=>r.i<=12||r.i===schedule.length) : schedule;
   let rows = shown.map(r=>`<tr><td>第 ${r.i} 期</td><td>${fmt(r.monthly,2)}</td><td>${fmt(r.principal,2)}</td><td>${fmt(r.interest,2)}</td><td>${fmt(r.balance,2)}</td></tr>`);
@@ -423,7 +423,7 @@ function __calc_4Extras(force){
     if(!keys.length) return;
     var res=__calc_4ResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__calc_4_last<1000){
@@ -454,7 +454,7 @@ function __calc_4Export(){
         var box=document.querySelector('#calc_4Table');
         if(!box||!box.querySelector('tr')){
             var snap=__calc_4Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __calc_4Render(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -509,5 +509,27 @@ else document.addEventListener('DOMContentLoaded', __calc_4Boot);
 </dl>
 </div>
 </section>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc', 'copyRes'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

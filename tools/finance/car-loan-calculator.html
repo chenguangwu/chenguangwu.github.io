@@ -314,15 +314,15 @@
     </div>
 
     <div class="result-box" style="margin-top:12px;">
-      <p>💵 首付金额：<strong id="downPayment">--</strong> 元</p>
-      <p>📝 购置税：<strong id="purchaseTax">--</strong> 元</p>
+      <p>💵 <span id="dpLabel">首付金额</span>：<strong id="downPayment">--</strong> 元</p>
+      <p>📝 <span id="ptLabel">购置税</span>：<strong id="purchaseTax">--</strong> 元</p>
       <p>🛡️ <span id="insuranceLabel">保险合计（首年）</span>：<strong id="totalInsurance">--</strong> 元</p>
       <p>🚗 <span id="vehTaxLabel">车船税（首年）</span>：<strong id="vehTaxDisplay">--</strong> 元</p>
-      <p>📋 上牌费用：<strong id="regFeeDisplay">--</strong> 元</p>
+      <p>📋 <span id="rfLabel">上牌费用</span>：<strong id="regFeeDisplay">--</strong> 元</p>
       <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">
       <p>📊 <span id="grandLabel">车辆全价+税费保险上牌（不含贷款利息）</span>：<strong id="grandTotal">--</strong> 元</p>
       <p>💳 <span id="totalCostLabel">含利息总支出（首付+贷款总还款+税费保险）</span>：<strong id="totalCost">--</strong> 元</p>
-      <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">保险与车船税按所选年数 × 当前年费估算，未计后续保费上涨与资金折现；「初期支付」不含贷款本金与利息，完整购车口径以「含利息总支出」为准。</p>
+      <p id="carLoanNote" style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">保险与车船税按所选年数 × 当前年费估算，未计后续保费上涨与资金折现；「初期支付」不含贷款本金与利息，完整购车口径以「含利息总支出」为准。</p>
     </div> <div id="car_loan_calculatorTable"></div> <div id="car_loan_calculatorDiff"></div> <div id="car_loan_calculatorChart"></div> <div id="car_loan_calculatorHist"></div>
   </div>
 
@@ -437,7 +437,7 @@ function fmtYuan(n){
 // 饼图中心总额：中文按「万」展示，英文直接给元金额与 CNY 单位，不再把固定中文单位漏进英文态。
 function __clPieTotal(n){
   if(!isFinite(n)) return '--';
-  var en = typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn();
+  var en = typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && window.__tbIsEnNow();
   return en ? fmt(n) + ' CNY' : (n/10000).toFixed(1) + '万';
 }
 
@@ -623,7 +623,7 @@ function calculateCosts(price, downPayment, totalLoanPayment){
     return false;
   }
 
-  const __en = typeof TBKit!=='undefined' && TBKit.util.isEn && TBKit.util.isEn();
+  const __en = typeof TBKit!=='undefined' && TBKit.util.isEn && window.__tbIsEnNow();
   const __period = insYears === 1 ? (__en?'first year':'首年') : (insYears + (__en?' years':'年'));
   const __insLabel = document.getElementById('insuranceLabel');
   if(__insLabel) __insLabel.textContent = __en ? 'Insurance total (' + __period + ')' : '保险合计（' + __period + '）';
@@ -635,6 +635,14 @@ function calculateCosts(price, downPayment, totalLoanPayment){
   if(__grandLabel) __grandLabel.textContent = __en ? 'Vehicle price + fees & insurance (excludes loan interest)' : '车辆全价+税费保险上牌（不含贷款利息）';
   const __tcLabel = document.getElementById('totalCostLabel');
   if(__tcLabel) __tcLabel.textContent = __en ? 'Total outlay with interest (down + total loan repayment + fees & insurance)' : '含利息总支出（首付+贷款总还款+税费保险）';
+  const __dpL = document.getElementById('dpLabel');
+  if(__dpL) __dpL.textContent = __en ? 'Down payment' : '首付金额';
+  const __ptL = document.getElementById('ptLabel');
+  if(__ptL) __ptL.textContent = __en ? 'Purchase tax' : '购置税';
+  const __rfL = document.getElementById('rfLabel');
+  if(__rfL) __rfL.textContent = __en ? 'Registration fee' : '上牌费用';
+  const __cnLabel = document.getElementById('carLoanNote');
+  if(__cnLabel) __cnLabel.textContent = __en ? 'Insurance and vehicle/vessel tax are estimated as selected years × current annual fee; later premium increases and discounting are ignored. "First-year outlay" excludes loan principal and interest — use "Total outlay with interest" for the full purchase basis.' : '保险与车船税按所选年数 × 当前年费估算，未计后续保费上涨与资金折现；「初期支付」不含贷款本金与利息，完整购车口径以「含利息总支出」为准。';
   document.getElementById('downPayment').textContent = fmt(downPayment);
   document.getElementById('purchaseTax').textContent = fmt(purchaseTax);
   document.getElementById('totalInsurance').textContent = fmt(totalInsurance);
@@ -807,7 +815,7 @@ function __car_loan_calculatorExtras(force){
     if(!keys.length) return;
     var res=__car_loan_calculatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__car_loan_calculator_last<1000){
@@ -846,7 +854,7 @@ function __car_loan_calculatorExport(){
         var box=document.querySelector('#car_loan_calculatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__car_loan_calculatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __car_loan_calculatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -924,5 +932,27 @@ else document.addEventListener('DOMContentLoaded', __car_loan_calculatorBoot);
 <!-- /SEO 介绍区块 -->
 
 <script>/* S1-FIN-BOOT */window.addEventListener('DOMContentLoaded',function(){try{var r=document.getElementById('monthlyPay');var e=document.querySelector('input[type=number]');if(r&&!String(r.textContent||'').trim()&&(!e||String(e.value).trim()==='')){r.textContent='请输入参数后查看结果';}}catch(err){}});</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calculate'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

@@ -298,18 +298,18 @@ function save(){ try{ const data={c:$('cost').value,v:$('value').value,y:$('year
 function load(){ try{ const data=JSON.parse(localStorage.getItem(STORE_KEY)||'{}'); if(data.c!=null) $('cost').value=data.c; if(data.v!=null) $('value').value=data.v; if(data.y!=null) $('years').value=data.y; if(data.e!=null) $('extra').value=data.e; }catch(e){} }
 function fmt(n,d){ return ToolBox.formatNumber(n,d); }
 function calc(){
-    var __ig=__tbInputGuard(['cost', 'value'],["投资成本（元）", ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Final value (CNY)":"最终价值（元）")]);if(__ig){ToolBox.setResult("res",__ig);var __dg=document.getElementById("summary");if(__dg)__dg.innerHTML="";return;}
+    var __ig=__tbInputGuard(['cost', 'value'],["投资成本（元）", ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Final value (CNY)":"最终价值（元）")]);if(__ig){ToolBox.setResult("res",__ig);var __dg=document.getElementById("summary");if(__dg)__dg.innerHTML="";return;}
 save();
   const cost = parseFloat($('cost').value)||0;
   // F-N74：投资成本是 ROI 分母，非正时 netProfit 仍算非零会与「ROI 0.00%」自相矛盾
   if(!(cost > 0)){
-    const __en = (typeof TBKit!=='undefined'&&TBKit.util.isEn());
+    const __en = (typeof TBKit!=='undefined'&&window.__tbIsEnNow());
     ToolBox.setResult("res", __en ? '<p style="color:var(--danger)">Investment cost must be greater than 0.</p>' : '<p style="color:var(--danger)">投资成本必须大于 0，无法计算 ROI。</p>');
     const __dg=document.getElementById('summary'); if(__dg) __dg.innerHTML='';
     return;
   }
   const value = parseFloat($('value').value)||0;
-  const __enX = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  const __enX = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&window.__tbIsEnNow());
   const extraRaw = String($('extra').value == null ? '' : $('extra').value).trim();
   const extra = extraRaw === '' ? 0 : parseFloat(extraRaw);
   if(extraRaw !== '' && (!isFinite(extra) || extra < 0)){
@@ -325,7 +325,7 @@ save();
   // 口径：其他成本按追加投入计入总投入，总投入 = 投资成本 + 其他成本；净收益 = 最终价值 - 总投入。
   const totalInvested = cost + extra;
   if(!(totalInvested > 0)){
-    const __en2 = (typeof TBKit!=='undefined'&&TBKit.util.isEn());
+    const __en2 = (typeof TBKit!=='undefined'&&window.__tbIsEnNow());
     ToolBox.setResult("res", __en2 ? '<p style="color:var(--danger)">Total invested (cost plus other costs) must be greater than 0.</p>' : '<p style="color:var(--danger)">总投入（投资成本 + 其他成本）必须大于 0，无法计算 ROI。</p>');
     const __dg2=document.getElementById('summary'); if(__dg2) __dg2.innerHTML='';
     return;
@@ -336,10 +336,10 @@ save();
   let annualText='';
   if(years>0 && roi>=-1){
     annualized = Math.pow(1+roi, 1/years) - 1;
-    annualText = `<p>${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Annualized return (compound)':'年化回报率（复利）'}：<strong>${fmt(annualized*100,2)}%</strong></p><p style="font-size:12px;color:var(--text-muted);">${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Annualization assumes one initial investment and one net amount at the end; interim dividends or contributions are not modeled, and it is <strong>not IRR</strong>.':'年化假设：期初一次性投入、期末一次性收回净额；不处理中途分红/追加投入，<strong>不等同 IRR</strong>。'}</p>`;
+    annualText = `<p>${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&window.__tbIsEnNow())?'Annualized return (compound)':'年化回报率（复利）'}：<strong>${fmt(annualized*100,2)}%</strong></p><p style="font-size:12px;color:var(--text-muted);">${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&window.__tbIsEnNow())?'Annualization assumes one initial investment and one net amount at the end; interim dividends or contributions are not modeled, and it is <strong>not IRR</strong>.':'年化假设：期初一次性投入、期末一次性收回净额；不处理中途分红/追加投入，<strong>不等同 IRR</strong>。'}</p>`;
   } else if(years>0){
     // 亏损超过本金时，负数不能按一般复利公式计算年化。
-    const __en = (typeof TBKit!=='undefined'&&TBKit.util.isEn());
+    const __en = (typeof TBKit!=='undefined'&&window.__tbIsEnNow());
     annualText = __en ? '<p style="color:var(--danger)">Loss exceeds principal; compound annualization is undefined.</p>' : '<p style="color:var(--danger)">亏损超过本金，无法按复利年化。</p>';
   }
   const summary=[
@@ -348,7 +348,8 @@ save();
     {num:(years>0 && roi>=-1)?fmt(annualized*100,2)+'%':'—',label:'年化回报率'}
   ];
   const __g1=summary.map(s=>`<div class="data-card"><div class="num">${s.num}</div><div class="label">${s.label}</div></div>`).join('');$('summary').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=`<p>总 ROI：<strong>${fmt(roi*100,2)}%</strong></p><p>净收益：<strong>${fmt(netProfit,2)} 元</strong>（总投入 ${fmt(totalInvested,2)} 元 = 投资成本 ${fmt(cost,2)} 元${extra>0?' + 其他成本 '+fmt(extra,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"):''}，最终价值 ${fmt(value,2)} 元）</p>${annualText}`;$('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __cEn = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
+  const __g2=__cEn?`<p>Total ROI: <strong>${fmt(roi*100,2)}%</strong></p><p>Net profit: <strong>CNY ${fmt(netProfit,2)}</strong> (total invested CNY ${fmt(totalInvested,2)} = investment cost CNY ${fmt(cost,2)}${extra>0?' + other costs CNY '+fmt(extra,2):''}; final value CNY ${fmt(value,2)})</p>${annualText}`:`<p>总 ROI：<strong>${fmt(roi*100,2)}%</strong></p><p>净收益：<strong>${fmt(netProfit,2)} 元</strong>（总投入 ${fmt(totalInvested,2)} 元 = 投资成本 ${fmt(cost,2)} 元${extra>0?' + 其他成本 '+fmt(extra,2)+' 元':''}，最终价值 ${fmt(value,2)} 元）</p>${annualText}`;$('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){ var __r=$('res'); if(!__r||!__r.innerText) return; ToolBox.copyText(__r.innerText.replace(/\n+/g,'；'),'已复制结果'); }
 function resetAll(){ $('cost').value=100000; $('value').value=150000; $('years').value=5; $('extra').value=0; calc(); }
@@ -434,7 +435,7 @@ function __calc_5Extras(force){
     if(!keys.length) return;
     var res=__calc_5ResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__calc_5_last<1000){
@@ -465,7 +466,7 @@ function __calc_5Export(){
         var box=document.querySelector('#calc_5Table');
         if(!box||!box.querySelector('tr')){
             var snap=__calc_5Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __calc_5Render(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -532,7 +533,7 @@ else document.addEventListener('DOMContentLoaded', __calc_5Boot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow()) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -545,5 +546,27 @@ else document.addEventListener('DOMContentLoaded', __calc_5Boot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc', 'copyRes'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

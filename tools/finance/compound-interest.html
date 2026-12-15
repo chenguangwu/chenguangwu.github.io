@@ -249,7 +249,7 @@
 // —— 利率口径导航（F1）：名义 vs 实际，多口径互链 ——
 function __rateNav(cur){
   var box=document.getElementById('rateNavBox'); if(!box) return;
-  var en=false; try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+  var en=false; try{ if(window.__tbIsEnNow()) en=window.__tbIsEnNow(); }catch(e){}
   var items=[
     ['compound-interest','复利终值（储蓄/理财复利）','Compound interest (savings & investments)'],
     ['simple-interest','单利（短期借贷不计复利）','Simple interest (short-term, no compounding)'],
@@ -395,20 +395,20 @@ function calc() {
   const __pRaw = String(document.getElementById('principal').value==null?'':document.getElementById('principal').value).trim();
   if(__pRaw===''){
     resetDisplay();
-    document.getElementById('calcNotice').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a principal amount":"请输入本金");
+    document.getElementById('calcNotice').textContent = ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Enter a principal amount":"请输入本金");
     return;
   }
   const P = parseFloat(__pRaw);
   const __rRaw = String(document.getElementById('rate').value==null?'':document.getElementById('rate').value).trim();
   if(__rRaw===''){
     resetDisplay();
-    document.getElementById('calcNotice').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Enter the annual rate (enter 0 explicitly if it is 0%)':'请输入年化利率（如确为 0%，请明确输入 0）');
+    document.getElementById('calcNotice').textContent = ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?'Enter the annual rate (enter 0 explicitly if it is 0%)':'请输入年化利率（如确为 0%，请明确输入 0）');
     return;
   }
   const r = parseFloat(__rRaw);
   if(!isFinite(r)){
     resetDisplay();
-    document.getElementById('calcNotice').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'The annual rate must be a valid number':'年化利率须为有效数字');
+    document.getElementById('calcNotice').textContent = ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?'The annual rate must be a valid number':'年化利率须为有效数字');
     return;
   }
   const YEARS_CAP = 1000;
@@ -427,7 +427,7 @@ function calc() {
   // 定投金额：允许留空（视为 0），但禁止负数 —— 负定投会逐年扣减余额，与「定投」语义相反
   let annual = 0;
   let annualError = '';
-  const __ciEn = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  const __ciEn = window.__tbIsEnNow();
   const annualRaw = String(annualEl.value).trim();
   if (annualRaw !== '') {
     const av = parseFloat(annualRaw);
@@ -536,7 +536,9 @@ function calc() {
   }
 
   // 结果区标注计算口径；年限越上限时明确提示实际使用年数
-  let noticeText = '计算口径：按 ' + n + ' 次/年复利计息，定投' + (investTime === 'start' ? '期初' : '期末') + '投入，实际使用 ' + t + ' 年。';
+  let noticeText = (window.__tbIsEnNow && window.__tbIsEnNow())
+    ? 'Basis: compounding ' + n + ' time(s) per year; contributions at the ' + (investTime === 'start' ? 'beginning' : 'end') + ' of each period; horizon ' + t + ' years.'
+    : '计算口径：按 ' + n + ' 次/年复利计息，定投' + (investTime === 'start' ? '期初' : '期末') + '投入，实际使用 ' + t + ' 年。';
   if (fractional) {
     noticeText = '⚠️ 投资年限 ' + yearsInput + ' 年按整年计息，已按 ' + t + ' 年计算（小数部分不计）。' + noticeText;
   }
@@ -816,7 +818,7 @@ function __compound_interestExtras(force){
     if(!keys.length) return;
     var res=__compound_interestResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__compound_interest_last<1000){
@@ -847,7 +849,7 @@ function __compound_interestExport(){
         var box=document.querySelector('#compound_interestTable');
         if(!box||!box.querySelector('tr')){
             var snap=__compound_interestSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __compound_interestRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -938,7 +940,7 @@ else document.addEventListener('DOMContentLoaded', __compound_interestBoot);
 (function(){
 
   function __finIsEn(){
-    try { if (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn()) return true; } catch(e){}
+    try { if (typeof TBKit !== 'undefined' && TBKit.util && window.__tbIsEnNow()) return true; } catch(e){}
     try { return new URLSearchParams(location.search).get('lang') === 'en-US'; } catch(e){}
     return false;
   }
@@ -1056,5 +1058,27 @@ else document.addEventListener('DOMContentLoaded', __compound_interestBoot);
 </script>
 
 <script>/* S1-FIN-BOOT */window.addEventListener('DOMContentLoaded',function(){try{var r=document.getElementById('totalFV');var e=document.querySelector('input[type=number]');if(r&&!String(r.textContent||'').trim()&&(!e||String(e.value).trim()==='')){r.textContent='请输入参数后查看结果';}}catch(err){}});</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>
