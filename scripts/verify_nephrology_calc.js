@@ -787,6 +787,36 @@ const CASES = [
   "inputs": {"hgb":"85","targetHgb":"110","weight":"65","dialysis":"hd","ferritin":"0","tsat":"25"},
   "expect": ["零值建议复核检验报告"],
   "ref": "第749批：铁蛋白为 0 时仍附零值复核提示（保留 RAZERO 语义，联合条件判定不吞掉 zeroNote）。"
+},
+{
+  "slug":"nephrology/renal-biopsy",
+  "clicks":["document.getElementById('lmGlomerular').value='normal';document.getElementById('lmTubulointerstitial').value='normal';document.getElementById('ifPattern').value='negative';ifPatternChanged();document.getElementById('emFinding').value='unknown';calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='RB750a '+((h.indexOf('电镜未检测：下文提及的电镜所见仅为典型描述，不是本例的观察结果')>=0&&h.indexOf('电镜未检测：足突融合为典型特征，但本例未观察到')>=0&&h.indexOf('EM足突广泛融合')<0)?'OK':'BAD');"],
+  "expect":["RB750a OK"],
+  "ref":"第750批：电镜未检测时 MCD 不再声称足突融合已观察到，顶部提示电镜所见仅为典型描述。"
+},
+{
+  "slug":"nephrology/renal-biopsy",
+  "clicks":["document.getElementById('lmGlomerular').value='crescent';document.getElementById('lmTubulointerstitial').value='normal';document.getElementById('ifPattern').value='linear';ifPatternChanged();document.getElementById('ifLocation').value='capillary';document.getElementById('emFinding').value='unknown';calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='RB750b '+((h.indexOf('新月体比例（如是否 >50%）本页未采集')>=0&&h.indexOf('不能写成已阳性')>=0&&h.indexOf('新月体>50%')<0&&h.indexOf('血浆置换')<0)?'OK':'BAD');"],
+  "expect":["RB750b OK"],
+  "ref":"第750批：新月体线性免疫荧光分支不再断言新月体>50%或抗GBM抗体阳性，不给血浆置换等处方，改待确认与专科评估。"
+},
+{
+  "slug":"nephrology/renal-biopsy",
+  "clicks":["document.getElementById('lmGlomerular').value='focal_segmental';document.getElementById('lmTubulointerstitial').value='normal';document.getElementById('ifPattern').value='full_house';ifPatternChanged();document.getElementById('ifLocation').value='capillary';document.getElementById('emFinding').value='unknown';calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='RB750c '+((h.indexOf('狼疮性肾炎 III型')<0&&h.indexOf('狼疮性肾炎 IV型')<0&&h.indexOf('不能仅凭光镜选项直接给出 II–V 型')>=0&&h.indexOf('受累肾小球比例')>=0)?'OK':'BAD');"],
+  "expect":["RB750c OK"],
+  "ref":"第750批：满堂亮不再按光镜节段性/弥漫增生直接映射狼疮 III/IV 型，说明需肾小球总数、受累比例、活动/慢性病变才能分类。"
+},
+{
+  "slug":"nephrology/renal-biopsy",
+  "clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/renal-biopsy.html','utf8');var bad=['新月体>50%，','抗GBM抗体阳性。','ANCA阳性。急症','需血浆置换+免疫抑制','狼疮性肾炎 III型(局灶增生型)','狼疮性肾炎 IV型(弥漫增生型)','EM足突广泛融合'];var hits=bad.filter(function(x){return h.indexOf(x)>=0;});document.getElementById('__tbProbe').textContent='RB750d '+(hits.length?'BAD:'+hits.join(','):'OK');"],
+  "expect":["RB750d OK"],
+  "ref":"第750批：静态移除将未采集比例/抗体写成事实、狼疮自动 III/IV 型与固定处方文本。"
+},
+{
+  "slug":"nephrology/renal-biopsy",
+  "clicks":["document.getElementById('lmGlomerular').value='focal_segmental';document.getElementById('lmTubulointerstitial').value='normal';document.getElementById('ifPattern').value='negative';ifPatternChanged();document.getElementById('emFinding').value='unknown';calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='RB750e '+((h.indexOf('电镜未检测或未见足突融合：足突融合为典型所见，但本例未观察到')>=0)?'OK':'BAD');"],
+  "expect":["RB750e OK"],
+  "ref":"第750批：FSGS 电镜未知时不无条件声称 EM 足突融合已见。"
 }];
 async function main() {
   const only = process.argv.slice(2);
