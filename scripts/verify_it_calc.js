@@ -16821,9 +16821,9 @@ const CASES = [
     "slug": "it/url-qr",
     // IT-N457：尺寸下拉必须真正改变 canvas 边长；drawQR 不再固定 cell=8。
     "inputs": { "url": "https://github.com" },
-    "clicks": ["var _c=[];globalThis.qrcode=function(){return {addData:function(){},make:function(){},getModuleCount:function(){return 25;},isDark:function(){return false;}};};var _ce=document.createElement.bind(document);document.createElement=function(t){var e=_ce(t);if(t==='canvas'){e.getContext=function(){return {fillStyle:'',fillRect:function(){}};};_c.push(e);}return e;};function _sz(px){document.getElementById('qrSize').value=String(px);generate();return _c.length?_c[_c.length-1].width:0;}var w128=_sz(128),w512=_sz(512);document.createElement=_ce;document.getElementById('__tbProbe').textContent='SIZE '+w128+'/'+w512;"],
-    "expect": ["SIZE 128/512"],
-    "ref": "注入 mock 编码器（固定 25 模块）+ 捕获 createElement('canvas')，切尺寸 128 与 512 各调 generate()：真实现 canvas.width 必分别为 128/512 ⇒ 探针 SIZE 128/512。旧实现无尺寸控件、drawQR 固定 cell=8 ⇒ createElement('qrSize') 取不到且宽度恒 232/232，判别明确。"
+    "clicks": ["var _c=[];globalThis.qrcode=function(){return {addData:function(){},make:function(){},getModuleCount:function(){return 25;},isDark:function(){return false;}};};var _ce=document.createElement.bind(document);document.createElement=function(t){var e=_ce(t);if(t==='canvas'){e.getContext=function(){return {fillStyle:'',fillRect:function(){}};};_c.push(e);}return e;};function _sz(px){document.getElementById('qrSize').value=String(px);generate();var cv=_c.length?_c[_c.length-1]:null;return cv?(cv.width+'x'+cv.getAttribute('data-cell')):'0';}var w128=_sz(128),w512=_sz(512);document.createElement=_ce;document.getElementById('__tbProbe').textContent='SIZE '+w128+'/'+w512;"],
+    "expect": ["SIZE 99x3/495x15"],
+    "ref": "注入 mock 编码器（固定 25 模块，加静区共 33 格）+ 捕获 createElement('canvas')，切尺寸 128 与 512 各调 generate()：为保整数模块，128px 取 cell=floor(128/33)=3 ⇒ 边长 99、512px 取 cell=15 ⇒ 边长 495 ⇒ 探针 SIZE 99x3/495x15。旧实现浮点单元 + 0.5px 叠加使相邻模块互相覆盖，且宽度恒等于请求值；尺寸控件缺失时更无法改变边长。"
   },
   {
     "slug": "it/url-parser",

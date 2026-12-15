@@ -276,8 +276,12 @@ function calc(){
   var KE=Math.max(KEpush,KEret);
   var KEgov=KEpush>=KEret?'推进':'拉回';
   var cushM=cushEff/1000;
-  var Ecush=Aext*cushM*0.3e6; // J 估算
-  var cushOK=Ecush>=KE;
+  // 缓冲靠节流「排气侧」实现：伸出时杆侧排气（环形面积 Aret），缩回时头侧排气（全缸面积 Aext）。
+  // 因此两个方向必须各用自己的排气腔面积，不能都按全缸面积算。
+  var EcushPush=Aret*cushM*0.3e6; // J 估算（伸出/推进，杆侧缓冲腔）
+  var EcushRet=Aext*cushM*0.3e6;  // J 估算（缩回/拉回，头侧缓冲腔）
+  var cushOKPush=EcushPush>=KEpush, cushOKRet=EcushRet>=KEret;
+  var cushOK=cushOKPush&&cushOKRet;
   const __g2='<div class="data-grid">'+
       '<div class="data-card" style="border-color:var(--primary);"><div class="num">'+(Fact_ext/g).toFixed(1)+'</div><div class="label">实际推进推力(kgf)</div></div>'+
       '<div class="data-card"><div class="num">'+(Fact_ret/g).toFixed(1)+'</div><div class="label">实际拉回推力(kgf)</div></div>'+
@@ -296,13 +300,13 @@ function calc(){
       '<tr><td>排气口估算流量</td><td>'+Q.toFixed(0)+' L/min（供气 '+Pbar.toFixed(1)+' bar）</td></tr>'+
       '<tr><td>负载</td><td>'+load+' kg（'+loadN.toFixed(1)+' N）</td></tr>'+
       '<tr><td>末端动能（分别核算）</td><td>推进 '+KEpush.toFixed(2)+' J（'+v_ext.toFixed(0)+' mm/s）；拉回 '+KEret.toFixed(2)+' J（'+v_ret.toFixed(0)+' mm/s）；按较大值 '+KE.toFixed(2)+' J（'+KEgov+'）校核</td></tr>'+
-      '<tr><td>缓冲吸收能力(估)</td><td>'+Ecush.toFixed(2)+' J（缓冲长 '+cushEff+'mm'+(cush===null?'，缺省默认':'')+'）</td></tr>'+
+      '<tr><td>缓冲吸收能力(估)</td><td>推进（杆侧腔，面积 '+((Aret*1e4).toFixed(2))+' cm²）'+EcushPush.toFixed(2)+' J；拉回（头侧腔，面积 '+((Aext*1e4).toFixed(2))+' cm²）'+EcushRet.toFixed(2)+' J（缓冲长 '+cushEff+'mm'+(cush===null?'，缺省默认':'')+'）</td></tr>'+
     '</tbody></table>'+
     '<div class="tip-box '+(pushOK?'tip-success':'tip-error')+'" style="margin-top:10px;">'+
       (pushOK?'推力满足：实际推进推力 '+(Fact_ext/g).toFixed(1)+'kgf ≥ 负载 '+load+'kg。':'推力不足：实际推进推力 '+(Fact_ext/g).toFixed(1)+'kgf < 负载 '+load+'kg，需增大缸径或提高气压。')+
     '</div>'+
     '<div class="tip-box '+(cushOK?'tip-success':'tip-warn')+'" style="margin-top:8px;">'+
-      (cushOK?'缓冲满足：气垫吸收 '+Ecush.toFixed(2)+'J ≥ 较大末端动能 '+KE.toFixed(2)+'J（'+KEgov+'侧）。':'缓冲不足：较大末端动能 '+KE.toFixed(2)+'J（'+KEgov+'侧）> 气垫吸收 '+Ecush.toFixed(2)+'J，建议加外部液压缓冲器或降低气压/负载。')+
+      (cushOK?'缓冲满足：推进末端动能 '+KEpush.toFixed(2)+'J ≤ 杆侧缓冲吸收 '+EcushPush.toFixed(2)+'J，拉回末端动能 '+KEret.toFixed(2)+'J ≤ 头侧缓冲吸收 '+EcushRet.toFixed(2)+'J。':('缓冲不足：'+(!cushOKPush?'推进 '+KEpush.toFixed(2)+'J > 杆侧吸收 '+EcushPush.toFixed(2)+'J；':'')+(!cushOKRet?'拉回 '+KEret.toFixed(2)+'J > 头侧吸收 '+EcushRet.toFixed(2)+'J；':'')+'建议加外部液压缓冲器、降低气压/负载或加长缓冲行程。'))+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory();
 }

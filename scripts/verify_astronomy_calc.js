@@ -375,6 +375,9 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync('tools/astronomy/crater-estimator.html','utf8');var ok=h.indexOf('__crater_estimatorAirburst')>=0&&h.indexOf('mt<=0||Dt<=0')>=0&&h.indexOf('nameEn:')>=0&&h.indexOf('toolbox:langchange')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='CRLANG '+(ok?'OK':'BAD');"],
   expect: ["CRLANG OK"],
   ref: "复核失败：空爆预设常规重算/历史回放丢失场景，极端小当量仍出结论，英文态结果与复制摘要不随语言切换。现持久化空爆状态、拦截 mt/Dt 下溢、译已知坑名并监听语言事件重绘。" }
+  ,{ slug: "astronomy/crater-estimator", inputs: { diameter: "0.000001", density: "3000", velocity: "20", angle: "45" },
+  expect: ["不适用", "已超出 20/5/1 psi"],
+  ref: "第728批：直径 1e-6 m ⇒ 动能约 3e-7 J，远低于 1 MJ 的 20/5/1 psi 超压标度有效下限；结果必须给「不适用」+「已超出 …适用范围」提示，不再输出非物理的严重破坏半径与建筑摧毁结论（旧实现给出 9e-5 km）。" }
   ,{ slug: "astronomy/gravitational-force", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/astronomy/gravitational-force.html','utf8');var ok=h.indexOf('Math.log10(Number.MAX_VALUE)')>=0&&h.indexOf('低于双精度最小正数，非精确零')>=0&&h.indexOf('F:underRange?FText')>=0;document.getElementById('__tbProbe').textContent='GRFUNDER576 '+(ok?'OK':'BAD');"], expect: ["GRFUNDER576 OK"], ref: "第576批：上界用 Number.MAX_VALUE；下溢用 10^logF 文本并标注非精确零。" }
 ];
 async function main() {

@@ -162,7 +162,7 @@
     <div class="result-box" id="result"></div> <div id="seafood_cold_storageTable"></div> <div id="seafood_cold_storageDiff"></div> <div id="seafood_cold_storageChart"></div> <div id="seafood_cold_storageHist"></div>
 
     <div class="tip-box tip-info">
-      <strong>计算依据：</strong>保质期=t_ref×Q10^((T_ref-T)/10)，温度每升高10℃变质速率变为Q10倍。参考保质期为标准储藏温度下数值（鲜鱼0℃约7天、冻鱼-18℃约180天等）。Q10 模型只在参考温度附近可靠，温差超过 15℃ 时结果仅作外推参考；实际还受初始鲜度、卫生影响。
+      <strong>计算依据：</strong>保质期=t_ref×Q10^((T_ref-T)/10)，温度每升高 10℃ 变质速率变为 Q10 倍。参考保质期取「标准储藏温度下的示例基准」，与计算结果同源：鲜鱼（冰鲜）0℃ 取 8 天、鲜虾 0℃ 取 4 天、贝类 3℃ 取 6 天、冻鱼 −18℃ 取 180 天、干制水产品 20℃ 取 270 天、鱼糜制品 −18℃ 取 90 天。实际冰藏鲜鱼在 0℃ 左右常见 7–14 天（瘦鱼偏长、脂鱼偏短），并随初始鲜度、宰杀放血、卫生与冰水覆盖情况大幅变化，8 天只是模型演示基准，不是保质期承诺，也不等于「可安全食用期限」。Q10 模型只在参考温度附近可靠，温差超过 15℃ 时结果仅作外推参考。
     </div>
 
     <h3 style="margin-top:16px;">常见水产品冷藏参考</h3>
@@ -264,6 +264,23 @@ function calc(){
   if(tempRaw===''||q10Raw===''||!isFinite(T)||T<-30||T>30||!isFinite(q10)||q10<=0){
     lastResult='';
     document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Please check inputs: storage temp must be −30~30 °C, Q10 factor >0; blank or out of range cannot be computed.':'请检查输入：储藏温度需在 −30~30℃，Q10 系数须 &gt;0；留空或越界时不计算。')+'</p>';
+    ToolBox.showToast(i18nText('toast.msg721'),'error');
+    return;
+  }
+  // 相变守卫：Q10 曲线只适用于参考温度所在的相态。冻品（参考 −18℃）输入高于 −1℃ 即已解冻，
+  // 鲜品（参考 0/3℃）输入低于 −1℃ 即已冻结，两侧机制不同（冰晶、细胞破裂、解冻汁液流失），
+  // 不能跨相变外推一个“保质期”，否则会把解冻品算成还能放数十天。
+  const frozenRef = p.refTemp <= -10;
+  const freezeThreshold = -1;
+  if(frozenRef && T > freezeThreshold){
+    lastResult='';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'The selected product is a frozen item referenced at '+p.refTemp+' °C; a storage temperature of '+T+' °C means it has been thawed. The Q10 model does not extrapolate across the freezing/thawing phase change, so no shelf life is given. Thawed seafood should be kept at 0–4 °C and used within about 1–2 days; re-freezing is not recommended.':'所选为冻品（参考 '+p.refTemp+'℃），而储藏温度 '+T+'℃ 已属解冻状态。Q10 模型不跨冻结/解冻相变外推，因此不给出保质期。解冻后的水产品应在 0–4℃ 冷藏并在约 1–2 天内食用，不建议反复冻融。')+'</p>';
+    ToolBox.showToast(i18nText('toast.msg721'),'error');
+    return;
+  }
+  if(!frozenRef && T < freezeThreshold){
+    lastResult='';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'The selected product is a chilled item referenced at '+p.refTemp+' °C; a storage temperature of '+T+' °C is below freezing. The Q10 model does not cover the phase change from chilling to freezing, so no shelf life is given; frozen storage life must follow frozen-product standards and shelf-life tests.':'所选为冰鲜/冷藏品（参考 '+p.refTemp+'℃），而储藏温度 '+T+'℃ 已低于冰点。Q10 模型不覆盖冷藏→冻结的相变，因此不给出保质期；冻结后的贮藏期限应按冻品标准与保质期试验确定。')+'</p>';
     ToolBox.showToast(i18nText('toast.msg721'),'error');
     return;
   }

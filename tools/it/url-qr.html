@@ -287,11 +287,15 @@ function renderQR(text, level){
 }
 function drawQR(qr, px){
   const n=qr.getModuleCount(),margin=4,total=n+margin*2;
-  const size=Math.round(px>0?px:256);
-  const cell=size/total; // 用浮点单元尺寸把总边长精确落在所选像素，避免整除取整导致尺寸漂移
+  const req=Math.round(px>0?px:256);
+  // 二维码必须按整数模块绘制：浮点单元 + 0.5px 叠加会让相邻模块互相覆盖、浅色模块被染黑，
+  // 小尺寸时直接扫不出来。这里取整到整数格，画布边长随之变为 cell×总模块数。
+  const cell=Math.max(1,Math.floor(req/total));
+  const size=cell*total;
   const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+  canvas.setAttribute('data-cell',String(cell));
   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.fillStyle='#000';
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))ctx.fillRect((c+margin)*cell,(r+margin)*cell,cell+0.5,cell+0.5);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))ctx.fillRect((c+margin)*cell,(r+margin)*cell,cell,cell);
   return canvas;
 }
 function __qrIsEn(){
@@ -367,6 +371,14 @@ function generate(){
     if(small) drawPx=total*2;
     var canvas=drawQR(real.qr, drawPx);
     out.querySelector('.qr-wrap').appendChild(canvas);
+    var actualPx=canvas.width;
+    if(!small && actualPx!==drawPx){
+      var adjust=document.createElement('p');
+      adjust.style.color='var(--text-muted)';
+      adjust.style.fontSize='12px';
+      adjust.textContent=__qrT('为保持整数模块（每个模块 '+canvas.getAttribute("data-cell")+' px），实际边长已取整为 '+actualPx+' 像素。','Modules are drawn at an integer size ('+canvas.getAttribute("data-cell")+' px each), so the actual image is '+actualPx+' px.');
+      out.appendChild(adjust);
+    }
     if(small){
       var warn=document.createElement('p');
       warn.style.color='var(--danger)';

@@ -575,7 +575,7 @@ const CASES = [
   { slug:"materials/detector-35", inputs:{matType:"concrete", strength:"42.5", flexural:"7.5"}, expect:["优等品"], ref:"混凝土限值 30.0/4.0，两项达标且 42.5≥30.0×1.3=39.0 → 优等品" },
   { slug:"materials/detector-35", inputs:{matType:"brick", strength:"12", flexural:"3.2"}, expect:["不合格品"], ref:"烧结砖抗压 12<15.0 不达标 → 不合格品（抗折 3.2≥3.0 达标不改变判定）" },
   { slug:"materials/detector-35", inputs:{matType:"concrete", strength:"42.5", flexural:"7.5", density:"2400", absorption:"6.5"}, expect:["参考项，未纳入分级判定"], ref:"密度/吸水率为参考项单列，不参与分级，结果须标注参考项" },
-  { slug:"materials/naimoxingpinggujisuan", inputs:{v0:"20", v1:"0.6", v2:"20", v3:"2"}, expect:["2.34","1.62×10⁻8"], ref:"20HRC→226HV→H=2217.1MPa，K=3.6e-5，Ws=1.6238e-8 mm³/N·m；1000h 深度 2.3382→2.34 mm（node 实跑；fmtSci 指数位为普通数字）" },
+  { slug:"materials/naimoxingpinggujisuan", inputs:{v0:"20", v1:"0.6", v2:"20", v3:"2"}, expect:["2338.23","1.62×10⁻5"], ref:"20HRC→226HV→H=2217.1MPa，K=3.6e-5（无量纲），k=1000K/H=1.6238e-5 mm³/N·m；每米磨深 3.2475e-4 mm，1000h = 2338.23 mm。旧实现漏掉 1000 倍换算（k 与 mm³/N·m 差三个数量级），磨深恒偏小千倍" },
   { slug:"materials/naimoxingpinggujisuan", inputs:{v0:"55", v1:"0.3", v2:"5", v3:"0"}, expect:["请输入有效的参数"], ref:"滑速为 0 须进空态守卫，不出深度结果" },
   { slug:"materials/hooke-strain", inputs:{s:"-100e6", E:"200e9"}, expect:["-0.00050","-0.050"], ref:"压缩示例 ε=-100e6/200e9=-0.00050（-0.050%），E 保持 200GPa 不变" },
   { slug:"materials/hooke-strain", inputs:{s:"120e6", E:"70e9"}, expect:["0.00171"], ref:"铝合金对照 E=70GPa：ε=120e6/70e9=0.00171" },
