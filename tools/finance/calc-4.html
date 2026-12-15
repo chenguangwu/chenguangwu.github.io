@@ -248,6 +248,7 @@ function __calc4Stop(msg){
   return false;
 }
 function calc(){
+  const __c4En = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
   const __amountRaw = String($('amount').value == null ? '' : $('amount').value).trim();
   const __rateRaw = String($('rate').value == null ? '' : $('rate').value).trim();
   const P = Number(__amountRaw);
@@ -301,21 +302,23 @@ function calc(){
     }
   }
   const summary=[
-    {num:fmt(type==='equal-interest'?firstMonth:firstMonth,2)+((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?" CNY":" 元"),label:'首月还款'},
-    {num:fmt(totalPayment,2),label:'还款总额（元）'},
-    {num:fmt(totalInterest,2),label:'总利息（元）'},
-    {num:n+' 期',label:'还款期数'}
+    {num:fmt(type==='equal-interest'?firstMonth:firstMonth,2)+(__c4En?" CNY":" 元"),label:__c4En?'First payment':'首月还款'},
+    {num:fmt(totalPayment,2),label:__c4En?'Total repayment (CNY)':'还款总额（元）'},
+    {num:fmt(totalInterest,2),label:__c4En?'Total interest (CNY)':'总利息（元）'},
+    {num:n+(__c4En?' periods':' 期'),label:__c4En?'Periods':'还款期数'}
   ];
-  if(type==='equal-principal') summary[0].num = fmt(firstMonth,2)+((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?" CNY":" 元");
+  if(type==='equal-principal') summary[0].num = fmt(firstMonth,2)+(__c4En?" CNY":" 元");
   const __g1=summary.map(s=>`<div class="data-card"><div class="num">${s.num}</div><div class="label">${s.label}</div></div>`).join('');$('summary').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __rounded = Math.abs(years*12-n) > 1e-9;
-  const __g2=`<p>首月还款：<strong>${fmt(firstMonth,2)} 元</strong>${type==='equal-principal'?`，末月还款 <strong>${fmt(lastMonth,2)} 元</strong>`:''}</p><p>还款总额：<strong>${fmt(totalPayment,2)} 元</strong>（利息 ${fmt(totalInterest,2)} 元）</p><p>贷款本金：<strong>${fmt(P,2)} 元</strong></p>${__rounded?`<p style="font-size:12px;color:var(--text-muted);">${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&window.__tbIsEnNow())?`Term uses whole months: ${years} years rounds to ${n} periods (${(n/12).toFixed(2)} years).`:`期限按整月计息：输入 ${years} 年按四舍五入采用 ${n} 期（${(n/12).toFixed(2)} 年）。`}</p>`:''}`;$('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g2=__c4En
+    ? `<p>First payment: <strong>CNY ${fmt(firstMonth,2)}</strong>${type==='equal-principal'?`; last payment <strong>CNY ${fmt(lastMonth,2)}</strong>`:''}</p><p>Total repayment: <strong>CNY ${fmt(totalPayment,2)}</strong> (interest CNY ${fmt(totalInterest,2)})</p><p>Loan principal: <strong>CNY ${fmt(P,2)}</strong></p>${__rounded?`<p style="font-size:12px;color:var(--text-muted);">Term uses whole months: ${years} years rounds to ${n} periods (${(n/12).toFixed(2)} years).</p>`:''}`
+    : `<p>首月还款：<strong>${fmt(firstMonth,2)} 元</strong>${type==='equal-principal'?`，末月还款 <strong>${fmt(lastMonth,2)} 元</strong>`:''}</p><p>还款总额：<strong>${fmt(totalPayment,2)} 元</strong>（利息 ${fmt(totalInterest,2)} 元）</p><p>贷款本金：<strong>${fmt(P,2)} 元</strong></p>${__rounded?`<p style="font-size:12px;color:var(--text-muted);">期限按整月计息：输入 ${years} 年按四舍五入采用 ${n} 期（${(n/12).toFixed(2)} 年）。</p>`:''}`;$('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const tbody = $('schedule').querySelector('tbody');
   const shown = schedule.length>13 ? schedule.filter(r=>r.i<=12||r.i===schedule.length) : schedule;
   let rows = shown.map(r=>`<tr><td>第 ${r.i} 期</td><td>${fmt(r.monthly,2)}</td><td>${fmt(r.principal,2)}</td><td>${fmt(r.interest,2)}</td><td>${fmt(r.balance,2)}</td></tr>`);
   if(schedule.length>13){
     const omittedStart=13, omittedEnd=schedule.length-1;
-    rows.splice(12,0,`<tr class="omitted-row" style="background:var(--bg-soft,#f6f6f6);color:var(--text-muted);"><td colspan="5">第 ${omittedStart}–${omittedEnd} 期已省略（共 ${omittedEnd-omittedStart+1} 期）；完整逐期本金、利息与余额请点击「导出明细 CSV」。</td></tr>`);
+    rows.splice(12,0,`<tr class="omitted-row" style="background:var(--bg-soft,#f6f6f6);color:var(--text-muted);"><td colspan="5">${__c4En?`Periods ${omittedStart}–${omittedEnd} omitted (${omittedEnd-omittedStart+1} periods); click "Export detail CSV" for the full principal, interest and balance breakdown.`:`第 ${omittedStart}–${omittedEnd} 期已省略（共 ${omittedEnd-omittedStart+1} 期）；完整逐期本金、利息与余额请点击「导出明细 CSV」。`}</td></tr>`);
   }
   const __g3=rows.join('');tbody.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const fullBody=$('scheduleFull') && $('scheduleFull').querySelector('tbody');
@@ -325,8 +328,12 @@ function calc(){
   }
   const note=$('scheduleNote');
   if(note) note.textContent = schedule.length>13
-    ? `表格仅展示前 12 期与第 ${schedule.length} 期，中间 ${schedule.length-13} 期已在表内标注省略；CSV 导出包含全部 ${schedule.length} 期，各期本金、利息、月供与汇总使用同一份计算数据。`
-    : `当前共 ${schedule.length} 期，表格已完整展示全部期数。`;
+    ? (__c4En
+      ? `The table shows the first 12 periods and period ${schedule.length}; the ${schedule.length-13} periods in between are marked as omitted. The CSV export covers all ${schedule.length} periods, and principal, interest, payment and totals all use the same calculation.`
+      : `表格仅展示前 12 期与第 ${schedule.length} 期，中间 ${schedule.length-13} 期已在表内标注省略；CSV 导出包含全部 ${schedule.length} 期，各期本金、利息、月供与汇总使用同一份计算数据。`)
+    : (__c4En
+      ? `All ${schedule.length} periods are shown.`
+      : `当前共 ${schedule.length} 期，表格已完整展示全部期数。`);
 }
 function copyRes(){ ToolBox.copyText($('res').innerText.replace(/\n+/g,'；'),'已复制结果'); }
 function resetAll(){ $('amount').value=1000000; $('rate').value=4.2; $('years').value=30; $('type').value='equal-interest'; calc(); }

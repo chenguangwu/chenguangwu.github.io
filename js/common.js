@@ -3779,6 +3779,24 @@ document.addEventListener('DOMContentLoaded', enhanceNumberInputs);
     if (!selLabel) {
       trigger.setAttribute('data-i18n-aria', 'tool.select_option');
       trigger.setAttribute('data-i18n-aria-fb', '选择选项');
+    } else {
+      // 页面可能自己按语言改写 <select> 的 aria-label（如 bond-yield 的「付息次数/年」），
+      // 但 trigger 是初始化那一刻拷贝的快照，切语言后仍是旧值 ⇒ 监听语言变化重算。
+      function refreshTriggerAria() {
+        var cur = sel.getAttribute('aria-label') || sel.getAttribute('title') || sel.getAttribute('placeholder') || '';
+        if (!cur && sel.id) {
+          var lab = document.querySelector('label[for="' + sel.id.replace(/"/g, '\\"') + '"]');
+          if (lab) cur = (lab.textContent || '').trim();
+        }
+        if (cur) trigger.setAttribute('aria-label', cur);
+      }
+      document.addEventListener('toolbox:langchange', refreshTriggerAria);
+      document.addEventListener('toolbox:dictready', refreshTriggerAria);
+      // 页面也可能在任意时刻改写自己的 <select aria-label>（例如切语言重算后），
+      // 用 MutationObserver 直接跟随，避免错过事件或初始化顺序问题。
+      try {
+        new MutationObserver(refreshTriggerAria).observe(sel, { attributes: true, attributeFilter: ['aria-label', 'title', 'placeholder'] });
+      } catch (e) {}
     }
     var valSpan = document.createElement('span');
     valSpan.className = 'tb-select-value';
