@@ -214,10 +214,12 @@
         <input type="number" id="conc" value="100" min="1" max="100" step="any" oninput="calc()" placeholder="e.g. 5 (1–100)">
       </div>
       <div>
-        <label for="targetConc">目标有效浓度（%，选填）</label>
-        <input type="number" id="targetConc" value="" min="0" max="100" step="any" oninput="calc()" placeholder="e.g. 0.05; for disinfection follow the product label">
+        <label for="targetConc">目标有效成分浓度（%，按产品标签；消毒示例用途必填）</label>
+        <input type="number" id="targetConc" value="" min="0" max="100" step="any" oninput="calc()" placeholder="如 0.05（按产品标签；消毒用途必填）">
       </div>
     </div>
+
+    <p class="formula-desc" data-zh="浓度单位说明：原液与目标有效成分浓度均按产品质量/体积百分比（g/100 mL，w/v %）填写，数值取自产品标签；消毒用途须按标签目标有效成分浓度与所需最终体积计算，稀释后浓度不能高于原液。消毒接触时间（作用时间）、适用对象与安全防护以产品标签和说明书为准，本工具不计算、也不承诺消毒效果。">浓度单位说明：原液与目标有效成分浓度均按产品质量/体积百分比（g/100 mL，w/v %）填写，数值取自产品标签；消毒用途须按标签目标有效成分浓度与所需最终体积计算，稀释后浓度不能高于原液。消毒接触时间（作用时间）、适用对象与安全防护以产品标签和说明书为准，本工具不计算、也不承诺消毒效果。</p>
 
     <div class="toolbar">
       <div id="dilution_ratioPresets"></div><button type="button" class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__dilution_ratioExport()">导出明细 CSV</button>
@@ -265,9 +267,9 @@
 <ul class="dd-list">
 <li>物业保洁集中配液时，按区域脏污选比例，批量算出每桶原液与加水量，保证浓度一致。</li>
 <li>家政按污渍类型选浓度，重油污用低倍数（如 1:10），日常地面用高倍数（如 1:100）。</li>
-<li>按消毒剂标签说明配比（如 84 消毒液 1:100），确保达到有效消毒浓度又不过量刺激。</li>
+<li>消毒用途须按产品标签的目标有效成分浓度、所需最终体积与接触时间配置，不能仅凭固定体积比推断消毒效果。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">84 消毒液 1:100 配 1 升示例</div><div class="dd-ex-body">目标 1 升、比例 1:100（1 份原液兑 100 份水），则原液约 9.9 mL（1000 ÷ 101 ≈ 9.9）、加水约 990.1 mL（原液占总量的 1/101）；现配现用，配制后 24 小时内用完，余液勿留存。</div></div>
+<div class="dd-example"><div class="dd-ex-title">按标签目标有效成分浓度配 1 升示例</div><div class="dd-ex-body">目标最终体积 1 L、原液有效成分浓度 5%（按标签）、目标有效成分浓度 0.05%（按标签）：原液用量 = 1000 mL × 0.05% ÷ 5% = 10 mL，加水约 990 mL；接触时间（作用时间）以产品标签为准。该计算为按体积加和近似的配液估算，不保证消毒效力。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>不同清洁剂稀释比例一样吗？</dt><dd>不一样，必须按产品标签或 MSDS 执行；强酸、强碱、含氯消毒剂各有安全浓度，混用前先看清成分。</dd>
@@ -321,9 +323,9 @@ var PRESETS = [
   {id:'floor_heavy', name:'重垢地面清洁', ratio:40, icon:'🧽'},
   {id:'carpet', name:'地毯清洗', ratio:30, icon:'🧶'},
   {id:'glass', name:'玻璃清洁', ratio:80, icon:'🪟'},
-  {id:'toilet', name:'卫生间清洁示例（非消毒承诺）', ratio:150, icon:'🚽'},
+  {id:'toilet', name:'卫生间消毒示例（须按标签浓度计算，非消毒承诺）', ratio:150, icon:'🚽', disinfect:true},
   {id:'kitchen', name:'厨房除油', ratio:25, icon:'🍳'},
-  {id:'dish', name:'餐具浸泡示例（非消毒承诺）', ratio:300, icon:'🍽️'},
+  {id:'dish', name:'餐具浸泡消毒示例（须按标签浓度计算，非消毒承诺）', ratio:300, icon:'🍽️', disinfect:true},
   {id:'wall', name:'墙面清洁', ratio:60, icon:'🏠'}
 ];
 var currentMode = 'preset';
@@ -370,7 +372,7 @@ function renderPresets(){
   PRESETS.forEach(function(p){
     html += '<button type="button" class="preset-item' + (p.id === currentPreset ? ' active' : '') + '" aria-pressed="' + (p.id === currentPreset ? 'true' : 'false') + '" onclick="selectPreset(\'' + p.id + '\')">' +
       '<span class="pname">' + p.icon + ' ' + p.name + '</span>' +
-      '<span class="pratio">1:' + p.ratio + '</span></button>';
+      '<span class="pratio">' + (p.disinfect ? '按标签目标浓度' : '1:' + p.ratio) + '</span></button>';
   });
   const __g1=html;document.getElementById('presetList').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
@@ -418,6 +420,11 @@ function calc(){
     totalVol = Number(document.getElementById('totalVolP').value.trim());
     pName = p.icon + ' ' + p.name;
     if(document.getElementById('totalVolP').value.trim()===''||!isFinite(totalVol)||totalVol<=0){__lastResult=null;document.getElementById('bigResult').innerHTML='<div class="lbl">⚠ 请填写大于 0 的稀释液总量。</div>';document.getElementById('ratioGrid').innerHTML='';return;}
+    if(p.disinfect && !isFinite(targetConc)){
+      __lastResult=null;
+      document.getElementById('bigResult').innerHTML='<div class="lbl">⚠ 该消毒示例用途不能仅凭固定体积比配液：请填写产品标签的目标有效成分浓度（%，如 0.05），按目标浓度与所需最终体积计算；固定示例比例不代表消毒效力，接触时间以标签为准。</div>';
+      document.getElementById('ratioGrid').innerHTML='';return;
+    }
   } else {
     var rawN=document.getElementById('ratioN').value.trim();
     ratioN = Number(rawN);
@@ -452,8 +459,10 @@ function calc(){
     origPct: origPct, effective: effective.toFixed(3)
   };
 
+  var noteLine = '';
+  if(isFinite(targetConc)) noteLine = '<div class="lbl">' + (__dlIsEn() ? 'Concentration-based estimate; disinfectant contact time and efficacy follow the product label. The tool does not calculate or guarantee disinfection efficacy.' : '按目标有效成分浓度估算配液；消毒接触时间与效果以产品标签为准，本工具不计算也不承诺消毒效果。') + '</div>';
   const __g4='<div class="num">'+ratioText+'</div>' +
-    '<div class="lbl">' + pName + ' · 稀释液 ' + totalVol + ' L</div>';document.getElementById('bigResult').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+    '<div class="lbl">' + pName + ' · 稀释液 ' + totalVol + ' L</div>' + noteLine;document.getElementById('bigResult').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
   var html = '';
   html += '<div class="ratio-card"><div class="v">' + __fmtMl(originalMl) + ' ml</div><div class="l">' + __dl('stock') + '</div></div>';

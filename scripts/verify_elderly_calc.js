@@ -26,8 +26,9 @@ const CASES = [
   "inputs": {
     "age": "113"
   },
-  "expect": [ "113 年龄" ],
-  "ref": "auto-restore"
+  "clicks": ["for(var i=1;i<=10;i++){document.getElementById('a'+i).value=(i===2||i===3?5:10);}document.getElementById('a8').value=15;document.getElementById('a9').value=15;document.getElementById('cog').value='0';calc();"],
+  "expect": [ "113 岁", "无依赖" ],
+  "ref": "第759批：显式选满 10 项 ADL（满分 100）+ 认知正常 + 年龄 113 → 无依赖并回显 113 岁；未选 ADL 时不再自动出结论。"
 },
 {
   "slug": "elderly/assessor-36",
@@ -152,7 +153,7 @@ const CASES = [
   "expect": ["BPTR OK"],
   "ref": "①选填心率(30–220)/血糖(1–40)越界不入库；②排序主键为测量日期、同日以录入 ts 次级键，不按录入顺序；③localStorage 写失败时回滚刚推入记录、提示保存失败，不得显示已保存/成功。旧版选填不校验、按 ts 排序、save 吞异常恒提示成功。"
 },
-{ slug:"elderly/assessor-35", inputs:{"age":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug:"elderly/assessor-35", inputs:{"age":""}, expect:["请先完成全部 10 项 Barthel 条目与认知状态选择"], ref:"第759批：未作答任何 ADL 时只提示请先完成全部 10 项与认知选择，不输出任何等级结论（NUMCLR）。" },
 {
   slug: "elderly/medication-schedule",
   inputs: { startDate: "2026-03-01", days: "3" },
@@ -167,6 +168,11 @@ const CASES = [
 { slug:"elderly/medication-schedule", inputs:{startDate:"2026-03-01",days:"3"}, clicks:["var before=list[0].name;var ok=__medication_scheduleRestore({startDate:'2026-04-01'});var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='MEDOLD '+((!ok&&list[0].name===before&&h.indexOf('缺少完整药物清单')>=0)?'OK':'BAD');"], expect:["MEDOLD OK"], ref:"旧记录无 __meds 时必须拒绝恢复且不覆盖当前药单，并提示无法安全恢复。" },
 { slug:"elderly/medication-schedule", inputs:{startDate:"2026-03-01",days:"30"}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/elderly/medication-schedule.html','utf8');list.length=0;list.push({name:'药A',dose:'1片',interval:'1',first:'00:00'},{name:'药B',dose:'1片',interval:'1',first:'00:00'});renderInputs();render();var h=document.getElementById('result').innerHTML;var ok=h.indexOf('排程超过 1000 条')>=0&&h.indexOf('当前共 1440 条')>=0&&src.indexOf('stats.total>1000')>=0&&(src.split('stats.total>1000').length-1)>=2;document.getElementById('__tbProbe').textContent='MEDCAP '+(ok?'OK':'BAD h='+h.slice(0,60));"], expect:["MEDCAP OK"], ref:"两种药每小时一次、观察 30 天共 1440 条，超过 1000 上限时预览与导出均阻止，明确列出总数，不能静默截断成 1000 条不完整计划。" },
   { slug: "elderly/assessor-37", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/elderly/assessor-37.html','utf8');var ok=h.indexOf('有效性趋势')<0&&h.indexOf('__tbScore=__assessor_37Score')<0&&h.indexOf('window.__assessor37State')>=0&&h.indexOf('rec.__total=st.total')>=0&&h.indexOf('历史记录（非当前评估）')>=0;document.getElementById('__tbProbe').textContent='ASS744 '+(ok?'OK':'BAD');"], expect: ["ASS744 OK"], ref: "第744批：assessor-37 结构化保存五维分/总分/均值/等级/建议，移除关键词通过与有效性趋势，导出区分当前与历史，节流补记尾随变更。" },
+
+  { slug:"elderly/assessor-35", clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/elderly/assessor-35.html','utf8');var ok=src.indexOf('WS/T 431—2023')>=0&&src.indexOf('无依赖、61–99 分为轻度依赖、41–60 分为中度依赖、≤40 分为重度依赖')>=0&&src.indexOf('仅作照护提示，不参与分级')>=0&&src.indexOf('四级（自理）')<0&&src.indexOf('每周探访1次')<0;document.getElementById('__tbProbe').textContent='EL35A '+((ok)?'OK':'BAD');"], expect:["EL35A OK"], ref:"第759批：按 WS/T 431—2023 表1 自理能力分级改写公式与文案，删除四级/三级自创分级与固定探访频次。" }
+  ,{ slug:"elderly/assessor-35", inputs:{age:"80"}, clicks:["function setAll(score){var ids=['a1','a2','a3','a4','a5','a6','a7','a8','a9','a10'];var max=[10,5,5,10,10,10,10,15,15,10];var rem=score;for(var i=0;i<10;i++){var v=Math.min(rem,max[i]);rem-=v;document.getElementById(ids[i]).value=String(v);}document.getElementById('cog').value='1';calc();}var r='';setAll(61);r=document.getElementById('res').innerHTML;var ok61=r.indexOf('轻度依赖')>=0;setAll(60);r=document.getElementById('res').innerHTML;var ok60=r.indexOf('中度依赖')>=0&&r.indexOf('每日探访')<0&&r.indexOf('每周探访')<0;setAll(40);r=document.getElementById('res').innerHTML;var ok40=r.indexOf('重度依赖')>=0;setAll(100);r=document.getElementById('res').innerHTML;var ok100=r.indexOf('无依赖')>=0&&r.indexOf('认知状况仅作照护提示')>=0&&r.indexOf('不提高或改变')>=0;document.getElementById('__tbProbe').textContent='EL35B '+((ok61&&ok60&&ok40&&ok100)?'OK':'BAD 61:'+ok61+' 60:'+ok60+' 40:'+ok40+' 100:'+ok100);"], expect:["EL35B OK"], ref:"第759批：阈值边界 61→轻度、60→中度、40→重度、100→无依赖；认知轻度下降不改变 100 分无依赖等级且明确仅作照护提示；结果不输出固定探访频次。" }
+  ,{ slug:"elderly/assessor-35", clicks:["calc();var r=document.getElementById('res').innerHTML;var ok=r.indexOf('请先完成全部 10 项')>=0&&r.indexOf('无依赖')<0&&r.indexOf('轻度依赖')<0&&r.indexOf('中度依赖')<0&&r.indexOf('重度依赖')<0;document.getElementById('__tbProbe').textContent='EL35C '+((ok)?'OK':'BAD '+r.slice(0,120));"], expect:["EL35C OK"], ref:"第759批：首屏所有 ADL 下拉为未评估占位，加载即 calc 也不输出任何等级结论。" }
+  ,{ slug:"elderly/assessor-35", inputs:{age:""}, clicks:["for(var i=1;i<=10;i++){document.getElementById('a'+i).value=String(document.getElementById('a'+i).options[document.getElementById('a'+i).options.length-1].value);}document.getElementById('cog').value='0';calc();var r=document.getElementById('res').innerHTML;var ok=r.indexOf('请填写必要的输入参数后再计算')>=0&&r.indexOf('%')<0&&r.indexOf('依赖')<0;document.getElementById('__tbProbe').textContent='EL35D '+((ok)?'OK':'BAD '+r.slice(0,120));"], expect:["EL35D OK"], ref:"第759批：ADL 全部作答但年龄为空时仍给明确输入提示，不出分级。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
