@@ -252,9 +252,9 @@ const CASES = [
   {
     slug: "finance/salary-calculator",
     inputs: { monthsPerYear: "13" },
-    clicks: ["currentMode='monthly';var d=document.getElementById.bind(document);d('salary').value='20000';d('baseSalary').value='20000';d('housingBase').value='20000';d('threshold').value='5000';d('monthsPerYear').value='12';calculate();var t12=d('annualTax').textContent;d('monthsPerYear').value='13';calculate();var t13=d('annualTax').textContent;d('__tbProbe').textContent='SALM13 '+(t12==='¥5,880'&&t13==='¥6,580'?'OK':'BAD');"],
+    clicks: ["currentMode='monthly';var d=document.getElementById.bind(document);d('salary').value='20000';d('baseSalary').value='20000';d('housingBase').value='20000';d('threshold').value='5000';d('monthsPerYear').value='12';calculate();var t12=d('annualTax').textContent;d('monthsPerYear').value='13';calculate();var t13=d('annualTax').textContent;d('__tbProbe').textContent='SALM13 '+(t12==='¥5,880'&&t13==='¥7,880'?'OK':'BAD');"],
     expect: ["SALM13 OK"],
-    ref: "第124批 F-N100 年度扣除同口径：独立复算（月薪 20000、社保 22.5%、起征点 5000、专项 3500/月、无年终奖）——12 月 240000−54000−60000−42000=84000 → 84000×10%−2520=5880；13 月 260000−58500−65000−45500=91000 → 91000×10%−2520=6580（旧版固定乘 12 得 7430）。探针同一次用例内连算两态，旧源码两值都不同 ⇒ 变红；默认 12 月单态不产生该探针 ⇒ 零逃生。"
+    ref: "第124批 F-N100 + 第473批 13 薪口径：独立复算（月薪 20000、社保 22.5%、起征点 5000、专项 3500/月、无年终奖）——12 月 240000−54000−60000−42000=84000 → 84000×10%−2520=5880；13 薪时年度收入 260000，但社保/起征点/专项的扣除月数封顶 12 个月（13 薪是额外一次发薪，不是第 13 个扣除月）⇒ 260000−54000−60000−42000=104000 → 104000×10%−2520=7880（旧版把扣除也乘 13 得 6580，属高估扣除低估税额）。探针同一次用例内连算两态，旧源码 13 月值得 6580 ⇒ 变红；默认 12 月单态不产生该探针 ⇒ 零逃生。"
   },
   {
     slug: "finance/salary-calculator",

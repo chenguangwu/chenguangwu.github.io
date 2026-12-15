@@ -245,6 +245,7 @@ window.__tbIsEnNow = window.__tbIsEnNow || function () {
       <div>
         <label for="bonus">年终奖（元/年）</label>
         <input type="number" id="bonus" value="0" oninput="calculate()" placeholder="如 0">
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">默认并入综合所得计税；2027-12-31 前全年一次性奖金还可选择单独计税（奖金 ÷12 查月度税率表），本页不提供该口径，需自行比较择优。</div>
       </div>
     </div>
 
@@ -803,6 +804,8 @@ function calculate(){
     return;
   }
 
+  const deductionMonths = Math.min(12, monthsPerYear); // 社保与各项扣除的年度月数上限为 12
+
   let monthlySalary, annualSalary;
   if(currentMode === 'monthly'){
     monthlySalary = salaryInput;
@@ -875,9 +878,10 @@ function calculate(){
   const effectiveRate = monthlySalary > 0 ? (monthlyTax / monthlySalary * 100) : 0;
   const takeHomeRate = monthlySalary > 0 ? (netMonthly / monthlySalary * 100) : 0;
 
-  const annualInsurance = totalInsuranceMonthly * monthsPerYear;
-  // F-N100：起征点与专项附加扣除与年社保同按 monthsPerYear 折算，避免「社保按 N 月、扣除固定按 12 月」的口径冲突。
-  const annualTaxable = Math.max(0, annualSalary - annualInsurance - threshold * monthsPerYear - totalSpecialMonthly * monthsPerYear);
+  const annualInsurance = totalInsuranceMonthly * deductionMonths;
+  // F-N100 / 第473批：13 薪属额外一次发薪，但社保与基本减除、专项附加扣除的年度月数上限为 12 个月，
+  // 故扣除类一律按 min(12, 计薪月数) 折算，仅年度收入按实际计薪月数计，避免高估扣除、低估税额。
+  const annualTaxable = Math.max(0, annualSalary - annualInsurance - threshold * deductionMonths - totalSpecialMonthly * deductionMonths);
   let annualTax = 0;
   let annualMarginalRate = 0;
   let annualBracketIndex = 0;
@@ -918,8 +922,8 @@ function calculate(){
   // F-N100 / F-N99：把当前采用的年度口径与明细卡口径写明，避免同屏混用月度与年度。
   if(__scopeNote){
     __scopeNote.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:6px 0;">' + (__en
-      ? 'Annual figures use ' + monthsPerYear + ' pay month(s)/year; the basic deduction and itemized deductions are scaled by the same ' + monthsPerYear + ' month(s) (estimate only; official annual filing prevails). Detail figures below are ' + (__annual ? 'annual totals' : 'monthly amounts') + '.'
-      : '年度口径按每年 ' + monthsPerYear + ' 个计薪月换算，起征点与专项附加扣除同步按 ' + monthsPerYear + ' 个月计（估算口径，正式申报以税务机关年度汇算为准）。以下明细为' + (__annual ? '全年合计' : '每月金额') + '。') + '</div>';
+      ? 'Annual income uses ' + monthsPerYear + ' pay month(s)/year, but social insurance, the basic deduction and itemized deductions are capped at ' + deductionMonths + ' month(s) (a 13th-month payment is extra pay, not a 13th deduction month; estimate only, official annual filing prevails). Detail figures below are ' + (__annual ? 'annual totals' : 'monthly amounts') + '.'
+      : '年度收入按每年 ' + monthsPerYear + ' 个计薪月换算；五险一金、起征点与专项附加扣除最多按 ' + deductionMonths + ' 个月计（13 薪属额外一次发薪，不等于第 13 个扣除月；估算口径，正式申报以年度汇算为准）。以下明细为' + (__annual ? '全年合计' : '每月金额') + '。') + '</div>';
   }
 
   const displaySalary = currentMode === 'monthly' ? monthlySalary : annualSalary;

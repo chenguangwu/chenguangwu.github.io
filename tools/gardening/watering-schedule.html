@@ -325,10 +325,10 @@ const PLANTS = {
   '虎皮兰':{water:'耐旱',baseFreq:14,baseAmount:0.5,principle:'干透浇透',tip:'冬季可断水，怕涝'},
   '散尾葵':{water:'喜湿',baseFreq:4,baseAmount:1.0,principle:'保持湿润，叶面喷水',tip:'空气干燥叶尖易枯'},
 
-  '多肉':{water:'耐旱',baseFreq:12,baseAmount:0.4,principle:'干透浇透，控水',tip:'夏季休眠减水，叶面勿积水'},
-  '仙人球':{water:'极耐旱',baseFreq:20,baseAmount:0.3,principle:'宁干勿湿',tip:'冬季断水，年年开花'},
+  '多肉':{water:'耐旱',baseFreq:12,baseAmount:0.4,principle:'干透浇透，控水',tip:'夏季休眠减水，叶面勿积水',summerDorm:true},
+  '仙人球':{water:'极耐旱',baseFreq:20,baseAmount:0.3,principle:'宁干勿湿',tip:'冬季断水，年年开花',summerDorm:true},
   '芦荟':{water:'耐旱',baseFreq:12,baseAmount:0.4,principle:'干透浇透',tip:'叶心勿积水，沙质土排水'},
-  '玉露':{water:'耐旱',baseFreq:10,baseAmount:0.3,principle:'控水，散光养护',tip:'夏季休眠严格控水'},
+  '玉露':{water:'耐旱',baseFreq:10,baseAmount:0.3,principle:'控水，散光养护',tip:'夏季休眠严格控水',summerDorm:true},
 
   '月季':{water:'喜湿',baseFreq:3,baseAmount:1.5,principle:'见干见湿，花前充足',tip:'避开叶面浇水防黑斑病'},
   '茉莉':{water:'喜湿',baseFreq:2,baseAmount:1.5,principle:'保持湿润，夏季勤浇',tip:'花后修剪减少浇水量'},
@@ -405,6 +405,18 @@ function __wsEn(){ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.
 
 function escapeHtml(s){return ToolBox.escHtml(s);}
 
+// 季节系数：CAM 多肉类夏季高温休眠时方向与通用“夏季多浇”相反，单独按控水处理
+function seasonAdj(plant, seasonKey){
+  const s=SEASONS[seasonKey]||SEASONS.spring;
+  const se=SEASONS_EN[seasonKey]||{};
+  if(seasonKey==='summer'&&plant&&plant.summerDorm){
+    return {freqMul:1.6, amountMul:0.6,
+      note:'高温休眠期控水：间隔延长、单次减量，盆土干透再少量给水',
+      noteEn:'Heat-dormancy water control: longer intervals, smaller amounts; water sparingly only after the soil dries out'};
+  }
+  return {freqMul:s.freqMul, amountMul:s.amountMul, note:s.note, noteEn:se.note||s.note};
+}
+
 function planInputsValid(){
   const plantName=document.getElementById('plant').value;
   const seasonKey=document.getElementById('season').value;
@@ -431,10 +443,11 @@ function calc(){
   const env=ENVS[envKey], ee=ENVS_EN[envKey];
 
   // 计算调整后频率（天）
-  const rawFreq=plant.baseFreq*season.freqMul*env.freqMul;
+  const sAdj=seasonAdj(plant, seasonKey);
+  const rawFreq=plant.baseFreq*sAdj.freqMul*env.freqMul;
   const freq=Math.max(1, Math.round(rawFreq));
   // 单次水量（ml）= 花盆直径 × 基础系数 × 季节系数 × 环境系数 × 10
-  const amount=Math.round(potSize*plant.baseAmount*season.amountMul*env.amountMul*10);
+  const amount=Math.round(potSize*plant.baseAmount*sAdj.amountMul*env.amountMul*10);
   // 月浇水次数
   const monthTimes=Math.round(30/freq);
   // 月浇水量
@@ -468,7 +481,7 @@ function calc(){
     <h4 style="margin-top:14px;margin-bottom:8px;">📋 ${en?'Watering plan':'浇水方案'}</h4>
     <div class="note-item"><strong>${en?'Principle:':'浇水原则：'}</strong>${escapeHtml(en?pe.principle:plant.principle)}</div>
     <div class="note-item"><strong>${en?'Water preference:':'喜水性：'}</strong><span style="color:${waterColor};">${escapeHtml(en?pe.water:plant.water)}</span> · ${en?'Base interval':'基础间隔'} ${plant.baseFreq} ${en?'days':'天'}</div>
-    <div class="note-item"><strong>${en?'Season adjustment:':'季节调整：'}</strong>${escapeHtml(en?se.note:season.note)}（${en?'frequency':'频率'}×${season.freqMul}，${en?'amount':'水量'}×${season.amountMul}）</div>
+    <div class="note-item"><strong>${en?'Season adjustment:':'季节调整：'}</strong>${escapeHtml(en?(sAdj.noteEn||sAdj.note):sAdj.note)}（${en?'frequency':'频率'}×${sAdj.freqMul}，${en?'amount':'水量'}×${sAdj.amountMul}）</div>
     <div class="note-item"><strong>${en?'Environment adjustment:':'环境调整：'}</strong>${escapeHtml(en?ee.note:env.note)}（${en?'frequency':'频率'}×${env.freqMul}，${en?'amount':'水量'}×${env.amountMul}）</div>
     <div class="note-item"><strong>${en?'Specific tips:':'专属提示：'}</strong>${escapeHtml(en?pe.tip:plant.tip)}</div>
 
@@ -495,8 +508,9 @@ function buildPlanText(){
   const se=SEASONS_EN[seasonKey]||{};
   const env=ENVS[envKey];
   const ee=ENVS_EN[envKey]||{};
-  const freq=Math.max(1,Math.round(plant.baseFreq*season.freqMul*env.freqMul));
-  const amount=Math.round(potSize*plant.baseAmount*season.amountMul*env.amountMul*10);
+  const sAdj=seasonAdj(plant, seasonKey);
+  const freq=Math.max(1,Math.round(plant.baseFreq*sAdj.freqMul*env.freqMul));
+  const amount=Math.round(potSize*plant.baseAmount*sAdj.amountMul*env.amountMul*10);
   const monthTimes=Math.round(30/freq);
   const pName=en?(pe.name||plantName):plantName;
   const sName=en?(se.name||season.name):season.name;
@@ -504,7 +518,7 @@ function buildPlanText(){
   const principle=en?(pe.principle||plant.principle):plant.principle;
   const water=en?(pe.water||plant.water):plant.water;
   const tip=en?(pe.tip||plant.tip):plant.tip;
-  const sNote=en?(se.note||season.note):season.note;
+  const sNote=en?(sAdj.noteEn||sAdj.note):sAdj.note;
   const eNote=en?(ee.note||env.note):env.note;
   let txt='═══════════════════════════\n   '+(en?pName+' Watering Plan':pName+' 浇水计划')+'\n═══════════════════════════\n\n';
   txt+=(en?'Season: ':'季节：')+sName+'\n'+(en?'Environment: ':'环境：')+eName+'\n'+(en?'Pot: ':'花盆：')+potSize+'cm\n\n';
@@ -542,8 +556,9 @@ function savePlan(){
   const plant=PLANTS[plantName];
   const season=SEASONS[seasonKey];
   const env=ENVS[envKey];
-  const freq=Math.max(1,Math.round(plant.baseFreq*season.freqMul*env.freqMul));
-  const amount=Math.round(potSize*plant.baseAmount*season.amountMul*env.amountMul*10);
+  const sAdj=seasonAdj(plant, seasonKey);
+  const freq=Math.max(1,Math.round(plant.baseFreq*sAdj.freqMul*env.freqMul));
+  const amount=Math.round(potSize*plant.baseAmount*sAdj.amountMul*env.amountMul*10);
   const plans=getPlans();
   plans.push({
     plant:plantName,season:seasonKey,env:envKey,
