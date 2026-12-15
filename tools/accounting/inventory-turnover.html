@@ -271,7 +271,7 @@ const cogs=num('cogs'),inv=num('inv');
             const turn=cogs/inv;
             const __g2=dataGrid([
                 [turn.toFixed(2),'存货周转率 (次/年)'],
-                [(365/turn).toFixed(1),'周转天数 (天)（按 365 天/年）'],
+                [(365/turn).toFixed(1),((typeof window.__tbIsEnNow==='function'&&window.__tbIsEnNow())?'Turnover days (365-day year)':'周转天数 (天)（按 365 天/年）')],
                 [(inv/cogs).toFixed(4), '存货占销货成本比'],
                 [(turn/12).toFixed(3), '月均周转率 (次/月，按 12 个月/年)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
@@ -327,7 +327,7 @@ function __inventory_turnoverExtras(){
     var cogs=num('cogs'),inv=num('inv');
     var turn=cogs/inv;
     if (!isFinite(__inventory_turnoverNum('cogs')) || !isFinite(__inventory_turnoverNum('inv'))) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     TBKit.matrix.table('#inventory_turnoverTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
@@ -366,7 +366,7 @@ function __itChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar)return;
   var cogs=num('cogs'),inv=num('inv');
   if(!isFinite(cogs)||!isFinite(inv)||inv<=0)return;
-  var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
+  var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&window.__tbIsEnNow());
   TBKit.chart.bar('#inventory_turnoverChart',{title:en?'COGS vs Average Inventory':'销售成本 vs 平均存货',labels:[en?'COGS':'销售成本',en?'Avg Inventory':'平均存货'],series:[{name:en?'Amount (元)':'金额 (元)',data:[cogs,inv]}]});
 }
 var __itFn=calcTool;calcTool=function(){try{__itFn();}catch(e){}try{__itChart();}catch(e){}};
@@ -384,7 +384,7 @@ document.addEventListener('toolbox:langchange',function(){try{__itChart();}catch
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -397,5 +397,27 @@ document.addEventListener('toolbox:langchange',function(){try{__itChart();}catch
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calcTool'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>
