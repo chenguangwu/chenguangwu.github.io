@@ -896,16 +896,17 @@ const CASES = [
 },
 {
   "slug": "cardiology/pericardial-effusion",
-  "inputs": { "distribution": "circum", "depth": "22", "signsAssessed": "negative" },
-  "expect": ["无心包填塞征象", "已评估且所选征象均阴性"],
-  "ref": "03-152 明确阴性：选择「已评估，均阴性」后才输出无填塞征象，且提示仍须结合积液量与病因。"
+  "inputs": { "distribution": "circum", "depth": "22" },
+  "clicks": ["['raCollapse','rvCollapse','ivc','respVar','hypotension','jvd','muffled','pulsus'].forEach(function(k){document.getElementById(k).value='no';});calc();"],
+  "expect": ["8 项征象均已评估且均阴性"],
+  "ref": "第739批 三态改造：8 项均显式选「无」才判均阴性；旧版单个 signsAssessed=negative 掩盖未逐项评估。期望同时断言均阴性文案出现且旧串「无心包填塞征象」不再存在（未列入期望的旧串在源码已删除）。"
 },
 {
   "slug": "cardiology/pericardial-effusion",
   "inputs": { "distribution": "circum", "depth": "22" },
-  "checkIds": ["raCollapse"],
-  "expect": ["已记录阳性征象"],
-  "ref": "03-152 部分阳性：勾选右房塌陷即视为已评估阳性，显示阳性征象记录。"
+  "clicks": ["document.getElementById('raCollapse').value='yes';calc();"],
+  "expect": ["已记录填塞征象（1 项）", "未完整评估（7 项未评估"],
+  "ref": "第739批 三态改造：仅右房塌陷选「有」，其余 7 项保持未评估；输出阳性记录同时明确 7 项未评估不代表阴性。"
 },
 {
   "slug": "cardiology/aspirin-prevention",
@@ -1022,9 +1023,9 @@ const CASES = [
 {
   "slug": "cardiology/pericardial-effusion",
   "inputs": { "distribution": "circum", "depth": "22" },
-  "checkIds": ["rvCollapse", "hypotension"],
-  "expect": ["已记录填塞征象", "不按数量分期或估算概率"],
-  "ref": "03-162 有限勾选组合不得写确诊：右室塌陷+低血压旧版输出「确诊」并直接穿刺；现为临床高度疑诊，保留紧急床旁复核/穿刺提示。"
+  "clicks": ["document.getElementById('rvCollapse').value='yes';document.getElementById('hypotension').value='yes';calc();"],
+  "expect": ["已记录填塞征象（2 项）", "不按数量分期或估算概率"],
+  "ref": "第739批 三态改造：右室塌陷+低血压两项选「有」，其余未评估；保留不按数量分期的口径与紧急评估提示。"
 },
 {
   "slug": "cardiology/pericardial-effusion",
