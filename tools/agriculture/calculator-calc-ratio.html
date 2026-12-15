@@ -117,7 +117,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入作物目标养分需求量与施用面积，选择常用单质肥料，自动计算各肥料用量与总成本估算。">Enter target N-P-K nutrient requirements and application area, choose common straight fertilisers, and get each fertiliser amount plus a cost estimate.</p>    <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">某肥料用量 = 目标养分 ÷ (肥料含量% × 利用率%) × 面积；总成本 = 总用量 × 单价</div>
-      <div class="formula-desc">由目标养分需求量反推肥料实物量：除以「肥料含量百分比 × 当季利用率」得单位面积肥料量，乘面积得总量；氮/磷/钾分别计算后求和。养分比例以最大公约数约简为 N:P:K 展示。利用率越高，达到同一目标所需肥料越少，用于配方施肥与减量测算。</div>
+      <div class="formula-desc">由目标养分需求量反推肥料实物量：除以「肥料含量百分比 × 当季利用率」得单位面积肥料量，乘面积得总量；氮/磷/钾分别计算后求和。养分比例以最大公约数约简为 N:P:K 展示。利用率越高，达到同一目标所需肥料越少，用于配方施肥与减量测算。<br>复合肥特例：三项选中同一产品（相同含量，如 15-15-15）时，改按"满足最紧缺养分"的单一实物量计量，并列出实际供给的三养分（其余养分必然富余），不再把同一袋肥料按三项重复相加；需要三项分别精确补足时，请混用单质肥或分次施不同配方。</div>
     </div>
 
 
@@ -217,6 +217,32 @@ function calc(){
   ['nPct','pPct','kPct','nEff','pEff','kEff'].forEach(function(id){var v=getNum(id);if(v===0)setInvalid(document.getElementById(id),true);});
   if(!valid){document.getElementById('res').innerHTML='<p style="color:var(--error);">请填写有效参数：面积与需求为非负数，养分含量和利用率须在 0–100%（不含 0），单价不得为负。</p>';return;}
   var pSel=document.getElementById('pFert');
+  var nSel=document.getElementById('nFert'), kSel=document.getElementById('kFert');
+  // 同一复合肥产品在三项中全部选中时，不能按三项分别求实物量再相加（同一袋肥料会被算三次），
+  // 改按"满足最紧缺养分"的单一实物量计量，并列出该量实际供给的三养分。
+  var sameCompound = nSel.value===pSel.value && pSel.value===kSel.value &&
+    Math.abs(nPct-pPct)<1e-9 && Math.abs(pPct-kPct)<1e-9;
+  if(sameCompound){
+    var perHa=Math.max(nNeed/(nPct*nEff), pNeed/(pPct*pEff), kNeed/(kPct*kEff));
+    var compoundKg=perHa*area;
+    var supN=compoundKg*nPct, supP=compoundKg*pPct, supK=compoundKg*kPct;
+    var needN=nNeed*area, needP=pNeed*area, needK=kNeed*area;
+    var compoundCost=price===null?null:compoundKg*price;
+    const __gc='<div class="data-grid">'+
+      '<div class="data-card"><div class="num">'+compoundKg.toFixed(2)+'</div><div class="label">复合肥用量（kg，按最紧缺养分计）</div></div>'+
+      '<div class="data-card"><div class="num">'+supN.toFixed(2)+'</div><div class="label">供氮 N（kg，需求 '+needN.toFixed(2)+'）</div></div>'+
+      '<div class="data-card"><div class="num">'+supP.toFixed(2)+'</div><div class="label">供磷 P₂O₅（kg，需求 '+needP.toFixed(2)+'）</div></div>'+
+      '<div class="data-card"><div class="num">'+supK.toFixed(2)+'</div><div class="label">供钾 K₂O（kg，需求 '+needK.toFixed(2)+'）</div></div>'+
+      '</div>'+
+      '<div class="data-grid" style="margin-top:8px;">'+
+      '<div class="data-card"><div class="num">'+(compoundCost===null?'未填写':compoundCost.toFixed(2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"))+'</div><div class="label">估算成本</div></div>'+
+      '<div class="data-card"><div class="num">'+(area>0?(compoundKg/area).toFixed(2):'—')+'</div><div class="label">单位面积施肥量（kg/ha）</div></div>'+
+      '</div>'+
+      '<div class="info-box" style="margin-top:8px;">⚠️ 三项选中同一复合肥，已按"单一产品一次计量"计算：实物量取满足最紧缺养分所需，其余养分会出现富余（上表已列出供给量与需求量对比）。若需严格按三项分别补足，请把不同养分改选为对应的单质肥，或分次施用不同配方复合肥。</div>';
+    document.getElementById('res').innerHTML=(typeof __gc==='number'?(isFinite(__gc)?__gc:'—'):String(__gc).replace(/Infinity|NaN/g,'—'));
+    saveHistory();
+    return;
+  }
   var dapN=parseFloat(pSel.options[pSel.selectedIndex].getAttribute('data-n'))||0;
   var pFertKg=(pPct>0&&pEff>0)?(pNeed/(pPct*pEff))*area:0;
   var dapNCredit=pFertKg*dapN/100; // DAP 携入的纯氮（kg）

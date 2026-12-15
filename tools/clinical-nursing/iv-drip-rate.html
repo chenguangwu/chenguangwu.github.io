@@ -495,14 +495,18 @@ function __iv_drip_rateSnap(){
     }
     return out;
 }
+function __iv_drip_rateTextFromSum(s, en){
+    if(!s) return '';
+    var tm=__ivFmtMin(s.tm), hh=Math.floor(s.tm/60), mm=Number((s.tm%60).toFixed(4));
+    return en
+      ? ('Volume '+s.vol+' mL; infusion '+hh+' h '+mm+' min ('+tm+' min); drop factor '+s.df+' drops/mL; '+__ivFmtRate(s.dr)+' drops/min; pump '+__ivFmtRate(s.pr)+' mL/h; total '+Math.round(s.td)+' drops; about '+__ivFmtPerSec(s.ps)+' drops/s')
+      : ('总量 '+s.vol+' mL；输注时间 '+hh+' 小时 '+mm+' 分（'+tm+' 分钟）；滴系数 '+s.df+' 滴/mL；滴速 '+__ivFmtRate(s.dr)+' 滴/分；泵速 '+__ivFmtRate(s.pr)+' mL/h；总滴数 '+Math.round(s.td)+' 滴；每秒约 '+__ivFmtPerSec(s.ps)+' 滴');
+}
 function __iv_drip_rateResText(){
     var s=window.__EMR_SUM;
     if(s){
-        var tm=__ivFmtMin(s.tm), hh=Math.floor(s.tm/60), mm=Number((s.tm%60).toFixed(4));
         var en=false; try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)en=TBKit.util.isEn();}catch(e0){}; if(!en){try{en=/lang=en-US/i.test(location.search);}catch(e1){}}
-        return en
-          ? ('Volume '+s.vol+' mL; infusion '+hh+' h '+mm+' min ('+tm+' min); drop factor '+s.df+' drops/mL; '+__ivFmtRate(s.dr)+' drops/min; pump '+__ivFmtRate(s.pr)+' mL/h; total '+Math.round(s.td)+' drops; about '+__ivFmtPerSec(s.ps)+' drops/s')
-          : ('总量 '+s.vol+' mL；输注时间 '+hh+' 小时 '+mm+' 分（'+tm+' 分钟）；滴系数 '+s.df+' 滴/mL；滴速 '+__ivFmtRate(s.dr)+' 滴/分；泵速 '+__ivFmtRate(s.pr)+' mL/h；总滴数 '+Math.round(s.td)+' 滴；每秒约 '+__ivFmtPerSec(s.ps)+' 滴');
+        return __iv_drip_rateTextFromSum(s, en);
     }
     var r=document.getElementById('result');
     if(!r) return '';
@@ -529,7 +533,10 @@ function __iv_drip_rateRender(keys,rk,en){
         var rows=arr.map(function(it){
             var row=[__iv_drip_rateTime(it.t)];
             for(var i=0;i<cols.length;i++){var v=it.d[cols[i]];row.push(v==null?'':v);}
-            var r=it.d[rk]||it.d['结果']||it.d['Result'];row.push(r==null?'':r);
+            var r=null;
+            if(it.d&&it.d.__ivSum){ r=__iv_drip_rateTextFromSum(it.d.__ivSum, en); }
+            if(!r){ var r0=it.d[rk]||it.d['结果']||it.d['Result']; r=(r0==null?'':r0); }
+            row.push(r);
             return row;
         });
         TBKit.matrix.table('#iv_drip_rateTable',{head:head,rows:rows});
@@ -573,6 +580,9 @@ function __iv_drip_rateCommit(snap,keys,res,en,rk){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec['结果']=res; rec['Result']=res;
+    // 语言无关数值快照：历史/CSV 渲染时按当前语言重新生成文案，避免中文字段串到英文导出
+    var _s=window.__EMR_SUM;
+    if(_s&&isFinite(_s.vol)&&isFinite(_s.tm)){ rec.__ivSum={vol:_s.vol,tm:_s.tm,df:_s.df,dr:_s.dr,pr:_s.pr,td:_s.td,ps:_s.ps}; }
 
     TBKit.history.record(rec);
     __iv_drip_rateRender(keys,rk,en);
