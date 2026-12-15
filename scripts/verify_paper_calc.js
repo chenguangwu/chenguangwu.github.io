@@ -129,8 +129,8 @@ function paperGradeStaticChecks() {
   const exp = src.slice(src.indexOf("window.__pgExport=function()"), src.indexOf("function __pgFillTabs", src.indexOf("window.__pgExport=function()")));
   return [
     { name: "纸种搜索纳入分类标题并处理空态", ok: /catMatch/.test(filter) && /g\.name/.test(filter) && /pgEmpty/.test(filter) && /cat\.style\.display/.test(filter) },
-    { name: "导出改为带指标名和单位的长表", ok: /Paper type/.test(exp) && /Metric/.test(exp) && /Unit/.test(exp) && /Coating deviation/.test(exp) && /Cross-direction fold/.test(exp) && /Bursting strength/.test(exp) },
-    { name: "等级表文案走双语映射、表格/图表/导出同源渲染", ok: /var PG_T\s*=/.test(src) && /function __pgRenderTables\(\)/.test(src) && /labels:\[.*\]\.map\(pgT\)/.test(src) && /pgT\(r\[0\]\)/.test(src) && /pgT\(r\[4\]\)/.test(src) && /__pgRenderTables\(\)/.test(src) },
+    { name: "导出改为带指标名和单位的长表", ok: /Paper type/.test(exp) && /Metric/.test(exp) && /Unit/.test(exp) && /Coating deviation/.test(exp) && /Basis weight/.test(exp) && /Bursting strength/.test(exp) && !/Cross-direction fold/.test(exp) },
+    { name: "等级表文案走双语映射、表格/图表/导出同源渲染", ok: /var PG_T\s*=/.test(src) && /function __pgRenderTables\(\)/.test(src) && /labels:\[.*\]\.map\(pgT\)/.test(src) && /pgT\(r\[0\]\)/.test(src) && /pgT\(r\[r\.length-1\]\)/.test(src) && /__pgRenderTables\(\)/.test(src) },
   ];
 }
 
