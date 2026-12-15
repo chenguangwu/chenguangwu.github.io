@@ -816,6 +816,24 @@ HTML_SITEMAP_FILE = os.path.join(ROOT, 'sitemap.html')
 TOOLS_JSON_FILE = os.path.join(ROOT, 'json', 'tools.json')
 TOOL_RUNTIME_MARKER = '<!-- TOOLBOX-TOOL-RUNTIME -->'
 CLARITY_MARKER = '<!-- TOOLBOX-CLARITY -->'
+# 早语言引导：页面内联业务脚本在解析期就调用 isEn()/document.documentElement.lang 判定语言，
+# 而 js/i18n.js 是 defer、要等解析完才写 <html lang>，导致英文态首屏渲染恒为中文。
+# 在 <head> 最前面插一段纯 ASCII 同步脚本，把语言提前落到 <html lang> 上（与 i18n.js 同一存储键）。
+LANG_BOOT_MARK = 'TOOLBOX-LANG-BOOT'
+LANG_BOOT_BLOCK = (
+    '<script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */\n'
+    '(function(){try{'
+    'var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");'
+    'var v=q?decodeURIComponent(q[1]):null;'
+    'if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}'
+    'if(!v){return;}v=String(v);'
+    'var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));'
+    'if(!l){return;}'
+    'var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();'
+    'if(l==="zh-CN"&&cur==="zh-tw"){return;}'
+    'document.documentElement.setAttribute("lang",l);'
+    '}catch(e){}})();</script>'
+)
 
 # ============================================================
 # common.js 异步化（defer）+ API 兼容桩
@@ -5143,7 +5161,7 @@ def fix_tool_pages_seo(tools, target_tools=None, report=True, existing_html_path
 
         # 3.5 Add shared tool runtime bootstrap (SW + theme + tool-intro interaction)
         clarity_block = '\n<script src="/js/analytics.js" defer></script>\n' + CLARITY_MARKER + '\n'
-        runtime_block = '\n<script src="/js/tool-page-runtime.js" defer></script>\n' + TOOL_RUNTIME_MARKER + '\n'
+        runtime_block = '\n' + LANG_BOOT_BLOCK + '\n<script src="/js/tool-page-runtime.js" defer></script>\n' + TOOL_RUNTIME_MARKER + '\n'
         old_marker_pattern = re.compile(
             r'<!-- toolbox-theme-bootstrap -->\s*'
             r'<!-- toolbox-sw-register -->\s*'
@@ -5160,6 +5178,10 @@ def fix_tool_pages_seo(tools, target_tools=None, report=True, existing_html_path
                     replaced = True
             if not replaced:
                 content = _inject_into_document_head(content, runtime_block)
+
+        # 3.5a Ensure early language bootstrap exists even when the runtime block was already present.
+        if LANG_BOOT_MARK not in content:
+            content = _inject_into_document_head(content, '\n' + LANG_BOOT_BLOCK + '\n')
 
         # 3.5b Add generic tool UX enhancement (copy/download bar, validation hint, input persistence, a11y)
         # 注：实际注入移到下方「写回前」(2337 附近)，因为在 2079–2336 的 head 重写流程里
