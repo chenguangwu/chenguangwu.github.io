@@ -320,7 +320,7 @@ const CASES = [
     "age": "young", "onset": "insidious", "lm": "normal", "if": "negative", "em": "foot_fusion"
   },
   "expect": [
-    "但成人起效慢(需8-16周)"
+    "成人起病常较儿童起效慢(需8-16周)"
   ],
   "ref": "auto-restore"
 },
@@ -725,7 +725,27 @@ const CASES = [
   "ref": "第746批：新增尿样类型与临床背景下拉、移除关键词通过与有效性趋势、导出拆当前/历史；静态结构断言。"
 }
 
-];
+,
+{
+  "slug":"nephrology/nephrotic-syndrome",
+  "clicks":["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/nephrotic-syndrome.html','utf8'); var bad=['Prednisone 60 mg','泼尼松60mg','1 mg/kg/d','1mg/kg/d','甲泼尼龙冲击','血浆置换(I型)','高危者(白蛋白<25g/L)抗凝',' prophylactic antibiotics when necessary']; var hits=bad.filter(function(b){return src.indexOf(b)>=0;}); document.getElementById('__tbProbe').textContent=hits.length?'BAD:'+hits.join(','):'OK';"],
+  "expect":["OK"]
+},
+{
+  "slug":"nephrology/nephrotic-syndrome",
+  "clicks":["document.getElementById('age').value='young';document.getElementById('lm').value='crescent';document.getElementById('em').value='foot_fusion';document.getElementById('onset').value='rapid'; document.getElementById('if').value='negative'; var o=document.getElementById('nsComplete'); if(o) o.checked=true; calc(); var h=document.getElementById('result').innerHTML; var bad=h.indexOf('肾新月体>50%')>=0||h.indexOf('新月体超过半数')>=0; var good=h.indexOf('新月体比例（是否 >50%）本页未采集')>=0; document.getElementById('__tbProbe').textContent=(!bad&&good)?'OK':'BAD:'+(bad?'50':'')+(good?'':'nomsg');"],
+  "expect":["OK"]
+},
+{
+  "slug":"nephrology/nephrotic-syndrome",
+  "clicks":["document.getElementById('age').value='adult';document.getElementById('if').value='negative';document.getElementById('em').value='foot_fusion';document.getElementById('onset').value='rapid';document.getElementById('lm').value='normal';calc(); var h=document.getElementById('result').innerHTML; document.getElementById('__tbProbe').textContent=(h.indexOf('急进性起病是临床警示而非病理结论')>=0&&h.indexOf('>50%')<0)?'OK':'BAD';"],
+  "expect":["OK"]
+},
+{
+  "slug":"nephrology/nephrotic-syndrome",
+  "clicks":["document.getElementById('age').value='adult';document.getElementById('lm').value='normal';document.getElementById('em').value='unknown';document.getElementById('onset').value='insidious'; document.getElementById('if').value='negative'; calc(); var h=document.getElementById('result').innerHTML; var n=(h.match(/不是本例的观察结果/g)||[]).length; document.getElementById('__tbProbe').textContent=n>=1?'OK':'BAD:'+n;"],
+  "expect":["OK"]
+}];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;

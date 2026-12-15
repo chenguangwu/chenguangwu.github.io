@@ -217,7 +217,7 @@
     </div>
 
     <div class="toolbar">
-      <div id="nephrotic_syndromePresets"></div><button type="button" class="btn primary" onclick="calc()">分型评估</button><button class="btn" type="button" onclick="__nephrotic_syndromeExport()">导出明细 CSV</button>
+      <div id="nephrotic_syndromePresets"></div><button type="button" class="btn primary" onclick="calc()">分型评估</button><button class="btn" type="button" onclick="__nephrotic_syndromeExport()">导出当前评估 CSV</button><button class="btn" type="button" onclick="__nephrotic_syndromeExportHist()">导出历史记录 CSV</button>
       <button type="button" class="btn" onclick="copyResult()">复制结果</button>
     </div>
 
@@ -239,7 +239,7 @@
   </div>
 
   <div class="info-box">
-    提示：肾病综合征诊断需大量蛋白尿(≥3.5g/d)和低白蛋白血症(&lt;30g/L)。肾穿刺活检是明确病理类型的金标准。儿童首发肾病综合征可先试用激素治疗，无效再活检。成人建议尽早活检。本工具仅供学习参考。
+    提示：肾病综合征诊断需大量蛋白尿(≥3.5g/d)和低白蛋白血症(&lt;30g/L)，典型者伴水肿（部分患者水肿可不明显）与高脂血症。肾穿刺活检是明确病理类型的金标准；儿童首发的初始治疗与是否活检、成人是否活检均由肾内科/儿科按指南与个体情况决定。本页仅按录入的病理与临床条件给出鉴别提示，不提供激素剂量、免疫抑制或抗凝的个人处方。本工具仅供学习参考。
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -317,6 +317,7 @@
 
 <script>
 function calc(){
+  window.__nsState=null;
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   if(['age','onset','lm','if','em'].some(function(id){return document.getElementById(id).value==='';})){
     document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">'+(en?'Select age, onset pattern, light microscopy, immunofluorescence, and electron microscopy results.':'请选择年龄、起病方式、光镜、免疫荧光与电镜结果。')+'</div>';
@@ -344,12 +345,12 @@ function calc(){
   if((lm==='normal'||lm==='mesangial') && (ifP==='negative'||ifP==='igm_c3') && (em==='foot_fusion'||em==='unknown')){
     if(age==='child'){
       diagnoses.push({key:'mcd',name:en?'Minimal change disease (MCD)':'微小病变(MCD)',prob:0.9,color:'#065F46',
-        desc:(en?'Most common type in children with nephrotic syndrome (~70–90%). Light microscopy largely normal, IF negative. ':'儿童肾病综合征最常见类型(约70-90%)。光镜基本正常，IF阴性。')+(emUnknown?(en?'EM not obtained; foot process fusion is typical but not observed here.':'电镜未检测：典型可见足突融合，本例未获电镜观察。'):(en?'Widespread foot process fusion on EM.':'电镜足突广泛融合。'))+(en?' Highly steroid-sensitive (90%).':'对激素高度敏感(90%)。'),
-        treatment:en?'Prednisone 60 mg/m²/d (max 80 mg/d), taper after 4–6 weeks. Relapses may use cyclophosphamide/calcineurin inhibitors. Prognosis is generally good.':'首选泼尼松60mg/m²/d(最大80mg/d)，4-6周后减量。复发者可用环磷酰胺/钙调神经磷酸酶抑制剂。多数预后良好。'});
+        desc:(en?'Most common type in children with nephrotic syndrome (~70–90%). Light microscopy largely normal, IF negative. ':'儿童肾病综合征最常见类型(约70-90%)。光镜基本正常，IF阴性。')+(emUnknown?(en?'EM not obtained; foot process fusion is typical but not observed here.':'电镜未检测：典型可见足突融合，本例未获电镜观察。'):(en?'Widespread foot process fusion on EM.':'电镜足突广泛融合。'))+(en?' Most are steroid-sensitive.':'多数对激素敏感。'),
+        treatment:en?'Most cases are steroid-sensitive. Specific therapy (starting dose, duration, relapse management) must be individualized by nephrology/pediatrics according to age, severity and current guidelines; this page gives no personal prescription.':'多数对激素敏感；具体治疗方案（起始剂量、疗程与复发处理）须由肾内科/儿科按年龄、病情与现行指南个体化制定，本页不提供个人处方。'});
     }else{
       diagnoses.push({key:'mcd',name:en?'Minimal change disease (MCD)':'微小病变(MCD)',prob:0.5,color:'#065F46',
         desc:(en?'Seen in adults, but FSGS must be excluded (sampling error may miss it). Light microscopy normal. ':'成人可见，但需排除FSGS(取材不足可能漏诊)。光镜正常。')+(emUnknown?(en?'EM not obtained; foot process fusion is typical but not observed here.':'电镜未检测，典型可见足突融合，本例未获电镜观察。'):(en?'Foot process fusion.':'足突融合。')),
-        treatment:en?'Steroid therapy, but adults respond more slowly (8–16 weeks); relapse rate is lower than in children.':'激素治疗，但成人起效慢(需8-16周)，复发率低于儿童。'});
+        treatment:en?'Adults respond more slowly (often 8–16 weeks) and relapse less often than children. Whether and how to use steroids or other therapy must be individualized by nephrology; this page gives no personal prescription.':'成人起病常较儿童起效慢(需8-16周)，复发率低于儿童；是否及如何使用激素或其他治疗需由肾内科个体化决定，本页不提供个人处方。'});
     }
   }
 
@@ -358,49 +359,50 @@ function calc(){
     var mnProb=age==='middle'||age==='elder'?0.85:0.5;
     diagnoses.push({key:'mn',name:en?'Membranous nephropathy (MN)':'膜性肾病(MN)',prob:mnProb,color:'#1D4ED8',
       desc:age==='middle'||age==='elder'?(en?'Most common primary nephrotic syndrome in middle-aged/older adults. GBM thickening with spikes; IgG granular deposits along GBM. ':'中老年原发性肾病综合征最常见类型。GBM增厚伴钉突，IgG沿GBM颗粒状沉积。')+(emUnknown?(en?' EM not obtained; subepithelial deposits are typical but not observed here.':'电镜未检测，上皮下沉积为典型所见，本例未观察。'):(en?' Subepithelial deposits.':'上皮下沉积物。')):(en?' Seen in young adults; secondary causes should be screened.':'青年可见，需查继发因素。'),
-      treatment:en?'Test anti-PLA2R antibody to distinguish primary/secondary. Low risk (proteinuria <4 g/d): conservative treatment; intermediate risk (4–8 g/d): steroids + alkylating agent/CNI; high risk (>8 g/d): aggressive immunosuppression.':'查抗PLA2R抗体区分原发/继发。低风险(蛋白尿<4g/d)保守治疗；中风险(4-8g/d)激素+烷化剂/钙调神经磷酸酶抑制剂；高风险(>8g/d)积极免疫抑制。'});
+      treatment:en?'Test anti-PLA2R antibody to help distinguish primary/secondary disease. Whether and when to start immunosuppression must be individualized by nephrology based on proteinuria, albumin, kidney function, thrombosis/bleeding risk and comorbidities; this page gives no personal prescription.':'查抗PLA2R抗体有助区分原发/继发。是否及何时启动免疫抑制需由肾内科按蛋白尿程度、白蛋白、肾功能、血栓/出血风险与合并症个体化决定，本页不提供个人处方。'});
   }
 
   // FSGS
   if(lm==='fsgs' && (ifP==='igm_c3'||ifP==='negative') && (em==='foot_fusion'||em==='unknown')){
     diagnoses.push({key:'fsgs',name:en?'Focal segmental glomerulosclerosis (FSGS)':'局灶节段性肾小球硬化(FSGS)',prob:0.8,color:'#7C3AED',
-      desc:en?'Can occur at any age, more common in adolescents. Light microscopy shows segmental sclerosis in some glomeruli. Primary (podocytopathy) must be distinguished from secondary (obesity/HIV/drugs).':'各年龄段均可发病，青少年多见。光镜见部分肾小球节段性硬化。需区分原发(足细胞病)和继发(肥胖/HIV/药物)。',
-      treatment:en?'Primary FSGS: steroids (1 mg/kg/d) for at least 4 months. Steroid-resistant cases use CNIs. Treat the underlying disease for secondary cases. Prognosis is poorer; ~50% progress to ESRD within 5–10 years.':'原发性FSGS首选激素(1mg/kg/d)至少4月。激素抵抗者用钙调神经磷酸酶抑制剂。继发性治疗原发病。预后较差，约50% 5-10年进展至ESRD。'});
+      desc:en?'Can occur at any age, more common in adolescents. Light microscopy shows segmental sclerosis in some glomeruli. Primary (podocytopathy) must be distinguished from secondary (obesity/HIV/drugs). ':'各年龄段均可发病，青少年多见。光镜见部分肾小球节段性硬化。需区分原发(足细胞病)和继发(肥胖/HIV/药物)。'+(emUnknown?(en?' EM not obtained; foot process effacement may be typical but is not observed here.':'电镜未检测：足突融合可为典型所见，但本例未获电镜观察。'):''),
+      treatment:en?'Primary and secondary FSGS are managed differently; whether to use steroids or other immunosuppression and for how long must be individualized by nephrology. Secondary cases target the underlying cause. This page gives no personal prescription.':'原发性与继发性 FSGS 处理不同；是否使用激素或其他免疫抑制及疗程需由肾内科个体化决定；继发性需针对原发病因。本页不提供个人处方。'});
   }
 
   // IgA肾病
   if(ifP==='iga' && (lm==='mesangial'||lm==='normal')){
     diagnoses.push({key:'iga',name:en?'IgA nephropathy (nephrotic-syndrome onset)':'IgA肾病(以肾病综合征起病)',prob:0.75,color:'#92400E',
       desc:en?'IgA mesangial deposits with mesangial proliferation. Nephrotic-syndrome onset is less common; overlap with minimal change disease (IgA nephropathy + MCD) must be excluded.':'IgA系膜区沉积伴系膜增生。以肾病综合征起病者较少，需排除合并微小病变(IgA肾病+MCD重叠)。',
-      treatment:en?'ACEI/ARB for proteinuria >1 g/d. Steroids may be considered for nephrotic-type disease (supportive therapy studies). Immunosuppression if eGFR drops >50% within 6 months.':'蛋白尿>1g/d用ACEI/ARB。肾病综合征型可考虑激素(支持疗法研究)。6月内eGFR下降>50%需免疫抑制。'});
+      treatment:en?'Whether to use ACEI/ARB, steroids or other immunosuppression must be individualized by nephrology based on proteinuria, eGFR trajectory, pathology and risk; this page gives no personal prescription.':'是否使用 ACEI/ARB、激素或其他免疫抑制需由肾内科根据蛋白尿、eGFR 动态、病理与风险个体化决定，本页不提供个人处方。'});
   }
 
   // MPGN
   if(lm==='mpgn'){
     diagnoses.push({key:'mpgn',name:en?'Membranoproliferative GN (MPGN)':'膜增生性肾小球肾炎(MPGN)',prob:0.8,color:'#F97316',
       desc:en?'Mesangial interposition + tram-track formation. May be accompanied by hypocomplementemia. Immune complex type (I), dense deposit disease (II/DDD), and C3 glomerulopathy must be distinguished.':'系膜插入+双轨形成。可伴低补体血症。需区分免疫复合物型(I型)、致密物沉积病(II型/DDD)和C3肾小球病。',
-      treatment:en?'Test HCV, complement (C3/C4), C3 nephritic factor. Treatment is difficult; steroids + immunosuppressants have limited effect. Eculizumab may be considered for complement-mediated disease.':'查HCV、补体(C3/C4)、C3肾炎因子。治疗困难，激素+免疫抑制剂效果有限。补体介导者可考虑依库珠单抗。'});
+      treatment:en?'Test HCV, complement (C3/C4) and C3 nephritic factor to define the subtype. Treatment is complex and must be individualized by nephrology/specialists; this page gives no personal prescription.':'需查 HCV、补体(C3/C4)、C3 肾炎因子等明确类型；治疗方案由肾内科/专科结合分型个体化决定，本页不提供个人处方。'});
   }
 
   // 狼疮性肾炎
   if(ifP==='full_house'){
     diagnoses.push({key:'ln',name:en?'Lupus nephritis (nephrotic type)':'狼疮性肾炎(肾病综合征型)',prob:0.8,color:'#7C3AED',
       desc:en?'Full-house (IF all positive), multi-site deposits. Test ANA, dsDNA, complement. Classify by light microscopy (I–VI); class V (membranous) often presents as nephrotic syndrome.':'满堂亮(IF全阳性)，多部位沉积。需查ANA、dsDNA、补体。根据光镜分型(I-VI型)，V型(膜型)常表现为肾病综合征。',
-      treatment:en?'Treat by class. III/IV: induction (steroids + MMF/cyclophosphamide) + maintenance (MMF/azathioprine). Class V with heavy proteinuria may add immunosuppression.':'根据分型治疗。III/IV型需诱导缓解(激素+MMF/环磷酰胺)+维持(MMF/硫唑嘌呤)。V型伴大量蛋白尿可加免疫抑制。'});
+      treatment:en?'Treatment is guided by histologic class (I–VI) and disease activity and must be individualized by nephrology/rheumatology; this page gives no personal prescription.':'治疗需按病理分型（I–VI 型）与活动性由肾内科/风湿科个体化制定，本页不提供个人处方。'});
   }
 
   // 急性感染后肾炎
   if(lm==='diffuse_prolif' && onset==='acute' && hematuria){
     diagnoses.push({key:'psgn',name:en?'Acute post-infectious GN (PSGN)':'急性感染后肾小球肾炎(PSGN)',prob:0.8,color:'#F97316',
       desc:en?'Diffuse endocapillary mesangial proliferative exudation, often after streptococcal infection. May present as nephritic + nephrotic syndrome.':'弥漫内皮系膜增生渗出，常继发于链球菌感染。可表现为肾炎综合征+肾病综合征。',
-      treatment:en?'Supportive care (salt restriction, diuresis, blood pressure control). Usually self-limited; no immunosuppression needed. Antibiotics to clear the infection focus.':'对症支持(限盐、利尿、降压)。通常自限性，无需免疫抑制。抗生素清除感染灶。'});
+      treatment:en?'Usually self-limited; management is mainly supportive (salt restriction, diuresis, blood pressure control, treating the infection focus), individualized by the treating clinician. This page gives no personal prescription.':'多数为自限性，以对症支持为主（限盐、利尿、降压、处理感染灶），具体处理由临床按病情决定，本页不提供个人处方。'});
   }
 
-  // 新月体肾炎
+  // 新月体肾炎 / 急进性起病（区分病理观察与临床警示）
   if(lm==='crescent' || onset==='rapid'){
-    diagnoses.push({key:'crescent',name:en?'Crescentic GN (rapidly progressive GN)':'新月体性肾小球肾炎(急进性肾炎)',prob:0.85,color:'#B91C1C',
-      desc:en?'Renal crescents >50%, rapidly worsening renal function. Type I (anti-GBM), II (immune complex), III (ANCA-associated).':'肾新月体>50%，肾功能快速恶化。分I型(抗GBM)、II型(免疫复合物)、III型(ANCA相关)。',
-      treatment:en?'Emergency! Plasma exchange (type I) + methylprednisolone pulse + cyclophosphamide/rituximab. Early diagnosis and treatment are key to preserving kidneys.':'急症！需血浆置换(I型)+甲泼尼龙冲击+环磷酰胺/利妥昔单抗。早期诊断和治疗是保肾的关键。'});
+    var isCrescentPath=(lm==='crescent');
+    diagnoses.push({key:'crescent',name:isCrescentPath?(en?'Crescent formation on light microscopy (crescentic GN pattern)':'光镜提示新月体形成（新月体性肾炎模式）'):(en?'Rapidly progressive onset (clinical warning; not a pathologic diagnosis)':'急进性起病（临床警示，非病理诊断）'),prob:isCrescentPath?0.85:0.6,color:'#B91C1C',
+      desc:isCrescentPath?(en?'Light microscopy reports crescent formation. The percentage of crescents was not collected and cannot be stated as an observed fact; confirm exact proportion from the pathology report. Rapidly progressive onset and worsening renal function warrant urgent evaluation; etiologic type (anti-GBM, immune complex, ANCA-associated) requires immunoassays.':'光镜报告提示新月体形成；新月体比例（是否 >50%）本页未采集，不能作为已观察事实输出，需以病理报告为准。急进性起病与肾功能快速恶化提示需紧急评估；病因分型（抗GBM、免疫复合物、ANCA 相关）依赖免疫学检查。'):(en?'Rapidly progressive onset is a clinical warning, not a pathologic conclusion. Even when light microscopy does not show crescents, rapidly progressive glomerulonephritis must be urgently evaluated; check the pathology report for crescent proportion, immunofluorescence and ANCA/anti-GBM testing.':'急进性起病是临床警示而非病理结论；即使光镜未提示新月体，也需紧急评估急进性肾炎可能，并核对病理报告中的新月体比例、免疫荧光及 ANCA/抗GBM 等检查。'),
+      treatment:en?'Urgent nephrology evaluation is needed. Specific workup and treatment must be individualized by specialists based on pathology, immunoassays and clinical status; this page gives no personal prescription.':'需紧急肾内科评估；具体检查与治疗方案须由专科结合病理、免疫学与临床情况个体化决定，本页不提供个人处方。'});
   }
 
   // 激素反应修正
@@ -429,7 +431,7 @@ function calc(){
   if(__noMatch){
     html='<div class="tip-box tip-info" style="border-color:var(--border,#e5e7eb);color:var(--text-muted);">'+(en?'The entered feature combination is not covered by the rules and cannot be clearly classified; this result carries no match grade and is not a primary differential direction. Please complete the kidney biopsy report (light microscopy + immunofluorescence + electron microscopy) and clinical information before a comprehensive judgment.':'当前录入的特征组合未被规则覆盖，无法明确分型；该结果不赋予匹配等级，也不作为首要鉴别方向。请补充完整肾活检报告（光镜+免疫荧光+电镜）及临床信息后综合判断。')+'</div>';
   }else{
-  html='<div class="info-box" style="margin-bottom:10px;">'+(en?'The following are rule-based differential suggestions based on the entered conditions, not an individual diagnostic probability or definitive basis; please judge together with pathology, laboratory findings, and clinical presentation. Match labels (high/moderate/low) come from local heuristic rules and have no validated percentage.':'以下为按录入条件给出的鉴别提示，不是个体诊断概率或确诊依据；请结合病理、实验室与临床表现判断。高/中/低匹配来自本页启发式规则，没有经校验的百分比。')+'</div><div class="data-grid">';
+  html='<div class="info-box" style="margin-bottom:10px;">'+(en?'The following are rule-based differential suggestions based on the entered conditions, not an individual diagnostic probability or definitive basis; please judge together with pathology, laboratory findings, and clinical presentation. Match labels (high/moderate/low) come from local heuristic rules and have no validated percentage.':'以下为按录入条件给出的鉴别提示，不是个体诊断概率或确诊依据；请结合病理、实验室与临床表现判断。高/中/低匹配来自本页启发式规则，没有经校验的百分比。')+'</div>'+(emUnknown?'<div class="tip-box tip-warn" style="margin-bottom:8px;">'+(en?'Electron microscopy: NOT performed. Any EM findings mentioned below are typical descriptions, not observations in this case.':'电镜检查：未检测。下文提及的电镜所见仅为典型描述，不是本例的观察结果。')+'</div>':'')+'<div class="data-grid">';
   html+='<div class="data-card"><div class="num" style="color:'+diagnoses[0].color+';font-size:16px;">'+diagnoses[0].name+'</div><div class="label">'+(en?'Primary differential (rule-based)':'首要鉴别方向（规则提示）')+'</div></div>';
   if(diagnoses.length>1){
     html+='<div class="data-card"><div class="num" style="color:'+diagnoses[1].color+';font-size:16px;">'+diagnoses[1].name+'</div><div class="label">'+(en?'Also consider':'需鉴别')+'</div></div>';
@@ -441,7 +443,7 @@ function calc(){
     html+='<div class="ref-card" style="margin-top:8px;border-left:4px solid '+dx.color+';">';
     html+='<h4 style="color:'+dx.color+';">'+dx.name+(probText?' ('+probText+')':'')+'</h4>';
     html+='<p>'+dx.desc+'</p>';
-    html+='<p style="margin-top:8px;"><strong>'+(en?'Treatment: ':'治疗方向：')+'</strong>'+dx.treatment+'</p>';
+    html+='<p style="margin-top:8px;"><strong>'+(en?'Management note (educational, not a personal prescription): ':'管理提示（教育性，非个人处方）：')+'</strong>'+dx.treatment+'</p>';
     html+='</div>';
   });
   }
@@ -454,10 +456,10 @@ function calc(){
   // 肾病综合征完整评估
   if(nsComplete){
     html+='<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'Nephrotic syndrome complication assessment':'肾病综合征并发症评估')+'</h4><ul>';
-    html+='<li>'+(en?'Thromboembolism: check D-dimer and fibrinogen; anticoagulate high-risk patients (albumin <25 g/L)':'血栓栓塞：查D-二聚体、纤维蛋白原，高危者(白蛋白<25g/L)抗凝')+'</li>';
-    html+='<li>'+(en?'Infection: check immunoglobulins; prophylactic antibiotics when necessary (especially on immunosuppressants)':'感染：查免疫球蛋白，必要时预防性使用抗生素(尤其使用免疫抑制剂时)')+'</li>';
+    html+='<li>'+(en?'Thromboembolism risk: assess albumin, fibrinogen, D-dimer, antiphospholipid antibodies, age, prior thrombosis and bleeding risk; whether to start anticoagulation is individualized by nephrology and is not based on an albumin threshold alone':'血栓栓塞风险：结合白蛋白、纤维蛋白原、D-二聚体、抗磷脂抗体、年龄、既往血栓及出血风险综合评估；是否启动抗凝由肾内科个体化决定，不单凭白蛋白阈值')+'</li>';
+    html+='<li>'+(en?'Infection: check immunoglobulins and monitor for infection; whether to use prophylactic antimicrobials is weighed by the clinician (especially during immunosuppression) and is not an automatic antibiotic prescription':'感染：查免疫球蛋白、监测感染征象；是否预防性抗感染由临床权衡（尤其使用免疫抑制治疗时），不自动给出抗生素处方')+'</li>';
     html+='<li>'+(en?'Acute kidney injury: monitor urine output and renal function; avoid nephrotoxic drugs and excessive diuresis':'急性肾损伤：监测尿量和肾功能，避免肾毒性药物和过度利尿')+'</li>';
-    html+='<li>'+(en?'Lipid disorder: check lipids; statin therapy when necessary':'脂代谢紊乱：查血脂，必要时他汀治疗')+'</li>';
+    html+='<li>'+(en?'Lipid disorder: check lipids; lipid-lowering therapy is individualized by the clinician':'脂代谢紊乱：查血脂；是否调脂治疗由临床个体化评估')+'</li>';
     html+='<li>'+(en?'Protein-energy malnutrition: assess nutritional status; adequate intake of high-quality protein':'蛋白质-能量营养不良：评估营养状态，适量优质蛋白摄入')+'</li>';
     if(renalFailure){
       html+='<li>'+(en?'⚠️ Declining renal function: urgent assessment; exclude AKI (drugs, hypovolemia), crescent formation, etc.':'⚠️ 肾功能下降：需紧急评估，排除AKI(药物、低容量)、新月体形成等')+'</li>';
@@ -466,6 +468,8 @@ function calc(){
   }
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  var __names=diagnoses.map(function(d){return d.name;}).join(' / ');
+  window.__nsState={en:en,age:age,onset:onset,lm:lm,ifP:ifP,em:em,emUnknown:emUnknown,nsComplete:nsComplete,renalFailure:renalFailure,hematuria:hematuria,hypertension:hypertension,steroidStatus:steroidStatus,dx:__names,summary:__names+' | '+(document.getElementById('result').textContent||'').replace(/\s+/g,' ').trim()};
 }
 
 function copyResult(){
@@ -575,91 +579,73 @@ function __nephrotic_syndromeTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
-function __nephrotic_syndromeRender(keys,rk,en){
+function __nephrotic_syndromeRender(keys,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
-        var rows=arr.map(function(it){
-            var row=[__nephrotic_syndromeTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
-            return row;
-        });
+        var head=[en?'Time (history)':'时间（历史记录）',en?'Age':'年龄',en?'Onset':'起病',en?'LM':'光镜',en?'IF':'免疫荧光',en?'EM':'电镜',en?'Differential':'鉴别提示',en?'Result summary':'结果摘要'];
+        var rows=arr.map(function(it){ var d=it.d; return [__nephrotic_syndromeTime(it.t),d.age==null?'':d.age,d.onset==null?'':d.onset,d.lm==null?'':d.lm,d['if']==null?'':d['if'],d.em==null?'':d.em,d.__dx==null?'':d.__dx,d.__summary==null?'':d.__summary]; });
         TBKit.matrix.table('#nephrotic_syndromeTable',{head:head,rows:rows});
         TBKit.util.diffBox('#nephrotic_syndromeDiff');
         TBKit.history.mount('#nephrotic_syndromeHist',function(rec){
             __nephrotic_syndrome_skip=true;
             try{
-                // 恢复前先清空未记录的勾选：旧记录是稀疏的（只存勾选中的项），
-                // 不清理会把当前多勾的权限带过来（600→777→恢复 600 仍显示 777）。
-                var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');
-                for(var __ci=0;__ci<__cbs.length;__ci++){
-                    if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
-                }
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
-                }
+                ['age','onset','lm','if','em'].forEach(function(k){ var e=document.getElementById(k); if(e&&rec[k]!=null) e.value=rec[k]; });
+                ['nsComplete','renalFailure','hematuria','hypertension'].forEach(function(k){ var e=document.getElementById(k); if(e) e.checked=(rec[k]==='1'||rec[k]===true||rec[k]==='true'); });
+                var radios=document.querySelectorAll('input[name=steroidStatus]');
+                for(var ri=0;ri<radios.length;ri++){ radios[ri].checked=(String(radios[ri].value)===String(rec.steroidStatus||'none')); }
                 calc();
             }catch(e2){}
             __nephrotic_syndrome_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__nephrotic_syndromeTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#nephrotic_syndromeChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
+        try{ var __ch=document.getElementById('nephrotic_syndromeChart'); if(__ch) __ch.innerHTML=''; }catch(e){}
     }catch(e3){}
 }
 function __nephrotic_syndromeExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__nephrotic_syndrome_skip) return;
-    var snap=__nephrotic_syndromeSnap();
-    var keys=Object.keys(snap);
-    if(!keys.length) return;
-    var res=__nephrotic_syndromeResText();
-    if(!res) return;
+    var st=window.__nsState;
+    if(!st) return;
     var en=TBKit.util.isEn();
-    var rk=en?'Result':'结果';
+    if(st.en!==en) return;
     var now=Date.now();
     if(now-__nephrotic_syndrome_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
-    if(last){
-        var same=true;
-        for(var i=0;i<keys.length;i++){
-            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
-        }
-        if(same&&String(last[rk])===String(res)) return;
-    }
+    var sig=[st.age,st.onset,st.lm,st.ifP,st.em,st.nsComplete?'1':'0',st.renalFailure?'1':'0',st.hematuria?'1':'0',st.hypertension?'1':'0',st.steroidStatus].join('|');
+    if(last&&String(last.__sig||'')===sig) return;
     __nephrotic_syndrome_last=now;
-    var rec={};
-    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
-    rec.__tbScore=__nephrotic_syndromeScore(res);
+    var rec={age:st.age,onset:st.onset,lm:st.lm,'if':st.ifP,em:st.em,nsComplete:st.nsComplete?'1':'0',renalFailure:st.renalFailure?'1':'0',hematuria:st.hematuria?'1':'0',hypertension:st.hypertension?'1':'0',steroidStatus:st.steroidStatus,__sig:sig,__dx:st.dx,__summary:st.summary};
     TBKit.history.record(rec);
-    __nephrotic_syndromeRender(keys,rk,en);
+    __nephrotic_syndromeRender([],en);
 }
 function __nephrotic_syndromeExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#nephrotic_syndromeTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__nephrotic_syndromeSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __nephrotic_syndromeRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#nephrotic_syndromeTable','nephrotic-syndrome.csv'); } catch(e){}
+    var en=TBKit.util.isEn();
+    if(!window.__nsState||window.__nsState.en!==en) calc();
+    var st=window.__nsState;
+    if(!st){ try{ToolBox.showToast(en?'Select age, onset, light microscopy, immunofluorescence and electron microscopy before exporting.':'请先选择年龄、起病方式、光镜、免疫荧光与电镜结果，再导出当前评估。','warning');}catch(e){} return; }
+    var rows=[];
+    rows.push([en?'Field':'字段',en?'Current assessment value':'当前评估值']);
+    rows.push([en?'Age group':'年龄组',st.age]);
+    rows.push([en?'Onset':'起病方式',st.onset]);
+    rows.push([en?'Light microscopy':'光镜',st.lm]);
+    rows.push([en?'Immunofluorescence':'免疫荧光',st.ifP]);
+    rows.push([en?'Electron microscopy':'电镜',st.emUnknown?(en?'Not performed (typical EM findings are not observations in this case)':'未检测（下文电镜所见仅为典型描述，非本例观察）'):st.em]);
+    rows.push([en?'Rule-based differential (not diagnosis)':'规则鉴别提示（非诊断）',st.dx||'-']);
+    rows.push([en?'Management note':'管理提示',en?'Educational only; no personal prescription. Nephrology decides workup and treatment.':'仅供教育；不提供个人处方，检查与治疗由肾内科个体化决定。']);
+    rows.push([en?'Assessment summary':'评估摘要',st.summary]);
+    try{ if(TBKit.export&&TBKit.export.csv) TBKit.export.csv('nephrotic-syndrome-current.csv',rows); }catch(e){}
+}
+function __nephrotic_syndromeExportHist(){
+    if (typeof TBKit === 'undefined') return;
+    var en=TBKit.util.isEn();
+    var arr=[]; try{ arr=TBKit.history.list()||[]; }catch(e){}
+    if(!arr.length){ try{ToolBox.showToast(en?'No history records yet.':'暂无历史记录。','info');}catch(e){} return; }
+    var rows=[];
+    rows.push([en?'History record (not current assessment)':'历史记录（非当前评估）']);
+    rows.push([en?'Time':'时间',en?'Age':'年龄',en?'Onset':'起病',en?'LM':'光镜',en?'IF':'免疫荧光',en?'EM':'电镜',en?'Differential':'鉴别提示',en?'Result summary':'结果摘要']);
+    arr.forEach(function(it){ var d=it.d; rows.push([__nephrotic_syndromeTime(it.t),d.age==null?'':d.age,d.onset==null?'':d.onset,d.lm==null?'':d.lm,d['if']==null?'':d['if'],d.em==null?'':d.em,d.__dx==null?'':d.__dx,d.__summary==null?'':d.__summary]); });
+    try{ if(TBKit.export&&TBKit.export.csv) TBKit.export.csv('nephrotic-syndrome-history.csv',rows); }catch(e){}
 }
 function __nephrotic_syndromePresets(){
     if (typeof TBKit === 'undefined') return;
