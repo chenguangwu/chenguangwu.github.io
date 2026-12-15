@@ -398,6 +398,36 @@ const CASES = [
   { slug: "office/mindmap", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/office/mindmap.html','utf8');var ok=h.indexOf('__mmTabExit')>=0&&h.indexOf('按 Esc 后再按 Tab 可离开编辑器')>=0&&h.indexOf('editorKeyHint')>=0;document.getElementById('__tbProbe').textContent='MMTAB576 '+(ok?'OK':'BAD');"], expect: ["MMTAB576 OK"], ref: "第576批：Esc 后下一次 Tab 放行默认焦点移动，编辑器有 aria-describedby 说明。" }
   ,{ slug: "office/mindmap", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/office/mindmap.html','utf8');var seg=h.slice(h.indexOf('btnPng'));var ok=seg.indexOf('exporting = true;')<seg.indexOf('collectPngImages()')&&seg.indexOf('mm.fit()')<seg.indexOf('collectPngImages()');document.getElementById('__tbProbe').textContent='MMPNG576 '+(ok?'OK':'BAD');"], expect: ["MMPNG576 OK"], ref: "第576批：PNG 导出先加锁并在等待绘制后 fit、再收集图片与确认。" }
   ,{ slug: "office/mindmap", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/office/mindmap.html','utf8');var ok=h.indexOf('editor.value = (saved !== null) ? saved : currentSample();')>=0;document.getElementById('__tbProbe').textContent='MMSAMPLE576 '+(ok?'OK':'BAD');"], expect: ["MMSAMPLE576 OK"], ref: "第576批：首次进入无草稿时用当前语言 currentSample，显式空字符串草稿保留空白。" }
+,{
+  "slug": "office/pdf-merge",
+  "pdfLibStub": true,
+  "inputs": {},
+  "clicks": [
+    "files=[{id:'a',name:'alpha.pdf',status:'ok',pages:1,size:1200},{id:'b',name:'a_very_long_document_filename_for_accessibility_testing_2026_final.pdf',status:'ok',pages:2,size:2400}];renderList();var h=document.getElementById('fileList').innerHTML;var ok=h.indexOf('role=\"group\" aria-label=\"第 1 个文件：alpha.pdf\"')>=0&&h.indexOf('aria-label=\"上移第 1 个文件：alpha.pdf\"')>=0&&h.indexOf('aria-label=\"下移第 1 个文件：alpha.pdf\"')>=0&&h.indexOf('aria-label=\"删除第 1 个文件：alpha.pdf\"')>=0&&h.indexOf('第 2 个文件：a_very_long_document_filename_for_accessibility_testing_2026_final.pdf')>=0&&h.indexOf('下移第 2 个文件：a_very_long_document_file')>=0&&h.indexOf('…')>=0;moveItem('a',1);var h2=document.getElementById('fileList').innerHTML;ok=ok&&h2.indexOf('第 1 个文件：a_very_long_document_filename_for_accessibility_testing_2026_final.pdf')>=0&&h2.indexOf('上移第 2 个文件：alpha.pdf')>=0&&h2.indexOf('下移第 1 个文件：a_very_long_document_file')>=0;document.getElementById('__tbProbe').textContent='PMGRP '+((ok)?'OK':'BAD '+h.slice(0,180)+' || '+h2.slice(0,140));"
+  ],
+  "expect": ["PMGRP OK"],
+  "ref": "第763批：合并页文件项为有名 role=group，上移/下移/删除按钮 aria-label 含序号+文件名+操作，长文件名按钮标签截断仍可辨、分组保留完整名；moveItem 排序后序号与名称同步重算。"
+},
+{
+  "slug": "office/pdf-merge",
+  "pdfLibStub": true,
+  "inputs": {},
+  "clicks": [
+    "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return true;}}};}else{TBKit.util.isEn=function(){return true;};}files=[{id:'x',name:'report.pdf',status:'ok',pages:3,size:800}];renderList();var h=document.getElementById('fileList').innerHTML;var ok=h.indexOf('role=\"group\" aria-label=\"File 1: report.pdf\"')>=0&&h.indexOf('aria-label=\"Move file 1 up: report.pdf\"')>=0&&h.indexOf('aria-label=\"Move file 1 down: report.pdf\"')>=0&&h.indexOf('aria-label=\"Remove file 1: report.pdf\"')>=0;document.getElementById('__tbProbe').textContent='PMEN '+((ok)?'OK':'BAD '+h.slice(0,220));"
+  ],
+  "expect": ["PMEN OK"],
+  "ref": "第763批：合并页英文态分组名与按钮可访问名使用 File N / Move up|down / Remove 并带文件名。"
+},
+{
+  "slug": "office/pdf-rotate",
+  "inputs": {},
+  "clicks": [
+    "state={numPages:2,rotations:[0,90],originalRotations:[0,90],selected:new Set()};var d=createThumbItem(0);var h=d.innerHTML;var enL=rotA11yLabels(0,true);state.rotations[0]=90;var l1=rotA11yLabels(0,false);var src=__tbFs.readFileSync(process.cwd()+'/tools/office/pdf-rotate.html','utf8');var seg=src.slice(src.indexOf('function setAngle(i)'),src.indexOf('function updateRenderProgress'));var ok=d.getAttribute('role')==='group'&&d.getAttribute('aria-label')==='第 1 页，当前旋转角度 0°'&&h.indexOf('aria-label=\"将第 1 页向左旋转 90°（旋转后 270°）\"')>=0&&h.indexOf('aria-label=\"将第 1 页向右旋转 90°（旋转后 90°）\"')>=0&&h.indexOf('aria-label=\"当前旋转角度 0°\"')>=0&&h.indexOf('role=\"status\"')>=0&&h.indexOf('rot-left')>=0&&h.indexOf('rot-right')>=0&&enL.group.indexOf('Page 1, current rotation 0°')>=0&&enL.left.indexOf('result 270°')>=0&&l1.group.indexOf('当前旋转角度 90°')>=0&&l1.left.indexOf('旋转后 0°')>=0&&l1.right.indexOf('旋转后 180°')>=0&&seg.indexOf('updateThumbA11y(i)')>=0;document.getElementById('__tbProbe').textContent='PROTA '+((ok)?'OK':'BAD '+h.slice(0,200)+' || '+l1.group+' || '+enL.left);"
+  ],
+  "expect": ["PROTA OK"],
+  "ref": "第763批：旋转页缩略图 role=group 标注页码与当前角度，角度徽标 role=status 带当前角度可访问名，左右转按钮含页码/方向/旋转后角度；setAngle 同步更新分组与按钮名称，旋转 90° 后标签重算（0°→90°，左转目标 0°/右转 180°）。"
+}
+
 ];
 // 单例超时：office 两个 PDF 页的「注入失败态」会等待 pdfjsReady 轮询，该 Promise 在
 // harness 内永不 settle，Node 事件循环一空就静默 exit 0（判别器报「无统计行」）。
@@ -423,6 +453,9 @@ async function main() {
     const withMarkmap = !!c.markmapStub;
     const prevMarkmap = globalThis.markmap;
     const prevMO = globalThis.MutationObserver;
+    const withPdfLib = !!c.pdfLibStub;
+    const prevPdfLib = globalThis.PDFLib;
+    if (withPdfLib) globalThis.PDFLib = { PDFDocument: {} };
     if (withMarkmap) {
       globalThis.markmap = {
         Transformer: function () {
@@ -450,6 +483,10 @@ async function main() {
       fails.push(c.slug);
       console.log("❌ " + c.slug + "  THROWN: " + ((e && e.message) ? e.message : String(e)));
     } finally {
+      if (withPdfLib) {
+        if (prevPdfLib === undefined) { try { delete globalThis.PDFLib; } catch (e) {} }
+        else { globalThis.PDFLib = prevPdfLib; }
+      }
       if (withMarkmap) {
         // 必须还原而非一律 delete：MutationObserver 是运行环境预置全局（jsdom 提供），
         // delete 会让后续 flowchart 用例整页初始化失败。

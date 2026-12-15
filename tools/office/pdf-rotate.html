@@ -590,23 +590,59 @@ async function renderAllThumbs(){
   document.querySelectorAll('#thumbGrid .thumb-item').forEach(function(item){ thumbObserver.observe(item); });
 }
 
+function rotA11yLabels(i, en){
+  const angle = (((state.rotations[i] || 0) % 360) + 360) % 360;
+  const leftTo = (((angle - 90) % 360) + 360) % 360;
+  const rightTo = (((angle + 90) % 360) + 360) % 360;
+  return {
+    group: en ? 'Page ' + (i + 1) + ', current rotation ' + angle + '°' : '第 ' + (i + 1) + ' 页，当前旋转角度 ' + angle + '°',
+    badge: en ? 'Current rotation ' + angle + '°' : '当前旋转角度 ' + angle + '°',
+    left: en ? 'Rotate page ' + (i + 1) + ' left 90° (result ' + leftTo + '°)' : '将第 ' + (i + 1) + ' 页向左旋转 90°（旋转后 ' + leftTo + '°）',
+    right: en ? 'Rotate page ' + (i + 1) + ' right 90° (result ' + rightTo + '°)' : '将第 ' + (i + 1) + ' 页向右旋转 90°（旋转后 ' + rightTo + '°）'
+  };
+}
+
+function updateThumbA11y(i){
+  if(!state) return;
+  const item = document.getElementById('thumb-' + i);
+  if(!item) return;
+  const en = isEn();
+  const L = rotA11yLabels(i, en);
+  item.setAttribute('role', 'group');
+  item.setAttribute('aria-label', L.group);
+  const badge = document.getElementById('angle-' + i);
+  if(badge){
+    badge.setAttribute('role', 'status');
+    badge.setAttribute('aria-live', 'polite');
+    badge.setAttribute('aria-label', L.badge);
+    badge.setAttribute('title', L.badge);
+  }
+  const lb = item.querySelector('.rot-left');
+  if(lb){ lb.setAttribute('aria-label', L.left); lb.setAttribute('title', L.left); }
+  const rb = item.querySelector('.rot-right');
+  if(rb){ rb.setAttribute('aria-label', L.right); rb.setAttribute('title', L.right); }
+}
+
 function createThumbItem(i){
   const en = isEn();
+  const L = rotA11yLabels(i, en);
   const div = document.createElement('div');
   div.className = 'thumb-item';
   div.id = 'thumb-' + i;
   div.dataset.page = i;
   div.dataset.dirty = '1';
   div.dataset.rendered = '0';
+  div.setAttribute('role', 'group');
+  div.setAttribute('aria-label', L.group);
   div.innerHTML =
     '<div class="thumb-head">' +
       '<label class="thumb-check"><input type="checkbox" data-page="' + i + '" onchange="onCheckChange(' + i + ', this.checked)" aria-label="' + (en ? 'Select page ' + (i+1) : '选择第 ' + (i+1) + ' 页') + '"><span>' + (en ? 'Page ' + (i+1) : '第 ' + (i+1) + ' 页') + '</span></label>' +
-      '<span class="angle-badge" id="angle-' + i + '">' + state.rotations[i] + '°</span>' +
+      '<span class="angle-badge" id="angle-' + i + '" role="status" aria-live="polite" aria-label="' + L.badge + '" title="' + L.badge + '">' + state.rotations[i] + '°</span>' +
     '</div>' +
     '<div class="thumb-canvas-wrap" id="wrap-' + i + '"><div class="thumb-loading">' + (en ? 'Scroll to load' : '滚动到此处加载') + '</div></div>' +
     '<div class="thumb-actions">' +
-      '<button type="button" class="btn" onclick="rotateOne(' + i + ', -90)" title="' + (en ? 'Rotate left 90°' : '左转90°') + '" aria-label="' + (en ? 'Rotate left 90°' : '左转90°') + '">↺ ' + (en ? 'Left 90°' : '左转') + '</button>' +
-      '<button type="button" class="btn" onclick="rotateOne(' + i + ', 90)" title="' + (en ? 'Rotate right 90°' : '右转90°') + '" aria-label="' + (en ? 'Rotate right 90°' : '右转90°') + '">↻ ' + (en ? 'Right 90°' : '右转') + '</button>' +
+      '<button type="button" class="btn rot-left" onclick="rotateOne(' + i + ', -90)" title="' + L.left + '" aria-label="' + L.left + '">↺ ' + (en ? 'Left 90°' : '左转') + '</button>' +
+      '<button type="button" class="btn rot-right" onclick="rotateOne(' + i + ', 90)" title="' + L.right + '" aria-label="' + L.right + '">↻ ' + (en ? 'Right 90°' : '右转') + '</button>' +
     '</div>';
   return div;
 }
@@ -686,6 +722,7 @@ async function renderThumbCanvas(i){
 function setAngle(i){
   const el = document.getElementById('angle-' + i);
   if(el) el.textContent = state.rotations[i] + '°';
+  updateThumbA11y(i);
 }
 
 function updateRenderProgress(){
