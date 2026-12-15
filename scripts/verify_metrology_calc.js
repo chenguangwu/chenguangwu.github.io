@@ -579,6 +579,7 @@ const CASES = [
   { slug: "metrology/guard-band-95", inputs: { U: "-0.1" }, expect: ["须大于 0"], ref: "负不确定度拒绝。" },
   { slug: "metrology/guard-band-95", inputs: { kind: "u", U: "0.6" }, expect: ["0.9870 分位数倍数 1.645", "0.3000 输入值的一半"], ref: "1.645×0.6=0.9870、U/2=0.3000（标准不确定度输入）；输入避开页面默认 0.5。" },
   { slug: "metrology/guard-band-95", inputs: { kind: "U", U: "0.5" }, expect: ["不适用：输入已是 U"], ref: "输入已是扩展不确定度时不再乘分位数，倍数项 —。" },
+  { slug: "metrology/guard-band-95", inputs: { U: "0.5" }, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/detector-139.html','utf8');var ok=h.indexOf('OIML D10:2007')>=0&&h.indexOf('ILAC-G24:2022')>=0&&h.indexOf('ILAC-G8')>=0&&h.indexOf('ISO/IEC 17025')>=0&&h.indexOf('未规定统一的 6/12')>=0&&h.indexOf('不等同于合格判定')>=0&&h.indexOf('为什么不能直接用固定系数定周期')>=0;document.getElementById('__tbProbe').textContent='TB769 '+((ok)?'OK':'BAD');"], expect: ["TB769 OK"], ref: "第769批：校准周期页明确 OIML D10:2007 / ILAC-G24:2022 未规定固定 6/12 基础周期与系数，距上次校准≥示例周期仅为示例提醒、不等同合格判定，并指向 ILAC-G8 / ISO/IEC 17025 决策规则。" },
 ];
 
 
