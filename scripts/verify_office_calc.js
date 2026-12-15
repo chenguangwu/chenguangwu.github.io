@@ -158,7 +158,7 @@ const CASES = [
   "slug": "office/excel-formula-reference",
   "inputs": {},
   "clicks": [
-    "document.getElementById('__tbProbe').textContent='XFE '+window.__xfrData.length+'|'+(document.getElementById('xfrClear')?'Y':'N')+'|'+(document.getElementById('xfrEmpty')?'Y':'N')+'|'+(document.getElementById('xfrCount')?'Y':'N');"
+    "var W=function(id){return document.getElementById(id);};document.getElementById('__tbProbe').textContent='XFE '+window.__xfrData.length+'|'+(document.getElementById('xfrClear')?'Y':'N')+'|'+(document.getElementById('xfrEmpty')?'Y':'N')+'|'+(document.getElementById('xfrCount')?'Y':'N');"
   ],
   "expect": ["XFE 27|Y|Y|Y"],
   "ref": "页面必须提供 27 条数据、清除按钮、无结果空态和结果计数；搜索语义由下面的静态断言与真机用例覆盖。"
@@ -167,7 +167,7 @@ const CASES = [
   "slug": "office/excel-formula-reference",
   "inputs": {},
   "clicks": [
-    "var i=document.getElementById('keyword');i.value='xlookup';window.render();var n1=document.querySelectorAll('.formula-item').length;i.value='countif';window.render();var n2=document.querySelectorAll('.formula-item').length;i.value='filter';window.render();var n3=document.querySelectorAll('.formula-item').length;document.getElementById('__tbProbe').textContent='XFE2 '+n1+'|'+n2+'|'+n3;"
+    "var W=function(id){return document.getElementById(id);};var i=document.getElementById('keyword');i.value='xlookup';window.render();var n1=document.querySelectorAll('.formula-item').length;i.value='countif';window.render();var n2=document.querySelectorAll('.formula-item').length;i.value='filter';window.render();var n3=document.querySelectorAll('.formula-item').length;document.getElementById('__tbProbe').textContent='XFE2 '+n1+'|'+n2+'|'+n3;"
   ],
   "expect": ["XFE2 1|2|1"],
   "ref": "覆盖页面承诺的 XLOOKUP、COUNTIF、FILTER；新函数显示版本标签，COUNTIF 搜索同时命中 COUNTIFS。"
@@ -176,7 +176,7 @@ const CASES = [
   "slug": "office/excel-formula-reference",
   "inputs": {},
   "clicks": [
-    "var ex=document.querySelectorAll('.xfr-example').length;var i=document.getElementById('keyword');i.value='zzz';window.render();var msg='';var old=ToolBox.showToast;ToolBox.showToast=function(m){msg=String(m);};__excel_formula_referenceExport();ToolBox.showToast=old;document.getElementById('__tbProbe').textContent='XFE3 '+msg+'|'+ex;"
+    "var W=function(id){return document.getElementById(id);};var ex=document.querySelectorAll('.xfr-example').length;var i=document.getElementById('keyword');i.value='zzz';window.render();var msg='';var old=ToolBox.showToast;ToolBox.showToast=function(m){msg=String(m);};__excel_formula_referenceExport();ToolBox.showToast=old;document.getElementById('__tbProbe').textContent='XFE3 '+msg+'|'+ex;"
   ],
   "expect": ["XFE3 当前筛选没有可导出的公式|27"],
   "ref": "无匹配时导出只提示、不生成文件；每条公式都有示例区和语法/示例两个复制入口。"
@@ -215,7 +215,7 @@ const CASES = [
   "slug": "office/pdf-split",
   "inputs": {},
   "clicks": [
-    "totalPages=20;document.getElementById('rangeInput').value='1,3,5-7';updateRangePreview();"
+    "var W=function(id){return document.getElementById(id);};totalPages=20;document.getElementById('rangeInput').value='1,3,5-7';updateRangePreview();"
   ],
   "expect": [
     "将提取 <strong>5</strong> 页",
@@ -228,7 +228,7 @@ const CASES = [
   // IT-D35：页面两处承诺「提取顺序即为填写顺序」，parseRanges 不得强制升序。
   "inputs": {},
   "clicks": [
-    "totalPages=20;document.getElementById('rangeInput').value='7-10,1';updateRangePreview();"
+    "var W=function(id){return document.getElementById(id);};totalPages=20;document.getElementById('rangeInput').value='7-10,1';updateRangePreview();"
   ],
   "expect": [
     "7, 8, 9, 10, 1"
@@ -240,7 +240,7 @@ const CASES = [
   // IT-D36：历史记录回填只恢复输入，不得触发 downloadResult()。
   "inputs": {},
   "clicks": [
-    "var s=String(__pdf_splitRender);var i=s.indexOf('history.mount');var tail=i>=0?s.slice(i):'';var hit=tail.indexOf('downloadResult')>=0;document.getElementById('rangePreview').textContent='HISTDL '+(hit?'1':'0');"
+    "var W=function(id){return document.getElementById(id);};var s=String(__pdf_splitRender);var i=s.indexOf('history.mount');var tail=i>=0?s.slice(i):'';var hit=tail.indexOf('downloadResult')>=0;document.getElementById('rangePreview').textContent='HISTDL '+(hit?'1':'0');"
   ],
   "expect": [
     "HISTDL 0"
@@ -251,7 +251,7 @@ const CASES = [
   "slug": "office/pdf-split",
   "inputs": {},
   "clicks": [
-    "totalPages=3;document.getElementById('rangeInput').value='1.5';updateRangePreview();"
+    "var W=function(id){return document.getElementById(id);};totalPages=3;document.getElementById('rangeInput').value='1.5';updateRangePreview();"
   ],
   "expect": [
     "页码必须是正整数：1.5"
@@ -262,7 +262,7 @@ const CASES = [
   "slug": "office/pdf-split",
   "inputs": {},
   "clicks": [
-    "totalPages=3;document.getElementById('rangeInput').value='1，3';updateRangePreview();"
+    "var W=function(id){return document.getElementById(id);};totalPages=3;document.getElementById('rangeInput').value='1，3';updateRangePreview();"
   ],
   "expect": [
     "1, 3"
@@ -273,7 +273,7 @@ const CASES = [
   "slug": "office/pdf-split",
   "inputs": {},
   "clicks": [
-    "totalPages=3;document.getElementById('rangeInput').value='1,,3';updateRangePreview();"
+    "var W=function(id){return document.getElementById(id);};totalPages=3;document.getElementById('rangeInput').value='1,,3';updateRangePreview();"
   ],
   "expect": [
     "存在空页码段"
@@ -284,7 +284,7 @@ const CASES = [
   "slug": "office/pdf-split",
   "inputs": {},
   "clicks": [
-    "extractedBytes=new Uint8Array([1]);document.getElementById('resultArea').style.display='block';document.getElementById('resultMsg').textContent='OLD';document.getElementById('rangeInput').value='2';updateRangePreview();document.getElementById('rangePreview').textContent='STALE '+document.getElementById('resultArea').style.display+' '+(extractedBytes===null)+' ['+document.getElementById('resultMsg').textContent+']';"
+    "var W=function(id){return document.getElementById(id);};extractedBytes=new Uint8Array([1]);document.getElementById('resultArea').style.display='block';document.getElementById('resultMsg').textContent='OLD';document.getElementById('rangeInput').value='2';updateRangePreview();document.getElementById('rangePreview').textContent='STALE '+document.getElementById('resultArea').style.display+' '+(extractedBytes===null)+' ['+document.getElementById('resultMsg').textContent+']';"
   ],
   "expect": [
     "STALE none true []"
@@ -295,7 +295,7 @@ const CASES = [
   "slug": "office/pdf-rotate",
   "inputs": {},
   "clicks": [
-    "state.numPages=1;state.rotations=[90];state.pdfjsDoc=null;rotateOne(0,180);"
+    "var W=function(id){return document.getElementById(id);};state.numPages=1;state.rotations=[90];state.pdfjsDoc=null;rotateOne(0,180);"
   ],
   "expect": [
     "270°"
@@ -312,7 +312,7 @@ const CASES = [
   "inputs": {},
   "storageFail": "quota",
   "clicks": [
-    "saveCode();document.getElementById('errorBox').textContent='SAVE='+saveState.textContent;"
+    "var W=function(id){return document.getElementById(id);};saveCode();document.getElementById('errorBox').textContent='SAVE='+saveState.textContent;"
   ],
   "expect": [
     "SAVE=未保存（本次计算不受影响）"
@@ -323,7 +323,7 @@ const CASES = [
   "slug": "office/flowchart",
   "inputs": {},
   "clicks": [
-    "globalThis.XMLSerializer=function(){return {serializeToString:function(){return '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"></svg>';}};};",
+    "var W=function(id){return document.getElementById(id);};globalThis.XMLSerializer=function(){return {serializeToString:function(){return '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"></svg>';}};};",
     "globalThis.URL.createObjectURL=function(){return 'blob:stub';};globalThis.URL.revokeObjectURL=function(){};",
     "globalThis.canvasExportError=function(){return null;};",
     "globalThis.Image=function(){var self=this;this.onload=null;this.onerror=null;Object.defineProperty(this,'src',{set:function(){setTimeout(function(){if(self.onload)self.onload();},0);}});};",
@@ -340,7 +340,7 @@ const CASES = [
   "slug": "office/flowchart",
   "inputs": {},
   "clicks": [
-    "globalThis.XMLSerializer=function(){return {serializeToString:function(){return '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"></svg>';}};};",
+    "var W=function(id){return document.getElementById(id);};globalThis.XMLSerializer=function(){return {serializeToString:function(){return '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"></svg>';}};};",
     "globalThis.URL.createObjectURL=function(){return 'blob:stub';};globalThis.URL.revokeObjectURL=function(){};",
     "globalThis.canvasExportError=function(){return null;};",
     "globalThis.Image=function(){var self=this;this.onload=null;this.onerror=null;Object.defineProperty(this,'src',{set:function(){setTimeout(function(){if(self.onload)self.onload();},0);}});};",
@@ -356,7 +356,7 @@ const CASES = [
   "slug": "office/flowchart",
   "inputs": {},
   "clicks": [
-    "globalThis.XMLSerializer=function(){return {serializeToString:function(){return '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"></svg>';}};};",
+    "var W=function(id){return document.getElementById(id);};globalThis.XMLSerializer=function(){return {serializeToString:function(){return '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"></svg>';}};};",
     "globalThis.URL.createObjectURL=function(){return 'blob:stub';};globalThis.URL.revokeObjectURL=function(){};",
     "globalThis.canvasExportError=function(){return null;};",
     "globalThis.Image=function(){var self=this;this.onload=null;this.onerror=null;Object.defineProperty(this,'src',{set:function(){setTimeout(function(){if(self.onload)self.onload();},0);}});};",
@@ -374,7 +374,7 @@ const CASES = [
   "markmapStub": true,
   "inputs": {},
   "clicks": [
-    "window.confirm=function(){return true;};var ed=document.getElementById('editor');document.getElementById('btnSample').fire('click');var snapBase=ed.value;ed.value='EDITED_AFTER_SNAPSHOT';window.confirm=function(){return false;};document.getElementById('btnUndo').fire('click');var cancelled=(ed.value==='EDITED_AFTER_SNAPSHOT');window.confirm=function(){return true;};document.getElementById('btnUndo').fire('click');var restored=(ed.value===snapBase);var keptUndo=document.getElementById('btnUndo').style.display!=='none';document.getElementById('__tbProbe').textContent='MMRESTORE '+cancelled+'|'+restored+'|'+keptUndo;",
+    "var W=function(id){return document.getElementById(id);};window.confirm=function(){return true;};var ed=document.getElementById('editor');document.getElementById('btnSample').fire('click');var snapBase=ed.value;ed.value='EDITED_AFTER_SNAPSHOT';window.confirm=function(){return false;};document.getElementById('btnUndo').fire('click');var cancelled=(ed.value==='EDITED_AFTER_SNAPSHOT');window.confirm=function(){return true;};document.getElementById('btnUndo').fire('click');var restored=(ed.value===snapBase);var keptUndo=document.getElementById('btnUndo').style.display!=='none';document.getElementById('__tbProbe').textContent='MMRESTORE '+cancelled+'|'+restored+'|'+keptUndo;",
   ],
   "expect": ["MMRESTORE true|true|true"],
   "ref": "卡片5：快照后再编辑，恢复前若有后续编辑必须先确认——confirm=false 时中止且内容不变（cancelled=true）；confirm=true 后恢复到快照内容（restored=true），且恢复前内容保留为新快照、撤销入口仍在（keptUndo=true）。旧实现无确认、恢复后清空快照 ⇒ cancelled=false、keptUndo=false，必失配。"
@@ -384,7 +384,7 @@ const CASES = [
   "markmapStub": true,
   "inputs": {},
   "clicks": [
-    "var s=window.__mmTreeStats(['# 主题','## 分支一','- 子节点A','- 子节点B','## 分支二','- 子节点C'].join('\\n'));document.getElementById('mmRefTitle').textContent=s?('N:'+s.n+'|E:'+s.e+'|D:'+s.d):'NULL';"
+    "var W=function(id){return document.getElementById(id);};var s=window.__mmTreeStats(['# 主题','## 分支一','- 子节点A','- 子节点B','## 分支二','- 子节点C'].join('\\n'));document.getElementById('mmRefTitle').textContent=s?('N:'+s.n+'|E:'+s.e+'|D:'+s.d):'NULL';"
   ],
   "expect": ["N:6|E:5|D:3"],
   "ref": "结构验证：1 个 # + 2 个 ## + 3 个列表项 → 节点数 6、边数 5、层深 3；使用按标题和列表层级构树的测试桩。"
@@ -403,7 +403,7 @@ const CASES = [
   "pdfLibStub": true,
   "inputs": {},
   "clicks": [
-    "files=[{id:'a',name:'alpha.pdf',status:'ok',pages:1,size:1200},{id:'b',name:'a_very_long_document_filename_for_accessibility_testing_2026_final.pdf',status:'ok',pages:2,size:2400}];renderList();var h=document.getElementById('fileList').innerHTML;var ok=h.indexOf('role=\"group\" aria-label=\"第 1 个文件：alpha.pdf\"')>=0&&h.indexOf('aria-label=\"上移第 1 个文件：alpha.pdf\"')>=0&&h.indexOf('aria-label=\"下移第 1 个文件：alpha.pdf\"')>=0&&h.indexOf('aria-label=\"删除第 1 个文件：alpha.pdf\"')>=0&&h.indexOf('第 2 个文件：a_very_long_document_filename_for_accessibility_testing_2026_final.pdf')>=0&&h.indexOf('下移第 2 个文件：a_very_long_document_file')>=0&&h.indexOf('…')>=0;moveItem('a',1);var h2=document.getElementById('fileList').innerHTML;ok=ok&&h2.indexOf('第 1 个文件：a_very_long_document_filename_for_accessibility_testing_2026_final.pdf')>=0&&h2.indexOf('上移第 2 个文件：alpha.pdf')>=0&&h2.indexOf('下移第 1 个文件：a_very_long_document_file')>=0;document.getElementById('__tbProbe').textContent='PMGRP '+((ok)?'OK':'BAD '+h.slice(0,180)+' || '+h2.slice(0,140));"
+    "var W=function(id){return document.getElementById(id);};files=[{id:'a',name:'alpha.pdf',status:'ok',pages:1,size:1200},{id:'b',name:'a_very_long_document_filename_for_accessibility_testing_2026_final.pdf',status:'ok',pages:2,size:2400}];renderList();var h=document.getElementById('fileList').innerHTML;var ok=h.indexOf('role=\"group\" aria-label=\"第 1 个文件：alpha.pdf\"')>=0&&h.indexOf('aria-label=\"上移第 1 个文件：alpha.pdf\"')>=0&&h.indexOf('aria-label=\"下移第 1 个文件：alpha.pdf\"')>=0&&h.indexOf('aria-label=\"删除第 1 个文件：alpha.pdf\"')>=0&&h.indexOf('第 2 个文件：a_very_long_document_filename_for_accessibility_testing_2026_final.pdf')>=0&&h.indexOf('下移第 2 个文件：a_very_long_document_file')>=0&&h.indexOf('…')>=0;moveItem('a',1);var h2=document.getElementById('fileList').innerHTML;ok=ok&&h2.indexOf('第 1 个文件：a_very_long_document_filename_for_accessibility_testing_2026_final.pdf')>=0&&h2.indexOf('上移第 2 个文件：alpha.pdf')>=0&&h2.indexOf('下移第 1 个文件：a_very_long_document_file')>=0;document.getElementById('__tbProbe').textContent='PMGRP '+((ok)?'OK':'BAD '+h.slice(0,180)+' || '+h2.slice(0,140));"
   ],
   "expect": ["PMGRP OK"],
   "ref": "第763批：合并页文件项为有名 role=group，上移/下移/删除按钮 aria-label 含序号+文件名+操作，长文件名按钮标签截断仍可辨、分组保留完整名；moveItem 排序后序号与名称同步重算。"
@@ -413,7 +413,7 @@ const CASES = [
   "pdfLibStub": true,
   "inputs": {},
   "clicks": [
-    "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return true;}}};}else{TBKit.util.isEn=function(){return true;};}files=[{id:'x',name:'report.pdf',status:'ok',pages:3,size:800}];renderList();var h=document.getElementById('fileList').innerHTML;var ok=h.indexOf('role=\"group\" aria-label=\"File 1: report.pdf\"')>=0&&h.indexOf('aria-label=\"Move file 1 up: report.pdf\"')>=0&&h.indexOf('aria-label=\"Move file 1 down: report.pdf\"')>=0&&h.indexOf('aria-label=\"Remove file 1: report.pdf\"')>=0;document.getElementById('__tbProbe').textContent='PMEN '+((ok)?'OK':'BAD '+h.slice(0,220));"
+    "var W=function(id){return document.getElementById(id);};if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return true;}}};}else{TBKit.util.isEn=function(){return true;};}files=[{id:'x',name:'report.pdf',status:'ok',pages:3,size:800}];renderList();var h=document.getElementById('fileList').innerHTML;var ok=h.indexOf('role=\"group\" aria-label=\"File 1: report.pdf\"')>=0&&h.indexOf('aria-label=\"Move file 1 up: report.pdf\"')>=0&&h.indexOf('aria-label=\"Move file 1 down: report.pdf\"')>=0&&h.indexOf('aria-label=\"Remove file 1: report.pdf\"')>=0;document.getElementById('__tbProbe').textContent='PMEN '+((ok)?'OK':'BAD '+h.slice(0,220));"
   ],
   "expect": ["PMEN OK"],
   "ref": "第763批：合并页英文态分组名与按钮可访问名使用 File N / Move up|down / Remove 并带文件名。"
@@ -422,10 +422,56 @@ const CASES = [
   "slug": "office/pdf-rotate",
   "inputs": {},
   "clicks": [
-    "state={numPages:2,rotations:[0,90],originalRotations:[0,90],selected:new Set()};var d=createThumbItem(0);var h=d.innerHTML;var enL=rotA11yLabels(0,true);state.rotations[0]=90;var l1=rotA11yLabels(0,false);var src=__tbFs.readFileSync(process.cwd()+'/tools/office/pdf-rotate.html','utf8');var seg=src.slice(src.indexOf('function setAngle(i)'),src.indexOf('function updateRenderProgress'));var ok=d.getAttribute('role')==='group'&&d.getAttribute('aria-label')==='第 1 页，当前旋转角度 0°'&&h.indexOf('aria-label=\"将第 1 页向左旋转 90°（旋转后 270°）\"')>=0&&h.indexOf('aria-label=\"将第 1 页向右旋转 90°（旋转后 90°）\"')>=0&&h.indexOf('aria-label=\"当前旋转角度 0°\"')>=0&&h.indexOf('role=\"status\"')>=0&&h.indexOf('rot-left')>=0&&h.indexOf('rot-right')>=0&&enL.group.indexOf('Page 1, current rotation 0°')>=0&&enL.left.indexOf('result 270°')>=0&&l1.group.indexOf('当前旋转角度 90°')>=0&&l1.left.indexOf('旋转后 0°')>=0&&l1.right.indexOf('旋转后 180°')>=0&&seg.indexOf('updateThumbA11y(i)')>=0;document.getElementById('__tbProbe').textContent='PROTA '+((ok)?'OK':'BAD '+h.slice(0,200)+' || '+l1.group+' || '+enL.left);"
+    "var W=function(id){return document.getElementById(id);};state={numPages:2,rotations:[0,90],originalRotations:[0,90],selected:new Set()};var d=createThumbItem(0);var h=d.innerHTML;var enL=rotA11yLabels(0,true);state.rotations[0]=90;var l1=rotA11yLabels(0,false);var src=__tbFs.readFileSync(process.cwd()+'/tools/office/pdf-rotate.html','utf8');var seg=src.slice(src.indexOf('function setAngle(i)'),src.indexOf('function updateRenderProgress'));var ok=d.getAttribute('role')==='group'&&d.getAttribute('aria-label')==='第 1 页，当前旋转角度 0°'&&h.indexOf('aria-label=\"将第 1 页向左旋转 90°（旋转后 270°）\"')>=0&&h.indexOf('aria-label=\"将第 1 页向右旋转 90°（旋转后 90°）\"')>=0&&h.indexOf('aria-label=\"当前旋转角度 0°\"')>=0&&h.indexOf('role=\"status\"')>=0&&h.indexOf('rot-left')>=0&&h.indexOf('rot-right')>=0&&enL.group.indexOf('Page 1, current rotation 0°')>=0&&enL.left.indexOf('result 270°')>=0&&l1.group.indexOf('当前旋转角度 90°')>=0&&l1.left.indexOf('旋转后 0°')>=0&&l1.right.indexOf('旋转后 180°')>=0&&seg.indexOf('updateThumbA11y(i)')>=0;document.getElementById('__tbProbe').textContent='PROTA '+((ok)?'OK':'BAD '+h.slice(0,200)+' || '+l1.group+' || '+enL.left);"
   ],
   "expect": ["PROTA OK"],
   "ref": "第763批：旋转页缩略图 role=group 标注页码与当前角度，角度徽标 role=status 带当前角度可访问名，左右转按钮含页码/方向/旋转后角度；setAngle 同步更新分组与按钮名称，旋转 90° 后标签重算（0°→90°，左转目标 0°/右转 180°）。"
+}
+
+,{
+  "slug": "office/excel-formula-reference",
+  "inputs": {},
+  "clicks": [
+    "var W=function(id){return document.getElementById(id);};W('wizMode').value='SUMIFS';W('wizSep').value=',';W('wizSumRange').value='C2:C5';W('wizCr1').value='A2:A5';W('wizC1').value='East';W('wizCr2').value='B2:B5';W('wizC2').value='Jan';var f=__xfrWizard.generate();var m=__xfrWizard.msg();var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/office/excel-formula-reference.html','utf8');var ok=f==='=SUMIFS(C2:C5, A2:A5, \"East\", B2:B5, \"Jan\")'&&m.indexOf('Excel 2007+')>=0&&m.indexOf('不打开也不模拟工作簿')>=0&&src.indexOf(\"e.key==='Enter'\")>=0&&src.indexOf('id=\"wizSep\"')>=0&&src.indexOf('data-no-persist')>=0;document.getElementById('__tbProbe').textContent='WIZ1 '+((ok)?'OK':'BAD '+f+' | '+m);"
+  ],
+  "expect": ["WIZ1 OK"],
+  "ref": "第764批：场景公式向导 SUMIFS 生成带逗号分隔、文本条件自动加引号的公式，说明含 Excel 2007+ 版本与不模拟工作簿限制；源码含 Enter 触发生成与分隔符选择、输入不持久化属性。"
+},
+{
+  "slug": "office/excel-formula-reference",
+  "inputs": {},
+  "clicks": [
+    "var W=function(id){return document.getElementById(id);};W('wizMode').value='SUMIFS';W('wizSep').value=',';W('wizSumRange').value='C2:C5';W('wizCr1').value='A2:A4';W('wizC1').value='East';W('wizCr2').value='';W('wizC2').value='';var f=__xfrWizard.generate();var m=__xfrWizard.msg();var ok=f===''&&m.indexOf('区域形状不一致')>=0&&m.indexOf('sum_range')>=0&&m.indexOf('criteria_range1')>=0&&m.indexOf('3 行 × 1 列')>=0&&m.indexOf('4 行 × 1 列')>=0;document.getElementById('__tbProbe').textContent='WIZ2 '+((ok)?'OK':'BAD '+f+' | '+m);"
+  ],
+  "expect": ["WIZ2 OK"],
+  "ref": "第764批：区域形状校验：sum_range C2:C5 为 4 行 × 1 列，criteria_range1 A2:A4 为 3 行 × 1 列，不生成公式并报形状不一致及行列尺寸。"
+},
+{
+  "slug": "office/excel-formula-reference",
+  "inputs": {},
+  "clicks": [
+    "var W=function(id){return document.getElementById(id);};W('wizMode').value='COUNTIFS';W('wizSep').value=';';W('wizCr1').value='A2:A5';W('wizC1').value='>=100';W('wizCr2').value='B2:B5';W('wizC2').value='300';var f=__xfrWizard.generate();var m=__xfrWizard.msg();var ok=f==='=COUNTIFS(A2:A5; \">=100\"; B2:B5; 300)'&&m.indexOf('分号 (;)')>=0;document.getElementById('__tbProbe').textContent='WIZ3 '+((ok)?'OK':'BAD '+f+' | '+m);"
+  ],
+  "expect": ["WIZ3 OK"],
+  "ref": "第764批：COUNTIFS + 分号分隔符：比较条件 \">=100\" 加引号、数值 300 保持数值，生成 =COUNTIFS(A2:A5; \">=100\"; B2:B5; 300)，提示明示分号区域设置。"
+},
+{
+  "slug": "office/excel-formula-reference",
+  "inputs": {},
+  "clicks": [
+    "var W=function(id){return document.getElementById(id);};W('wizMode').value='XLOOKUP';W('wizSep').value=',';W('wizLookupValue').value='A003';W('wizLookupArray').value='A2:A5';W('wizReturnArray').value='B2:B4';W('wizNotFound').value='Not found';var fm=__xfrWizard.generate();var mm=__xfrWizard.msg();W('wizReturnArray').value='B2:B5';var f=__xfrWizard.generate();var m=__xfrWizard.msg();var ok=fm===''&&mm.indexOf('形状必须一致')>=0&&f==='=XLOOKUP(\"A003\", A2:A5, B2:B5, \"Not found\")'&&m.indexOf('Microsoft 365 / Excel 2021+')>=0;document.getElementById('__tbProbe').textContent='WIZ4 '+((ok)?'OK':'BAD '+fm+' | '+mm+' || '+f+' | '+m);"
+  ],
+  "expect": ["WIZ4 OK"],
+  "ref": "第764批：XLOOKUP 校验 lookup/return 区域形状一致（A2:A5 vs B2:B4 拦截），修正后生成含默认返回值公式并标注 Microsoft 365 / Excel 2021+。"
+},
+{
+  "slug": "office/excel-formula-reference",
+  "inputs": {},
+  "clicks": [
+    "var W=function(id){return document.getElementById(id);};if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return true;}}};}else{TBKit.util.isEn=function(){return true;};}W('wizMode').value='SUMIFS';W('wizSep').value=',';W('wizSumRange').value='C2:C5';W('wizCr1').value='A2:A5';W('wizC1').value='East';W('wizCr2').value='';W('wizC2').value='';var f=__xfrWizard.generate();var m=__xfrWizard.msg();W('wizCr1').value='A2:A4';var f2=__xfrWizard.generate();var m2=__xfrWizard.msg();var ok=f==='=SUMIFS(C2:C5, A2:A5, \"East\")'&&m.indexOf('Generated (Excel 2007+')>=0&&m.indexOf('does not open or simulate a workbook')>=0&&f2===''&&m2.indexOf('Range shapes do not match')>=0&&m2.indexOf('row(s)')>=0;document.getElementById('__tbProbe').textContent='WIZEN '+((ok)?'OK':'BAD '+f+' | '+m+' || '+m2);"
+  ],
+  "expect": ["WIZEN OK"],
+  "ref": "第764批：英文态向导生成消息、形状错误、分隔符与版本说明均为英文，公式本身不受语言影响。"
 }
 
 ];
