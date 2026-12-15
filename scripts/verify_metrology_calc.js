@@ -560,7 +560,9 @@ const CASES = [
 
   // ---- 批次5：A类 / 校准周期 / 公差累积 / 保护带 ----
   { slug: "metrology/std-dev-type-a", inputs: { s: "-2", n: "9" }, expect: ["不得为负"], ref: "s 为负拒绝；旧版负 u_A 仍参与计算。" },
-  { slug: "metrology/std-dev-type-a", inputs: { s: "2", n: "2.5" }, expect: ["不小于 1 的整数"], ref: "n 必须为正整数，小数拒绝。" },
+  { slug: "metrology/std-dev-type-a", inputs: { s: "2", n: "2.5" }, expect: ["不小于 2 的整数"], ref: "n 必须为不小于 2 的整数，小数拒绝。" },
+  { slug: "metrology/std-dev-type-a", inputs: { s: "2", n: "1" }, expect: ["n=1 时无法", "B 类分量"], ref: "第767批：n=1 无法按贝塞尔公式由重复观测估计 s，拒绝评定 A 类并提示其他来源按 B 类处理。" },
+  { slug: "metrology/std-dev-type-a", inputs: { s: "0", n: "2" }, expect: ["0.0000 A 类标准不确定度 u_A", "— u_A 占标准差 (%)"], ref: "第767批：n=2 为最小合法次数，s=0 保留 0 且占比/倒数显示 —。" },
   { slug: "metrology/std-dev-type-a", inputs: { s: "0", n: "9" }, expect: ["0.0000 A 类标准不确定度 u_A", "— u_A 占标准差 (%)"], ref: "s=0：占比与倒数未定义显示 —，u_A=0 合法保留。" },
 
   { slug: "metrology/detector-139", inputs: { v3: "", v4: "12" }, expect: ["请填写「使用年限"], ref: "空年限不得当 0 出无需校准结论。" },

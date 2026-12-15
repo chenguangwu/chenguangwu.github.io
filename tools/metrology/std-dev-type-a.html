@@ -95,6 +95,14 @@
         "@type": "Answer",
         "text": "B 类用非统计信息（证书/经验/手册）。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "n=1 可以用这个公式吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不可以。n=1 时只有一次观测，无法按贝塞尔公式计算样本标准差 s，本页会提示 n 须为不小于 2 的整数；s 若来自历史数据或仪器分辨力等其他来源，请按 B 类分量处理。"
+      }
     }
   ]
 }
@@ -132,11 +140,11 @@
 
   <div class="card">
     <h2 data-zh="由样本标准差与测量次数求 A 类标准不确定度">Type A Standard Uncertainty Calculator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入样本标准差 s 与测量次数 n，求 A 类标准不确定度。">Compute u_A = s/√n from sample standard deviation and the number of independent measurements (statistical evaluation).</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入同一组重复观测的样本标准差 s 与测量次数 n（n≥2，s 按贝塞尔公式、自由度 n−1），求 A 类标准不确定度。">Compute u_A = s/√n from sample standard deviation and the number of independent measurements (statistical evaluation).</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">A 类标准不确定度（本页代码口径）：u_A=样本标准差 s÷√测量次数 n；联动量：回算标准差=u_A×√n、u_A 占标准差比=u_A÷s×100（%，s=0 时未定义）、u_A 倒数（u_A=0 时未定义）。校验：s 非负、n 为不小于 1 的整数，须为有限数，否则提示中止。判据：无固定分级，u_A 随测量次数按平方根缩减，次数增至 4 倍不确定度减半。</div>
-      <p class="formula-desc">输入样本标准差 s 与测量次数 n，求 A 类标准不确定度。</p>
+      <div class="formula-eq">A 类标准不确定度（本页代码口径）：u_A=样本标准差 s÷√测量次数 n；前提：s 与 n 来自同一组 n 次独立重复观测，s 由贝塞尔公式 s=√(Σ(xᵢ−x̄)²/(n−1)) 计算，自由度 ν=n−1；本页要求 n 为不小于 2 的整数（n=1 无法求样本标准差，不能评定 A 类分量）。若 s 来自历史数据、合并标准差或仪器分辨力等其他来源，不是本页的 A 类评定，应按 B 类分量或带有效自由度的合并方法另行处理。联动量：回算标准差=u_A×√n、u_A 占标准差比=u_A÷s×100（%，s=0 时未定义）、u_A 倒数（u_A=0 时未定义）。校验：s 非负、n 为不小于 2 的整数且有限，否则提示中止。判据：无固定分级，u_A 随测量次数按平方根缩减。</div>
+      <p class="formula-desc">输入同一组重复观测的样本标准差 s 与测量次数 n（n≥2，s 按贝塞尔公式、自由度 n−1），求 A 类标准不确定度。</p>
     </div>
 
     <div class="input-row">
@@ -202,8 +210,9 @@
     <div class="tool-notes">
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
-        <li>u_A = s/√n（多次重复测量）。</li>
+        <li>u_A = s/√n，前提是 s 与 n 来自同一组 n 次独立重复观测；s 按贝塞尔公式计算，自由度 ν=n−1，本页要求 n≥2。</li>
         <li>s=2,n=9 → 0.6667。</li>
+        <li>n=1 时无法由重复观测估计样本标准差，本页会拒绝计算；若 s 来自历史数据、仪器分辨力等其他来源，不属于本页 A 类评定，应按 B 类分量另行处理。</li>
       </ul>
     </div>
   </div>
@@ -329,7 +338,7 @@ function __tbValidate(){
   if(rs.num<0) return {msg:'「'+ls+'」不得为负。'};
   if(rn.empty) return {msg:'请填写「'+ln+'」后再计算。'};
   if(!isFinite(rn.num)) return {msg:'「'+ln+'」须为合法数值。'};
-  if(!Number.isInteger(rn.num)||rn.num<1) return {msg:'「'+ln+'」须为不小于 1 的整数。'};
+  if(!Number.isInteger(rn.num)||rn.num<2) return {msg:(typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()) ? 'Number of measurements n must be an integer >= 2: with n = 1 the sample standard deviation s cannot be computed from repeated observations by the Bessel formula, so a Type A uncertainty cannot be evaluated here. If s comes from historical data or instrument resolution, treat it as a Type B component instead.' : '「'+ln+'」须为不小于 2 的整数：n=1 时无法由当前这轮重复观测按贝塞尔公式计算样本标准差 s，不能评定 A 类不确定度。若 s 来自历史数据或仪器分辨力等其他来源，不属于本页 A 类评定，请按 B 类分量另行处理。'};
   return {msg:'', s:rs.num, n:rn.num};
 }
 function __tbClearAux(){
@@ -437,10 +446,12 @@ else document.addEventListener('DOMContentLoaded', __std_dev_type_aBoot);
 </ul>
 <div class="dd-example"><div class="dd-ex-title">公式</div><div class="dd-ex-body">s = sqrt(sum((xi-xbar)^2)/(n-1))。例：5 次测 10.001,10.003,9.999,10.002,10.000，s≈0.0016。</div></div>
 <div class="dd-example"><div class="dd-ex-title">样本标准差 1.5，测量次数 16</div><div class="dd-ex-body">u_A=s/√n=1.5/4=0.3750。测量次数翻倍只能把 u_A 降到约 70%，靠增加 n 降低不确定度的收益递减。</div></div>
+<div class="dd-example"><div class="dd-ex-title">前提：n≥2 与 s 的来源</div><div class="dd-ex-body">本页用 u_A=s/√n 时，s 与 n 必须来自同一组 n 次独立重复观测：s 按贝塞尔公式 s=√(Σ(xᵢ−x̄)²/(n−1)) 计算，自由度 ν=n−1，因此 n 至少为 2（n=1 无法估计样本标准差）。若 s 来自历史数据、合并<a class="term-link" href="/tools/it/standard-deviation.html">标准差</a>或仪器分辨力，不应按本页的 A 类公式处理，应按 B 类分量或带有效自由度的合并方法另行评定。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>A 类定义？</dt><dd>用统计法（重复观测）评定的不确定度分量。</dd>
 <dt>与 B 类？</dt><dd>B 类用非统计信息（证书/经验/手册）。</dd>
+<dt>n=1 可以用这个公式吗？</dt><dd>不可以。n=1 时只有一次观测，无法按贝塞尔公式计算样本标准差 s，本页会提示 n 须为不小于 2 的整数；s 若来自历史数据或仪器分辨力等其他来源，请按 B 类分量处理。</dd>
 </dl>
 </div>
 </section>
