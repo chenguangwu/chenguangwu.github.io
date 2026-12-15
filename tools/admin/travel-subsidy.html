@@ -348,10 +348,12 @@ function calc(){
     '<div class="stat-card"><div class="val">'+fmt(expectedReimb)+'</div><div class="lbl">预计报销合计</div></div>';
   document.getElementById('stats').innerHTML=__g3;
 
-  const __g4='<p>补助合计（不含住宿）：<strong style="font-size:20px;color:var(--primary);">'+fmt(allowance)+' 元</strong></p>'+
-    '<p>其中伙食补助 '+fmt(totalMeal)+' 元，市内交通补助 '+fmt(totalTrans)+' 元；住宿报销上限 '+fmt(totalHotel)+' 元（'+totalNights+' 夜 × 城市日限额）。</p>'+
-    '<p>'+(actualHotel===null?'未填实际住宿费：预计报销合计按住宿上限估算为 <strong>'+fmt(expectedReimb)+'</strong> 元，实际住宿费可能低于上限。':'实际住宿费 '+fmt(actualHotel)+' 元，可报销 '+fmt(lodgingClaim)+' 元'+(overCap?'（超出上限 '+fmt(actualHotel-totalHotel)+' 元，超出部分不进入预计报销）':'')+'；预计报销合计 <strong>'+fmt(expectedReimb)+'</strong> 元。')+'</p>'+
-    '<p style="font-size:12px;color:var(--text-muted);">住宿限额只是报销上限，不是已发生补贴；标准以单位差旅制度为准。</p>';
+function __xxEn(){try{return !!(window.__tbIsEnNow&&window.__tbIsEnNow());}catch(e){return false;}}
+  var __en=__xxEn();
+  const __g4='<p>'+(__en?'Total allowance (excluding lodging): ':'补助合计（不含住宿）：')+'<strong style="font-size:20px;color:var(--primary);">'+fmt(allowance)+(__en?' CNY':' 元')+'</strong></p>'+
+    '<p>'+(__en?'Includes meal allowance ':'其中伙食补助 ')+fmt(totalMeal)+(__en?' CNY and local transport allowance ':' 元，市内交通补助 ')+fmt(totalTrans)+(__en?' CNY; lodging reimbursement cap ':' 元；住宿报销上限 ')+fmt(totalHotel)+(__en?' CNY ('+totalNights+' nights × city daily limit).':' 元（'+totalNights+' 夜 × 城市日限额）。')+'</p>'+
+    '<p>'+(actualHotel===null?((__en?'Actual lodging cost not entered: estimated reimbursable total, based on the lodging cap, is ':'未填实际住宿费：预计报销合计按住宿上限估算为 ')+'<strong>'+fmt(expectedReimb)+'</strong>'+(__en?' CNY; the actual cost may be lower than the cap.':' 元，实际住宿费可能低于上限。')):((__en?'Actual lodging cost ':'实际住宿费 ')+fmt(actualHotel)+(__en?' CNY; reimbursable ':' 元，可报销 ')+fmt(lodgingClaim)+(__en?' CNY':' 元')+(overCap?((__en?' (exceeds the cap by ':'（超出上限 ')+fmt(actualHotel-totalHotel)+(__en?' CNY, which is not reimbursed)':' 元，超出部分不进入预计报销）')):'')+(__en?'; estimated reimbursable total ':'；预计报销合计 ')+'<strong>'+fmt(expectedReimb)+'</strong>'+(__en?' CNY.':' 元。')))+'</p>'+
+    '<p style="font-size:12px;color:var(--text-muted);">'+(__en?'The lodging limit is only a reimbursement cap, not an incurred subsidy; follow your organization\'s travel policy for actual standards.':'住宿限额只是报销上限，不是已发生补贴；标准以单位差旅制度为准。')+'</p>';
   document.getElementById('totalResult').innerHTML=__g4;
 }
 renderList();
@@ -487,7 +489,7 @@ function __travel_subsidyRender(keys,rk,en){
                     trips=rec.__tbTrips.map(function(t){return {city:t.city,cat:t.cat,days:t.days,nights:t.nights};});
                     renderList();
                 }else{
-                    ToolBox.showToast((TBKit.util&&TBKit.util.isEn())?'Saved record lacks trip details and cannot be fully restored.':'历史记录缺少行程明细，无法完整恢复。','warning');
+                    ToolBox.showToast((TBKit.util&&window.__tbIsEnNow())?'Saved record lacks trip details and cannot be fully restored.':'历史记录缺少行程明细，无法完整恢复。','warning');
                 }
                 for(var k in rec){
                     if(k===rk||k==='__tbScore'||k==='__tbTrips') continue;
@@ -521,7 +523,7 @@ function __travel_subsidyExtras(){
     if(!keys.length && !internal.__tbTrips) return;
     var res=__travel_subsidyResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__travel_subsidy_last<1000) return;
@@ -549,7 +551,7 @@ function __travel_subsidyExport(){
         var box=document.querySelector('#travel_subsidyTable');
         if(!box||!box.querySelector('tr')){
             var snap=__travel_subsidySnap(); var keys=Object.keys(snap).filter(function(k){return k!=='__tbTrips';});
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __travel_subsidyRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -591,6 +593,28 @@ else document.addEventListener('DOMContentLoaded', __travel_subsidyBoot);
     }
   ]
 }
+</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
 </script>
 </body>
 </html>

@@ -280,7 +280,7 @@ function addMonth(){
   var maxN=0;
   data.forEach(function(d){var mm=/^(\d+)/.exec(String(d.month||''));if(mm) maxN=Math.max(maxN,Number(mm[1]));});
   var n=maxN+1;
-  data.push({month:n+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"mo":"月"),qty:0});
+  data.push({month:n+((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"mo":"月"),qty:0});
   renderList(); calc();
 }
 function removeData(i){ data.splice(i,1); renderList(); calc(); }
@@ -337,12 +337,12 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
     var sum=0;
     for(var k=vals.length-maWin;k<vals.length;k++) sum+=vals[k].qty;
     nextMa=sum/maWin;
-    windowNote='最近 '+maWin+' 个月均值';
+    windowNote=(__xxEn()?'average of the last '+maWin+' months':'最近 '+maWin+' 个月均值');
   }else{
     var sum2=0;
     for(var k2=0;k2<vals.length;k2++) sum2+=vals[k2].qty;
     nextMa=sum2/vals.length;
-    windowNote='历史仅 '+vals.length+' 个月，不足窗口 '+maWin+'，按全部可用月份均值';
+    windowNote=(__xxEn()?'only '+vals.length+' month(s) of history (< window '+maWin+'); using the average of all available months':'历史仅 '+vals.length+' 个月，不足窗口 '+maWin+'，按全部可用月份均值');
   }
 
   var buffer=nextMa*(safety-1);
@@ -366,10 +366,12 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   const __g4='<tr style="font-weight:700;background:var(--bg-active);"><td>下月预测</td><td>-</td><td style="color:var(--primary);">'+fmt(nextMa)+'</td><td>-</td></tr>';body.innerHTML+=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
   var itemName=document.getElementById('itemName').value||'物品';
-  const __g5='<p>'+ToolBox.escHtml(itemName)+' 下月预测需求：<strong style="font-size:20px;color:var(--primary);">'+fmt(nextMa)+'</strong> 件（'+windowNote+'）</p>'+
-    '<p>目标库存 '+fmt(target)+' = 预测 '+fmt(nextMa)+' + 缓冲 '+fmt(buffer)+'（安全系数 '+safety+'）；可用库存 '+fmt(available)+'（现有 '+fmt(stock)+' + 在途 '+fmt(transit)+'）。</p>'+
-    '<p>'+(purchase>0?'建议采购量：<strong style="font-size:18px;color:var(--secondary);">'+fmt(purchase)+'</strong> 件（已抵扣现有与在途库存）':'<strong style="color:var(--success);">库存充足，无需采购</strong>（可用库存高于目标库存 '+fmt(available-target)+' 件）')+'</p>'+
-    '<p style="font-size:12px;color:var(--text-muted);">历史月均 '+fmt(avg)+'，波动范围 '+fmt(min)+' ~ '+fmt(max)+'；按月用量口径，不含订货批量、最小起订量与损耗率。</p>';
+function __xxEn(){try{return !!(window.__tbIsEnNow&&window.__tbIsEnNow());}catch(e){return false;}}
+  var __en=__xxEn();
+  const __g5='<p><span data-i18n-ignore>'+ToolBox.escHtml(itemName)+'</span>'+(__en?' forecast demand next month: ':' 下月预测需求：')+'<strong style="font-size:20px;color:var(--primary);">'+fmt(nextMa)+'</strong> '+(__en?'units':'件')+' ('+windowNote+')</p>'+
+    '<p>'+(__en?'Target stock ':'目标库存 ')+fmt(target)+(__en?' = forecast ':' = 预测 ')+fmt(nextMa)+(__en?' + buffer ':' + 缓冲 ')+fmt(buffer)+(__en?' (safety factor ':'（安全系数 ')+safety+(__en?'); ':'）；')+(__en?'available ':'可用库存 ')+fmt(available)+(__en?' (on hand ':'（现有 ')+fmt(stock)+(__en?' + in transit ':' + 在途 ')+fmt(transit)+(__en?').':'）。')+'</p>'+
+    '<p>'+(purchase>0?(__en?'Suggested purchase: ':'建议采购量：')+'<strong style="font-size:18px;color:var(--secondary);">'+fmt(purchase)+'</strong> '+(__en?'units (after deducting on-hand and in-transit stock)':'件（已抵扣现有与在途库存）'):'<strong style="color:var(--success);">'+(__en?'Stock is sufficient; no purchase needed':'库存充足，无需采购')+'</strong>'+(__en?' (available stock is '+fmt(available-target)+' above target)':'（可用库存高于目标库存 '+fmt(available-target)+' 件）'))+'</p>'+
+    '<p style="font-size:12px;color:var(--text-muted);">'+(__en?'Historical monthly average ':'历史月均 ')+fmt(avg)+(__en?', range ':'，波动范围 ')+fmt(min)+' ~ '+fmt(max)+(__en?'; based on monthly usage, excluding order batch sizes, minimum order quantities and shrinkage.':'；按月用量口径，不含订货批量、最小起订量与损耗率。')+'</p>';
   document.getElementById('forecastResult').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
   drawChart(rows,nextMa);
@@ -605,7 +607,7 @@ function __supplies_forecastRender(keys,rk,en){
                     data=rec.__tbData.map(function(d){return {month:d.month,qty:d.qty};});
                     renderList();
                 }else{
-                    ToolBox.showToast((TBKit.util&&TBKit.util.isEn())?'Saved record lacks monthly details and cannot be fully restored.':'历史记录缺少月度明细，无法完整恢复。','warning');
+                    ToolBox.showToast((TBKit.util&&window.__tbIsEnNow())?'Saved record lacks monthly details and cannot be fully restored.':'历史记录缺少月度明细，无法完整恢复。','warning');
                 }
                 for(var k in rec){
                     if(k===rk||k==='__tbScore'||k==='__tbData') continue;
@@ -639,7 +641,7 @@ function __supplies_forecastExtras(){
     if(!keys.length && !internal.__tbData) return;
     var res=__supplies_forecastResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__supplies_forecast_last<1000) return;
@@ -667,7 +669,7 @@ function __supplies_forecastExport(){
         var box=document.querySelector('#supplies_forecastTable');
         if(!box||!box.querySelector('tr')){
             var snap=__supplies_forecastSnap(); var keys=Object.keys(snap).filter(function(k){return k!=='__tbData';});
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __supplies_forecastRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -709,6 +711,28 @@ else document.addEventListener('DOMContentLoaded', __supplies_forecastBoot);
     }
   ]
 }
+</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
 </script>
 </body>
 </html>

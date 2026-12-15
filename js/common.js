@@ -3746,6 +3746,13 @@ document.addEventListener('DOMContentLoaded', enhanceNumberInputs);
     return isNaN(d.getTime()) ? null : d;
   }
   var SVG_CARET = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+  // 英文态判定：优先用 late-lang 三级探针，其次 <html lang>。仅用于共享组件自身生成的
+  // 无障碍文案（aria-label / placeholder / 空态），不参与页面业务文案。
+  function tbIsEnNow(){
+    try { if (typeof window.__tbIsEnNow === 'function') return !!window.__tbIsEnNow(); } catch (e) {}
+    try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); return l.indexOf('en') === 0; } catch (e) {}
+    return false;
+  }
 
   /* ---------------- TbSelect ---------------- */
   function enhanceSelect(sel){
@@ -3774,11 +3781,17 @@ document.addEventListener('DOMContentLoaded', enhanceNumberInputs);
       var selLab = document.querySelector('label[for="' + sel.id.replace(/"/g, '\\"') + '"]');
       if (selLab) selLabel = (selLab.textContent || '').trim();
     }
-    trigger.setAttribute('aria-label', selLabel || '选择选项');
-    // 英文态读屏：没有现成 label 时（selLabel 为空）用字典兜底，避免英文态仍念中文
+    trigger.setAttribute('aria-label', selLabel || (tbIsEnNow() ? 'Select an option' : '选择选项'));
+    // 英文态读屏：没有现成 label 时（selLabel 为空）用字典兜底 + 语言切换时重算，
+    // 因为本组件在 i18n 之后才增强 DOM，静态 apply() 覆盖不到这批新节点。
     if (!selLabel) {
       trigger.setAttribute('data-i18n-aria', 'tool.select_option');
       trigger.setAttribute('data-i18n-aria-fb', '选择选项');
+      function refreshBareAria(){
+        trigger.setAttribute('aria-label', tbIsEnNow() ? 'Select an option' : '选择选项');
+      }
+      document.addEventListener('toolbox:langchange', refreshBareAria);
+      document.addEventListener('toolbox:dictready', refreshBareAria);
     } else {
       // 页面可能自己按语言改写 <select> 的 aria-label（如 bond-yield 的「付息次数/年」），
       // 但 trigger 是初始化那一刻拷贝的快照，切语言后仍是旧值 ⇒ 监听语言变化重算。
@@ -3810,9 +3823,12 @@ document.addEventListener('DOMContentLoaded', enhanceNumberInputs);
     var popup = document.createElement('div');
     popup.className = 'tb-select-popup';
     popup.setAttribute('role', 'listbox');
-    popup.setAttribute('aria-label', '选项列表');
+    popup.setAttribute('aria-label', tbIsEnNow() ? 'Option list' : '选项列表');
     popup.setAttribute('data-i18n-aria', 'tool.option_list');
     popup.setAttribute('data-i18n-aria-fb', '选项列表');
+    function refreshPopupAria(){ popup.setAttribute('aria-label', tbIsEnNow() ? 'Option list' : '选项列表'); }
+    document.addEventListener('toolbox:langchange', refreshPopupAria);
+    document.addEventListener('toolbox:dictready', refreshPopupAria);
     wrap.appendChild(popup);
 
     function syncTrigger(){
@@ -3828,10 +3844,11 @@ document.addEventListener('DOMContentLoaded', enhanceNumberInputs);
         var search = document.createElement('input');
         search.type = 'text';
         search.className = 'tb-select-search';
-        search.placeholder = '搜索选项…';
+        var isEn = tbIsEnNow();
+        search.placeholder = isEn ? 'Search options…' : '搜索选项…';
         search.setAttribute('data-i18n-ph', 'tool.search_options');
         search.setAttribute('data-i18n-ph-fb', '搜索选项…');
-        search.setAttribute('aria-label', '搜索选项');
+        search.setAttribute('aria-label', isEn ? 'Search options' : '搜索选项');
         search.setAttribute('data-i18n-aria', 'tool.search_options');
         search.setAttribute('data-i18n-aria-fb', '搜索选项');
         popup.appendChild(search);
@@ -3859,7 +3876,7 @@ document.addEventListener('DOMContentLoaded', enhanceNumberInputs);
       if (!any) {
         var empty = document.createElement('div');
         empty.className = 'tb-select-empty';
-        empty.textContent = '无匹配项';
+        empty.textContent = tbIsEnNow() ? 'No matches' : '无匹配项';
         list.appendChild(empty);
       }
       popup.appendChild(list);
@@ -3912,6 +3929,9 @@ document.addEventListener('DOMContentLoaded', enhanceNumberInputs);
     });
     sel.addEventListener('change', syncTrigger);
     syncTrigger();
+    // 语言切换后 <option> 文案会被字典改写或页面重建，trigger 里缓存的选中值快照必须跟着刷新
+    document.addEventListener('toolbox:langchange', function(){ setTimeout(syncTrigger, 0); });
+    document.addEventListener('toolbox:dictready', function(){ setTimeout(syncTrigger, 0); });
   }
 
   /* ---------------- TbDatePicker ---------------- */

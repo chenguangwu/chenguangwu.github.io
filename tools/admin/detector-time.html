@@ -161,6 +161,12 @@
 </div>
 <script>
 var WEEK=['周一','周二','周三','周四','周五','周六','周日'];
+var WEEK_EN=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+// 英文态判定与示例会议名映射：解析期 window.__tbIsEnNow() 不可靠，统一走 late-lang 探针
+function dtEn(){try{return !!(window.__tbIsEnNow&&window.__tbIsEnNow());}catch(e){return false;}}
+var DT_NAME_EN={'部门周例会':'Weekly dept meeting','项目评审':'Project review','客户拜访':'Client visit','周例会':'Weekly meeting','需求评审':'Requirement review','客户沟通':'Client call'};
+function dtName(n){return dtEn()?(DT_NAME_EN[n]||n):n;}
+function dtWk(i){return dtEn()?WEEK_EN[i]:WEEK[i];}
 var seq=0;
 function addRow(data){
   data=data||{};
@@ -194,7 +200,7 @@ function __dtChart(){
   var host=document.getElementById('dtChart'); if(!host) return;
   var evs=__dtCollect();
   if(!evs.length){ host.innerHTML=''; return; }
-  var en=TBKit.util.isEn();
+  var en=window.__tbIsEnNow();
   var labels=[], dur=[], over=[];
   evs.forEach(function(a,ai){/*TBKIT-EN-LBL*/
     var __nm=a.name;
@@ -251,7 +257,7 @@ function detect(){
   for(var i=0;i<evs.length;i++){
     for(var j=i+1;j<evs.length;j++){
       if(evs[i].key===evs[j].key && Math.max(evs[i].s,evs[j].s)<Math.min(evs[i].e,evs[j].e)){
-        conflicts.push(evs[i].name+' 与 '+evs[j].name+'（'+(evs[i].mode==='date'?evs[i].date:WEEK[evs[i].wk])+' '+evs[i].st+'-'+evs[i].en+' / '+evs[j].st+'-'+evs[j].en+'）');
+        (function(){var en=dtEn();conflicts.push(dtName(evs[i].name)+(en?' vs ':' 与 ')+dtName(evs[j].name)+(en?' (':'（')+(evs[i].mode==='date'?evs[i].date:dtWk(evs[i].wk))+' '+evs[i].st+'-'+evs[i].en+' / '+evs[j].st+'-'+evs[j].en+(en?')':'）'));})();
       }
     }
   }
@@ -262,7 +268,7 @@ function detect(){
     html+='<div class="tip-box tip-warn"><strong>以下 '+invalid.length+' 条未纳入检测，不能据此判定全部安排可行：</strong><br>'+invalid.map(function(x){return '• '+x.reason;}).join('<br>')+'</div>';
   }
   if(conflicts.length){
-    html+='<div class="tip-box tip-error"><strong>检测到 '+conflicts.length+' 处时间冲突：</strong><br>'+conflicts.map(function(c){return '• '+c;}).join('<br>')+'</div>';
+    html+='<div class="tip-box tip-error"><strong>'+(dtEn()?'Found '+conflicts.length+' time conflict(s):':'检测到 '+conflicts.length+' 处时间冲突：')+'</strong><br>'+conflicts.map(function(c){return '• '+c;}).join('<br>')+'</div>';
   }else if(evs.length && invalid.length){
     html+='<div class="tip-box tip-info"><strong>在已检查的 '+evs.length+' 条中未发现时间重叠</strong>；仍有 '+invalid.length+' 条未完成或无效，无法判定整体安排。</div>';
   }else if(evs.length){
@@ -276,7 +282,7 @@ function detect(){
   if(evs.length){
     html+='<table style="margin-top:8px;"><thead><tr><th>会议</th><th>日期/星期</th><th>时间</th></tr></thead><tbody>';
     evs.forEach(function(e){
-      html+='<tr><td>'+ToolBox.escHtml(e.name)+'</td><td>'+(e.mode==='date'?e.date:WEEK[e.wk])+'</td><td>'+e.st+'-'+e.en+'</td></tr>';
+      html+='<tr><td>'+ToolBox.escHtml(dtName(e.name))+'</td><td>'+(e.mode==='date'?e.date:dtWk(e.wk))+'</td><td>'+e.st+'-'+e.en+'</td></tr>';
     });
     html+='</tbody></table>';
   }
@@ -286,7 +292,7 @@ function detect(){
 
 function __dtmExport(){
   if(typeof TBKit==='undefined')return;
-  var en=TBKit.util.isEn();
+  var en=window.__tbIsEnNow();
   // 导出复用 __dtRows() 的统一解析与校验结果：有效日程参与冲突判定，
   // 未检测行保留并标注原因，不得在无冲突时被标为「正常」，空日期行之间也不互相算冲突。
   var parsed=__dtRows(), evs=parsed.valid, invalid=parsed.invalid;
@@ -322,7 +328,8 @@ addRow({name:'部门周例会',wk:0,start:'09:00',end:'10:00'});
 addRow({name:'项目评审',wk:0,start:'09:30',end:'11:00'});
 addRow({name:'客户拜访',wk:2,start:'14:00',end:'16:00'});
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){try{__dtChart();}catch(e){}});}else{try{__dtChart();}catch(e){}}
-window.addEventListener('toolbox:langchange',function(){try{__dtChart();}catch(e){}});
+window.addEventListener('toolbox:langchange',function(){try{if(typeof detect==='function')detect();}catch(e){}try{__dtChart();}catch(e){}});
+document.addEventListener('toolbox:dictready',function(){try{if(typeof detect==='function')detect();}catch(e){}try{__dtChart();}catch(e){}});
 </script>
 
 <!-- SEO 介绍区块 -->
@@ -484,6 +491,28 @@ document.addEventListener('DOMContentLoaded',function(){
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore);
   else restore();
 }catch(e){}})();
+</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['detect'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
 </script>
 </body>
 </html>

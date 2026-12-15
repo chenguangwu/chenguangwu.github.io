@@ -335,8 +335,8 @@ function render(){
   }else{
     conflicts.forEach(function(c){
       resHtml+='<div class="conflict-item">'+
-        '<div class="c-title">⚠ 冲突：'+ToolBox.escHtml(c.a.name)+' 与 '+ToolBox.escHtml(c.b.name)+'</div>'+
-        '<div>重叠时段：'+toTime(c.overlapStart)+' - '+toTime(c.overlapEnd)+'（重叠 '+c.dur+' 分钟）</div>'+
+        '<div class="c-title">'+(mcEn()?'⚠ Conflict: ':'⚠ 冲突：')+ToolBox.escHtml(mcName(c.a.name))+(mcEn()?' vs ':' 与 ')+ToolBox.escHtml(mcName(c.b.name))+'</div>'+
+        '<div>'+(mcEn()?'Overlap: ':'重叠时段：')+toTime(c.overlapStart)+' - '+toTime(c.overlapEnd)+(mcEn()?' ('+c.dur+' min overlap)':'（重叠 '+c.dur+' 分钟）')+'</div>'+
       '</div>';
     });
   }
@@ -349,6 +349,10 @@ function render(){
     '<div class="stat-card"><div class="val">'+(valid.length?(toTime(minStart)+'-'+toTime(maxEnd)):'暂无')+'</div><div class="lbl">时间范围</div></div>';document.getElementById('stats').innerHTML=__h3;
 }
 
+function mcEn(){try{if(window.__tbIsEnNow&&window.__tbIsEnNow())return true;}catch(e){}try{return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}return false;}
+// 示例日程名（页面预置的演示数据）在英文态给英文名；用户自填名称原样保留
+var MC_NAME_EN={'晨会':'Morning standup','产品评审':'Product review','午餐':'Lunch','部门周会':'Weekly dept meeting','客户拜访':'Client visit'};
+function mcName(n){return mcEn()?(MC_NAME_EN[n]||n):n;}
 renderList();
 render();
 
@@ -356,7 +360,7 @@ function __mcExtras(){
   if(typeof TBKit==='undefined'||!TBKit.chart) return;
   var host=document.getElementById('mcChart'); if(!host) return;
   if(!events.length){host.innerHTML='';return;}
-  var en=TBKit.util.isEn();
+  var en=mcEn();
   var labels=[],data=[],res=detect();
   res.valid.forEach(function(e){
     labels.push(en?(('Event '+(e.idx+1))):(e.name||'未命名'));
@@ -374,7 +378,7 @@ function __mcExtras(){
 
 function __mcTable(){
   if(typeof TBKit==='undefined'||!TBKit.util) return;
-  var en=TBKit.util.isEn();
+  var en=mcEn();
   var t0=document.getElementById('mcTh0'),t1=document.getElementById('mcTh1'),t2=document.getElementById('mcTh2'),t3=document.getElementById('mcTh3');
   var title=document.getElementById('mcTableTitle'),tb=document.getElementById('mcTbody');
   if(!t0||!tb) return;
@@ -398,7 +402,8 @@ function __mcTable(){
   function fill(){var en=(typeof TBKit!=='undefined'&&TBKit.util)?TBKit.util.isEn():false;var t=document.getElementById('mcTabs');if(!t)return;t.querySelector('[data-v="chart"]').textContent=en?'📊 Chart':'📊 图表';t.querySelector('[data-v="table"]').textContent=en?'📋 Table':'📋 明细';}
   function bind(){var tabs=document.getElementById('mcTabs');if(!tabs||tabs.dataset.bound)return;tabs.dataset.bound='1';fill();tabs.querySelectorAll('.tab-btn').forEach(function(b){b.addEventListener('click',function(){tabs.querySelectorAll('.tab-btn').forEach(function(x){x.classList.remove('active');});b.classList.add('active');var v=b.getAttribute('data-v');var chart=document.getElementById('mcChart'),card=document.getElementById('mcTableCard');if(v==='chart'){chart.style.display='';card.style.display='none';}else{chart.style.display='none';card.style.display='';try{__mcTable();}catch(e){}}});});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
-  window.addEventListener('toolbox:langchange',function(){try{fill();}catch(e){}});
+  window.addEventListener('toolbox:langchange',function(){try{fill();}catch(e){}try{renderList();}catch(e){}try{render();}catch(e){}});
+document.addEventListener('toolbox:dictready',function(){try{fill();}catch(e){}try{renderList();}catch(e){}try{render();}catch(e){}});
 })();
 var __mcRender=render;
 render=function(){__mcRender();__mcExtras();};
