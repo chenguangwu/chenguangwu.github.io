@@ -1207,6 +1207,18 @@
   // 受控「数字 + 量词」翻译：仅当整节点可完全英文化时返回译文；否则返回 ''，交回词典/前缀层。
   // 保留整节点原文（EN_ORIG），切回中文可精确还原。
   var EN_NUM_UNITS = [
+    [/Concentration\s*([\d.]+)%\s*的溶液。/g, 'A $1% solution.'],
+    [/（与 g\/L 数值相等）/g, ' (numerically equal to g/L)'],
+    [/（倍）/g, ' (×)'],
+    [/可直接补原液，也可先排出旧液再补等量原液以保持总容量。/g, 'you can add stock directly, or drain old solution first and then add the same amount of stock to keep the total volume.'],
+    [/恒容置换是「先排\s*([\d.]+)\s*L、再补\s*([\d.]+)\s*L」，不是直接补加量；直接补加会把总容量改为\s*([\d.]+)\s*L。/g, 'Constant-volume exchange means "drain $1 L, then add $2 L", not the direct top-up amount; a direct top-up would change the total volume to $3 L.'],
+    [/配气比例 = 高纯气\s*([\d.]+)%\s*: 稀释气\s*([\d.]+)%/g, 'gas mix ratio = high-purity gas $1% : diluent $2%'],
+    [/正向进行 \(Q/g, 'Proceeds forward (Q'],
+    [/([\d.]+)%过蚀刻/g, '$1% over-etch'],
+    [/([\d.]+)%（偏高）/g, '$1% (high)'],
+        [/([\d.]+)\s*Hz（偏高）/g, '$1 Hz (sharp)'],
+    [/([\d.]+)\s*Hz（偏低）/g, '$1 Hz (flat)'],
+    [/([\d.]+)\s*Hz（偏高音分/g, '$1 Hz (sharp, cents'],
     [/注册地：/g, 'Registration region: '],
     [/离线库机构：/g, 'Offline institution: '],
     [/机构代码：/g, 'Institution code: '],

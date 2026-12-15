@@ -91,6 +91,28 @@
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
 </head>
 <body>
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['renderDims', 'renderChecklist', 'drawLayout'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
+
 <h1 class="sr-only">无障碍卫生间</h1>
 
 
@@ -637,7 +659,7 @@ var EN_T = {
   "住宅改造：改造后由老人或照护者实际试用并记录不便点": "Home renovation: have the older adult or caregiver trial the result and record pain points",
   "按项目类型补充适用条款与专项验收要求": "Add applicable clauses and specific acceptance requirements for this project type"
 };
-function isEnPage(){try{return !!(TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return /[?&]lang=en/i.test(location.search)||/^en/i.test(document.documentElement.lang);}}
+function isEnPage(){try{return !!(TBKit&&TBKit.util&&TBKit.util.isEn&&window.__tbIsEnNow());}catch(e){return /[?&]lang=en/i.test(location.search)||/^en/i.test(document.documentElement.lang);}}
 function L(s){return isEnPage()?(EN_T[s]||s):s;}
 function stdEn(scope){
   if(!isEnPage())return scope.std;
@@ -839,7 +861,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <script>
 var __tbm=function(){
   if(typeof TBKit==='undefined')return;
-  var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+  var EN=false;try{EN=window.__tbIsEnNow();}catch(e){}
   var T=EN?{hist:'Section Review Log',no:'#',time:'Time',sec:'Section',freq:'Visits',exp:'Export CSV',file:'restroom-review.csv',hint:'Switch between sections to build your review log.'}
           :{hist:'章节查阅记录',no:'序号',time:'时间',sec:'章节',freq:'查阅次数',exp:'导出 CSV',file:'restroom-review.csv',hint:'切换章节后自动生成查阅记录。'};
   var KEY='__tbm_tcm_restroom';
@@ -861,7 +883,7 @@ var __tbm=function(){
 };
 var __tbmRecord=function(name){
   if(typeof TBKit==='undefined')return;
-  var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+  var EN=false;try{EN=window.__tbIsEnNow();}catch(e){}
   var M={layout:['平面布局','Floor Layout'],dims:['设施尺寸','Fixture Dimensions'],checklist:['验收清单','Acceptance Checklist']};
   var lab=(M[name]||[String(name),String(name)])[EN?1:0];
   var hist=[];try{hist=JSON.parse(localStorage.getItem('__tbm_tcm_restroom')||'[]');}catch(e){hist=[];}
@@ -872,5 +894,6 @@ var __tbmRecord=function(name){
 };
 var __f0=switchTab;switchTab=function(){var __r=__f0.apply(null,arguments);try{__tbmRecord(arguments[0]);__tbm();}catch(e){}return __r;};
 </script>
+
 </body>
 </html>

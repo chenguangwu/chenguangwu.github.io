@@ -3195,9 +3195,10 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "p-type": "zero"
     },
     "expect": [
-      "42\n42\n42\n42\n2\nzero\n📋 详细结果\n42\n42\n42\n42\n42\n42\n42\n42\n42\n42\n42\n42\n2\n2\nzero"
+      "BONDALL42 OK"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"y-face\":\"42\",\"y-coupon\":\"42\",\"y-price\":\"42\",\"y-years\":\"42\",\"c-face\":\"42\",\"c-coupon\":\"42\",\"c-price\":\"42\",\"h-buy\":\"42\",\"h-sell\":\"42\",\"h-face\":\"42\",\"h-coupon\":\"42\",\"h-years\":\"42\",\"p-face\":\"42\",\"p-coupon\":\"42\",\"p-rate\":\"42\",\"p-years\":\"42\",\"y-freq\":\"2\",\"y-type\":\"zero\",\"h-freq\":\"2\",\"p-freq\":\"2\",\"p-type\":\"zero\"}，输出区含「42\n42\n42\n42\n2\nzero\n📋 详细结果\n42\n42\n42\n42\n4…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "clicks": ["calc();var t=document.getElementById('res').innerHTML+document.getElementById('statGrid').innerHTML;document.getElementById('__tbProbe').textContent='BONDALL42 '+((t.indexOf('NaN')<0&&t.indexOf('Infinity')<0&&t.length>20)?'OK':'BAD');"],
+    "ref": "全字段注入同一组非默认数值（42，含 freq=2 / zero 类型）后按 YTM 模式计算：输出区必须有实质内容且不得出现 NaN / Infinity（零息复利与二分求解在极端同值输入下曾算出 Infinity）。旧自动补强用例只快照输入回显串，无判别力且随输出区块增减即失效，故改为缺陷语义断言。"
   },
   {
     "slug": "finance/cpf-validator",
@@ -7029,7 +7030,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/discount-calculator",
     inputs: {},
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/discount-calculator.html','utf8');var ok=(h.match(/class=\"qs-item\"/g)||[]).length===9&&h.indexOf('<button type=\"button\" class=\"qs-item\"')>=0&&h.indexOf('aria-label=\"第 ${i + 1} 级折扣')>=0&&h.indexOf('aria-label=\"删除第 ${i + 1} 级折扣\"')>=0;document.getElementById('__tbProbe').textContent='QSA11Y '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/discount-calculator.html','utf8');var ok=(h.match(/class=\"qs-item\"/g)||[]).length===9&&h.indexOf('<button type=\"button\" class=\"qs-item\"')>=0&&h.indexOf('第 ${i + 1} 级折扣')>=0&&h.indexOf('删除第 ${i + 1} 级折扣')>=0&&h.indexOf('${__aria(i)}')>=0;document.getElementById('__tbProbe').textContent='QSA11Y '+(ok?'OK':'BAD');"],
     expect: ["QSA11Y OK"],
     ref: "第948批：9 个快捷项改为语义 button 并带折扣 aria-label；动态第 2 级输入带序号名称。旧 div 无法键盘聚焦且动态输入无名称。",
   },

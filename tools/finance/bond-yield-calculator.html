@@ -124,6 +124,28 @@ canvas.chart-canvas{width:100%;height:280px;display:block;}
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
 </head>
 <body>
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc', 'renderResult'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
+
 <h1 class="sr-only">债券收益率计算器</h1>
 
 <div class="nav">
@@ -790,10 +812,10 @@ function renderStats(r){
 }
 
 function renderResult(r){
-  var __bondEn = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
+  var __bEn = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
   var __fsEl = document.getElementById('h-freq');
-  if(__fsEl) __fsEl.setAttribute('aria-label', __bondEn ? 'Coupons per year' : '付息次数/年');
-  var html = '<h3 style="margin-bottom:10px;font-size:15px;">' + (__bondEn ? '📋 Detailed results' : '📋 详细结果') + '</h3>';
+  if(__fsEl) __fsEl.setAttribute('aria-label', __bEn ? 'Coupons per year' : '付息次数/年');
+  var html = '<h3 style="margin-bottom:10px;font-size:15px;">' + (__bEn ? '📋 Detailed results' : '📋 详细结果') + '</h3>';
   
   if(currentMethod === 'ytm'){
     html += '<p>面值：<strong>¥' + ToolBox.formatNumber(r.face, 2) + '</strong>，票面利率：<strong>' + r.couponRate + '%</strong></p>';
@@ -804,13 +826,13 @@ function renderResult(r){
     html += '<p>年利息收入：<strong>¥' + ToolBox.formatNumber(r.annualCoupon, 2) + '</strong></p>';
     html += '<p>总利息收入：<strong>¥' + ToolBox.formatNumber(r.totalCoupon, 2) + '</strong></p>';
     html += '<p>总收益（利息+本金差）：<strong style="color:' + (r.totalReturn >= 0 ? 'var(--success)' : 'var(--danger)') + ';">¥' + ToolBox.formatNumber(r.totalReturn, 2) + '</strong>（' + (r.totalReturnRate > 0 ? '+' : '') + r.totalReturnRate.toFixed(2) + '%）</p>';
-    html += __bondEn
+    html += __bEn
       ? '<p>Cash flows: coupon <strong>¥' + ToolBox.formatNumber(r.type === 'zero' ? 0 : r.face * r.couponRate / 100 / r.freq, 2) + '</strong> × ' + r.nPer + ' periods, principal at maturity <strong>¥' + ToolBox.formatNumber(r.face, 2) + '</strong>' + (r.type === 'zero' ? ' (zero-coupon bond: no coupons)' : '') + '</p>'
       : '<p>现金流：每期票息 <strong>¥' + ToolBox.formatNumber(r.type === 'zero' ? 0 : r.face * r.couponRate / 100 / r.freq, 2) + '</strong> × ' + r.nPer + ' 期，到期本金 <strong>¥' + ToolBox.formatNumber(r.face, 2) + '</strong>' + (r.type === 'zero' ? '（零息债券：无票息）' : '') + '</p>';
-    html += __bondEn
+    html += __bEn
       ? '<p>Pricing check: Σ PV of cash flows = <strong>¥' + (isFinite(r.pvCheck) ? ToolBox.formatNumber(r.pvCheck, 2) : '--') + '</strong>, target price ¥' + ToolBox.formatNumber(r.price, 2) + ', residual <strong>¥' + (isFinite(r.residual) ? ToolBox.formatNumber(r.residual, 2) : '--') + '</strong> (' + (r.checkOk ? '✓ OK' : '⚠ outside the feasible range or not converged') + ')</p>'
       : '<p>定价校验：Σ 现金流现值 = <strong>¥' + (isFinite(r.pvCheck) ? ToolBox.formatNumber(r.pvCheck, 2) : '--') + '</strong>，目标价格 ¥' + ToolBox.formatNumber(r.price, 2) + '，残差 <strong>¥' + (isFinite(r.residual) ? ToolBox.formatNumber(r.residual, 2) : '--') + '</strong>（' + (r.checkOk ? '✓ 通过' : '⚠ 超出可行区间或未收敛') + '）</p>';
-    html += '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">' + (__bondEn ? '* YTM is an annualized yield (periodic yield × payment frequency), assuming coupons are reinvested at the YTM; a negative value means a negative return if held to maturity.' : '* YTM为年化收益率（每期收益率 × 付息频率），假设利息按YTM再投资；负值表示持有到期为负收益') + '</p>';
+    html += '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">' + (__bEn ? '* YTM is an annualized yield (periodic yield × payment frequency), assuming coupons are reinvested at the YTM; a negative value means a negative return if held to maturity.' : '* YTM为年化收益率（每期收益率 × 付息频率），假设利息按YTM再投资；负值表示持有到期为负收益') + '</p>';
   }
   else if(currentMethod === 'current'){
     html += '<p>面值：<strong>¥' + ToolBox.formatNumber(r.face, 2) + '</strong>，票面利率：<strong>' + r.couponRate + '%</strong></p>';
@@ -1332,26 +1354,5 @@ else document.addEventListener('DOMContentLoaded', __bond_yield_calculatorBoot);
 </div>
 <!-- /SEO 介绍区块 -->
 
-<script>
-/* TOOLBOX-LATE-LANG */
-// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
-// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
-window.__tbIsEnNow = window.__tbIsEnNow || function () {
-  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
-  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
-  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
-  return false;
-};
-(function () {
-  var hooks = ['calc', 'renderResult'];
-  function rerun() {
-    for (var i = 0; i < hooks.length; i++) {
-      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
-    }
-  }
-  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
-  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
-})();
-</script>
 </body>
 </html>

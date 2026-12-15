@@ -123,9 +123,19 @@ for (const t of targets) {
     setResult: (id, html) => { document.getElementById(id).innerHTML = html; },
     toggleToolTheme() {},
   };
+  // 页面内联脚本会直接访问 window（late-lang 探测块、__tbIsEnNow 等）；桩里必须提供，
+  // 否则 new Function 内 window 未声明 ⇒ "window is not defined" 假报错。
+  const win = {
+    document,
+    location: { search: "", href: "http://localhost/", pathname: "/", origin: "http://localhost" },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    addEventListener() {},
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    setTimeout: (f) => { try { f(); } catch (e) {} return 0; },
+  };
   try {
-    const fn = new Function("document", "ToolBox", "Math", "parseFloat", "isNaN", "console", "location", script + "\n; calcTool(); return document.getElementById('result').innerHTML;");
-    const out = fn(document, ToolBox, Math, parseFloat, isNaN, console, { search: "", href: "http://localhost/", pathname: "/", origin: "http://localhost" });
+    const fn = new Function("document", "ToolBox", "Math", "parseFloat", "isNaN", "console", "location", "window", script + "\n; calcTool(); return document.getElementById('result').innerHTML;");
+    const out = fn(document, ToolBox, Math, parseFloat, isNaN, console, { search: "", href: "http://localhost/", pathname: "/", origin: "http://localhost" }, win);
     // sanity: result not empty, no obvious "NaN"/"undefined"
     const bad = /NaN|undefined|Infinity/.test(out);
     const len = out ? out.length : 0;

@@ -87,6 +87,28 @@
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
 </head>
 <body>
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
+
 <h1 class="sr-only">轮椅坡度计算</h1>
 
 
@@ -271,6 +293,8 @@
 </div>
 
 <script>
+function __rsEn(){try{if(window.__tbIsEnNow&&window.__tbIsEnNow())return true;}catch(e){}return String(document.documentElement.lang||'').indexOf('en')===0;}
+
 var __rampSlopeState = {ok:false,msg:'',segments:1,platformCount:0,segHorizontal:0,footprintM:0};
 var SCENE_RATIO = {
   general: 12,
@@ -307,7 +331,7 @@ function clearRampOutput(){
 }
 
 function calc(){
-  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&window.__tbIsEnNow());
   var H = parseFloat(document.getElementById('height').value); // cm
   var X = parseFloat(document.getElementById('ratio').value);
   // 有效域：有限正数，且高差 1–300 cm、坡度比 2–50；越界/非有限一律按无效处理，并重置上一次的校核状态
@@ -375,12 +399,12 @@ function calc(){
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var grid = '';
-  grid += '<div class="data-card"><div class="num">' + (horizontal/100).toFixed(2) + '</div><div class="label">水平长度(m)</div></div>';
-  grid += '<div class="data-card"><div class="num">' + (slopeLength/100).toFixed(2) + '</div><div class="label">坡道斜长(m)</div></div>';
-  grid += '<div class="data-card"><div class="num">' + pct.toFixed(1) + '%</div><div class="label">坡度百分比</div></div>';
-  grid += '<div class="data-card"><div class="num">' + angle.toFixed(1) + '°</div><div class="label">坡度角度</div></div>';
-  grid += '<div class="data-card"><div class="num">' + segments + ' 段</div><div class="label">分段/平台 ' + platformCount + ' 处</div></div>';
-  grid += '<div class="data-card"><div class="num">' + footprintM.toFixed(2) + '</div><div class="label">直线总占地(m)</div></div>';
+  grid += '<div class="data-card"><div class="num">' + (horizontal/100).toFixed(2) + '</div><div class="label">'+(en?'Run length (m)':'水平长度(m)')+'</div></div>';
+  grid += '<div class="data-card"><div class="num">' + (slopeLength/100).toFixed(2) + '</div><div class="label">'+(en?'Ramp length (m)':'坡道斜长(m)')+'</div></div>';
+  grid += '<div class="data-card"><div class="num">' + pct.toFixed(1) + '%</div><div class="label">'+(en?'Slope percentage':'坡度百分比')+'</div></div>';
+  grid += '<div class="data-card"><div class="num">' + angle.toFixed(1) + '°</div><div class="label">'+(en?'Slope angle':'坡度角度')+'</div></div>';
+  grid += '<div class="data-card"><div class="num">' + segments + (en?' run(s)':' 段')+'</div><div class="label">'+(en?'Runs / platforms '+platformCount+'':'分段/平台 ' + platformCount + ' 处')+'</div></div>';
+  grid += '<div class="data-card"><div class="num">' + footprintM.toFixed(2) + '</div><div class="label">'+(en?'Straight-run footprint (m)':'直线总占地(m)')+'</div></div>';
   const __g4=grid;document.getElementById('grid').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
   drawRamp(H, horizontalM, slopeLength/100, segments, platformCount, footprintM);
@@ -423,8 +447,8 @@ function drawRamp(H, horizM, slopeM, segments, platformCount, footprintM){
   svg.appendChild(svgEl('circle', { cx:x0, cy:baseY, r:3, fill:'#FF6B35' }));
   svg.appendChild(svgEl('circle', { cx:x, cy:y, r:3, fill:'#FF6B35' }));
   svg.appendChild(svgEl('text', { x:x0-8, y:(y0+baseY)/2+4, 'text-anchor':'end', 'font-size':12, fill:'#7C3AED' })).textContent = 'H=' + H + 'cm';
-  svg.appendChild(svgEl('text', { x:x0 + footprintM*sx/2, y:baseY + 18, 'text-anchor':'middle', 'font-size':12, fill:'#6B7280' })).textContent = '整体水平占用 ' + footprintM.toFixed(2) + 'm（含平台）';
-  svg.appendChild(svgEl('text', { x:x0 + footprintM*sx/2, y:baseY + 36, 'text-anchor':'middle', 'font-size':11, fill:'#FF6B35' })).textContent = '分段 ' + segments + ' 段 · 斜长合计 ' + slopeM.toFixed(2) + 'm · 示意未按真实比例标注平台构造';
+  svg.appendChild(svgEl('text', { x:x0 + footprintM*sx/2, y:baseY + 18, 'text-anchor':'middle', 'font-size':12, fill:'#6B7280' })).textContent = (typeof __rsEn==='function'&&__rsEn()?'Total footprint ':'整体水平占用 ') + footprintM.toFixed(2) + (typeof __rsEn==='function'&&__rsEn()?' m (incl. platforms)':'m（含平台）');
+  svg.appendChild(svgEl('text', { x:x0 + footprintM*sx/2, y:baseY + 36, 'text-anchor':'middle', 'font-size':11, fill:'#FF6B35' })).textContent = (typeof __rsEn==='function'&&__rsEn()?('Runs: ' + segments + ' · total ramp length ' + slopeM.toFixed(2) + ' m · schematic, platforms not drawn to scale'):('分段 ' + segments + ' 段 · 斜长合计 ' + slopeM.toFixed(2) + 'm · 示意未按真实比例标注平台构造'));
 }
 
 calc();
@@ -585,7 +609,7 @@ function __ramp_slopeExtras(){
     if(!keys.length) return;
     var res=__ramp_slopeResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__ramp_slope_last<1000) return;
@@ -611,7 +635,7 @@ function __ramp_slopeExport(){
     var snap=__ramp_slopeSnap(); var keys=Object.keys(snap);
     var res=__ramp_slopeResText();
     if(!keys.length||!res){ ToolBox.showToast('请先输入有效的高差与坡度比并完成计算','error'); return; }
-    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
     var host=document.getElementById('ramp_slopeCurrentTable');
     if(!host){ host=document.createElement('div'); host.id='ramp_slopeCurrentTable'; document.getElementById('result').parentNode.appendChild(host); }
     var esc=function(v){ return ToolBox.escHtml(String(v==null?'':v)); };
@@ -630,7 +654,7 @@ function __ramp_slopeExportHistory(){
         var box=document.querySelector('#ramp_slopeTable');
         if(!box||!box.querySelector('tr')){
             var snap=__ramp_slopeSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __ramp_slopeRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -688,5 +712,6 @@ else document.addEventListener('DOMContentLoaded', __ramp_slopeBoot);
   ]
 }
 </script>
+
 </body>
 </html>
