@@ -1113,6 +1113,10 @@
         }
       }
       if (!en) en = convertPunct(k, parent);
+      // ③ 「数字 + 单位/量词」：静态首屏就渲染好的结果值（如 <strong>30,000.00 元</strong>）
+      //    此前只有动态节点的增量翻译会走这条规则，首次全量扫描漏掉 ⇒ 英文态数值恒带中文单位。
+      //    translateNumUnits 只在整串可完全英文化时返回，不会把中文长句截半，安全。
+      if (!en) en = translateNumUnits(k);
       if (!en || en === k) continue;
       en = polishUnitSuffix(en);
       var idx = raw.indexOf(matchedKey);
@@ -1251,6 +1255,9 @@
     [/(\d[\d,.]+)\s*万(?!元|次|人|件|份|张|条|项|个)/g, function(m, n){ var v = parseFloat(String(n).replace(/,/g, '')) * 10000; return isFinite(v) ? Math.round(v).toLocaleString('en-US') : m; }],
     [/(\d[\d,.]*)\s*万元/g, '$1 × 10k CNY'],
     [/(\d[\d,.]*)\s*元/g, '$1 CNY'],
+    // 「（77.8 分）」评分、「250.00 单位」等结果值：整串可完全英文化时才生效
+    [/（(\d[\d,.]*)\s*分）/g, '($1 pts)'],
+    [/^(\d[\d,.]*)\s*单位$/g, '$1 units'],
     [/(\d[\d,.]*)\s*个尺寸/g, '$1 sizes'],
     [/(\d[\d,.]*)\s*尺寸/g, '$1 sizes'],
     [/(\d[\d,.]*)\s*个/g, '$1 pcs'],

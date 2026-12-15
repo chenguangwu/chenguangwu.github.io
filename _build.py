@@ -832,12 +832,7 @@ LANG_BOOT_BLOCK = (
     'var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();'
     'if(l==="zh-CN"&&cur==="zh-tw"){return;}'
     'document.documentElement.setAttribute("lang",l);'
-    '}catch(e){}})();'
-    '/* early isEn probe: body scripts call window.__tbIsEnNow() before the late-lang block at end of body */\n'
-    'window.__tbIsEnNow = window.__tbIsEnNow || function(){try{'
-    'if(window.I18n&&typeof window.I18n.get==="function"){return window.I18n.get()==="en-US";}'
-    '}catch(e){}try{var l=String(document.documentElement.getAttribute("lang")||"").toLowerCase();'
-    'if(l){return l.indexOf("en")===0;}}catch(e){}return false;};</script>'
+    '}catch(e){}})();</script>'
 )
 
 # ============================================================
