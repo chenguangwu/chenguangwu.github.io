@@ -435,6 +435,7 @@ const CASES = [
   "inputs": {
     "walk": "480", "nyha": "2"
   },
+  "clicks": ["document.getElementById('walkStatus').value='done';calc();"],
   "expect": [
     "480米"
   ],
@@ -504,6 +505,7 @@ const CASES = [
     "sbp": "130",
     "cr": "1.0"
   },
+  "clicks": ["document.getElementById('killip').value='0';document.getElementById('arrest').value='0';document.getElementById('st').value='0';document.getElementById('enzyme').value='0';calc();"],
   "expect": [
     "112"
   ],
@@ -554,6 +556,7 @@ const CASES = [
   "inputs": {
     "walk": "120", "nyha": "4"
   },
+  "clicks": ["document.getElementById('walkStatus').value='done';calc();"],
   "expect": [
     "该距离不能单独判定终末期或移植/LVAD 指征"
   ],
@@ -1064,25 +1067,27 @@ const CASES = [
 {
   "slug": "cardiology/rater-risk-3",
   "inputs": { "age": "65", "hr": "69.5", "sbp": "130", "cr": "1.0" },
-  "expect": ["年龄/心率/收缩压须为整数"],
+  "clicks": ["document.getElementById('killip').value='0';document.getElementById('arrest').value='0';document.getElementById('st').value='0';document.getElementById('enzyme').value='0';calc();"],
+  "expect": ["年龄/心率/收缩压为整数"],
   "ref": "03-164 小数心率限制精度：69.5 次/分不属于报告可接受整数精度，旧版按 69.5 直接跳档；现提示并停止评分。"
 },
 {
   "slug": "cardiology/rater-risk-3",
   "inputs": { "age": "65", "hr": "80", "sbp": "130", "cr": "1.195" },
+  "clicks": ["document.getElementById('killip').value='0';document.getElementById('arrest').value='0';document.getElementById('st').value='0';document.getElementById('enzyme').value='0';calc();"],
   "expect": ["最多 2 位小数"],
   "ref": "03-164 三位小数肌酐拒绝：1.195 旧版跳过 <=1.19 档；现限制肌酐最多 2 位小数。"
 },
 {
   "slug": "cardiology/rater-risk-3",
   "inputs": { "age": "65", "hr": "80", "sbp": "130", "cr": "1.19" },
-  "clicks": ["calc();var a=String(document.getElementById('res').innerHTML);var t1=Number((a.match(/GRACE 总分：<strong[^>]*>([0-9]+)/)||[])[1]);document.getElementById('cr').value='1.20';calc();var b=String(document.getElementById('res').innerHTML);var t2=Number((b.match(/GRACE 总分：<strong[^>]*>([0-9]+)/)||[])[1]);document.getElementById('__tbProbe').textContent='GRACECR '+((t2-t1)===2?'OK':'BAD '+t1+','+t2);"],
+  "clicks": ["document.getElementById('killip').value='0';document.getElementById('arrest').value='0';document.getElementById('st').value='0';document.getElementById('enzyme').value='0';calc();;var a=String(document.getElementById('res').innerHTML);var t1=Number((a.match(/GRACE 总分：<strong[^>]*>([0-9]+)/)||[])[1]);document.getElementById('cr').value='1.20';calc();var b=String(document.getElementById('res').innerHTML);var t2=Number((b.match(/GRACE 总分：<strong[^>]*>([0-9]+)/)||[])[1]);document.getElementById('__tbProbe').textContent='GRACECR '+((t2-t1)===2?'OK':'BAD '+t1+','+t2);"],
   "expect": ["GRACECR OK"],
   "ref": "03-164 明确两位小数边界：1.19 落 <=1.19 档，1.20 落 <=1.59 档，总分差 2；旧版对 1.195 等三位小数无约束。"
 },
 {
   "slug": "cardiology/rater-risk-3",
-  "clicks": ["calc();document.getElementById('resRefBar').innerHTML='OLD';document.getElementById('rater_risk_3Table').innerHTML='OLD';document.getElementById('cr').value='';calc();var ok=document.getElementById('resRefBar').innerHTML===''&&document.getElementById('rater_risk_3Table').innerHTML==='';document.getElementById('__tbProbe').textContent='GRACECLEAR '+(ok?'OK':'BAD');"],
+  "clicks": ["document.getElementById('killip').value='0';document.getElementById('arrest').value='0';document.getElementById('st').value='0';document.getElementById('enzyme').value='0';calc();;document.getElementById('resRefBar').innerHTML='OLD';document.getElementById('rater_risk_3Table').innerHTML='OLD';document.getElementById('cr').value='';calc();var ok=document.getElementById('resRefBar').innerHTML===''&&document.getElementById('rater_risk_3Table').innerHTML==='';document.getElementById('__tbProbe').textContent='GRACECLEAR '+(ok?'OK':'BAD');"],
   "expect": ["GRACECLEAR OK"],
   "ref": "03-164 无效输入须清全部派生结果：先写入 OLD，再清空肌酐触发校验；修复后 refBar 与评分表均清空，旧版仅清 refBar，表格/差异/图表可能残留。"
 },
@@ -1156,18 +1161,21 @@ const CASES = [
 {
   "slug": "cardiology/nyha-classification",
   "inputs": { "nyha": "4", "walk": "480" },
+  "clicks": ["document.getElementById('walkStatus').value='done';calc();"],
   "expect": ["分级与步行距离明显不一致", "不能据此判定预后"],
   "ref": "03-172 IV 级 + >450m 矛盾：旧版步行卡写“预后较佳”而综合评估说不能判预后良好；现步行卡只描述耐量，并新增分级/距离不一致核对提示。"
 },
 {
   "slug": "cardiology/nyha-classification",
   "inputs": { "nyha": "2", "walk": "900" },
+  "clicks": ["document.getElementById('walkStatus').value='done';calc();"],
   "expect": ["高于常见 6MWT 范围", "非个体预测正常值"],
   "ref": "03-173 高距离不再判无效：旧版 >800m 直接拒绝且无依据；现接受至 2000m，>800m 给复核提示，并说明 550m 百分比只是常用参考、不是个体预测正常值。"
 },
 {
   "slug": "cardiology/nyha-classification",
   "inputs": { "nyha": "2", "walk": "2001" },
+  "clicks": ["document.getElementById('walkStatus').value='done';calc();"],
   "expect": ["0–2000 米"],
   "ref": "03-173 上限合理限制：超过 2000m 明显超出 6MWT 可信记录范围，提示重填；800–2000m 保留并复核。"
 },
@@ -1228,6 +1236,13 @@ const CASES = [
   "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/cardiology/rater-risk-3.html','utf8');var ok=h.indexOf('6 个月死亡分层：')<0&&h.indexOf('本页只做院内终点')>=0&&h.indexOf('risk6m')<0&&h.indexOf('mort6m')<0;document.getElementById('__tbProbe').textContent='RATER6M '+(ok?'OK':'BAD');"],
   "expect": ["RATER6M OK"],
   "ref": "第733批·卡：rater-risk-3 同样把院内总分套 6 个月切点（≤88/89–118/>118）却从不输出，属死代码与错误口径；现仅保留院内终点并注明出院后需另一套评分卡。"
+},
+{
+  "slug": "cardiology/nyha-classification",
+  "inputs": { "nyha": "2", "walk": "320" },
+  "clicks": ["calc();var t1=document.getElementById('result').innerHTML;document.getElementById('walkStatus').value='notstarted';calc();var t2=document.getElementById('result').innerHTML;document.getElementById('walkStatus').value='stopped';document.getElementById('stopReason').value='dyspnea';calc();var t3=document.getElementById('result').innerHTML;var ok=t1.indexOf('请选择测试状态')>=0&&t2.indexOf('未开始')>=0&&t2.indexOf('距离分段')>=0&&t2.indexOf('320米')<0&&t3.indexOf('提前终止')>=0&&t3.indexOf('气促')>=0;document.getElementById('__tbProbe').textContent='NYHASTATUS '+(ok?'OK':'BAD');"],
+  "expect": ["NYHASTATUS OK"],
+  "ref": "第735批·卡：6MWT 必须记录测试状态——未选择状态不判读；未开始不套距离分段也不显示距离卡；提前终止注明原因且距离仅为终止前所走距离，避免由 0 米或部分距离推断完成测试。"
 },
 {
   "slug": "cardiology/nyha-classification",

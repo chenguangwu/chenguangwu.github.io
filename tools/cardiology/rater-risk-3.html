@@ -157,22 +157,26 @@
     </div>
     <div class="input-row">
       <div><label for="killip">Killip 分级</label><select id="killip" onchange="calc()">
+        <option value="">未确认（待核实）</option>
         <option value="0">I 级（无心衰）</option>
         <option value="20">II 级（双肺啰音/S3）</option>
         <option value="39">III 级（急性肺水肿）</option>
         <option value="59">IV 级（心源性休克）</option>
       </select></div>
       <div><label for="arrest">入院前心脏骤停</label><select id="arrest" onchange="calc()">
+        <option value="">未确认（待核实）</option>
         <option value="0">否</option>
         <option value="39">是</option>
       </select></div>
     </div>
     <div class="input-row">
       <div><label for="st">ST 段偏移</label><select id="st" onchange="calc()">
+        <option value="">未确认（待核实）</option>
         <option value="0">否</option>
         <option value="28">是</option>
       </select></div>
       <div><label for="enzyme">心肌酶/肌钙蛋白升高</label><select id="enzyme" onchange="calc()">
+        <option value="">未确认（待核实）</option>
         <option value="0">否</option>
         <option value="14">是</option>
       </select></div>
@@ -254,7 +258,12 @@ function calc(){
   var ageInt=Math.floor(vals.age)===vals.age, hrInt=Math.floor(vals.hr)===vals.hr, sbpInt=Math.floor(vals.sbp)===vals.sbp;
   var cr2=Math.abs(vals.cr*100-Math.round(vals.cr*100))<1e-8;
   if(bad||vals.age<=0||vals.age>120||vals.hr<=0||vals.hr>300||vals.sbp<=0||vals.sbp>300||vals.cr<=0||vals.cr>20||!ageInt||!hrInt||!sbpInt||!cr2){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger)">'+(en?'Please enter all clinical indicators: age/heart rate/systolic BP must be integers (age 1–120, HR 1–300, SBP 1–300), creatinine 0.01–20 mg/dL with up to 2 decimals; select every scored item.':'请填写完整的临床指标：年龄/心率/收缩压须为整数（年龄 1–120、心率 1–300、收缩压 1–300），肌酐 0.01–20 mg/dL 且最多 2 位小数；并选择全部评分项。')+'</p>';
+    var miss=[];
+    var labels={age:en?'age':'年龄',hr:en?'heart rate':'心率',sbp:en?'systolic BP':'收缩压',cr:en?'creatinine':'肌酐'};
+    for(var mi=0;mi<ids.length;mi++){ var k=ids[mi]; if(raw[k]===''||!isFinite(vals[k])||vals[k]<=0) miss.push(labels[k]); }
+    var selLabels={killip:en?'Killip class':'Killip 分级',arrest:en?'cardiac arrest':'入院前心脏骤停',st:en?'ST deviation':'ST 段偏移',enzyme:en?'enzyme elevation':'心肌酶升高'};
+    for(var mj=0;mj<selIds.length;mj++){ if(String(document.getElementById(selIds[mj]).value||'').trim()==='') miss.push(selLabels[selIds[mj]]); }
+    document.getElementById('res').innerHTML='<div class="tip-box tip-warn tb-guard">'+(en?'These items are still unknown, so no GRACE score is given: ':'以下项目仍为未知，暂不给 GRACE 总分：')+miss.join(en?', ':'、')+(en?'. Check age/HR/SBP are integers (age 1–120, HR 1–300, SBP 1–300) and creatinine is 0.01–20 mg/dL with up to 2 decimals; unknown is not treated as 0.':'。另请确认年龄/心率/收缩压为整数（年龄 1–120、心率 1–300、收缩压 1–300），肌酐 0.01–20 mg/dL 且最多 2 位小数；未知项不按 0 分计。')+'</div>';
     clearRaterDerived();
     return;
   }
@@ -285,14 +294,9 @@ function calc(){
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function resetForm(){
-  document.getElementById('age').value='65';
-  document.getElementById('hr').value='80';
-  document.getElementById('sbp').value='130';
-  document.getElementById('cr').value='1.0';
-  document.getElementById('killip').value='0';
-  document.getElementById('arrest').value='0';
-  document.getElementById('st').value='0';
-  document.getElementById('enzyme').value='0';
+  // 重置回「未确认」态：不预填示例数值，避免未核实的临床资料被当作已确认
+  ['age','hr','sbp','cr'].forEach(function(id){ document.getElementById(id).value=''; });
+  ['killip','arrest','st','enzyme'].forEach(function(id){ document.getElementById(id).value=''; });
   calc();
 }
 calc();

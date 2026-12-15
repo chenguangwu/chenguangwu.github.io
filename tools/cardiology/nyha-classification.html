@@ -94,7 +94,7 @@
       "name": "6 分钟步行测什么？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "在平直走廊尽速行走 6 分钟测距离，反映亚极量运动耐量。>450 / 300–450 / 150–300 / <150 m 是本页的记录分段（源自 Bittner 1993 SOLVD 队列与 ATS 2002 声明），属特定人群的群体关联，不是个人预后等级。可用于心衰康复基线与疗效随访，简便安全。"
+        "text": "在平直走廊按自身能力尽快但可自行调速地行走 6 分钟（可停下休息后继续，不强迫坚持）测距离，反映亚极量运动耐量。本页按 ATS 2002 / ERS-ATS 2014 技术标准提示：测试前评估禁忌（不稳定心绞痛、未控高血压、近期心梗/肺栓塞等），由受训人员按标准条件实施，出现胸痛、明显气促、头晕、面色苍白或 SpO₂ 明显下降时立即停止并记录终止原因与已走距离；>450 / 300–450 / 150–300 / <150 m 是本页的记录分段（源自 Bittner 1993 SOLVD 队列与 ATS 2002 声明），属特定人群的群体关联，不是个人预后等级。"
       }
     },
     {
@@ -166,6 +166,20 @@
         </select>
       </div>
       <div><label for="walk">六分钟步行距离 (米)</label><input type="number" id="walk" oninput="calc()" placeholder="如 320"></div>
+      <div><label for="walkStatus">测试状态</label><select id="walkStatus" onchange="calc()">
+        <option value="">请选择（已完成 / 提前终止 / 未开始）</option>
+        <option value="done">已完成 6 分钟（或按方案计时结束）</option>
+        <option value="stopped">提前终止</option>
+        <option value="notstarted">未开始（未做测试）</option>
+      </select></div>
+      <div><label for="stopReason">提前终止原因（提前终止时填）</label><select id="stopReason" onchange="calc()">
+        <option value="">未终止 / 不适用</option>
+        <option value="dyspnea">气促</option>
+        <option value="chest">胸痛</option>
+        <option value="dizzy">头晕/乏力</option>
+        <option value="leg">腿痛/关节痛</option>
+        <option value="other">其他（由现场人员记录）</option>
+      </select></div>
     </div>
 
     <div class="toolbar">
@@ -232,7 +246,7 @@
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>NYHA 分级怎么分？</dt><dd>按症状对活动限制：I 无限制、II 日常活动轻受限、III 明显受限（轻微即喘）、IV 静息也喘。属症状学分级，受主观与合并症影响，需结合客观检查。</dd>
-<dt>6 分钟步行测什么？</dt><dd>在平直走廊尽速行走 6 分钟测距离，反映亚极量运动耐量。&gt;450 / 300–450 / 150–300 / &lt;150 m 是本页的记录分段（源自 Bittner 1993 SOLVD 队列与 ATS 2002 声明），属特定人群的群体关联，不是个人预后等级。可用于心衰康复基线与疗效随访，简便安全。</dd>
+<dt>6 分钟步行测什么？</dt><dd>在平直走廊按自身能力尽快但可自行调速地行走 6 分钟（可停下休息后继续，不强迫坚持）测距离，反映亚极量运动耐量。本页按 ATS 2002 / ERS-ATS 2014 技术标准提示：测试前评估禁忌（不稳定心绞痛、未控高血压、近期心梗/肺栓塞等），由受训人员按标准条件实施，出现胸痛、明显气促、头晕、面色苍白或 SpO₂ 明显下降时立即停止并记录终止原因与已走距离；&gt;450 / 300–450 / 150–300 / &lt;150 m 是本页的记录分段（源自 Bittner 1993 SOLVD 队列与 ATS 2002 声明），属特定人群的群体关联，不是个人预后等级。</dd>
 <dt>分级加重怎么办？</dt><dd>提示心衰恶化，应复诊调整药物（如利尿剂、ARNI/β 阻滞/ SGLT2i 等）、排查诱因（感染、贫血、心律失常），并在监护下调整康复强度；突然加重伴呼吸困难须急诊。</dd>
 </dl>
 </div>
@@ -290,6 +304,11 @@ function calc(){
   var walkRaw=String(document.getElementById('walk').value||'').trim();
   var walk=parseFloat(walkRaw);
   // 空值过去会被当成 0 米并判「极重度受损 / 终末期心衰」，与 NYHA 分级自相矛盾
+  var stRaw=String(document.getElementById('walkStatus')?document.getElementById('walkStatus').value:'');
+  if(stRaw===''){
+    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">'+(en?'Select the test status (completed / stopped early / not started): a distance alone cannot tell whether the test was completed.':'请选择测试状态（已完成 / 提前终止 / 未开始）：仅凭距离无法判断测试是否完成。')+'</div>';
+    return;
+  }
   if(walkRaw===''||!isFinite(walk)||walk<0||walk>2000){
     document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'Enter a valid 6-minute walk distance (0–2000 m; 0 means completed but no walking only when status is completed); blank is not interpreted as exercise tolerance.':'请输入有效的 6 分钟步行距离（0–2000 米；0 仅在“已完成测试”时表示完成但未行走）；空值不判读运动耐量。')+'</p>';
     return;
@@ -309,6 +328,14 @@ function calc(){
   else if(walk>=150){walkLevel=en?'Distance 150–299 m (record only)':'距离150–299m（仅记录）';walkColor='#92400E';walkAdvice=en?'Distance indicates severely reduced exercise tolerance; this distance describes tolerance only; device therapy indication and rehabilitation must be assessed by a specialist.':'本次步行距离提示运动耐量重度下降；该距离仅描述运动耐量，器械治疗指征与康复方案须由专科评估。';}
   else{walkLevel=en?'Distance <150 m (record only)':'距离<150m（仅记录）';walkColor='#B91C1C';walkAdvice=en?'Distance indicates very severely reduced exercise tolerance (&lt;150 m); this distance alone cannot determine end-stage disease or transplant/LVAD indication; heart failure specialist assesses with NYHA, BNP, imaging and overall condition.':'本次步行距离提示运动耐量极重度下降（&lt;150m）；该距离不能单独判定终末期或移植/LVAD 指征，须由心衰专科结合 NYHA、BNP、影像与整体状况评估。';}
 
+  var statusNote='';
+  if(stRaw==='stopped'){
+    var rmap={dyspnea:en?'dyspnea':'气促',chest:en?'chest pain':'胸痛',dizzy:en?'dizziness/fatigue':'头晕/乏力',leg:en?'leg or joint pain':'腿痛/关节痛',other:en?'other (recorded on site)':'其他（现场记录）'};
+    var rsel=String(document.getElementById('stopReason')?document.getElementById('stopReason').value:'');
+    statusNote=(en?' The test was stopped early':'本次测试提前终止')+(rsel&&rmap[rsel]?(en?' (reason: ':'（原因：')+rmap[rsel]+(en?')':')'):(en?' (reason not recorded)':'（未记录原因）'))+(en?'; the distance is only what was walked before stopping and does not represent completed 6-minute tolerance.':'；该距离仅为终止前所走距离，不代表完成 6 分钟测试的运动耐量。');
+  }else if(stRaw==='done'){
+    statusNote=walk===0?(en?' Test status: completed, but no walking occurred.':' 测试状态：已完成，但未行走。'):(en?' Test status: completed per protocol.':' 测试状态：按方案完成。');
+  }
   var walkNote='';
   if(walk===0) walkNote+=(en?' A 0 m record means the test was completed but no walking occurred only when the test status is completed; end-stage disease cannot be judged from one distance; assess with symptoms, vital signs and other tests.':' 本次记录为 0 米（仅在已完成测试状态下表示完成但未行走），不能仅凭单一距离判定终末期，需结合症状、生命体征与其他检查综合判断。');
   if(walk>800)walkNote=en?'Distance above the common 6MWT range (>800 m); please verify test conditions and recording. This page does not invalidate high values, but the percentage only indicates position relative to the common reference.':'本次距离高于常见 6MWT 范围（>800 m），请核对测试条件与记录；本页不因高值判无效，但百分比仅表示相对常用参考值的位置。';
@@ -329,6 +356,17 @@ function calc(){
 
   var pct=(walk/550)*100; var pctBar=Math.min(100,pct);
 
+  if(stRaw==='notstarted'){
+    var html0='<div class="stat-grid">';
+    html0+='<div class="stat-card"><div class="val" style="color:'+n.color+';font-size:18px;">'+n.name+'</div><div class="lbl">'+(en?'NYHA class':'NYHA分级')+'</div></div>';
+    html0+='<div class="stat-card"><div class="val" style="font-size:16px;">'+(en?'Not performed':'未做')+'</div><div class="lbl">'+(en?'6MWT':'6MWT')+'</div></div>';
+    html0+='</div>';
+    html0+='<div class="ref-card"><h4>NYHA '+n.name+' — '+n.desc+'</h4></div>';
+    html0+='<div class="ref-card"><p>'+(en?'Test status is "not started": no 6-minute walk distance was recorded, so exercise tolerance is not interpreted and no distance band is applied. Record the test with trained staff under standard conditions when appropriate.':'测试状态为「未开始」：本次没有 6 分钟步行记录，因此不判读运动耐量、不套用距离分段。需要时由受训人员按标准条件完成测试再记录。')+'</p></div>';
+    document.getElementById('result').innerHTML=html0;
+    return;
+  }
+
   var html='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val" style="color:'+n.color+';font-size:18px;">'+n.name+'</div><div class="lbl">'+(en?'NYHA class':'NYHA分级')+'</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+walk+(en?' m':'米')+'</div><div class="lbl">'+(en?'6MWT distance':'6MWT距离')+'</div></div>';
@@ -336,7 +374,7 @@ function calc(){
   html+='</div>';
 
   html+='<div class="ref-card"><h4>NYHA '+n.name+' — '+n.desc+'</h4></div>';
-  html+='<div class="ref-card"><h4>6MWT '+walk+(en?' m':'米')+' — '+walkLevel+'</h4><p>'+walkAdvice+'</p>'+(walkNote?'<p style="font-size:12px;color:var(--text-muted);">'+walkNote+'</p>':'')+(consistencyNote?'<p style="font-size:12px;color:var(--warning);">'+consistencyNote+'</p>':'')+'</div>';
+  html+='<div class="ref-card"><h4>6MWT '+walk+(en?' m':'米')+' — '+walkLevel+'</h4><p>'+walkAdvice+'</p>'+(statusNote?'<p style="font-size:12px;color:var(--text-muted);">'+statusNote+'</p>':'')+(walkNote?'<p style="font-size:12px;color:var(--text-muted);">'+walkNote+'</p>':'')+(consistencyNote?'<p style="font-size:12px;color:var(--warning);">'+consistencyNote+'</p>':'')+'</div>';
 
   html+='<div style="margin-top:8px;">';
   html+='<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">'+(en?'Exercise tolerance progress (':'运动耐量进度 (')+Math.round(pct)+(en?'% of 550 m common reference (bar capped at 100%; not an individual predicted normal)':'% 占 550m 常用参考（进度条封顶 100%，非个体预测正常值）')+'</div>';
