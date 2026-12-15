@@ -139,7 +139,7 @@
 <div class="notice-box" style="margin:10px 0;padding:10px 12px;border-left:4px solid var(--warning,#D97706);background:var(--warning-bg,#FFFBEB);font-size:13px;line-height:1.7;">仅生成用药时间表，不会主动发出通知或闹钟，也不检查药物相互作用、空腹/餐后要求或剂量是否适合；请自行设置提醒，并由医生/药师核对处方。所有输入仅保存在本浏览器，不会上传。</div>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">服药间隔按频次折算：每日 1 次为 24 小时、每日 2 次为 12 小时、每日 3 次为 8 小时、每日 4 次为 6 小时；服药时间点 = 首次服药时间 + 间隔 × n（n 从 0 起）；每日总次数 = 24 ÷ 间隔；多种药物按时间轴合并排序生成全天用药日程表。</div>
+      <div class="formula-eq">服药间隔按频次折算：每日 1 次为 24 小时、每日 2 次为 12 小时、每日 3 次为 8 小时、每日 4 次为 6 小时；服药时间点 = 首次服药时间 + 间隔 × n（n 从 0 起）；每日总次数 = 24 ÷ 间隔；多种药物按时间轴合并排序生成全天用药日程表。<br>时区口径：观察期按<strong>本地日历天</strong>推进（开始日 + 观察天数 天，结束于最后一天的 00:00），首剂按本地钟点设定；给药间隔按<strong>真实时长</strong>（×3600 秒）推进。因此在有夏令时的时区跨切换日时，第 2 天之后的钟点可能相对首剂偏移 1 小时（春季提前/秋季推后），这不是排程错误；如所在地区实行夏令时且要求"固定钟点服药"，请按偏移后的本地时间重新核对。</div>
 
 </div>
 
@@ -294,6 +294,19 @@ function localDateKey(d) {
   const day = String(d.getDate()).padStart(2, '0');
   return y + '-' + m + '-' + day;
 }
+function medAddDays(d, n){
+  // 按本地日历推进 n 天：跨夏令时切换日一天不是 86400000 ms，用日期运算才不会偏移到次日 01:00
+  var x=new Date(d.getTime());
+  x.setDate(x.getDate()+n);
+  return x;
+}
+function medAtClock(day, minutes){
+  // 在指定日期上设定本地钟点（HH:MM），不按毫秒叠加，避免 DST 偏移
+  var x=new Date(day.getTime());
+  x.setHours(0,0,0,0);
+  x.setHours(Math.floor(minutes/60), minutes%60, 0, 0);
+  return x;
+}
 function medMinutes(raw){
   var m=/^(\d{1,2}):(\d{2})$/.exec(String(raw||''));
   if(!m) return null;
@@ -330,9 +343,9 @@ function parsePlan(){
 }
 function medEventStats(plan){
   if(!plan||!(plan.start instanceof Date)||isNaN(plan.start.getTime())||!Array.isArray(plan.valid)) return null;
-  var end=new Date(plan.start.getTime()+plan.days*86400000), rows=[], total=0;
+  var end=medAddDays(plan.start, plan.days), rows=[], total=0;
   plan.valid.forEach(function(m){
-    var first=new Date(plan.start.getTime()+medMinutes(m.first)*60000);
+    var first=medAtClock(plan.start, medMinutes(m.first));
     var step=m.interval*3600000;
     var n=(step>0&&first<end)?Math.ceil((end-first.getTime())/step):0;
     total+=n;
@@ -342,12 +355,12 @@ function medEventStats(plan){
 }
 function buildEvents(plan){
   if(!plan||!(plan.start instanceof Date)||isNaN(plan.start.getTime())||!Array.isArray(plan.valid)) return [];
-  var end=new Date(plan.start.getTime()+plan.days*86400000), events=[];
+  var end=medAddDays(plan.start, plan.days), events=[];
   var capped=false;
   plan.valid.forEach(function(m){
     if(capped) return;
     var mins=medMinutes(m.first);
-    var t=new Date(plan.start.getTime()+mins*60000);
+    var t=medAtClock(plan.start, mins);
     while(t<end){
       events.push({at:new Date(t.getTime()),name:m.name,nameEn:m.nameEn,dose:m.dose,doseEn:m.doseEn});
       t=new Date(t.getTime()+m.interval*3600000);
