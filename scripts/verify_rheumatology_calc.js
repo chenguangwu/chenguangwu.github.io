@@ -418,10 +418,12 @@ const CASES = [
 {
   "slug": "rheumatology/itp-immune",
   "inputs": {
-    "plt": "38"
+    "plt": "38",
+    "bleedingStatus": "none"
   },
   "expect": [
-    "定期监测血小板(每1-3月)"
+    "每 1–3 个月",
+    "明确无活动性出血"
   ],
   "ref": "auto-restore"
 },
@@ -556,8 +558,8 @@ const CASES = [
   { slug:"rheumatology/gout-uric-acid", inputs:{ua:"480"}, checkIds:["hyper"], expect:["合并症：高尿酸血症家族史"], ref:"家族史位于“合并症”区但不参与目标/用药；勾选后应在合并症行如实展示，避免承诺影响决策。" },
   { slug:"rheumatology/gout-uric-acid", inputs:{ua:"480",ckdStage:"3b"}, clicks:["var c=document.getElementById('ckd');c.checked=true;calc();document.getElementById('result').innerHTML=document.getElementById('result').textContent.indexOf('苯溴马隆')>=0?'BENZ BAD':'BENZ OK';"], expect:["BENZ OK"], ref:"CKD 3b 期禁用苯溴马隆；旧实现把 3 期整体当作可用并同时提示 3b 禁用，自相矛盾。拆 3a/3b 后 3b 不再列出。" },
 
-  { slug:"rheumatology/itp-immune", inputs:{plt:"60"}, checkIds:["cns"], expect:["极高风险"], ref:"颅内出血无论血小板计数均为急症：plt=60（≥50）勾选颅内出血，风险标签仍为极高风险，与紧急治疗分支一致；旧实现按血小板阈值仍显示低风险。" },
-  { slug:"rheumatology/itp-immune", inputs:{plt:"60"}, checkIds:["gi"], expect:["高风险"], ref:"消化道出血为重度出血，独立于血小板阈值提升风险标签：plt=60 勾选消化道出血 → 高风险（旧实现仍为低风险）。" },
+  { slug:"rheumatology/itp-immune", inputs:{plt:"60",bleedingStatus:"some"}, checkIds:["cns"], expect:["极高风险"], ref:"颅内出血无论血小板计数均为急症：plt=60（≥50）勾选颅内出血，风险标签仍为极高风险，与紧急治疗分支一致；旧实现按血小板阈值仍显示低风险。" },
+  { slug:"rheumatology/itp-immune", inputs:{plt:"60",bleedingStatus:"some"}, checkIds:["gi"], expect:["高风险"], ref:"消化道出血为重度出血，独立于血小板阈值提升风险标签：plt=60 勾选消化道出血 → 高风险（旧实现仍为低风险）。" },
 
   { slug:"rheumatology/lupus-anticoagulant", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/lupus-anticoagulant.html','utf8');var bad=h.indexOf('[dResult,dResult,sResult,sResult]')>=0;var ok=!bad&&h.indexOf('laLevelColor')>=0;document.getElementById('__tbProbe').textContent='LACOL '+(ok?'OK':'BAD');"], expect:["LACOL OK"], ref:"总体颜色按最高等级 level→色值映射（阴性/弱/中/强四档）；旧实现 [dResult,dResult,sResult,sResult][laLevel] 在 dRVVT 阳性、SCT 阴性时会取到阴性 SCT 颜色。" },
 
@@ -591,6 +593,11 @@ const CASES = [
   { slug: "rheumatology/sledai", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/sledai.html','utf8');var ok=h.indexOf('关节炎（≥2 个关节伴肿胀/积液/压痛或晨僵）')>=0&&h.indexOf('蛋白尿（>0.5 g/24h，新发或较前增加 >0.5 g）')>=0&&h.indexOf('活动性皮疹（新发或持续炎症性皮疹）')>=0&&h.indexOf('发作频率按是否新发或复发计')<0&&h.indexOf('新发皮疹')<0;document.getElementById('__tbProbe').textContent='SLEDEF '+(ok?'OK':'BAD');"], expect: ["SLEDEF OK"], ref: "第742批：SLEDAI 条目补充标准限定（关节炎≥2 关节炎症、蛋白尿>0.5g/24h 等），皮疹改活动性（新发或持续）口径，删除仅按新发/复发的矛盾表述。" },
   { slug: "rheumatology/womac", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/womac.html','utf8');var g=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/guguanjieyan-womac-zhishu.html','utf8');var ok=h.indexOf('NSAIDs按需使用')<0&&h.indexOf('规律NSAIDs')<0&&h.indexOf('关节腔注射(激素/玻尿酸)')<0&&h.indexOf('强烈建议评估全膝关节置换术')<0&&g.indexOf('Math.round(total / 96 * 100)')>=0&&g.indexOf('norm <= 50')>=0&&g.indexOf('本页自定分档')>=0;document.getElementById('__tbProbe').textContent='WOMAC743 '+(ok?'OK':'BAD');"], expect: ["WOMAC743 OK"], ref: "第743批：womac 移除按分数直接给 NSAIDs/注射/置换方案；两页统一按标准化总分（raw/96×100 四舍五入）与同一自定分档（<25/25–50/51–75/>75），并声明非标准阈值。" },
   { slug: "rheumatology/ssa-ssb", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/ssa-ssb.html','utf8');var ok=h.indexOf('有效性趋势')<0&&h.indexOf('__tbScore=__ssa_ssbScore')<0&&h.indexOf('window.__ssaState')>=0&&h.indexOf('__ssa_ssbExportHist')>=0&&h.indexOf('当前评估值')>=0&&h.indexOf('历史记录（非当前评估）')>=0;document.getElementById('__tbProbe').textContent='SSA744 '+(ok?'OK':'BAD');"], expect: ["SSA744 OK"], ref: "第744批：SSA/SSB 移除关键词通过/未通过与无临床意义的有效性趋势；导出拆为当前评估（需完整）与历史记录（单独标识）。" },
+  { slug:"rheumatology/itp-immune", inputs:{plt:"25",bleedingStatus:""}, expect:["出血状态未评估","请先选择「明确无活动性出血」或「有出血表现」","立即急诊就医"], ref:"第748批：出血状态默认未评估，不出风险标签/治疗结论，只提示补充并保留急症就医引导。" },
+  { slug:"rheumatology/itp-immune", inputs:{plt:"15",duration:"new",age:"child",bleedingStatus:"none"}, expect:["可先观察（需专科评估）","ASH 2019 条件性建议先观察"], ref:"第748批：儿童新诊断无出血不进入成人积极治疗分支；具体治疗由儿科血液专科决定。" },
+  { slug:"rheumatology/itp-immune", inputs:{plt:"15",duration:"new",age:"child",bleedingStatus:"none"}, clicks:["var h=document.getElementById('result').innerHTML;var ok=h.indexOf('积极治疗')<0&&h.indexOf('地塞米松')<0&&h.indexOf('泼尼松')<0;document.getElementById('__tbProbe').textContent='ITP748CHILD '+(ok?'OK':'BAD');"], expect:["ITP748CHILD OK"], ref:"第748批：儿童无出血分支不含成人固定剂量方案与积极治疗标签。" },
+  { slug:"rheumatology/itp-immune", inputs:{plt:"80",bleedingStatus:"none"}, checkIds:["hiv"], expect:["HIV 或 HCV 筛查阳性（待确认）","不能仅凭单次阳性确诊继发性 ITP 或决定抗病毒治疗"], ref:"第748批：病毒筛查阳性不再直接认定继发性 ITP 或要求抗病毒治疗，保留待确认与鉴别路径。" },
+  { slug:"rheumatology/itp-immune", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/itp-immune.html','utf8');var bad=['泼尼松1mg/kg/d','地塞米松40mg/d','IVIG 1 g/kg/d','TPO-RA(艾曲泊帕25-75mg/d','利妥昔单抗 375mg','HIV/HCV阳性：继发性ITP，需抗病毒治疗'];var hits=bad.filter(function(x){return h.indexOf(x)>=0;});document.getElementById('__tbProbe').textContent='ITP748STATIC '+(hits.length?'BAD:'+hits.join(','):'OK');"], expect:["ITP748STATIC OK"], ref:"第748批：移除静态/动态固定处方剂量与确定性病毒病因断言。" }
 ]
 
 async function main() {

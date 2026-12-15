@@ -153,6 +153,17 @@
     </div>
 
     <h3 style="margin:16px 0 8px;">出血表现</h3>
+    <div class="input-row">
+      <div>
+        <label for="bleedingStatus">出血状态（必选）</label>
+        <select id="bleedingStatus" onchange="calc()">
+          <option value="" selected>未评估（请选择）</option>
+          <option value="none">明确无活动性出血</option>
+          <option value="some">有出血表现（请在下方勾选）</option>
+        </select>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);margin:6px 0 8px;">下方出血表现仅在「有出血表现」时生效；未评估时不输出依赖出血状态的结论。颅内出血、消化道大出血等紧急情况请立即就医。</p>
     <div class="checkbox-row">
       <label><input type="checkbox" id="petechiae" onchange="calc()"> 皮肤瘀点/瘀斑</label>
       <label><input type="checkbox" id="mucosal" onchange="calc()"> 黏膜出血(口腔/鼻/牙龈)</label>
@@ -167,7 +178,7 @@
       <label><input type="checkbox" id="ana" onchange="calc()"> ANA阳性</label>
       <label><input type="checkbox" id="antiphospholipid" onchange="calc()"> 抗磷脂抗体阳性</label>
       <label><input type="checkbox" id="hpinfection" onchange="calc()"> 幽门螺杆菌(Hp)阳性</label>
-      <label><input type="checkbox" id="hiv" onchange="calc()"> HIV/HCV阳性</label>
+      <label><input type="checkbox" id="hiv" onchange="calc()"> HIV 或 HCV 筛查阳性（待确认）</label>
     </div>
 
     <div class="input-row">
@@ -215,9 +226,9 @@
     <h3 style="margin-top:16px;">📊 ITP 治疗阶梯</h3>
     <div class="ref-card">
       <ul>
-        <li><strong>一线</strong>：糖皮质激素(泼尼松1mg/kg/d × 2-4周，或地塞米松40mg/d×4d)、IVIG(紧急提升)</li>
-        <li><strong>二线</strong>：TPO-RA(艾曲泊帕/阿伐曲泊帕/罗普司亭)、利妥昔单抗、脾切除</li>
-        <li><strong>三线</strong>：免疫抑制剂(硫唑嘌呤/环磷酰胺/霉酚酸酯)、临床试验</li>
+        <li><strong>一线（治疗选项，非个人处方）</strong>：糖皮质激素或 IVIG，具体药物、剂量与疗程由血液科按年龄、出血程度、禁忌证与现行指南决定；儿童新诊断且无/轻微出血可按指南先观察。</li>
+        <li><strong>二线（治疗选项）</strong>：TPO-RA（艾曲泊帕/阿伐曲泊帕/罗普司亭）、利妥昔单抗、脾切除，由专科结合病程与意愿选择。</li>
+        <li><strong>三线（治疗选项）</strong>：免疫抑制剂（硫唑嘌呤/环磷酰胺/霉酚酸酯）或临床试验，由专科评估。</li>
       </ul>
     </div>
   </div>
@@ -303,24 +314,19 @@
 
 <script>
 function calc(){
+  window.__itpState=null;
   var en=false;
   try{ en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){}
   if(!en){ try{ en=/[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||''); }catch(e){} }
-// RHEMCLR：核心检验值留空时不得给出阴阳性/活动度结论
-var __rhReq=['plt'];
-if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please enter the platelet count':'⚠ 请填写血小板计数')+'</p>';return;}
+  var __rhReq=['plt'];
+  if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please enter the platelet count':'⚠ 请填写血小板计数')+'</p>';return;}
 
   var plt=parseFloat(document.getElementById('plt').value.trim());
   if(!isFinite(plt)||plt<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Invalid platelet count: enter a test value ≥ 0 (×10⁹/L); negative numbers cannot guide risk stratification.':'⚠ 血小板计数无效：请输入不小于 0 的检验值（×10⁹/L）；负数不能作为风险分层依据。')+'</p>';return;}
   var duration=document.getElementById('duration').value;
   var age=document.getElementById('age').value;
   var activity=document.getElementById('activity').value;
-
-  var petechiae=document.getElementById('petechiae').checked;
-  var mucosal=document.getElementById('mucosal').checked;
-  var gi=document.getElementById('gi').checked;
-  var cns=document.getElementById('cns').checked;
-  var menorrhagia=document.getElementById('menorrhagia').checked;
+  var bleedingStatus=(document.getElementById('bleedingStatus')||{}).value||'';
 
   var paig=document.getElementById('paig').checked;
   var ana=document.getElementById('ana').checked;
@@ -328,16 +334,38 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   var hpinfection=document.getElementById('hpinfection').checked;
   var hiv=document.getElementById('hiv').checked;
 
-  // 出血严重度评估
+  var petechiae=false,mucosal=false,gi=false,cns=false,menorrhagia=false;
+  if(bleedingStatus==='some'){
+    petechiae=document.getElementById('petechiae').checked;
+    mucosal=document.getElementById('mucosal').checked;
+    gi=document.getElementById('gi').checked;
+    cns=document.getElementById('cns').checked;
+    menorrhagia=document.getElementById('menorrhagia').checked;
+  }
   var bleedingScore=0;
   var bleedings=[];
-  if(petechiae){bleedingScore+=1;bleedings.push(en?'Skin petechiae/purpura (mild)':'皮肤瘀点/瘀斑(轻度)');}
-  if(mucosal){bleedingScore+=2;bleedings.push(en?'Mucosal bleeding (moderate)':'黏膜出血(中度)');}
-  if(menorrhagia){bleedingScore+=2;bleedings.push(en?'Menorrhagia (moderate)':'月经过多(中度)');}
-  if(gi){bleedingScore+=3;bleedings.push(en?'GI bleeding (severe)':'消化道出血(重度)');}
-  if(cns){bleedingScore+=5;bleedings.push(en?'Intracranial hemorrhage (very severe)':'颅内出血(极重度)');}
+  if(bleedingStatus==='some'){
+    if(petechiae){bleedingScore+=1;bleedings.push(en?'Skin petechiae/purpura (mild)':'皮肤瘀点/瘀斑(轻度)');}
+    if(mucosal){bleedingScore+=2;bleedings.push(en?'Mucosal bleeding (moderate)':'黏膜出血(中度)');}
+    if(menorrhagia){bleedingScore+=2;bleedings.push(en?'Menorrhagia (moderate)':'月经过多(中度)');}
+    if(gi){bleedingScore+=3;bleedings.push(en?'GI bleeding (severe)':'消化道出血(重度)');}
+    if(cns){bleedingScore+=5;bleedings.push(en?'Intracranial hemorrhage (very severe)':'颅内出血(极重度)');}
+  }
 
-  // 出血风险等级：颅内出血无论计数均为急症；消化道出血为重度出血，独立提升风险标签
+  var durationText={new:(en?'Newly diagnosed (≤3 mo)':'新诊断(≤3月)'),persistent:(en?'Persistent (3-12 mo)':'持续性(3-12月)'),chronic:(en?'Chronic (>12 mo)':'慢性(>12月)')}[duration];
+  var ageText={child:(en?'Child':'儿童'),adult:(en?'Adult':'成人'),elderly:(en?'Elderly':'老年')}[age];
+  var activityText={low:(en?'Low risk (sedentary)':'低风险(久坐)'),moderate:(en?'Medium risk (daily activity)':'中风险(日常活动)'),high:(en?'High risk (exercise/manual labor)':'高风险(运动/体力劳动)')}[activity]||activity;
+
+  // 出血状态未知：不输出依赖出血状态的风险标签与治疗结论；给出补充提示和急症就医引导
+  if(bleedingStatus!=='none'&&bleedingStatus!=='some'){
+    document.getElementById('result').innerHTML='<div class="tip-box tip-warn"><strong>'+(en?'Bleeding status not assessed':'出血状态未评估')+'</strong><br>'+(en?'Select “No active bleeding” or “Bleeding present” before risk and management suggestions are shown. Platelet count alone cannot distinguish unassessed from no bleeding. If there is sudden severe headache, altered consciousness, vomiting blood, black stool or other severe bleeding, seek emergency care immediately.':'请先选择「明确无活动性出血」或「有出血表现」，再查看出血风险与管理提示。仅凭血小板计数无法区分「未评估」与「无出血」。如出现突发剧烈头痛、意识改变、呕血、黑便或其他严重出血，请立即急诊就医。')+'</div>';
+    return;
+  }
+  if(bleedingStatus==='some'&&bleedings.length===0){
+    document.getElementById('result').innerHTML='<div class="tip-box tip-warn"><strong>'+(en?'Bleeding manifestations not specified':'出血表现未勾选')+'</strong><br>'+(en?'You selected “Bleeding present” but checked no manifestation. Check at least one bleeding type, or change bleeding status to “No active bleeding”.':'已选择「有出血表现」但未勾选任何部位；请至少勾选一项出血表现，或改选「明确无活动性出血」。')+'</div>';
+    return;
+  }
+
   var riskLevel,riskColor;
   if(cns||(plt<10&&bleedingScore>=3)){
     riskLevel=en?'Very high risk':'极高风险';riskColor='#B91C1C';
@@ -351,61 +379,54 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
     riskLevel=en?'Low risk':'低风险';riskColor='#065F46';
   }
 
-  // 治疗建议
   var treatment=[];
-  var urgency='';
-  var urgencyCode='';
-
-  if(cns||plt<10&&bleedingScore>=3){
+  var urgency='',urgencyCode='';
+  var childNewObservation=(age==='child'&&duration==='new'&&bleedingScore<=1&&!cns&&!gi);
+  if(cns||(plt<10&&bleedingScore>=3)){
     urgencyCode='urgent';
-    urgency=en?'Urgent':'紧急';
-    treatment.push(en?'ICU-level inpatient monitoring':'住院ICU级别监护');
-    treatment.push(en?'High-dose IVIG 1 g/kg/d × 1-2 days':'大剂量静脉丙种球蛋白(IVIG) 1g/kg/d×1-2天');
-    treatment.push(en?'Methylprednisolone pulse 1 g/d × 3 days':'甲泼尼龙冲击 1g/d×3天');
-    treatment.push(en?'Platelet transfusion (active bleeding)':'血小板输注(活动出血时)');
-    treatment.push(en?'Combined TPO-RA (eltrombopag/avatrombopag)':'TPO-RA(艾曲泊帕/阿伐曲泊帕)联合使用');
+    urgency=en?'Emergency':'紧急';
+    treatment.push(en?'Immediate emergency/hematology care and bleeding control; assess for intracranial hemorrhage':'立即急诊/血液科处理并控制出血，评估颅内出血');
+    treatment.push(en?'Platelet transfusion for life-threatening bleeding; IVIG and corticosteroids are options decided by the treating specialist':'危及生命的活动性出血时考虑血小板输注；IVIG、糖皮质激素等由接诊专科医生决定');
+    treatment.push(en?'Do not delay emergency care; specific drugs, doses and duration must not be self-determined':'勿延误急诊；具体药物、剂量与疗程不得自行决定');
+  }else if(childNewObservation){
+    urgencyCode='observe';
+    urgency=en?'Observation (specialist evaluation)':'可先观察（需专科评估）';
+    treatment.push(en?'Children with newly diagnosed ITP and no or minor bleeding may be observed regardless of platelet count (ASH 2019 conditional recommendation); nephrology/hematology follow-up is needed':'儿童新诊断 ITP 且无或仅有轻微出血时，可按 ASH 2019 条件性建议先观察（不限血小板计数），但需儿科/血液科随访评估');
+    treatment.push(en?'Avoid antiplatelet drugs, NSAIDs and contact sports; seek care for new/worsening bleeding':'避免抗血小板药、NSAIDs 与碰撞性运动；出现新发或加重出血及时就医');
+    treatment.push(en?'If bleeding becomes significant, treatment options are decided by the pediatric hematologist':'如出血加重，治疗方案由儿科血液专科医生决定');
   }else if(plt<30||bleedingScore>=2){
     urgencyCode='active';
-    urgency=en?'Active treatment':'积极治疗';
+    urgency=en?'Active management (specialist decision)':'需积极处理（专科决定）';
     if(duration==='new'){
-      treatment.push(en?'First line: corticosteroids (prednisone 1 mg/kg/d tapered over 2-4 weeks, or dexamethasone 40 mg/d × 4 d)':'一线：糖皮质激素(泼尼松1mg/kg/d × 2-4周逐渐减量，或地塞米松40mg/d×4d)');
-      treatment.push(en?'Or IVIG 0.4 g/kg/d × 5 days (when rapid rise is needed or steroids are contraindicated)':'或IVIG 0.4g/kg/d×5天(需快速提升或激素禁忌时)');
+      treatment.push(en?'First-line options: corticosteroids or IVIG, chosen by the hematologist according to age, bleeding and contraindications; no fixed dose is given here':'一线治疗选项：糖皮质激素或 IVIG，由血液科按年龄、出血程度与禁忌证选择；本页不提供固定剂量');
     }else{
-      treatment.push(en?'Second-line treatment options:':'二线治疗评估：');
-      treatment.push(en?'  • TPO-RA (eltrombopag 25-75 mg/d or avatrombopag 20 mg/d)':'  • TPO-RA(艾曲泊帕25-75mg/d 或 阿伐曲泊帕 20mg/d)');
-      treatment.push(en?'  • Rituximab 375 mg/m² × 4 doses':'  • 利妥昔单抗 375mg/m²×4次');
-      treatment.push(en?'  • Splenectomy (careful selection)':'  • 脾切除(慎重选择)');
+      treatment.push(en?'Second-line options: TPO-RA, rituximab or splenectomy, selected with the specialist based on course and preference':'二线治疗选项：TPO-RA、利妥昔单抗或脾切除，由专科结合病程与意愿选择');
     }
+    treatment.push(en?'Treating clinician decides drugs, doses and duration; avoid antiplatelet drugs and NSAIDs':'具体药物、剂量与疗程由接诊医生决定；避免抗血小板药与 NSAIDs');
   }else if(plt<50&&bleedingScore>=1){
     urgencyCode='consider';
-    urgency=en?'Consider treatment':'考虑治疗';
-    treatment.push(en?'Consider treatment based on bleeding tendency':'根据出血倾向考虑治疗');
-    treatment.push(en?'Corticosteroids (prednisone 0.5-1 mg/kg/d)':'糖皮质激素(泼尼松0.5-1mg/kg/d)');
-    treatment.push(en?'Avoid antiplatelet drugs and NSAIDs':'避免抗血小板药物和NSAIDs');
+    urgency=en?'Consider management':'考虑处理';
+    treatment.push(en?'Management based on bleeding tendency is discussed with the hematologist; steroid/IVIG options require assessment of age and contraindications':'根据出血倾向由血液科讨论是否处理；激素/IVIG 等选项需评估年龄与禁忌证');
+    treatment.push(en?'Avoid antiplatelet drugs and NSAIDs':'避免抗血小板药物和 NSAIDs');
   }else{
     urgencyCode='observe';
     urgency=en?'Observation':'观察';
-    treatment.push(en?'Observation only; no treatment required':'观察为主，无需治疗');
-    treatment.push(en?'Avoid antiplatelet drugs and strenuous exercise':'避免抗血小板药物和剧烈运动');
-    treatment.push(en?'Monitor platelets periodically (every 1-3 months)':'定期监测血小板(每1-3月)');
+    treatment.push(en?'Observation with specialist follow-up may be appropriate; no treatment is automatically required':'可考虑观察并专科随访，不自动启动治疗');
+    treatment.push(en?'Avoid antiplatelet drugs and strenuous activities; seek care for new bleeding':'避免抗血小板药物与剧烈活动；出现新发出血及时就医');
+    treatment.push(en?'Monitor platelets periodically (e.g., every 1–3 months as advised by the treating clinician)':'按接诊医生建议定期监测血小板（如每 1–3 个月）');
   }
 
-  // 免疫机制提示
   var immuneNotes=[];
-  if(paig)immuneNotes.push(en?'PAIgG positive: supports immune-mediated platelet destruction':'PAIgG阳性：支持免疫介导血小板破坏');
-  if(ana)immuneNotes.push(en?'ANA positive: screen for connective tissue disease such as SLE (secondary ITP)':'ANA阳性：需排查SLE等结缔组织病(继发性ITP)');
-  if(antiphospholipid)immuneNotes.push(en?'Antiphospholipid antibody positive: consider APS-related thrombocytopenia; watch thrombotic risk':'抗磷脂抗体阳性：考虑APS相关血小板减少，注意血栓风险');
-  if(hpinfection)immuneNotes.push(en?'Hp positive: eradication treatment recommended (platelets may recover in some patients)':'Hp阳性：建议根除治疗(部分患者血小板可回升)');
-  if(hiv)immuneNotes.push(en?'HIV/HCV positive: secondary ITP; antiviral treatment required':'HIV/HCV阳性：继发性ITP，需抗病毒治疗');
-
-  var durationText={new:(en?'Newly diagnosed (≤3 mo)':'新诊断(≤3月)'),persistent:(en?'Persistent (3-12 mo)':'持续性(3-12月)'),chronic:(en?'Chronic (>12 mo)':'慢性(>12月)')}[duration];
-  var ageText={child:(en?'Child':'儿童'),adult:(en?'Adult':'成人'),elderly:(en?'Elderly':'老年')}[age];
-  var activityText={low:(en?'Low risk (sedentary)':'低风险(久坐)'),moderate:(en?'Medium risk (daily activity)':'中风险(日常活动)'),high:(en?'High risk (exercise/manual labor)':'高风险(运动/体力劳动)')}[activity]||activity;
+  if(paig)immuneNotes.push(en?'PAIgG positive: supports immune-mediated platelet destruction but is not diagnostic alone':'PAIgG 阳性：支持免疫介导的血小板破坏，但不能单独确诊');
+  if(ana)immuneNotes.push(en?'ANA positive: screen for connective tissue disease such as SLE (possible secondary ITP)':'ANA 阳性：需排查 SLE 等结缔组织病（可能为继发性 ITP）');
+  if(antiphospholipid)immuneNotes.push(en?'Antiphospholipid antibody positive: consider APS-related thrombocytopenia; watch thrombotic risk':'抗磷脂抗体阳性：考虑 APS 相关血小板减少，注意血栓风险');
+  if(hpinfection)immuneNotes.push(en?'H. pylori positive: eradication may improve platelets in some patients; decide with the treating clinician':'幽门螺杆菌阳性：根除治疗可能使部分患者血小板回升，是否治疗由接诊医生评估');
+  if(hiv)immuneNotes.push(en?'HIV or HCV screening positive (unconfirmed): may be a related cause; confirm the specific test (antibody vs nucleic acid), distinguish past/current infection and evaluate in infectious disease/hematology before attributing to secondary ITP or starting antiviral therapy':'HIV 或 HCV 筛查阳性（待确认）：可能为相关病因；需核实具体项目（抗体或核酸）、区分既往/现症感染，并由感染科/血液科评估，不能仅凭单次阳性确诊继发性 ITP 或决定抗病毒治疗');
 
   var html='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val" style="color:'+riskColor+';">'+plt+'</div><div class="lbl">'+(en?'Platelets (×10⁹/L)':'血小板(×10⁹/L)')+'</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:'+riskColor+';font-size:18px;">'+riskLevel+'</div><div class="lbl">'+(en?'Bleeding risk':'出血风险')+'</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+riskColor+';font-size:18px;">'+urgency+'</div><div class="lbl">'+(en?'Treatment urgency':'治疗紧迫性')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+riskColor+';font-size:18px;">'+urgency+'</div><div class="lbl">'+(en?'Management urgency':'处理紧迫性')+'</div></div>';
   html+='</div>';
 
   html+='<div class="ref-card"><h4>'+(en?'Clinical assessment':'临床评估')+'</h4><ul>';
@@ -413,33 +434,32 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   html+='<li>'+(en?'Course: ':'病程：')+durationText+'</li>';
   html+='<li>'+(en?'Age group: ':'年龄组：')+ageText+'</li>';
   html+='<li>'+(en?'Activity level (background information, not used for risk stratification): ':'活动状态（背景信息，不参与风险分层）：')+activityText+'</li>';
-  html+='<li>'+(en?'Bleeding manifestations: ':'出血表现：')+(bleedings.length?bleedings.join(en?', ':'、'):(en?'No active bleeding':'无活动性出血'))+'</li>';
+  html+='<li>'+(en?'Bleeding status: ':'出血状态：')+(bleedingStatus==='none'?(en?'No active bleeding (explicitly selected)':'明确无活动性出血（已选择）'):(en?'Bleeding present: ':'有出血表现：')+bleedings.join(en?', ':'、'))+'</li>';
   html+='<li>'+(en?'Bleeding score: ':'出血评分：')+bleedingScore+'</li>';
   html+='</ul></div>';
 
   if(immuneNotes.length>0){
-    html+='<div class="ref-card"><h4>'+(en?'Immune mechanism assessment':'免疫机制评估')+'</h4><ul>';
+    html+='<div class="ref-card"><h4>'+(en?'Immune-related findings':'免疫相关检查提示')+'</h4><ul>';
     immuneNotes.forEach(function(n){html+='<li>'+n+'</li>';});
     html+='</ul></div>';
   }
 
-  html+='<div class="ref-card"><h4>'+(en?'Treatment advice':'治疗建议')+'</h4><ul>';
+  html+='<div class="ref-card"><h4>'+(en?'Management points (educational, not a personal prescription)':'管理提示（教育性，非个人处方）')+'</h4><ul>';
   treatment.forEach(function(t){html+='<li>'+t+'</li>';});
   html+='</ul></div>';
 
-  if(urgencyCode==='urgent'||urgencyCode==='active'){
-    html+='<div class="tip-box tip-error"><strong>'+(en?'Urgent management':'紧急管理')+'</strong><br>'+(en?'Severe thrombocytopenia with active bleeding requires urgent management. IVIG plus methylprednisolone pulse can raise platelets within 24-48 hours. Intracranial hemorrhage is the most serious ITP complication (high mortality) and must be actively prevented. Platelet transfusion is reserved for active life-threatening bleeding (rapid consumption).':'严重血小板减少伴活动性出血需紧急处理。IVIG+甲泼尼龙冲击可在24-48小时内提升血小板。颅内出血是ITP最严重并发症(死亡率高)，需积极预防。输注血小板仅用于活动性致命出血(消耗快)。');
-    html+='</div>';
+  if(urgencyCode==='urgent'){
+    html+='<div class="tip-box tip-error"><strong>'+(en?'Urgent management':'紧急管理')+'</strong><br>'+(en?'Severe thrombocytopenia with active bleeding requires urgent emergency/hematology management. IVIG, corticosteroids, platelet transfusion and other measures are decided by the treating team based on bleeding site, age and local protocol. Intracranial hemorrhage is the most serious complication; do not delay care.':'严重血小板减少伴活动性出血需急诊/血液科紧急处理。IVIG、糖皮质激素、血小板输注等措施由接诊团队按出血部位、年龄与本地流程决定。颅内出血是最严重并发症，切勿延误就医。')+'</div>';
   }else if(urgencyCode==='observe'){
-    html+='<div class="tip-box tip-success"><strong>'+(en?'Observation management':'观察管理')+'</strong><br>'+(en?'Patients with platelets ≥30×10⁹/L and no active bleeding may be observed. Avoid antiplatelet drugs (aspirin/clopidogrel), NSAIDs, and intramuscular injections. Monitor platelets periodically; seek care for new bleeding or platelets <20×10⁹/L.':'血小板≥30×10⁹/L且无活动性出血者可观察。避免使用抗血小板药物(阿司匹林/氯吡格雷)、NSAIDs和肌注。定期监测血小板，出现新发出血或血小板<20×10⁹/L需就医。');
-    html+='</div>';
+    html+='<div class="tip-box tip-success"><strong>'+(en?'Observation':'观察')+'</strong><br>'+(en?'Observation is an option after the treating clinician confirms there is no significant bleeding. Avoid antiplatelet drugs (aspirin/clopidogrel), NSAIDs and IM injections; seek care for new bleeding or a further fall in platelets.':'由接诊医生确认无明显出血后可观察。避免抗血小板药物（阿司匹林/氯吡格雷）、NSAIDs 与肌注；出现新发出血或血小板进一步下降及时就医。')+'</div>';
   }
 
   if(age==='elderly'){
-    html+='<div class="tip-box tip-warn"><strong>'+(en?'Notes for elderly patients':'老年患者注意')+'</strong><br>'+(en?'Elderly ITP patients have higher bleeding risk; treatment thresholds should be relaxed accordingly. Rule out myelodysplastic syndrome (MDS). Steroid side effects carry higher risk (osteoporosis/diabetes/infection); consider early TPO-RA use.':'老年ITP患者出血风险更高，治疗阈值应适当放宽。注意鉴别骨髓增生异常综合征(MDS)。激素副作用风险高(骨质疏松/糖尿病/感染)，考虑早期使用TPO-RA。')+'</div>';
+    html+='<div class="tip-box tip-warn"><strong>'+(en?'Notes for elderly patients':'老年患者注意')+'</strong><br>'+(en?'Elderly patients may have higher bleeding risk; rule out myelodysplastic syndrome (MDS). Comorbidities and steroid adverse effects (osteoporosis/diabetes/infection) should be weighed by the specialist; treatment choice is individualized.':'老年患者出血风险可能更高，注意鉴别骨髓增生异常综合征（MDS）。合并症与激素不良反应（骨质疏松/糖尿病/感染）需由专科权衡，治疗个体化。')+'</div>';
   }
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  window.__itpState={en:en,plt:plt,duration:duration,age:age,activity:activity,bleedingStatus:bleedingStatus,bleedingScore:bleedingScore,bleedings:bleedings.join(','),riskLevel:riskLevel,urgency:urgency,summary:riskLevel+' | '+urgency+' | '+(document.getElementById('result').textContent||'').replace(/\s+/g,' ').trim()};
 }
 
 function copyResult(){
@@ -637,7 +657,7 @@ function __itp_immuneExtras(){
 function __itp_immuneFlush(){
     try{ __itp_immune_last=0; __itp_immuneExtras(); }catch(e){}
 }
-var __itp_immuneLabelMap={plt:{zh:'血小板计数 (×10⁹/L)',en:'Platelet count (×10⁹/L)'},duration:{zh:'病程',en:'Disease course'},age:{zh:'年龄组',en:'Age group'},activity:{zh:'活动状态',en:'Activity level'},paig:{zh:'血小板相关IgG(PAIgG)阳性',en:'PAIgG positive'},ana:{zh:'ANA阳性',en:'ANA positive'},antiphospholipid:{zh:'抗磷脂抗体阳性',en:'Antiphospholipid antibody positive'},hpinfection:{zh:'幽门螺杆菌(Hp)阳性',en:'H. pylori positive'},hiv:{zh:'HIV/HCV阳性',en:'HIV/HCV positive'},cns:{zh:'颅内出血',en:'Intracranial bleeding'},gi:{zh:'消化道出血',en:'GI bleeding'},mucosal:{zh:'黏膜出血',en:'Mucosal bleeding'},petechiae:{zh:'皮肤瘀点',en:'Petechiae'},menorrhagia:{zh:'月经过多',en:'Menorrhagia'}};
+var __itp_immuneLabelMap={plt:{zh:'血小板计数 (×10⁹/L)',en:'Platelet count (×10⁹/L)'},duration:{zh:'病程',en:'Disease course'},age:{zh:'年龄组',en:'Age group'},activity:{zh:'活动状态',en:'Activity level'},bleedingStatus:{zh:'出血状态',en:'Bleeding status'},paig:{zh:'血小板相关IgG(PAIgG)阳性',en:'PAIgG positive'},ana:{zh:'ANA阳性',en:'ANA positive'},antiphospholipid:{zh:'抗磷脂抗体阳性',en:'Antiphospholipid antibody positive'},hpinfection:{zh:'幽门螺杆菌(Hp)阳性',en:'H. pylori positive'},hiv:{zh:'HIV/HCV阳性',en:'HIV/HCV positive'},cns:{zh:'颅内出血',en:'Intracranial bleeding'},gi:{zh:'消化道出血',en:'GI bleeding'},mucosal:{zh:'黏膜出血',en:'Mucosal bleeding'},petechiae:{zh:'皮肤瘀点',en:'Petechiae'},menorrhagia:{zh:'月经过多',en:'Menorrhagia'}};
 function __itp_immuneLabel(k,en){
     try{
         var l=document.querySelector('label[for="'+k+'"]');
@@ -686,10 +706,10 @@ function __itp_immuneExport(){
 }
 function __itp_immunePresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#itp_immunePresets',[{label:'默认参数',labelEn:'Default',values:{'plt':'25', 'duration':'new'}},
-  {"label":"新诊断·重型出血","labelEn":"New severe bleed","values":{"plt":"8","duration":"new","petechiae":true,"mucosal":true,"gi":true,"cns":true,"menorrhagia":false,"paig":true,"ana":false,"antiphospholipid":false,"hpinfection":false,"hiv":false,"age":"adult","activity":"high"}},
-  {"label":"慢性·低风险老年","labelEn":"Chronic low risk elderly","values":{"plt":"45","duration":"chronic","petechiae":true,"mucosal":false,"gi":false,"cns":false,"menorrhagia":true,"paig":true,"ana":true,"antiphospholipid":true,"hpinfection":true,"hiv":false,"age":"elderly","activity":"low"}},
-  {"label":"儿童·急性","labelEn":"Child acute","values":{"plt":"20","duration":"new","petechiae":true,"mucosal":true,"gi":false,"cns":false,"menorrhagia":false,"paig":true,"ana":false,"antiphospholipid":false,"hpinfection":true,"hiv":false,"age":"child","activity":"moderate"}}],function(){ calc(); });
+    TBKit.preset.bar('#itp_immunePresets',[{label:'示例·未评估出血状态',labelEn:'Example: bleeding unassessed',values:{'plt':'25','duration':'new','bleedingStatus':''}},
+  {"label":"示例·新诊断重型出血","labelEn":"Example: new severe bleed","values":{"plt":"8","duration":"new","bleedingStatus":"some","petechiae":true,"mucosal":true,"gi":true,"cns":true,"menorrhagia":false,"paig":true,"ana":false,"antiphospholipid":false,"hpinfection":false,"hiv":false,"age":"adult","activity":"high"}},
+  {"label":"示例·慢性低风险老年","labelEn":"Example: chronic low-risk elderly","values":{"plt":"45","duration":"chronic","bleedingStatus":"some","petechiae":true,"mucosal":false,"gi":false,"cns":false,"menorrhagia":true,"paig":true,"ana":true,"antiphospholipid":true,"hpinfection":true,"hiv":false,"age":"elderly","activity":"low"}},
+  {"label":"示例·儿童新诊断轻微出血","labelEn":"Example: child new mild bleeding","values":{"plt":"20","duration":"new","bleedingStatus":"some","petechiae":true,"mucosal":false,"gi":false,"cns":false,"menorrhagia":false,"paig":true,"ana":false,"antiphospholipid":false,"hpinfection":true,"hiv":false,"age":"child","activity":"moderate"}}],function(){ calc(); });
 }
 var __itp_immune_f0=(typeof calc==='function')?calc:null;
 if(__itp_immune_f0){
