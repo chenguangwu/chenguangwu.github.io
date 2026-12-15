@@ -1259,6 +1259,10 @@ const CASES = [
 
   ,{ slug: "healthcare/body-fat-estimator", inputs: {"weight":"65","height":"170","age":"30","sex":"1"}, clicks: ["document.querySelectorAll('#body_fat_estimatorPresets button')[2].click()"], expect: ["30.7", "体脂率"], ref: "第588批：中年女性预设 sex 由 0 改为 2，点击后不再触发非法性别，按 60kg/165cm/42 岁算出 30.7%。" }
 
+  ,{ slug:"healthcare/bmi-calculator", inputs:{height:"170",weight:"69.2155"}, expect:["正常","69.36"], ref:"第756批：BMI=69.2155/1.7²≈23.95 按未舍入值 <24 判正常；中国标准正常范围上限按开放边界 24×1.7²=69.36 kg 显示（需 <69.36），旧实现按 23.9 舍入得 69.1 与分类矛盾。" }
+  ,{ slug:"healthcare/bmi-calculator", inputs:{height:"170",weight:"69.36"}, expect:["超重","69.36"], ref:"第756批：体重 69.36 kg 对应 BMI=24.0，按 24 ≤ BMI < 28 应判超重，不得因显示舍入误归正常。" }
+  ,{ slug:"healthcare/bmi-calculator", inputs:{height:"175",weight:"70"}, expect:["76.56","73.5"], ref:"第756批：WHO 正常范围上限按 25×1.75²=76.56 kg 向下截断、中国标准按 24×1.75²=73.5 kg（开放上限），不再使用 24.9/23.9 系数。" }
+  ,{ slug:"healthcare/bmi-calculator", clicks:["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/healthcare/bmi-calculator.html','utf8'));var ok=h.indexOf('18 岁及以上成人')>=0&&h.indexOf('儿童、青少年、孕妇')>=0&&h.indexOf('chinaMax:Math.floor(24*hM*hM*100)/100')>=0&&h.indexOf('whoMax:Math.floor(25*hM*hM*100)/100')>=0&&h.indexOf('每日减少 500-750')<0&&h.indexOf('300-500 kcal')<0&&h.indexOf('2型糖尿病风险')<0&&h.indexOf('getRiskLevel')<0;document.getElementById('__tbProbe').textContent='BMI756 '+((ok)?'OK':'BAD');"], expect:["BMI756 OK"], ref:"第756批：页面明确成人适用范围与不适用人群，开放上限按 24/25 未舍入计算，并清理固定热量处方与个体疾病风险分级。" }
 ];
 
 async function main() {
