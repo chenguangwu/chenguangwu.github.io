@@ -530,7 +530,7 @@ const CASES = [
 
   // ---- 批次3：平面度/圆度/偏倚 顺序校验与零分母回归 ----
   { slug: "metrology/flatness-deviation", inputs: { hmax: "-0.01", hmin: "0.05" }, expect: ["不能低于最低点"], ref: "高低点倒置时旧版负极差仍判可达；新守卫拒绝倒置输入。" },
-  { slug: "metrology/flatness-deviation", inputs: { hmax: "0", hmin: "0" }, expect: ["0.000 平面度误差 (mm)", "— 相对平面度 (ppm)"], ref: "中位高度为 0：相对平面度 ppm 未定义显示 —，不用 ||1 兜底。" },
+  { slug: "metrology/flatness-deviation", inputs: { hmax: "0", hmin: "0" }, expect: ["0.000 平面度误差 (mm)", "— 演示相对指标 ppm（Δ/中位高度）"], ref: "中位高度为 0：演示相对指标 ppm 未定义显示 —，不用 ||1 兜底。" },
   { slug: "metrology/roundness-deviation", inputs: { rmax: "24.98", rmin: "25.02" }, expect: ["不能小于最小半径"], ref: "半径倒置旧版负误差仍出可达结论；新守卫拒绝。" },
   { slug: "metrology/roundness-deviation", inputs: { rmax: "25.02", rmin: "-1" }, expect: ["不能为负数"], ref: "半径不能为负；旧版允许负半径参与计算。" },
   { slug: "metrology/bias-absolute", inputs: { x: "10.2", xref: "0" }, expect: ["10.200 绝对偏倚 Bias", "— 相对偏倚 (%)"], ref: "参考值为 0：相对偏倚与参考比未定义显示 —，不用 1e-12 兜底。" },
@@ -580,6 +580,7 @@ const CASES = [
   { slug: "metrology/guard-band-95", inputs: { kind: "u", U: "0.6" }, expect: ["0.9870 分位数倍数 1.645", "0.3000 输入值的一半"], ref: "1.645×0.6=0.9870、U/2=0.3000（标准不确定度输入）；输入避开页面默认 0.5。" },
   { slug: "metrology/guard-band-95", inputs: { kind: "U", U: "0.5" }, expect: ["不适用：输入已是 U"], ref: "输入已是扩展不确定度时不再乘分位数，倍数项 —。" },
   { slug: "metrology/guard-band-95", inputs: { U: "0.5" }, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/detector-139.html','utf8');var ok=h.indexOf('OIML D10:2007')>=0&&h.indexOf('ILAC-G24:2022')>=0&&h.indexOf('ILAC-G8')>=0&&h.indexOf('ISO/IEC 17025')>=0&&h.indexOf('未规定统一的 6/12')>=0&&h.indexOf('不等同于合格判定')>=0&&h.indexOf('为什么不能直接用固定系数定周期')>=0;document.getElementById('__tbProbe').textContent='TB769 '+((ok)?'OK':'BAD');"], expect: ["TB769 OK"], ref: "第769批：校准周期页明确 OIML D10:2007 / ILAC-G24:2022 未规定固定 6/12 基础周期与系数，距上次校准≥示例周期仅为示例提醒、不等同合格判定，并指向 ILAC-G8 / ISO/IEC 17025 决策规则。" },
+  { slug: "metrology/flatness-deviation", inputs: { hmax: "0.018", hmin: "-0.012" }, clicks: ["var h1=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/flatness-deviation.html','utf8');var h2=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/roundness-deviation.html','utf8');var ok=h1.indexOf('ISO 12781')>=0&&h1.indexOf('随高度零点平移而变')>=0&&h1.indexOf('非标准公差等级')>=0&&h1.indexOf('测点极差近似（非严格最小区域法）')>=0&&h2.indexOf('ISO 12181')>=0&&h2.indexOf('非 ISO 12181 参数')>=0&&h2.indexOf('非标准公差等级')>=0&&h2.indexOf('测点极差近似（非严格最小区域圆评定）')>=0;document.getElementById('__tbProbe').textContent='TB770 '+((ok)?'OK':'BAD');"], expect: ["TB770 OK"], ref: "第770批：平面度/圆度页明确仅极差近似、ppm 为演示口径且平面度随零点平移、等级表为经验示例非标准等级，并补充 ISO 12781 / ISO 12181 严格评定与滤波取样要求。" },
 ];
 
 
