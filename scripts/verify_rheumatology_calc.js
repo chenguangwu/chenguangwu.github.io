@@ -236,7 +236,11 @@ const CASES = [
     "dnm": "32",
     "ssc": "42",
     "scc": "35",
-    "snm": "33"
+    "snm": "33",
+    "mixingLA": "uncorrected",
+    "anticoagLA": "none",
+    "dCutoff": "1.2",
+    "sCutoff": "1.2"
   },
   "checkIds": [
     "acl",
@@ -603,7 +607,19 @@ const CASES = [
   { slug:"rheumatology/gout-uric-acid", inputs:{ua:"480",ckdStage:"3a"}, clicks:["var c=document.getElementById('ckd');c.checked=true;calc();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('CKD 3a 期：是否考虑促尿酸排泄药')>=0&&t.indexOf('ACR 2020 对 CKD ≥3 期优先推荐别嘌醇')>=0&&t.indexOf('苯溴马隆(谨慎)')<0&&t.indexOf('25-50mg')<0;document.getElementById('__tbProbe').textContent='GOUT753c '+(ok?'OK':'BAD');"], expect:["GOUT753c OK"], ref:"第753批：CKD 3a 仅提示专科评估是否考虑促尿酸排泄药，不给出苯溴马隆(谨慎)与 25-50mg 个人处方。" },
   { slug:"rheumatology/gout-uric-acid", inputs:{ua:"480"}, checkIds:["stones"], clicks:["calc();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('尿路结石史：促尿酸排泄药通常禁用')>=0&&t.indexOf('本页不提供具体药物或剂量')>=0&&t.indexOf('苯溴马隆')<0;document.getElementById('__tbProbe').textContent='GOUT753d '+(ok?'OK':'BAD');"], expect:["GOUT753d OK"], ref:"第753批：结石患者改为专科评估抑制尿酸生成药，不列苯溴马隆或具体剂量。" },
   { slug:"rheumatology/gout-uric-acid", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/gout-uric-acid.html','utf8');var d=JSON.stringify(JSON.parse(globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8'))['rheumatology/gout-uric-acid']);var all=h+'\\n'+d;var bad=['但不新启动','新启动应等炎症消退后','100mg/d','20-40mg/d','25-50mg/d','0.5mg 1-2次/日','3-6月预防发作','3–6 月预防发作','启动别嘌醇/非布司他','ckdStage\x22:\x223\x22'].filter(function(x){return all.indexOf(x)>=0;});var ok=all.indexOf('并非绝对不启动')>=0&&all.indexOf('ACR 2020 有条件建议')>=0&&h.indexOf('ckdStage\x22:\x223a\x22')>=0&&h.indexOf('3b期 (GFR 30-44)')>=0&&bad.length===0;document.getElementById('__tbProbe').textContent='GOUT753e '+(ok?'OK':'BAD '+bad.join(','));"], expect:["GOUT753e OK"], ref:"第753批：静态 FAQ/JSON-LD/深解/提示与数据源统一指南口径并清除固定剂量；预设不再写已不存在的 ckdStage=3，改为 3a。" }
+
+,
+  // ===== 第754批：狼疮抗凝物（独立对照/实验室截断值/抗凝药干扰/无固定阈值/无处方）与 detector-8 临界算例 =====
+  { slug:"rheumatology/lupus-anticoagulant", inputs:{dsc:"45",dcc:"34",dnm:"35",dnmc:"34",ssc:"33",scc:"30",snm:"35",snmc:"34",mixingLA:"uncorrected",anticoagLA:"none",dCutoff:"1.2",sCutoff:"1.2"}, checkIds:["acl","ab2gpi","vte","arte"], expect:["检测条件","专科讨论要点","间隔≥12"], ref:"第754批：独立筛查/确认对照使 dNR=(45/35)/(34/34)=1.29（高于实验室截断 1.2）而 sNR=(33/35)/(30/34)=1.07；输出检测条件与专科讨论要点，并提示间隔≥12周复查，不再给固定药物剂量方案。" },
+  { slug:"rheumatology/lupus-anticoagulant", inputs:{dsc:"45",dcc:"34",dnm:"35",dnmc:"34",ssc:"33",scc:"30",snm:"35",snmc:"34",mixingLA:"na",anticoagLA:"none",dCutoff:"1.2",sCutoff:"1.2"}, expect:["混合试验未回报","LA 不可判定"], ref:"第754批：混合试验未回报时不出阳性/阴性结论（旧实现仅凭比值即可给阳性）。" },
+  { slug:"rheumatology/lupus-anticoagulant", inputs:{dsc:"45",dcc:"34",dnm:"35",dnmc:"34",ssc:"33",scc:"30",snm:"35",snmc:"34",mixingLA:"uncorrected",anticoagLA:"warfarin",dCutoff:"1.2",sCutoff:"1.2"}, expect:["抗凝药干扰","不作出 LA"], ref:"第754批：华法林干扰时不作 LA 阳性/阴性确定结论，提示由原处方医生与凝血实验室评估且勿自行停药。" },
+  { slug:"rheumatology/lupus-anticoagulant", inputs:{dsc:"45",dcc:"34",dnm:"35",dnmc:"34",ssc:"33",scc:"30",snm:"35",snmc:"34",mixingLA:"uncorrected",anticoagLA:"none"}, expect:["仅显示比值（未提供实验室截断值）","实验室截断值：未提供"], ref:"第754批：未提供实验室验证截断值时仅显示标准化比值，不按固定 1.2/1.5/2.0 给阳性分级。" },
+  { slug:"rheumatology/lupus-anticoagulant", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/lupus-anticoagulant.html','utf8');var ok=h.indexOf('dnmc')>=0&&h.indexOf('dCutoff')>=0&&h.indexOf('anticoagLA')>=0&&h.indexOf('阿哌沙班')<0&&h.indexOf('LMWH+阿司匹林')<0&&h.indexOf('75-100mg')<0&&h.indexOf('确诊APS')<0;document.getElementById('__tbProbe').textContent='LA754 '+(ok?'OK':'BAD');"], expect:["LA754 OK"], ref:"第754批：页面具备独立确认对照/实验室截断值/抗凝药干扰输入，且不含阿哌沙班、LMWH+阿司匹林 75-100mg 等固定处方及“确诊APS”措辞。" },
+  { slug:"rheumatology/detector-8", inputs:{screen:"45",confirm:"38",normal:"35",normalConfirm:"34",mixing:"uncorrected",aptt:"38",apttNormal:"32",screenCutoff:"110",cutoff:"1.2",anticoag:"none"}, clicks:["calc()"], expect:["未超过实验室截断值——不能判 LA 阳性","1.15"], ref:"第754批：screen 45/confirm 38/筛查对照 35/独立确认对照 34 → 标准化比值≈1.15 未超过实验室截断 1.2，不是 3/3 阳性也不能写作 LA 阳性。" },
+  { slug:"rheumatology/detector-8", inputs:{screen:"42",confirm:"33",normal:"35",normalConfirm:"34",mixing:"uncorrected",aptt:"38",apttNormal:"32",screenCutoff:"110",cutoff:"1.2",anticoag:"warfarin"}, clicks:["calc()"], expect:["抗凝药干扰——结果不可靠，不作出 LA 判读","请勿自行停药"], ref:"第754批：存在华法林干扰时不出 LA 阳性/阴性结论，提示由医生与实验室评估且不自行停药。" },
+  { slug:"rheumatology/detector-8", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/detector-8.html','utf8');var ok=h.indexOf('id=\"normalConfirm\"')>=0&&h.indexOf('id=\"cutoff\"')>=0&&h.indexOf('id=\"screenCutoff\"')>=0&&h.indexOf('id=\"anticoag\"')>=0&&h.indexOf('三步法 3/3 阳性')<0&&h.indexOf('必要时停药后复查')<0&&h.indexOf('暂不需抗凝')<0&&h.indexOf('抗凝治疗（华法林/肝素）')<0&&h.indexOf('比值>1.2提示LA阳性')<0;document.getElementById('__tbProbe').textContent='D8754 '+(ok?'OK':'BAD');"], expect:["D8754 OK"], ref:"第754批：detector-8 增加独立确认对照/可编辑实验室截断值/抗凝药干扰，删除固定 1.2 通用阈值与停药/抗凝处方措辞。" },
 ]
+
 
 async function main() {
   const only = process.argv.slice(2);
