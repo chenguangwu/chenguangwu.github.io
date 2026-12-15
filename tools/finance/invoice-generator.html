@@ -793,7 +793,7 @@ function __invRmbUpper(n){
   }
   return (neg ? '负' : '') + s;
 }
-function __invIsEn(){ return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()); }
+function __invIsEn(){ return !!(window.__tbIsEnNow && window.__tbIsEnNow()); }
 // 发票式「价税分离」四行 + 金额大写
 function __invInvoiceBlock(excl, tax, ratePct, total){
   var en = __invIsEn();
@@ -811,7 +811,7 @@ function __invInvoiceBlock(excl, tax, ratePct, total){
   for (var i = 0; i < rows.length; i++){ h += '<tr><td>' + rows[i][0] + '</td><td>' + rows[i][1] + '</td></tr>'; }
   h += '</tbody></table>' +
     '<div style="margin-top:6px;font-size:12px;color:var(--text-muted);">' + (en ? 'Amount in words (CNY): ' : '金额大写（人民币）：') +
-    '<strong style="color:var(--text);">' + __invRmbUpper(total) + '</strong></div>';
+    '<strong style="color:var(--text);" data-i18n-ignore>' + __invRmbUpper(total) + '</strong></div>';
   return h;
 }
 
@@ -828,8 +828,10 @@ function renderResult(r){
     html += '<hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">';
     var __pct = parseFloat(Number(r.taxRate).toFixed(4));
     var __div = parseFloat((1 + r.taxRate / 100).toFixed(6));
-    html += '<p>税率：<strong>' + __pct + '%</strong></p>';
-    html += '<p>计算公式：不含税 = 价税合计 ÷ (1 + ' + __pct + '%) = ' + ToolBox.formatNumber(r.total, 2) + ' ÷ ' + __div + ' = <strong>¥' + ToolBox.formatNumber(r.excl, 2) + '</strong></p>';
+    html += '<p>' + (__invIsEn() ? 'Tax rate' : '税率') + '：<strong>' + __pct + '%</strong></p>';
+    html += __invIsEn()
+      ? '<p>Formula: amount excl. tax = total ÷ (1 + ' + __pct + '%) = ' + ToolBox.formatNumber(r.total, 2) + ' ÷ ' + __div + ' = <strong>¥' + ToolBox.formatNumber(r.excl, 2) + '</strong></p>'
+      : '<p>计算公式：不含税 = 价税合计 ÷ (1 + ' + __pct + '%) = ' + ToolBox.formatNumber(r.total, 2) + ' ÷ ' + __div + ' = <strong>¥' + ToolBox.formatNumber(r.excl, 2) + '</strong></p>';
     html += __invInvoiceBlock(r.excl, r.tax, r.taxRate, r.total);
   }
   else if(currentMethod === 'split'){
@@ -869,7 +871,7 @@ function renderResult(r){
 
 function renderDetailTable(r){
   if(!r || !r.invoices) return;
-  var headers = [((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No.":"序号"), '价税合计', '不含税金额', '税额', '税率'];
+  var headers = [((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"No.":"序号"), '价税合计', '不含税金额', '税额', '税率'];
   var rows = r.invoices.map(function(inv){
     return [
       '第' + inv.index + '张',
@@ -1014,7 +1016,7 @@ function loadHistory(index){
 }
 
 function clearHistory(){
-  if(confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all history?":"确定要清空所有历史记录吗？"))){
+  if(confirm(((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Clear all history?":"确定要清空所有历史记录吗？"))){
     try { localStorage.removeItem(HISTORY_KEY); } catch(e){}
     renderHistory();
     ToolBox.showToast(i18nText());
@@ -1156,7 +1158,7 @@ function __invoice_generatorExtras(force){
     if(!keys.length) return;
     var res=__invoice_generatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__invoice_generator_last<1000){
@@ -1187,7 +1189,7 @@ function __invoice_generatorExport(){
         var box=document.querySelector('#invoice_generatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__invoice_generatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __invoice_generatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -1266,5 +1268,27 @@ else document.addEventListener('DOMContentLoaded', __invoice_generatorBoot);
     </div>
 </div>
 <!-- /SEO 介绍区块 -->
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

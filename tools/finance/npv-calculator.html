@@ -503,39 +503,52 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   const piColor = pi >= 1 ? 'var(--success)' : 'var(--danger)';
   const irrColor = irr !== null && irr >= r ? 'var(--success)' : 'var(--danger)';
 
+  const __npvEn = /^en/i.test(document.documentElement.lang || '');
   const __g4=`
     <div class="stat-card"><div class="val" style="color:${npvColor};">${fmt(npv)}</div><div class="lbl">NPV 净现值</div></div>
-    <div class="stat-card"><div class="val" style="color:${irrColor};">${irr !== null ? fmtPct(irr) : (irrInfo.status === 'multiple' ? '多根' : irrInfo.status === 'uncertain' ? '无法确定' : '范围内未找到')}</div><div class="lbl">IRR 内部收益率</div></div>
+    <div class="stat-card"><div class="val" style="color:${irrColor};">${irr !== null ? fmtPct(irr) : (irrInfo.status === 'multiple' ? (__npvEn?'multiple roots':'多根') : irrInfo.status === 'uncertain' ? (__npvEn?'undetermined':'无法确定') : (__npvEn?'not found in range':'范围内未找到'))}</div><div class="lbl">IRR 内部收益率</div></div>
     <div class="stat-card"><div class="val" style="color:${piColor};">${pi.toFixed(3)}</div><div class="lbl">PI 获利指数</div></div>
-    <div class="stat-card"><div class="val">${paybackYear>=0 ? (paybackYear+paybackFrac).toFixed(2)+'期' : '未回收'}</div><div class="lbl">投资回收期</div></div>
-    <div class="stat-card"><div class="val">${fmt(init)}</div><div class="lbl">初始投资</div></div>
-    <div class="stat-card"><div class="val" style="color:${totalProfit>=0?'var(--success)':'var(--danger)'};">${totalProfit>=0?'+':''}${fmt(totalProfit)}</div><div class="lbl">总收益</div></div>
+    <div class="stat-card"><div class="val">${paybackYear>=0 ? (paybackYear+paybackFrac).toFixed(2)+(__npvEn?' periods':'期') : (__npvEn?'not recovered':'未回收')}</div><div class="lbl">${__npvEn?'Payback period':'投资回收期'}</div></div>
+    <div class="stat-card"><div class="val">${fmt(init)}</div><div class="lbl">${__npvEn?'Initial investment':'初始投资'}</div></div>
+    <div class="stat-card"><div class="val" style="color:${totalProfit>=0?'var(--success)':'var(--danger)'};">${totalProfit>=0?'+':''}${fmt(totalProfit)}</div><div class="lbl">${__npvEn?'Total return':'总收益'}</div></div>
   `;document.getElementById('stats').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
-  let detailHtml = '<table><tr><th>期数</th><th>现金流</th><th>现值</th><th>累计现金流</th></tr>';
-  detailHtml += `<tr><td>第0期</td><td class="neg">-${fmt(init)}</td><td>-${fmt(init)}</td><td class="neg">-${fmt(init)}</td></tr>`;
+  let detailHtml = __npvEn
+    ? '<table><tr><th>Period</th><th>Cash flow</th><th>Present value</th><th>Cumulative cash flow</th></tr>'
+    : '<table><tr><th>期数</th><th>现金流</th><th>现值</th><th>累计现金流</th></tr>';
+  detailHtml += __npvEn
+    ? `<tr><td>Period 0</td><td class="neg">-${fmt(init)}</td><td>-${fmt(init)}</td><td class="neg">-${fmt(init)}</td></tr>`
+    : `<tr><td>第0期</td><td class="neg">-${fmt(init)}</td><td>-${fmt(init)}</td><td class="neg">-${fmt(init)}</td></tr>`;
   details.forEach(d=>{
     const cfClass = d.cf >= 0 ? 'pos' : 'neg';
     const cumClass = d.cum >= 0 ? 'pos' : 'neg';
     const cfSign = d.cf >= 0 ? '+' : '';
     const cumSign = d.cum >= 0 ? '+' : '';
-    detailHtml += `<tr><td>第${d.period}期</td><td class="${cfClass}">${cfSign}${fmt(d.cf)}</td><td>${fmt(d.pv)}</td><td class="${cumClass}">${cumSign}${fmt(d.cum)}</td></tr>`;
+    detailHtml += `<tr><td>${__npvEn?'Period '+d.period:'第'+d.period+'期'}</td><td class="${cfClass}">${cfSign}${fmt(d.cf)}</td><td>${fmt(d.pv)}</td><td class="${cumClass}">${cumSign}${fmt(d.cum)}</td></tr>`;
   });
   detailHtml += '</table>';
   detailHtml += `<div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap;font-size:13px;">`;
-  detailHtml += `<span>折现率：<strong>${fmtPct(r)}</strong></span>`;
-  detailHtml += `<span>NPV ${npv>=0?'≥':'<'} 0：<strong style="color:${npvColor};">${npv>=0?'✓ 可行':'✗ 不可行'}</strong></span>`;
+  detailHtml += `<span>${__npvEn?'Discount rate':'折现率'}：<strong>${fmtPct(r)}</strong></span>`;
+  detailHtml += `<span>NPV ${npv>=0?'≥':'<'} 0：<strong style="color:${npvColor};">${npv>=0?(__npvEn?'✓ Viable':'✓ 可行'):(__npvEn?'✗ Not viable':'✗ 不可行')}</strong></span>`;
   if(irr !== null){
-    detailHtml += `<span>IRR ${irr>=r?'≥':'<'} 折现率：<strong style="color:${irrColor};">${irr>=r?'✓ 可行':'✗ 不可行'}</strong></span>`;
+    detailHtml += `<span>IRR ${irr>=r?'≥':'<'} ${__npvEn?'discount rate':'折现率'}：<strong style="color:${irrColor};">${irr>=r?(__npvEn?'✓ Viable':'✓ 可行'):(__npvEn?'✗ Not viable':'✗ 不可行')}</strong></span>`;
   } else if(irrInfo.status === 'multiple'){
-    detailHtml += `<span>IRR：<strong style="color:var(--warning);">⚠ 存在多个根（${irrInfo.rates.map(fmtPct).join('、')}），单一 IRR 判据不适用，请改用 NPV / PI 判断可行性</strong></span>`;
+    detailHtml += `<span>IRR：<strong style="color:var(--warning);">${__npvEn
+      ? '⚠ Multiple roots (' + irrInfo.rates.map(fmtPct).join(', ') + '); a single IRR criterion does not apply — judge viability with NPV / PI'
+      : '⚠ 存在多个根（' + irrInfo.rates.map(fmtPct).join('、') + '），单一 IRR 判据不适用，请改用 NPV / PI 判断可行性'}</strong></span>`;
   } else if(irrInfo.status === 'uncertain'){
-    detailHtml += `<span>IRR：<strong style="color:var(--danger);">无法确定（现金流过长或数值精度不足），请用专业工具复核</strong></span>`;
+    detailHtml += `<span>IRR：<strong style="color:var(--danger);">${__npvEn
+      ? 'Undetermined (cash flows too long or numeric precision insufficient); verify with a specialized tool'
+      : '无法确定（现金流过长或数值精度不足），请用专业工具复核'}</strong></span>`;
   } else {
-    detailHtml += `<span>IRR：<strong style="color:var(--warning);">⚠ 在 −99.99% 至 100000% 搜索范围内未找到零点（或现金流同号）；不能据此断定无实根，请改用 NPV / PI 判断可行性</strong></span>`;
+    detailHtml += `<span>IRR：<strong style="color:var(--warning);">${__npvEn
+      ? '⚠ No root found in the −99.99% to 100000% search range (or all cash flows share the same sign); this does not prove there is no real root — judge viability with NPV / PI'
+      : '⚠ 在 −99.99% 至 100000% 搜索范围内未找到零点（或现金流同号）；不能据此断定无实根，请改用 NPV / PI 判断可行性'}</strong></span>`;
   }
-  detailHtml += `<span>PI ${pi>=1?'≥':'<'} 1：<strong style="color:${piColor};">${pi>=1?'✓ 可行':'✗ 不可行'}</strong></span>`;
-  detailHtml += `<span style="width:100%;color:var(--text-dim);">明细按实际折现率 ${fmtPct(r)} 计算。</span>`;
+  detailHtml += `<span>PI ${pi>=1?'≥':'<'} 1：<strong style="color:${piColor};">${pi>=1?(__npvEn?'✓ Viable':'✓ 可行'):(__npvEn?'✗ Not viable':'✗ 不可行')}</strong></span>`;
+  detailHtml += `<span style="width:100%;color:var(--text-dim);">${__npvEn
+    ? 'Detail rows discount at the actual rate ' + fmtPct(r) + '.'
+    : '明细按实际折现率 ' + fmtPct(r) + ' 计算。'}</span>`;
   detailHtml += `</div>`;
   const __g5=detailHtml;document.getElementById('detail').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
@@ -662,11 +675,11 @@ function exportCSV(){
   const rate = +rateRaw || 0;
   // 该分支无自动化用例，原因：verify harness 的下载 API 为 no-op，无法断言导出被拦截。
   if(!(init > 0)){
-    ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid initial investment before exporting":"请先输入有效的初始投资再导出"));
+    ToolBox.showToast(((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Enter a valid initial investment before exporting":"请先输入有效的初始投资再导出"));
     return;
   }
   if(rateRaw === '' || cashFlows.some(function(v){return String(v==null?'':v).trim()===''||!isFinite(parseFloat(String(v).trim()));})){
-    ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Complete the discount rate and every cash flow before exporting":"请先填写折现率和每一期现金流（0 请明确输入 0）再导出"));
+    ToolBox.showToast(((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Complete the discount rate and every cash flow before exporting":"请先填写折现率和每一期现金流（0 请明确输入 0）再导出"));
     return;
   }
   let csv = '期数,现金流\n';
@@ -835,7 +848,7 @@ function __npv_calculatorExtras(){
     if(!keys.length) return;
     var res=__npv_calculatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__npv_calculator_last<1000) return;
@@ -861,7 +874,7 @@ function __npv_calculatorExport(){
     // 导出读「当前逐期现值明细」，不读历史矩阵表；历史摘要保留在历史面板。
     var det=window.__npvDetails||[];
     var meta=window.__npvMeta||{};
-    var en=(TBKit.util&&TBKit.util.isEn())?TBKit.util.isEn():false;
+    var en=(TBKit.util&&window.__tbIsEnNow())?window.__tbIsEnNow():false;
     var head=en?['Period','Cash flow','Present value','Cumulative CF']:['期数','现金流','现值','累计现金流'];
     var rows=[head];
     if(isFinite(meta.init)) rows.push(['第0期', '-'+fmt(meta.init), '-'+fmt(meta.init), '-'+fmt(meta.init)]);
@@ -944,5 +957,27 @@ else document.addEventListener('DOMContentLoaded', __npv_calculatorBoot);
     </div>
 </div>
 <!-- /SEO 介绍区块 -->
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc', 'initTemplates'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

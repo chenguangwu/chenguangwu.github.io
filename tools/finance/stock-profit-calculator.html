@@ -647,10 +647,13 @@
     document.getElementById('dPnlPct').className = 'd-value ' + pc;
     const __g22=perShareStr;document.getElementById('dPerShare').textContent=(typeof __g22==='number'?(isFinite(__g22)?__g22:'—'):String(__g22).replace(/Infinity|NaN/g,'—'));
     document.getElementById('dPerShare').className = 'd-value ' + pc;
-    var __beTxt='无法求解（费率过高或搜索越界）';
+    var __beEn = /^en/i.test(document.documentElement.lang || '');
+    var __beTxt=__beEn?'Cannot solve (fee too high or search out of range)':'无法求解（费率过高或搜索越界）';
     if(isFinite(breakEvenPrice) && breakEvenPrice > 0){
       var __beDeal=Math.ceil(breakEvenPrice*100)/100;
-      __beTxt=fmt(breakEvenPrice)+' 元/股（理论）；按报价单位向上取整可成交 '+fmt(__beDeal)+' 元/股';
+      __beTxt=__beEn
+        ? (fmt(breakEvenPrice)+' CNY/share (theoretical); rounded up to the tick size you can trade at '+fmt(__beDeal)+' CNY/share')
+        : (fmt(breakEvenPrice)+' 元/股（理论）；按报价单位向上取整可成交 '+fmt(__beDeal)+' 元/股');
     }
     document.getElementById('dBreakEven').textContent=__beTxt;
     document.getElementById('dBreakEven').className = 'd-value';
@@ -950,7 +953,7 @@ function __stock_profit_calculatorExtras(force){
     if(!keys.length) return;
     var res=__stock_profit_calculatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__stock_profit_calculator_last<1000){
@@ -981,7 +984,7 @@ function __stock_profit_calculatorExport(){
         var box=document.querySelector('#stock_profit_calculatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__stock_profit_calculatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __stock_profit_calculatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -1000,5 +1003,27 @@ if (document.readyState && document.readyState !== 'loading') __stock_profit_cal
 else document.addEventListener('DOMContentLoaded', __stock_profit_calculatorBoot);
 </script>
 
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

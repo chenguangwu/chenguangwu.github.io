@@ -361,7 +361,7 @@ function __points_redemption_valueExtras(){
     var per10k=netVal/pts*10000;
     var per100=netVal/pts*100;
     var level=per10k>=30?'很划算':(per10k>=15?'较划算':(per10k>=5?'一般':'偏亏'));
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     TBKit.matrix.table('#points_redemption_valueTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
@@ -454,7 +454,7 @@ function __prChart(){
   var pts=__prVal('pts'), val=__prVal('val'), fee=__prVal('fee');
   var netVal=val-fee;
   var per10k=netVal/pts*10000;
-  var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
+  var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&window.__tbIsEnNow());
   TBKit.chart.bar('#points_redemption_valueChart',{title:en?'Your Value vs Common Channels (CNY/10k pts)':'你的价值 vs 常见渠道（元/万分）',labels:[en?'Yours':'你的价值',en?'Cash':'现金抵扣',en?'Goods':'实物/券',en?'Miles':'里程'],series:[{name:en?'CNY/10k':'元/万分',data:[Math.round(per10k*100)/100,7.5,22.5,45]}]});
 }
 var __prFn=calcTool;calcTool=function(){try{__prFn();}catch(e){}try{__prChart();}catch(e){}};
@@ -472,7 +472,7 @@ document.addEventListener('toolbox:langchange',function(){try{__prChart();}catch
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -485,5 +485,27 @@ document.addEventListener('toolbox:langchange',function(){try{__prChart();}catch
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calcTool'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

@@ -842,7 +842,7 @@ function roiMoneyWeightedIrr(p, fv){
 }
 // 运行时重渲染的动态串统一走 helper，英文态不残留中文
 function __roiTx(zh, en){
-  return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn()) ? en : zh;
+  return (typeof TBKit !== 'undefined' && TBKit.util && window.__tbIsEnNow()) ? en : zh;
 }
 // 拒绝态统一出口：写明原因并清掉上一次合法方案的图表，避免「提示 + 旧报价」同屏
 function __roiReject(zh, en){
@@ -1178,7 +1178,7 @@ function __investment_roiExtras(force){
     if(!keys.length) return;
     var res=__investment_roiResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__investment_roi_last<1000){
@@ -1210,7 +1210,7 @@ function __investment_roiExport(){
         var box=document.querySelector('#investment_roiTable');
         if(!box||!box.querySelector('tr')){
             var snap=__investment_roiSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __investment_roiRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -1297,5 +1297,27 @@ else document.addEventListener('DOMContentLoaded', __investment_roiBoot);
 </div>
 <!-- /SEO 介绍区块 -->
 
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['initTemplates', 'calcSimple', 'calcRegular', 'calcCompare'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

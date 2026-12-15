@@ -295,7 +295,7 @@ const stopWords = new Set([
   'to','for','with','by','from','as','this','that','these','those','i','you','he','she','it','we',
   'they','my','your','his','her','its','our','their','me','him','us','them','what','which','who','whom',
   // 中文
-  '的','了',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Yes":"是"),'在','和','与','或','也','都','就','还','又','才','只','便','而','且','如','若','则',
+  '的','了',((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Yes":"是"),'在','和','与','或','也','都','就','还','又','才','只','便','而','且','如','若','则',
   '我','你','他','她','它','们','这','那','一','个','些','不','没','无','有','为','以','于','把','被',
   '向','从','到','对','给','着','过','来','去','上','下','中','里','外','前','后'
 ]);
@@ -303,7 +303,7 @@ const stopWords = new Set([
 function analyze(){
   const text = input.value;
   const result = document.getElementById('result');
-  if(!text || !text.trim()){ result.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter text to analyze...":"请输入文本进行分析..."); return; }
+  if(!text || !text.trim()){ result.textContent = ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Enter text to analyze...":"请输入文本进行分析..."); return; }
   const ignoreCase = document.getElementById('ignoreCase').value === '1';
   const topN = parseInt(document.getElementById('topN').value) || 20;
   const minLen = parseInt(document.getElementById('minLen').value) || 1;
@@ -347,7 +347,7 @@ function analyze(){
   }
 
   const sorted = Array.from(map.entries()).sort((a,b) => b[1] - a[1]).slice(0, topN);
-  if(sorted.length === 0){ result.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No matching words":"没有符合条件的词"); return; }
+  if(sorted.length === 0){ result.textContent = ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"No matching words":"没有符合条件的词"); return; }
 
   const maxCount = sorted[0][1];
   const total = sorted.reduce((s, [,c]) => s + c, 0);
@@ -373,12 +373,14 @@ function analyze(){
     + statCard(longWords, '长词数（≥5 字符）')
     + '</div>';
   let html = `<p style="margin-bottom:10px;" data-zh="共 ${map.size} 个不同词，显示前 ${sorted.length} 个（合计出现 ${total} 次）">Found ${map.size} distinct words, showing top ${sorted.length} (total ${total} occurrences)</p>`;
-  html = statHtml + html + '<p style="font-size:12px;color:var(--text-muted);">词条百分比统一以过滤后全部词次（' + totalAll + '）为分母；条形长度仅表示相对最高频词。</p>';
+  html = statHtml + html + '<p style="font-size:12px;color:var(--text-muted);">' + (/^en/i.test(document.documentElement.lang || '')
+    ? 'Term percentages all use the total filtered token count (' + totalAll + ') as the denominator; bar length only shows the term relative to the most frequent one.'
+    : '词条百分比统一以过滤后全部词次（' + totalAll + '）为分母；条形长度仅表示相对最高频词。') + '</p>';
   html += sorted.map(([word, count]) => {
     const pct = maxCount > 0 ? (count / maxCount * 100) : 0;
     const freq = (totalAll > 0 ? count / totalAll * 100 : 0).toFixed(2);
     return `<div class="word-bar">
-      <div class="word-text" title="${escapeHtml(word)}">${escapeHtml(word)}</div>
+      <div class="word-text" data-i18n-ignore title="${escapeHtml(word)}">${escapeHtml(word)}</div>
       <div class="word-bar-wrap"><div class="word-bar-fill" style="width:${pct}%"></div></div>
       <div class="word-count"><strong>${count}</strong> (${freq}%)</div>
     </div>`;
@@ -392,10 +394,10 @@ function escapeHtml(s){
 
 function copyResult(ev){
   const text = document.getElementById('result').innerText;
-  if(!text || text.startsWith('请输入')){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Analyze the text first":"请先分析文本")); return; }
+  if(!text || text.startsWith('请输入')){ alert(((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Analyze the text first":"请先分析文本")); return; }
   const btn = (ev && ev.target) ? ev.target.closest('.btn') : null;
   navigator.clipboard.writeText(text).then(() => {
-    if(btn){ const old = btn.textContent; btn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"✅ Copied":"✅ 已复制"); setTimeout(() => btn.textContent = old, 1500); }
+    if(btn){ const old = btn.textContent; btn.textContent = ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"✅ Copied":"✅ 已复制"); setTimeout(() => btn.textContent = old, 1500); }
   });
 }
 
@@ -509,7 +511,7 @@ function __word_frequencyExtras(force){
     if(!keys.length) return;
     var res=__word_frequencyResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__word_frequency_last<1000){
@@ -540,7 +542,7 @@ function __word_frequencyExport(){
         var box=document.querySelector('#word_frequencyTable');
         if(!box||!box.querySelector('tr')){
             var snap=__word_frequencySnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __word_frequencyRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -631,7 +633,7 @@ else document.addEventListener('DOMContentLoaded', __word_frequencyBoot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -644,5 +646,27 @@ else document.addEventListener('DOMContentLoaded', __word_frequencyBoot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['analyze'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

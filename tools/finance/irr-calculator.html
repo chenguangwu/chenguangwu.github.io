@@ -703,12 +703,15 @@ function renderDetail(series, perPeriod, annualIrr, unit, discountRate, sol) {
   if (!box) return;
   if (!series || !series.length) { box.innerHTML = ''; return; }
 
-  const unitNames = { year: '年', month: '月', quarter: '季' };
+  const __irEn = !!(window.__tbIsEnNow && window.__tbIsEnNow());
+  const unitNames = __irEn
+    ? { year: 'year', month: 'month', quarter: 'quarter' }
+    : { year: '年', month: '月', quarter: '季' };
   const hasRoot = isFinite(perPeriod);
   const r = hasRoot ? perPeriod : discountRate;
 
   // 回收期：按名义现金流累计，首次转正的期数（线性插值到小数期）。
-  var cumAmt=0, paybackTxt='未回收';
+  var cumAmt=0, paybackTxt=(__irEn?'not recovered':'未回收');
   for(var pi=0; pi<series.length; pi++){
     var prevCum=cumAmt;
     cumAmt+=series[pi].amount;
@@ -716,15 +719,20 @@ function renderDetail(series, perPeriod, annualIrr, unit, discountRate, sol) {
       var frac=series[pi].amount>0 ? Math.abs(prevCum)/series[pi].amount : 0;
       var prevPeriod=pi>0?series[pi-1].period:0;
       var gap=series[pi].period-prevPeriod;
-      paybackTxt=(prevPeriod+frac*gap).toFixed(2)+' 期';
+      paybackTxt=(prevPeriod+frac*gap).toFixed(2)+(__irEn?' periods':' 期');
       break;
     }
   }
 
-  let info = '期数单位：<strong>' + (unitNames[unit] || unit) + '</strong>；每期 IRR = <strong>'
-    + (hasRoot ? (perPeriod * 100).toFixed(4) + '%' : '--(未求得)')
-    + '</strong>；年化 IRR = <strong>' + (isFinite(annualIrr) ? (annualIrr * 100).toFixed(4) + '%' : '--') + '</strong>'
-    + '（年化口径：按每期 IRR 复利折算为 1 年）；投资回收期 = <strong>' + paybackTxt + '</strong>';
+  let info = (__irEn
+      ? 'Unit: <strong>' + (unitNames[unit] || unit) + '</strong>; IRR per period = <strong>'
+      : '期数单位：<strong>' + (unitNames[unit] || unit) + '</strong>；每期 IRR = <strong>')
+    + (hasRoot ? (perPeriod * 100).toFixed(4) + '%' : (__irEn?'--(not solved)':'--(未求得)'))
+    + '</strong>' + (__irEn ? '; Annualized IRR = <strong>' : '；年化 IRR = <strong>')
+    + (isFinite(annualIrr) ? (annualIrr * 100).toFixed(4) + '%' : '--') + '</strong>'
+    + (__irEn
+      ? ' (annualized by compounding the per-period IRR to one year); Payback period = <strong>' + paybackTxt + '</strong>'
+      : '（年化口径：按每期 IRR 复利折算为 1 年）；投资回收期 = <strong>' + paybackTxt + '</strong>');
 
   let rows = '';
   let cum = 0;
@@ -742,17 +750,20 @@ function renderDetail(series, perPeriod, annualIrr, unit, discountRate, sol) {
       + '</tr>';
   }
 
-  let foot = 'NPV @ 折现率 ' + (discountRate * 100).toFixed(2) + '% = <strong>' + fmt(npvAt(series, discountRate)) + '</strong>'
-    + '；Σ 现值 @ ' + (hasRoot ? 'IRR ' + (perPeriod * 100).toFixed(4) + '%' : '折现率') + ' = <strong>' + fmt(cum) + '</strong>';
+  let foot = (__irEn ? 'NPV @ discount rate ' : 'NPV @ 折现率 ') + (discountRate * 100).toFixed(2) + '% = <strong>' + fmt(npvAt(series, discountRate)) + '</strong>'
+    + (__irEn ? '; Σ PV @ ' : '；Σ 现值 @ ') + (hasRoot ? 'IRR ' + (perPeriod * 100).toFixed(4) + '%' : (__irEn ? 'discount rate' : '折现率')) + ' = <strong>' + fmt(cum) + '</strong>';
 
+  const __th = __irEn
+    ? ['Period', 'Cash flow', 'Discount factor 1/(1+r)^t', 'Present value', 'Cumulative PV']
+    : ['期号', '现金流', '折现因子 1/(1+r)^t', '现值', '累计现值'];
   box.innerHTML = '<div style="margin-bottom:6px;">' + info + '</div>'
     + '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;">'
     + '<thead><tr>'
-    + '<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border);">期号</th>'
-    + '<th style="text-align:right;padding:5px 8px;border-bottom:1px solid var(--border);">现金流</th>'
-    + '<th style="text-align:right;padding:5px 8px;border-bottom:1px solid var(--border);">折现因子 1/(1+r)^t</th>'
-    + '<th style="text-align:right;padding:5px 8px;border-bottom:1px solid var(--border);">现值</th>'
-    + '<th style="text-align:right;padding:5px 8px;border-bottom:1px solid var(--border);">累计现值</th>'
+    + '<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border);">' + __th[0] + '</th>'
+    + '<th style="text-align:right;padding:5px 8px;border-bottom:1px solid var(--border);">' + __th[1] + '</th>'
+    + '<th style="text-align:right;padding:5px 8px;border-bottom:1px solid var(--border);">' + __th[2] + '</th>'
+    + '<th style="text-align:right;padding:5px 8px;border-bottom:1px solid var(--border);">' + __th[3] + '</th>'
+    + '<th style="text-align:right;padding:5px 8px;border-bottom:1px solid var(--border);">' + __th[4] + '</th>'
     + '</tr></thead><tbody>' + rows + '</tbody></table></div>'
     + '<div style="margin-top:6px;">' + foot + '</div>';
 }
@@ -1018,7 +1029,7 @@ function __irr_calculatorExtras(force){
     if(!keys.length) return;
     var res=__irr_calculatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__irr_calculator_last<1000){
@@ -1049,7 +1060,7 @@ function __irr_calculatorExport(){
         var box=document.querySelector('#irr_calculatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__irr_calculatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __irr_calculatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -1130,5 +1141,27 @@ else document.addEventListener('DOMContentLoaded', __irr_calculatorBoot);
 <!-- /SEO 介绍区块 -->
 
 <script>/* S1-FIN-BOOT */window.addEventListener('DOMContentLoaded',function(){try{var r=document.getElementById('irrValue');var e=document.querySelector('input[type=number]');if(r&&!String(r.textContent||'').trim()&&(!e||String(e.value).trim()==='')){r.textContent='请输入参数后查看结果';}}catch(err){}});</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

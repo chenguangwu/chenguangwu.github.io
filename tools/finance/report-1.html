@@ -290,6 +290,7 @@ function calc(){
   var diff=inv-parentShare;
   var parentProfit=profit*p;
   var minorityProfit=profit*q;
+  var __r1En = /^en/i.test(document.documentElement.lang || '');
 
   const __g3='<div class="stat-card"><div class="val">'+fmt(netAssets,d)+'</div><div class="lbl">子公司净资产</div></div>'
     +'<div class="stat-card"><div class="val">'+fmt(parentShare,d)+'</div><div class="lbl">母公司享有份额（'+pct+'%）</div></div>'
@@ -301,7 +302,9 @@ function calc(){
   html+='<p>子公司净资产 = 实收资本 '+fmt(capital,d)+' + 未分配利润 '+fmt(retained,d)+' + 评估增值 '+fmt(premium,d)+' = <strong>'+fmt(netAssets,d)+'</strong> 元</p>';
   html+='<p>母公司享有份额 = '+fmt(netAssets,d)+' × '+pct+'% = <strong>'+fmt(parentShare,d)+'</strong> 元</p>';
   html+='<p>少数股东权益 = '+fmt(netAssets,d)+' × '+(100-pct)+'% = <strong>'+fmt(minority,d)+'</strong> 元</p>';
-  html+='<p>简化合并差额 = 长期股权投资 '+fmt(inv,d)+' − 母公司享有 '+fmt(parentShare,d)+' = <strong>'+fmt(diff,d)+'</strong> 元</p>';
+  html+= __r1En
+    ? '<p>Simplified consolidation difference = long-term equity investment '+fmt(inv,d)+' − parent\'s share '+fmt(parentShare,d)+' = <strong>'+fmt(diff,d)+'</strong> CNY</p>'
+    : '<p>简化合并差额 = 长期股权投资 '+fmt(inv,d)+' − 母公司享有 '+fmt(parentShare,d)+' = <strong>'+fmt(diff,d)+'</strong> 元</p>';
 
   html+='<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
   html+='<p style="font-weight:600;">教学用抵销示意（不是可直接入账的分录）：</p>';
@@ -318,7 +321,7 @@ function calc(){
   var __dr = netAssets + (diff>0?diff:0);
   var __cr = inv + minority + (diff<0?-diff:0);
   var __bal = Math.abs(__dr-__cr) < 0.005;
-  html+='<tr style="font-weight:600;border-top:1px solid var(--border);"><td>合计</td><td>借方 '+fmt(__dr,d)+' / 贷方 '+fmt(__cr,d)+'</td><td>'+(__bal?'借贷平衡 ✓':'差额 '+fmt(__dr-__cr,d))+'</td></tr>';
+  html+='<tr style="font-weight:600;border-top:1px solid var(--border);"><td>'+(__r1En?'Total':'合计')+'</td><td>'+(__r1En?'Debit ':'借方 ')+fmt(__dr,d)+(__r1En?' / Credit ':' / 贷方 ')+fmt(__cr,d)+'</td><td>'+(__bal?(__r1En?'Debits = credits ✓':'借贷平衡 ✓'):((__r1En?'Difference ':'差额 ')+fmt(__dr-__cr,d)))+'</td></tr>';
   html+='</tbody></table>';
 
   html+='<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
@@ -329,7 +332,9 @@ function calc(){
   if(netAssets<0){
     html+='<div class="tip-box tip-error">子公司净资产为负（资不抵债），少数股东权益出现负数，合并层面需评估超额亏损分担约定。</div>';
   }else if(diff>0){
-    html+='<div class="tip-box tip-warn">长期股权投资高于按账面净资产计算的母公司份额，简化差额 '+fmt(diff,d)+' 元。该差额<b>不能直接确认为商誉</b>：先确认是否非同一控制下企业合并、购买日与合并成本，并以购买日可辨认净资产公允价值复核；同一控制下合并不确认商誉。若最终确认商誉，后续须至少每年做减值测试。</div>';
+    html+= __r1En
+      ? '<div class="tip-box tip-warn">The long-term equity investment exceeds the parent\'s share of book net assets; simplified difference '+fmt(diff,d)+' CNY. This difference <b>cannot be recognized directly as goodwill</b>: first confirm whether this is a business combination under non-common control, its acquisition date and consideration, and re-check against the fair value of identifiable net assets at acquisition; combinations under common control do not recognize goodwill. If goodwill is ultimately recognized, an impairment test is required at least annually.</div>'
+      : '<div class="tip-box tip-warn">长期股权投资高于按账面净资产计算的母公司份额，简化差额 '+fmt(diff,d)+' 元。该差额<b>不能直接确认为商誉</b>：先确认是否非同一控制下企业合并、购买日与合并成本，并以购买日可辨认净资产公允价值复核；同一控制下合并不确认商誉。若最终确认商誉，后续须至少每年做减值测试。</div>';
   }else if(diff<0){
     html+='<div class="tip-box tip-warn">长期股权投资低于按账面净资产计算的应享份额，简化差额 '+fmt(-diff,d)+' 元。该负数<b>不是可直接计入营业外收入的负商誉</b>：须先复核合并成本、购买日可辨认资产与负债公允价值及合并范围；复核后仍为负的，才按适用准则处理（同一控制下合并通常调整权益）。</div>';
   }else{
@@ -514,7 +519,7 @@ function __report_1Extras(force){
     if(!keys.length) return;
     var res=__report_1ResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__report_1_last<1000){
@@ -545,7 +550,7 @@ function __report_1Export(){
         var box=document.querySelector('#report_1Table');
         if(!box||!box.querySelector('tr')){
             var snap=__report_1Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __report_1Render(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -579,7 +584,7 @@ else document.addEventListener('DOMContentLoaded', __report_1Boot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -592,5 +597,27 @@ else document.addEventListener('DOMContentLoaded', __report_1Boot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc', 'copyRes'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

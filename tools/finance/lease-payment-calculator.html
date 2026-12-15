@@ -697,39 +697,42 @@ function calcIRR(principal, schedule, fv, timing, fee){
   return (low + high) / 2;
 }
 
+function __lsEn(){ return /^en/i.test(document.documentElement.lang || ''); }
+
 function renderStats(r){
   if(!r) return;
-  var statHtml = '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(r.pmt, 0) + '</div><div class="lbl">' + (r.type === 'principal' ? '首月还款' : '每月还款') + '</div></div>'
-    + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(r.totalPayment, 0) + '</div><div class="lbl">总还款额</div></div>'
-    + '<div class="stat-card negative"><div class="val">¥' + ToolBox.formatNumber(r.totalInterest, 0) + '</div><div class="lbl">总利息</div></div>'
-    + '<div class="stat-card"><div class="val">' + (r.effectiveRate === null ? '不可计算' : r.effectiveRate.toFixed(2) + '%') + '</div><div class="lbl">有效年化(月复利)</div></div>';
+  var statHtml = '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(r.pmt, 0) + '</div><div class="lbl">' + (r.type === 'principal' ? (__lsEn()?'First payment':'首月还款') : (__lsEn()?'Monthly payment':'每月还款')) + '</div></div>'
+    + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(r.totalPayment, 0) + '</div><div class="lbl">' + (__lsEn()?'Total repayment':'总还款额') + '</div></div>'
+    + '<div class="stat-card negative"><div class="val">¥' + ToolBox.formatNumber(r.totalInterest, 0) + '</div><div class="lbl">' + (__lsEn()?'Total interest':'总利息') + '</div></div>'
+    + '<div class="stat-card"><div class="val">' + (r.effectiveRate === null ? (__lsEn()?'N/A':'不可计算') : r.effectiveRate.toFixed(2) + '%') + '</div><div class="lbl">' + (__lsEn()?'Effective annual rate (monthly compounding)':'有效年化(月复利)') + '</div></div>';
   const __g2=statHtml;document.getElementById('statGrid').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
 function renderResult(r){
   if(!r) return;
-  var typeNames = {'equal':'等额本息','principal':'等额本金','interest':'先息后本'};
-  var timingNames = {'end':'期末还款','begin':'期初还款'};
+  var en = __lsEn();
+  var typeNames = en ? {'equal':'Equal payment','principal':'Equal principal','interest':'Interest-only'} : {'equal':'等额本息','principal':'等额本金','interest':'先息后本'};
+  var timingNames = en ? {'end':'End of period','begin':'Beginning of period'} : {'end':'期末还款','begin':'期初还款'};
 
-  var resHtml = '<h3 style="margin-bottom:10px;font-size:15px;">📋 计算详情</h3>';
-  resHtml += '<div class="bar-row"><span class="bar-lbl" style="width:100px;">租赁物价值</span><div class="bar-bg"><div class="bar-fill" style="width:100%;justify-content:space-between;padding:0 10px;"><span>¥' + ToolBox.formatNumber(r.pv, 2) + '</span></div></div></div>';
-  resHtml += '<div class="bar-row"><span class="bar-lbl" style="width:100px;">首付款</span><div class="bar-bg"><div class="bar-fill" style="width:' + Math.min(Math.max(r.downPct, 5), 100) + '%;justify-content:space-between;padding:0 10px;"><span>¥' + ToolBox.formatNumber(r.downPayment, 2) + ' (' + r.downPct + '%)</span></div></div></div>';
-  resHtml += '<div class="bar-row"><span class="bar-lbl" style="width:100px;">融资金额</span><div class="bar-bg"><div class="bar-fill" style="width:' + Math.max(100 - r.downPct, 5) + '%;justify-content:space-between;padding:0 10px;"><span>¥' + ToolBox.formatNumber(r.principal, 2) + '</span></div></div></div>';
+  var resHtml = '<h3 style="margin-bottom:10px;font-size:15px;">📋 ' + (en?'Calculation details':'计算详情') + '</h3>';
+  resHtml += '<div class="bar-row"><span class="bar-lbl" style="width:100px;">' + (en?'Asset value':'租赁物价值') + '</span><div class="bar-bg"><div class="bar-fill" style="width:100%;justify-content:space-between;padding:0 10px;"><span>¥' + ToolBox.formatNumber(r.pv, 2) + '</span></div></div></div>';
+  resHtml += '<div class="bar-row"><span class="bar-lbl" style="width:100px;">' + (en?'Down payment':'首付款') + '</span><div class="bar-bg"><div class="bar-fill" style="width:' + Math.min(Math.max(r.downPct, 5), 100) + '%;justify-content:space-between;padding:0 10px;"><span>¥' + ToolBox.formatNumber(r.downPayment, 2) + ' (' + r.downPct + '%)</span></div></div></div>';
+  resHtml += '<div class="bar-row"><span class="bar-lbl" style="width:100px;">' + (en?'Financed amount':'融资金额') + '</span><div class="bar-bg"><div class="bar-fill" style="width:' + Math.max(100 - r.downPct, 5) + '%;justify-content:space-between;padding:0 10px;"><span>¥' + ToolBox.formatNumber(r.principal, 2) + '</span></div></div></div>';
   
   if(r.fv > 0){
-    resHtml += '<div class="bar-row"><span class="bar-lbl" style="width:100px;">期末残值</span><div class="bar-bg"><div class="bar-fill" style="width:' + Math.max(r.fv / r.pv * 100, 5) + '%;justify-content:space-between;padding:0 10px;"><span>¥' + ToolBox.formatNumber(r.fv, 2) + '</span></div></div></div>';
+    resHtml += '<div class="bar-row"><span class="bar-lbl" style="width:100px;">' + (en?'Residual value':'期末残值') + '</span><div class="bar-bg"><div class="bar-fill" style="width:' + Math.max(r.fv / r.pv * 100, 5) + '%;justify-content:space-between;padding:0 10px;"><span>¥' + ToolBox.formatNumber(r.fv, 2) + '</span></div></div></div>';
   }
 
   resHtml += '<hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">';
-  resHtml += '<p>还款方式：<strong>' + (typeNames[r.type] || r.type) + '</strong> · ' + (timingNames[r.timing] || r.timing) + '</p>';
-  resHtml += '<p>租期：<strong>' + r.months + '</strong> 期（' + (r.months/12).toFixed(1) + '年）</p>';
-  resHtml += '<p>名义年利率：<strong>' + r.annualRate.toFixed(2) + '%</strong></p>';
-  resHtml += '<p>名义年化（月 IRR × 12）：<strong>' + (r.nominalRate === null ? '不可计算' : r.nominalRate.toFixed(2) + '%') + '</strong></p>';
-  resHtml += '<p>有效年化（(1+月 IRR)¹²−1，按月复利）：<strong style="color:var(--danger);">' + (r.effectiveRate === null ? '不可计算（净融资额或现金流无有效 IRR）' : r.effectiveRate.toFixed(2) + '%') + '</strong></p>';
+  resHtml += '<p>' + (en?'Repayment method':'还款方式') + '：<strong>' + (typeNames[r.type] || r.type) + '</strong> · ' + (timingNames[r.timing] || r.timing) + '</p>';
+  resHtml += '<p>' + (en?'Lease term':'租期') + '：<strong>' + r.months + '</strong> ' + (en?'periods':'期') + '（' + (r.months/12).toFixed(1) + (en?' years':'年') + '）</p>';
+  resHtml += '<p>' + (en?'Nominal annual rate':'名义年利率') + '：<strong>' + r.annualRate.toFixed(2) + '%</strong></p>';
+  resHtml += '<p>' + (en?'Nominal annualized (monthly IRR × 12)':'名义年化（月 IRR × 12）') + '：<strong>' + (r.nominalRate === null ? (en?'N/A':'不可计算') : r.nominalRate.toFixed(2) + '%') + '</strong></p>';
+  resHtml += '<p>' + (en?'Effective annualized ((1+monthly IRR)¹²−1, monthly compounding)':'有效年化（(1+月 IRR)¹²−1，按月复利）') + '：<strong style="color:var(--danger);">' + (r.effectiveRate === null ? (en?'N/A (no valid IRR from the net financed amount or cash flows)':'不可计算（净融资额或现金流无有效 IRR）') : r.effectiveRate.toFixed(2) + '%') + '</strong></p>';
   if(r.fee > 0){
-    resHtml += '<p>手续费：<strong>¥' + ToolBox.formatNumber(r.fee, 2) + '</strong></p>';
+    resHtml += '<p>' + (en?'Fee':'手续费') + '：<strong>¥' + ToolBox.formatNumber(r.fee, 2) + '</strong></p>';
   }
-  resHtml += '<p style="font-size:18px;font-weight:700;color:var(--primary);margin-top:8px;">' + (r.type === 'principal' ? '首月还款' : '每月还款') + '：¥' + ToolBox.formatNumber(r.pmt, 2) + '</p>';
+  resHtml += '<p style="font-size:18px;font-weight:700;color:var(--primary);margin-top:8px;">' + (r.type === 'principal' ? (en?'First payment':'首月还款') : (en?'Monthly payment':'每月还款')) + '：¥' + ToolBox.formatNumber(r.pmt, 2) + '</p>';
 
   const __g3=resHtml;document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
@@ -884,7 +887,7 @@ function saveHistory(){
   if(history.length > 20) history = history.slice(0, 20);
   var saved=true;
   try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch(e){ saved=false; }
-  ToolBox.showToast(saved?i18nText():(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn()?'Save failed':'保存失败'));
+  ToolBox.showToast(saved?i18nText():(typeof TBKit!=='undefined'&&TBKit.util&&window.__tbIsEnNow()?'Save failed':'保存失败'));
 }
 
 function renderHistory(){
@@ -929,11 +932,11 @@ function loadHistory(index){
 }
 
 function clearHistory(){
-  if(confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all history?":"确定要清空所有历史记录吗？"))){
+  if(confirm(((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Clear all history?":"确定要清空所有历史记录吗？"))){
     var cleared=true;
     try { localStorage.removeItem(HISTORY_KEY); } catch(e){ cleared=false; }
     renderHistory();
-    ToolBox.showToast(cleared?'历史记录已清空':(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn()?'Clear failed':'清空失败'));
+    ToolBox.showToast(cleared?'历史记录已清空':(typeof TBKit!=='undefined'&&TBKit.util&&window.__tbIsEnNow()?'Clear failed':'清空失败'));
   }
 }
 
@@ -1078,7 +1081,7 @@ function __lease_payment_calculatorExtras(force){
     if(!keys.length) return;
     var res=__lease_payment_calculatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__lease_payment_calculator_last<1000){
@@ -1109,7 +1112,7 @@ function __lease_payment_calculatorExport(){
         var box=document.querySelector('#lease_payment_calculatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__lease_payment_calculatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __lease_payment_calculatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -1190,5 +1193,27 @@ else document.addEventListener('DOMContentLoaded', __lease_payment_calculatorBoo
     </div>
 </div>
 <!-- /SEO 介绍区块 -->
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc', 'syncTimingOptions', 'renderResult'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

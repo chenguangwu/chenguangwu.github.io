@@ -156,7 +156,7 @@
 // —— 利率口径导航（F1）：名义 vs 实际，多口径互链 ——
 function __rateNav(cur){
   var box=document.getElementById('rateNavBox'); if(!box) return;
-  var en=false; try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+  var en=false; try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
   var items=[
     ['compound-interest','复利终值（储蓄/理财复利）','Compound interest (savings & investments)'],
     ['simple-interest','单利（短期借贷不计复利）','Simple interest (short-term, no compounding)'],
@@ -272,13 +272,13 @@ function calc(){
   // 清结果区避免旧结果复活；显式输入 0 仍照常计算。
   const __pRaw = String(document.getElementById('principal').value==null?'':document.getElementById('principal').value).trim();
   if(__pRaw===''){
-    document.getElementById('resultBox').innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter data":"请输入数据");
+    document.getElementById('resultBox').innerHTML=((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Enter data":"请输入数据");
     return;
   }
   const P = parseFloat(__pRaw);
   const __rateRaw = String(document.getElementById('rate').value == null ? '' : document.getElementById('rate').value).trim();
   const __yearsRaw = String(document.getElementById('years').value == null ? '' : document.getElementById('years').value).trim();
-  const __enSi = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  const __enSi = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&window.__tbIsEnNow());
   if(__rateRaw === '' || __yearsRaw === ''){
     document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">'+(__enSi?'Enter both the annual rate and the term (enter 0 explicitly if applicable); results cleared.':'请填写年利率和期限（如确为 0，请明确输入 0），已清除结果。')+'</p>';
     return;
@@ -354,7 +354,7 @@ function clearAll(){
   document.getElementById('principal').value = '';
   document.getElementById('rate').value = '';
   document.getElementById('years').value = '';
-  document.getElementById('resultBox').innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter data":"请输入数据");
+  document.getElementById('resultBox').innerHTML=((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Enter data":"请输入数据");
   // F-N103：清空动作须同步清掉 TBKit 渲染的历史表/趋势图/差异框/历史列表与历史数据，
   // 否则结果区已显示「请输入数据」，下方仍留着上一次计算的记录，容易被误当成新结果。
   ['simple_interestTable','simple_interestDiff','simple_interestChart','simple_interestHist'].forEach(function(id){
@@ -470,7 +470,7 @@ function __simple_interestExtras(force){
     if(!keys.length) return;
     var res=__simple_interestResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__simple_interest_last<1000){
@@ -603,7 +603,7 @@ else document.addEventListener('DOMContentLoaded', __simple_interestBoot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -616,5 +616,27 @@ else document.addEventListener('DOMContentLoaded', __simple_interestBoot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc', '__rateNavBoot'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

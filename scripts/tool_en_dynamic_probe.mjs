@@ -43,6 +43,11 @@ function skipNode(node) {
     // 历史记录快照：存的是「当时那次计算」的原文（与输入值同等性质），
     // 事后切语言不应改写已存档记录，故不计入英文态 UI 残留。
     if (/(^|\s)tbk-history/.test(cls) || /(^|\s)tb-history/.test(cls)) return true;
+    // 历史矩阵表（TBKit.matrix.table 渲染的「最近计算」快照表）：单元格存的是当时那次计算的结果原文，
+    // 与 tbk-history 同性质（记录值），事后切语言不应改写，也不计入英文态 UI 残留。
+    if (/(^|\s)tbk-matrix/.test(cls)) return true;
+    // 运行时 i18n 的官方豁免标记：内容本身是语言相关资料（如人民币大写、训练刺激物），设计上不翻译。
+    if (e.hasAttribute && e.hasAttribute('data-i18n-ignore')) return true;
     if (e.hasAttribute && (e.hasAttribute('hidden') || /display\s*:\s*none/i.test(e.getAttribute('style') || ''))) return true;
   }
   return false;
@@ -85,6 +90,14 @@ async function probe(rel) {
     nodes.push({ text: t, raw: (n.nodeValue || '').trim(), where });
   }
   for (const el of doc.querySelectorAll('[placeholder],[title],[aria-label],[alt]')) {
+    // 属性同样受「内容本身是语言相关资料」豁免：祖先带 data-i18n-ignore 即不计入。
+    let ign = false;
+    for (let e = el; e && e.nodeName && e.nodeName.toLowerCase() !== 'body'; e = e.parentNode) {
+      if (e.hasAttribute && e.hasAttribute('data-i18n-ignore')) { ign = true; break; }
+      const cls = (e.getAttribute && e.getAttribute('class')) || '';
+      if (/(^|\s)tbk-history/.test(cls) || /(^|\s)tbk-matrix/.test(cls) || /(^|\s)t-zh(\s|$)/.test(cls)) { ign = true; break; }
+    }
+    if (ign) continue;
     for (const a of ['placeholder', 'title', 'aria-label', 'alt']) {
       const v = el.getAttribute(a);
       if (v && CJK.test(v) && !/Language/i.test(v)) nodes.push({ text: `${a}="${v}"`, where: el.nodeName.toLowerCase() + '[attr]' });

@@ -338,11 +338,14 @@ function calcTool(){
                 [Math.abs(wSum-100)<0.01?'✓ 正常':(normalize?'已按比例归一化（原合计 '+wSum.toFixed(2)+'%）':'⚠️ 偏差 '+(wSum-100).toFixed(2)+'%'),'权重校验']
             ]);
             let table='<div style="overflow-x:auto;margin-top:12px;"><table class="result-table" style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th>资产</th><th>输入权重</th><th>归一化权重</th><th>预期收益</th><th>收益贡献(百分点)</th></tr></thead><tbody>';
+            var __prtEn = /^en/i.test(document.documentElement.lang||'');
             contrib.forEach(function(x,i){
-                table+='<tr><td>'+ToolBox.escHtml(x.name)+'</td><td>'+assets[i].w.toFixed(2)+'%</td><td>'+(x.w*100).toFixed(2)+'%</td><td>'+x.r.toFixed(2)+'%</td><td>'+x.c.toFixed(2)+'</td></tr>';
+                var __nm = ToolBox.escHtml(x.name);
+                if(__prtEn && /^资产\d+$/.test(x.name||'')) __nm = 'Asset ' + String(x.name).slice(2);
+                table+='<tr><td>'+__nm+'</td><td>'+assets[i].w.toFixed(2)+'%</td><td>'+(x.w*100).toFixed(2)+'%</td><td>'+x.r.toFixed(2)+'%</td><td>'+x.c.toFixed(2)+'</td></tr>';
             });
             table+='</tbody></table></div>';
-            table+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">收益贡献为各资产对组合预期收益的加权增量，合计 = '+(Math.abs(rp-contrib.reduce(function(a,b){return a+b.c;},0))<1e-9?'组合预期收益':'见组合预期收益')+' '+rp.toFixed(2)+'%。</p>';
+            table+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+(__prtEn?'Each contribution is that asset\'s weighted increment to the portfolio expected return; total = ':'收益贡献为各资产对组合预期收益的加权增量，合计 = ')+(Math.abs(rp-contrib.reduce(function(a,b){return a+b.c;},0))<1e-9?(__prtEn?'portfolio expected return':'组合预期收益'):(__prtEn?'see portfolio expected return':'见组合预期收益'))+' '+rp.toFixed(2)+(__prtEn?'%.':'%。')+'</p>';
             const html=String(__g1)+table;
             __prtValid=true;
             ToolBox.setResult('result',(typeof html==='number'?(isFinite(html)?html:'—'):String(html).replace(/Infinity|NaN/g,'—')));
@@ -378,7 +381,7 @@ function __portfolio_returnExtras(){
         rp+=c;
         return [a.name,(w*100).toFixed(2)+'%',a.r.toFixed(2)+'%',c.toFixed(2)];
     });
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     TBKit.matrix.table('#portfolio_returnTable',{
         head: en?['Asset','Normalized weight','Expected return','Contribution (pp)']:['资产','归一化权重','预期收益','收益贡献(百分点)'],
         rows: rows
@@ -462,8 +465,12 @@ function __prtChart(){
   var assets=collectAssets();
   if(!assets.length)return;
   for(var i=0;i<assets.length;i++){if(!isFinite(assets[i].r))return;}
-  var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  var labels=assets.map(function(a,i){return a.name||(en?'Asset ':'资产')+(i+1);});
+  var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&window.__tbIsEnNow());
+  var labels=assets.map(function(a,i){
+    var nm=String(a.name||'');
+    if(en && /^资产\d+$/.test(nm)) nm='Asset '+nm.slice(2);
+    return nm||(en?'Asset ':'资产')+(i+1);
+  });
   var data=assets.map(function(a){return Math.round(a.r*100)/100;});
   TBKit.chart.bar('#portfolio_returnChart',{title:en?'Asset Returns Comparison':'组合资产收益率对比',labels:labels,series:[{name:en?'Return %':'收益率%',data:data}]});
 }
@@ -482,7 +489,7 @@ document.addEventListener('toolbox:langchange',function(){try{__prtChart();}catc
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -495,5 +502,27 @@ document.addEventListener('toolbox:langchange',function(){try{__prtChart();}catc
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calcTool'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

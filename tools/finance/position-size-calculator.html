@@ -652,7 +652,8 @@ function renderResult(r){
     html += '<p>胜率：' + (r.winRate*100).toFixed(1) + '%，盈亏比：' + r.ratio + ':1</p>';
     html += '<p>f = (p×b - q) / b = (' + (r.winRate*100).toFixed(0) + '%×' + r.ratio + ' - ' + ((1-r.winRate)*100) + '%) / ' + r.ratio + ' = <strong>' + (r.kellyPct*100).toFixed(2) + '%</strong></p>';
     html += '<hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">';
-    html += '<p>凯利分数：' + (r.fraction*100).toFixed(0) + '%（' + (r.fraction === 1 ? '满凯利' : r.fraction === 0.5 ? '半凯利' : (r.fraction*100).toFixed(0) + '%凯利') + '）</p>';
+    var __psE = /^en/i.test(document.documentElement.lang || '');
+    html += '<p>' + (__psE ? 'Kelly fraction: ' : '凯利分数：') + (r.fraction*100).toFixed(0) + '%（' + (r.fraction === 1 ? (__psE?'full Kelly':'满凯利') : r.fraction === 0.5 ? (__psE?'half Kelly':'半凯利') : (r.fraction*100).toFixed(0) + (__psE?'% Kelly':'%凯利')) + '）</p>';
     html += '<p>建议仓位比例：<strong style="color:var(--primary);font-size:18px;">' + (r.actualPct*100).toFixed(2) + '%</strong></p>';
     html += '<p>建议仓位金额：<strong style="color:var(--primary);font-size:18px;">¥' + ToolBox.formatNumber(r.position, 2) + '</strong></p>';
     html += '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">* 凯利公式是理论最优值，实际使用建议用半凯利更稳健</p>';
@@ -991,7 +992,7 @@ function loadHistory(index){
 }
 
 function clearHistory(){
-  if(confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all history?":"确定要清空所有历史记录吗？"))){
+  if(confirm(((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Clear all history?":"确定要清空所有历史记录吗？"))){
     try { localStorage.removeItem(HISTORY_KEY); } catch(e){}
     renderHistory();
     ToolBox.showToast(i18nText());
@@ -1133,7 +1134,7 @@ function __position_size_calculatorExtras(force){
     if(!keys.length) return;
     var res=__position_size_calculatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__position_size_calculator_last<1000){
@@ -1163,7 +1164,7 @@ function __position_size_calculatorExport(){
         var rows=[];
         if(currentResult){
             var methodNames={kelly:'凯利公式',fixed:'固定比例',risk:'风险预算',martingale:'马丁格尔'};
-            var en=TBKit.util.isEn();
+            var en=window.__tbIsEnNow();
             var resBox=document.getElementById('res');
             var curTable=resBox?resBox.querySelector('table'):null;
             if(curTable){
@@ -1186,7 +1187,7 @@ function __position_size_calculatorExport(){
         } else {
             // 无当前有效结果时回退导出历史摘要矩阵（旧表口径），保持导出入口可用。
             var snap=__position_size_calculatorSnap(); var keys=Object.keys(snap);
-            var en2=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en2=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __position_size_calculatorRender(keys,en2?'Result':'结果',en2);
             TBKit.util.exportTable('#position_size_calculatorTable','position-size-calculator.csv');
         }
@@ -1267,5 +1268,27 @@ else document.addEventListener('DOMContentLoaded', __position_size_calculatorBoo
     </div>
 </div>
 <!-- /SEO 介绍区块 -->
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc', 'renderResult'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

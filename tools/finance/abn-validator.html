@@ -239,9 +239,9 @@ function validate(){
   const raw = document.getElementById('input').value.trim();
   const digits = raw.replace(/[\s-]/g,'');
   const out = document.getElementById('output');
-  var __en=false; try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) __en=TBKit.util.isEn(); }catch(e){}
+  var __en=false; try{ if(window.__tbIsEnNow) __en=window.__tbIsEnNow(); }catch(e){}
   if(/[^0-9\s-]/.test(raw)){out.textContent=__en?'❌ Invalid character: only digits, spaces or hyphens are allowed':'❌ 含非法字符：仅允许数字、空格或连字符';return;}
-  if(!digits){ const __h0=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Waiting for input...":"等待输入...");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
+  if(!digits){ const __h0=((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Waiting for input...":"等待输入...");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
   let html = `<p><strong>${__en?'Input:':'输入：'}</strong>${raw}</p>`;
   if(digits.length !== 11){
     html += `<p>${__en?'⚠️ The ABN must be 11 digits (currently '+digits.length+' digits)':'⚠️ ABN 必须为 11 位数字（当前 '+digits.length+' 位）'}</p>`;
@@ -384,7 +384,7 @@ function __abn_validatorExtras(force){
     if(!keys.length) return;
     var res=__abn_validatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__abn_validator_last<1000){
@@ -415,7 +415,7 @@ function __abn_validatorExport(){
         var box=document.querySelector('#abn_validatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__abn_validatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __abn_validatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -501,7 +501,7 @@ else document.addEventListener('DOMContentLoaded', __abn_validatorBoot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -514,5 +514,27 @@ else document.addEventListener('DOMContentLoaded', __abn_validatorBoot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['validate'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

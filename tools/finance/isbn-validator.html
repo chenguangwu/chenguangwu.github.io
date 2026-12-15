@@ -328,7 +328,7 @@ function validate(){
   const raw = document.getElementById('isbnInput').value;
   const digits = cleanISBN(raw);
   const resultBox = document.getElementById('result');
-  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var en=(window.__tbIsEnNow());
   const __segGroup = en?'Group':'组号', __segPub = en?'Publisher':'出版者', __segTitle = en?'Title':'书名', __segCd = en?'Check digit':'校验位';
 
   if(!digits){
@@ -387,11 +387,11 @@ function validate(){
 function convertTo13(){
   const digits = cleanISBN(document.getElementById('isbnInput').value);
   if(digits.length !== 10){
-    alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid 10-digit ISBN first":"请先输入有效的 10 位 ISBN"));
+    alert(((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Enter a valid 10-digit ISBN first":"请先输入有效的 10 位 ISBN"));
     return;
   }
   if(!isbn10Check(digits)){
-    alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Source ISBN-10 failed check; it cannot be converted to ISBN-13. Please verify the check digit first.":"源 ISBN-10 校验失败，不能转换为 ISBN-13；请先核对校验位。"));
+    alert(((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Source ISBN-10 failed check; it cannot be converted to ISBN-13. Please verify the check digit first.":"源 ISBN-10 校验失败，不能转换为 ISBN-13；请先核对校验位。"));
     return;
   }
   const d9 = digits.substring(0,9);
@@ -403,15 +403,15 @@ function convertTo13(){
 function convertTo10(){
   const digits = cleanISBN(document.getElementById('isbnInput').value);
   if(digits.length !== 13){
-    alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid 13-digit ISBN first":"请先输入有效的 13 位 ISBN"));
+    alert(((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Enter a valid 13-digit ISBN first":"请先输入有效的 13 位 ISBN"));
     return;
   }
   if(digits.substring(0,3) !== '978'){
-    alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Only 978-prefixed ISBN-13 can convert to ISBN-10":"仅 978 前缀的 ISBN-13 可转换为 ISBN-10"));
+    alert(((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Only 978-prefixed ISBN-13 can convert to ISBN-10":"仅 978 前缀的 ISBN-13 可转换为 ISBN-10"));
     return;
   }
   if(!isbn13Check(digits)){
-    alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Source ISBN-13 failed check; it cannot be converted to ISBN-10. Please verify the check digit first.":"源 ISBN-13 校验失败，不能转换为 ISBN-10；请先核对校验位。"));
+    alert(((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Source ISBN-13 failed check; it cannot be converted to ISBN-10. Please verify the check digit first.":"源 ISBN-13 校验失败，不能转换为 ISBN-10；请先核对校验位。"));
     return;
   }
   const d9 = digits.substring(3,12);
@@ -542,7 +542,7 @@ function __isbn_validatorExtras(force){
     var keys=Object.keys(snap);
     var res=__isbn_validatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__isbn_validator_last<1000){
@@ -573,7 +573,7 @@ function __isbn_validatorExport(){
         var box=document.querySelector('#isbn_validatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__isbn_validatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __isbn_validatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -659,7 +659,7 @@ else document.addEventListener('DOMContentLoaded', __isbn_validatorBoot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -672,5 +672,27 @@ else document.addEventListener('DOMContentLoaded', __isbn_validatorBoot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['validate'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

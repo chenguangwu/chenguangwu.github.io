@@ -361,7 +361,7 @@ const annualBrackets = [
   {max: Infinity, rate: 0.45, deduction: 181920}
 ];
 
-function __tbIsEn(){ return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()); }
+function __tbIsEn(){ return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && window.__tbIsEnNow()); }
 
 function __taxAnnualOf(x){
   x = Math.max(0, x || 0);
@@ -440,7 +440,7 @@ function __sdSum(){
   if (out) out.textContent = __sdFmt(a.sum);
   var err = document.getElementById('sdError');
   if (err){
-    var en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    var en = (window.__tbIsEnNow());
     err.textContent = a.invalid.length
       ? (en ? 'Some deduction items are invalid (negative or non-numeric); the total is not applied until corrected.' : '有扣除项为负数或非数字，修正前不会把该合计填入专项附加扣除。')
       : '';
@@ -917,13 +917,35 @@ function __taxChartDraw(){
       labels.push((ti/1000)+'k');
       vals.push(tax);
     }
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     TBKit.chart.line(host,{labels:labels,series:[{name:en?'Monthly tax (CNY)':'月应纳税额（元）',data:vals}],title:en?'Monthly tax vs taxable income (progressive brackets)':'应纳税额-应税所得累进曲线（月度级距表）'});
   }catch(e){}
 }
 var __tb_fn0=window.calculate;
 window.calculate=function(){__tb_fn0();try{__taxChartDraw();}catch(e){}};
 (function(){function b(){try{__taxChartDraw();}catch(e){}}if(document.readyState&&document.readyState!=='loading')b();else document.addEventListener('DOMContentLoaded',b);})();
+</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calculate'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
 </script>
 </body>
 </html>

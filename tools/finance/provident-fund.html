@@ -388,7 +388,9 @@ function calc(){
     <p>月缴存总额：<strong style="color:var(--primary);">${fmt(totalMonthly)}</strong> 元</p>
     <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">
     <p>累计缴存 ${months} 月，账户余额（估算）：<strong>${fmt(balance)}</strong> 元</p>
-    <p style="font-size:12px;color:var(--text-muted);">估算口径：当前月缴存额 × 缴存月数 + 已有余额（${fmt(existingBalance)} 元）；未计历史工资变化、利息和提取记录，不代表真实账户余额。</p>
+    <p style="font-size:12px;color:var(--text-muted);">${/^en/i.test(document.documentElement.lang || '')
+      ? 'Basis: current monthly contribution × months contributed + existing balance (' + fmt(existingBalance) + ' CNY); historical salary changes, interest and withdrawals are not modeled, so this is not the real account balance.'
+      : '估算口径：当前月缴存额 × 缴存月数 + 已有余额（' + fmt(existingBalance) + ' 元）；未计历史工资变化、利息和提取记录，不代表真实账户余额。'}</p>
     <p>余额倍数法额度：<strong>${fmt(loanByBalance)}</strong> 元（余额 × ${multi}）</p>
     <p>贷款额度（参考）：<strong>${fmt(loanAmount)}</strong> 元${cappedByCity ? `　（受当地最高额度 ${capWanRaw} 万元封顶）` : capUnlimited ? '　（未填写当地最高额度，未设上限）' : ''}</p>
     <p style="font-size:12px;color:var(--text-muted);">注：实际限额以当地规定为准，多数城市 30-100 万；本工具仅按「余额 × 倍数」并以当地上限封顶估算</p>
@@ -402,7 +404,7 @@ function calc(){
 
 function clearAll(){
   ['salary','selfPct','empPct','months','existingBalance','loanRate','loanYears','multi','cityCap'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('resultBox').innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter data":"请输入数据");
+  document.getElementById('resultBox').innerHTML=((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Enter data":"请输入数据");
 }
 calc();
 </script><script>
@@ -503,7 +505,7 @@ function __provident_fundExtras(force){
     if(!keys.length) return;
     var res=__provident_fundResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__provident_fund_last<1000){
@@ -534,7 +536,7 @@ function __provident_fundExport(){
         var box=document.querySelector('#provident_fundTable');
         if(!box||!box.querySelector('tr')){
             var snap=__provident_fundSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __provident_fundRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -627,7 +629,7 @@ else document.addEventListener('DOMContentLoaded', __provident_fundBoot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -640,5 +642,27 @@ else document.addEventListener('DOMContentLoaded', __provident_fundBoot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>
