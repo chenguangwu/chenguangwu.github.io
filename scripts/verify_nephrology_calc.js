@@ -349,7 +349,7 @@ const CASES = [
   {
     "slug": "nephrology/proteinuria-24h",
     "inputs": {},
-    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/proteinuria-24h.html','utf8');var ok=h.indexOf('out[e.id]=(v==null?' )>=0&&h.indexOf('ee.value=' )>=0&&h.indexOf('for(var z=0;z<__els.length;z++)')>=0&&h.indexOf('if(v!==' )<0;document.getElementById('__tbProbe').textContent='PREPLAY '+((ok)?'OK':'BAD');"],
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/proteinuria-24h.html','utf8');var ok=h.indexOf('window.__protState')>=0&&h.indexOf(\"document.getElementById('uVol').value=rec.uVol==null?'':rec.uVol\")>=0&&h.indexOf('__summary')>=0&&h.indexOf('__tbScore')<0;document.getElementById('__tbProbe').textContent='PREPLAY '+((ok)?'OK':'BAD');"],
     "expect": ["PREPLAY OK"],
     "ref": "第308批：回放前先清空全部输入，再按记录字段回填；旧记录缺失的尿量保持为空，不被当前值填充。"
   },
@@ -665,6 +665,37 @@ const CASES = [
   "expect": [ "0.6488", "低平均转运 (LA)" ],
   "ref": "D/P Cr=519/800=0.64875 靠近 0.65 界值：分型按未舍入值判低平均，显示须给 4 位小数 0.6488，不能四舍五入成 0.649/0.650 与分型看起来矛盾。"
 },
+{
+  "slug": "nephrology/uacr",
+  "inputs": { "albumin": "33.9", "ucr": "1" },
+  "clicks": ["document.querySelector=function(sel){if(String(sel).indexOf('unit')>=0)return {value:'mmol',checked:true};return null;};document.getElementById('albumin').value='33.9';document.getElementById('ucr').value='1';calc();var st=window.__uacrState;var h=document.getElementById('result').textContent;var hr=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='UACR300 '+((st&&Math.abs(st.uacrMgG-300)<0.01&&st.grade.indexOf('A2')>=0&&hr.indexOf('不能据此确诊')>=0&&hr.indexOf('考虑ACEI/ARB治疗')<0)?'OK':'BAD');"],
+  "expect": ["UACR300 OK"],
+  "ref": "第745批：UACR=300 mg/g 按 KDIGO 30–300（含 300）归 A2；A2 文案不再直接判早期肾损伤/推荐 ACEI/ARB，改为说明单次异常需 3 个月内复查确认与临床个体化决策；标尺 A2 带 hiInc 与 calc 端点一致。"
+},
+{
+  "slug": "nephrology/uacr",
+  "inputs": { "albumin": "33.9", "ucr": "1" },
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/uacr.html','utf8');var ok=h.indexOf('有效性趋势')<0&&h.indexOf('__tbScore')<0&&h.indexOf('window.__uacrState')>=0&&h.indexOf('hiInc')>=0&&h.indexOf('__uacrExportHist')>=0&&h.indexOf('性别差异')<0&&h.indexOf('历史记录（非当前评估）')>=0;document.getElementById('__tbProbe').textContent='UACR745 '+(ok?'OK':'BAD');"],
+  "expect": ["UACR745 OK"],
+  "ref": "第745批：UACR 页移除关键词通过与有效性趋势；历史改为语言无关语义键 __summary/__grade/__uacr 并兼容旧记录恢复；导出拆当前评估/历史；修正错误「性别差异阈值」引用。"
+}
+
+,
+{
+  "slug": "nephrology/proteinuria-24h",
+  "inputs": { "protein24h": "4.2", "uVol": "1500" },
+  "clicks": ["var st=window.__protState;var hr=document.getElementById('result').innerHTML;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/proteinuria-24h.html','utf8');var ok=st&&hr.indexOf('部分患者水肿可不明显')>=0&&h.indexOf('部分患者水肿可不明显')>=0&&h.indexOf('无水肿不能排除肾病综合征')>=0&&h.indexOf('性别差异')<0&&h.indexOf('有效性趋势')<0;document.getElementById('__tbProbe').textContent='PROT745 '+(ok?'OK':'BAD');"],
+  "expect": ["PROT745 OK"],
+  "ref": "第745批：肾病综合征口径统一为 KDIGO 2021 典型三联（肾病范围蛋白尿+低白蛋白血症+水肿），并明确部分患者水肿可不明显、无低白蛋白的大量蛋白尿不等同；移除关键词通过与有效性趋势，导出区分当前/历史。"
+},
+{
+  "slug": "nephrology/shenxiaoqiulvguolv-24h-jiganqingchu-ccr",
+  "inputs": { "scr": "120", "ucr": "8.8", "vol": "1500", "height": "170", "weight": "65", "age": "40", "sex": "m" },
+  "clicks": ["var st=window.__ccrState;var hr=document.getElementById('res').innerHTML;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/shenxiaoqiulvguolv-24h-jiganqingchu-ccr.html','utf8');var ok=st&&h.indexOf('Math.abs(ccr-cg)/Math.abs(ccr)')>=0&&h.indexOf('Math.abs(ccrCorr-cg)/ccrCorr')<0&&h.indexOf('同为 mL/min')>=0&&h.indexOf('有效性趋势')<0&&h.indexOf('__tbScore')<0&&hr.indexOf('mL/min/1.73 m²')>=0;document.getElementById('__tbProbe').textContent='CCR745 '+(ok?'OK':'BAD');"],
+  "expect": ["CCR745 OK"],
+  "ref": "第745批：24h 肌酐清除率改为未校正实测 Ccr 与 CG（同为 mL/min）比较，BSA 校正值仅用于分期；差异>30% 不再直接判定留尿不全；移除关键词通过与有效性趋势，导出区分当前/历史。"
+}
+
 ];
 async function main() {
   const only = process.argv.slice(2);
