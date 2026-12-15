@@ -133,9 +133,9 @@ const CASES = [
   },
   "expect": [
     "5.30",
-    "钙磷乘积 9.54 mmol²/L² → 落在 显著升高"
+    "钙磷乘积 9.54 mmol²/L² → 落在 较高数值区间"
   ],
-  "ref": "校正血钙 = 5.2 + 0.02×(40−35) = 5.30 mmol/L；Ca×P = 5.30 × 1.8 = 9.54 mmol²/L² ⇒ 落在「显著升高」带（≥5.5）"
+  "ref": "校正血钙 = 5.2 + 0.02×(40−35) = 5.30 mmol/L；Ca×P = 5.30 × 1.8 = 9.54 mmol²/L² ⇒ 落在较高数值区间（≥5.5，仅数学分区，非 KDIGO 达标或风险分层）"
 },
 {
   "slug": "nephrology/calc-1",
@@ -817,6 +817,67 @@ const CASES = [
   "clicks":["document.getElementById('lmGlomerular').value='focal_segmental';document.getElementById('lmTubulointerstitial').value='normal';document.getElementById('ifPattern').value='negative';ifPatternChanged();document.getElementById('emFinding').value='unknown';calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='RB750e '+((h.indexOf('电镜未检测或未见足突融合：足突融合为典型所见，但本例未观察到')>=0)?'OK':'BAD');"],
   "expect":["RB750e OK"],
   "ref":"第750批：FSGS 电镜未知时不无条件声称 EM 足突融合已见。"
+},
+{
+  "slug":"nephrology/ckd-staging",
+  "inputs":{"egfr":"45","uacr":"300"},
+  "clicks":["var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='CKD751a '+((h.indexOf('A2')>=0&&h.indexOf('A2 中度升高')>=0&&h.indexOf('A3 重度升高')<0)?'OK':'BAD');"],
+  "expect":["CKD751a OK"],
+  "ref":"第751批：UACR=300 mg/g 按 KDIGO 2024 归 A2（30–300 含 300），主分期与参考区间标尺一致，不再同时出现 A3。"
+},
+{
+  "slug":"nephrology/ckd-staging",
+  "inputs":{"egfr":"45","uacr":"300.1"},
+  "expect":["A3 重度升高"],
+  "ref":"第751批：UACR>300 才归 A3。"
+},
+{
+  "slug":"nephrology/ckd-staging",
+  "inputs":{"egfr":"45","uacr":"299.9"},
+  "expect":["A2 中度升高"],
+  "ref":"第751批：UACR<300 归 A2。"
+},
+{
+  "slug":"nephrology/urine-osmolality",
+  "inputs":{"uOsm":"150","sOsm":"295","uVol":"60","scenario":"random"},
+  "expect":["是否需要禁水-加压素试验，应由肾内科或内分泌科","请勿自行禁水或使用加压素/ADH 类药物"],
+  "ref":"第751批：低尿渗动态结果只建议专科评估是否需要试验并明确不可自行禁水/用药。"
+},
+{
+  "slug":"nephrology/urine-osmolality",
+  "clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/urine-osmolality.html','utf8');var d=JSON.parse(globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8'))['nephrology/urine-osmolality'];var body=d.examples[1].body;var ok=h.indexOf('查禁水试验')<0&&h.indexOf('治疗禁水后尿渗不升')<0&&h.indexOf('请勿自行禁水或使用加压素/ADH 类药物')>=0&&h.indexOf('须在医疗人员监测下进行')>=0&&body.indexOf('请勿自行禁水')>=0&&body.indexOf('肾内科/内分泌科')>=0;document.getElementById('__tbProbe').textContent='UOS751 '+((ok)?'OK':'BAD');"],
+  "expect":["UOS751 OK"],
+  "ref":"第751批：静态低渗示例与 deep-dive 正文同步改为专科评估+医疗监测+不自行禁水/用药（内容源 content_deepdive.json 已改）。"
+},
+{
+  "slug":"nephrology/ca-p-product",
+  "clicks":["var sv=function(id,v){document.getElementById(id).value=v;};sv('calcium','2.1');sv('phosphorus','1.9');sv('albumin','35');sv('ckdStage','g4');sv('pth','250');sv('pthULN','65');calc();var t=document.getElementById('result').textContent;var bad=['充分透析','低钙透析液','碳酸镧','骨化三醇','活性维生素D（骨化三醇'].filter(function(x){return t.indexOf(x)>=0});var ok=t.indexOf('管理讨论要点（教育性，非处方）')>=0&&t.indexOf('血磷高于参考范围')>=0&&bad.length===0;document.getElementById('__tbProbe').textContent='CP752a '+(ok?'OK':'BAD '+bad.join(','));"],
+  "expect":["CP752a OK"],
+  "ref":"第752批：G4 非透析高磷结果不得出现透析措施或具体药物处方，只给专科评估的管理讨论要点。"
+},
+{
+  "slug":"nephrology/ca-p-product",
+  "clicks":["var sv=function(id,v){document.getElementById(id).value=v;};sv('calcium','2.2');sv('phosphorus','1.8');sv('albumin','40');sv('ckdStage','g5');sv('pth','250');sv('pthULN','65');calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('非透析 CKD G3a–G5 的 iPTH 最优水平未知')>=0&&t.indexOf('不设统一目标')>=0&&t.indexOf('单次偏高不等于确诊继发性甲旁亢')>=0&&t.indexOf('150-675')<0&&t.indexOf('2–9×')<0;document.getElementById('__tbProbe').textContent='CP752b '+(ok?'OK':'BAD');"],
+  "expect":["CP752b OK"],
+  "ref":"第752批：G5 非透析 iPTH 不套用 150–675 或 2–9 倍目标，改为最优水平未知+不设统一目标+不凭单次值确诊。"
+},
+{
+  "slug":"nephrology/ca-p-product",
+  "clicks":["var sv=function(id,v){document.getElementById(id).value=v;};sv('calcium','2.2');sv('phosphorus','1.8');sv('albumin','40');sv('ckdStage','dialysis');sv('pth','300');sv('pthULN','');calc();var t1=document.getElementById('result').textContent;var ok1=t1.indexOf('未提供实验室参考上限')>=0&&t1.indexOf('150-675')<0;sv('pthULN','75');calc();var t2=document.getElementById('result').textContent;var ok2=t2.indexOf('150–675')>=0&&t2.indexOf('2–9×实验室参考上限')>=0;document.getElementById('__tbProbe').textContent='CP752c '+((ok1&&ok2)?'OK':'BAD '+ok1+'/'+ok2);"],
+  "expect":["CP752c OK"],
+  "ref":"第752批：透析 iPTH 的 2–9 倍必须基于用户提供的实验室参考上限换算；未提供时不输出固定 150–675。"
+},
+{
+  "slug":"nephrology/ca-p-product",
+  "clicks":["var sv=function(id,v){document.getElementById(id).value=v;};sv('calcium','2.2');sv('phosphorus','1.0');sv('albumin','40');sv('ckdStage','g3');sv('pth','');sv('pthULN','');calc();var t=document.getElementById('result').textContent;var bad=['达标','血管钙化风险较低','需积极降磷治疗'].filter(function(x){return t.indexOf(x)>=0});var ok=t.indexOf('钙磷乘积（仅数学计算）')>=0&&t.indexOf('不是 KDIGO 达标目标或风险分级')>=0&&bad.length===0;document.getElementById('__tbProbe').textContent='CP752d '+(ok?'OK':'BAD '+bad.join(','));"],
+  "expect":["CP752d OK"],
+  "ref":"第752批：Ca×P 数值不再输出达标/血管钙化低风险/积极降磷结论，只显示数学分区并说明 KDIGO 不推荐用乘积指导实践。"
+},
+{
+  "slug":"nephrology/ca-p-product",
+  "clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/ca-p-product.html','utf8');var bad=['2-9倍正常上限','G5/透析','目标值<55','目标值&lt;55','需积极降磷治疗','透析患者 Ca×P&lt;55','血管钙化风险较低','充分透析（增加透析频率或时间）'].filter(function(x){return h.indexOf(x)>=0});var ok=h.indexOf('非透析 CKD G3a–G5')>=0&&h.indexOf('透析 CKD G5D')>=0&&h.indexOf('KDIGO 2017 不建议用 Ca×P 指导临床决策')>=0&&h.indexOf('pthULN')>=0&&bad.length===0;document.getElementById('__tbProbe').textContent='CP752e '+(ok?'OK':'BAD '+bad.join(','));"],
+  "expect":["CP752e OK"],
+  "ref":"第752批：静态表分列非透析与透析、不再把 Ca×P<4.4 标为 KDIGO 目标；深解/提示/旧药物透析处方清除并新增 PTH 参考上限输入。"
 }];
 async function main() {
   const only = process.argv.slice(2);

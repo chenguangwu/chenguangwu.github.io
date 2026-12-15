@@ -133,7 +133,7 @@
 <div class="formula-box">
   
   
-<div class="formula-eq">CKD 分期：按 eGFR 分 G1（不低于90）/ G2（60–89）/ G3a（45–59）/ G3b（30–44）/ G4（15–29）/ G5（小于15）；按尿白蛋白肌酐比 UACR 分 A1（小于30）/ A2（30–300）/ A3（大于300）mg/g，联合 G/A 定风险。</div></div>
+<div class="formula-eq">CKD 分期：按 eGFR 分 G1（不低于90）/ G2（60–89）/ G3a（45–59）/ G3b（30–44）/ G4（15–29）/ G5（小于15）；按尿白蛋白肌酐比 UACR 分 A1（小于30）/ A2（30–300，含300）/ A3（大于300）mg/g，联合 G/A 定风险。</div></div>
 
     <div class="input-row">
       <div>
@@ -164,8 +164,8 @@
       <thead><tr><th scope="col"></th><th scope="col">G1 (≥90)</th><th scope="col">G2 (60-89)</th><th scope="col">G3a (45-59)</th><th scope="col">G3b (30-44)</th><th scope="col">G4 (15-29)</th><th scope="col">G5 (<15)</th></tr></thead>
       <tbody>
         <tr><td><strong>A1 (<30)</strong></td><td>低</td><td>低</td><td>中</td><td>高</td><td>很高</td><td>很高</td></tr>
-        <tr><td><strong>A2 (30-300)</strong></td><td>中</td><td>中</td><td>高</td><td>很高</td><td>很高</td><td>很高</td></tr>
-        <tr><td><strong>A3 (>300)</strong></td><td>高</td><td>高</td><td>很高</td><td>很高</td><td>很高</td><td>很高</td></tr>
+        <tr><td><strong>A2 (30-300，含300)</strong></td><td>中</td><td>中</td><td>高</td><td>很高</td><td>很高</td><td>很高</td></tr>
+        <tr><td><strong>A3 (>300，不含300)</strong></td><td>高</td><td>高</td><td>很高</td><td>很高</td><td>很高</td><td>很高</td></tr>
       </tbody>
     </table>
   </div>
@@ -298,9 +298,12 @@ function calc(){
 
   // A分期
   var aStage,aDesc;
-  if(uacr<30){aStage='A1';aDesc=en?'Normal to mildly increased':'正常至轻度升高';}
-  else if(uacr<=300){aStage='A2';aDesc=en?'Moderately increased (microalbuminuria)':'中度升高（微量白蛋白尿）';}
-  else{aStage='A3';aDesc=en?'Severely increased (macroalbuminuria)':'重度升高（大量白蛋白尿）';}
+  // KDIGO 2024 CKD 白蛋白尿分级：A1 <30，A2 30–300（含 300），A3 >300 mg/g；分期与参考标尺共用同一端点
+  function __aStage(v){ return v<30?'A1':(v<=300?'A2':'A3'); }
+  aStage=__aStage(uacr);
+  if(aStage==='A1'){aDesc=en?'Normal to mildly increased':'正常至轻度升高';}
+  else if(aStage==='A2'){aDesc=en?'Moderately increased':'中度升高（30–300 mg/g，含 300）';}
+  else{aDesc=en?'Severely increased':'重度升高（>300 mg/g）';}
 
   // 风险分层（risk 内部保留中文键用于计划间隔判断，展示值另译）
   var risk,riskColor,followUp,referral;
@@ -370,12 +373,12 @@ function calc(){
 
   // —— 参考区间定位（S3 标尺）——
   var __uBands=[{lo:0,hi:30,label:{zh:'A1 正常',en:'A1 Normal'},color:'#065F46'},
-                {lo:30,hi:300,label:{zh:'A2 微量',en:'A2 Moderate'},color:'#92400E'},
-                {lo:300,hi:null,label:{zh:'A3 大量',en:'A3 Severe'},color:'#B91C1C'}];
+                {lo:30,hi:300,hiInc:true,label:{zh:'A2 中度升高',en:'A2 Moderately increased'},color:'#92400E'},
+                {lo:300,hi:null,label:{zh:'A3 重度升高',en:'A3 Severely increased'},color:'#B91C1C'}];
   function __hitBand(v,bands){
     for(var i=0;i<bands.length;i++){
       var b=bands[i];
-      if(v>=(b.lo==null?-Infinity:b.lo)&&v<(b.hi==null?Infinity:b.hi)) return b;
+      if(v>=(b.lo==null?-Infinity:b.lo)&&(b.hi==null||v<b.hi||(b.hiInc&&v===b.hi))) return b;
     }
     return null;
   }
