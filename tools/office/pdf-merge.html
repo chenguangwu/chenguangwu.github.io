@@ -846,12 +846,19 @@ async function mergePDFs(){
     for(let i = 0; i < okItems.length; i++){
       const item = okItems[i];
       showProgress(i, total, __pdfMsg('正在处理 (' + (i + 1) + '/' + total + ')', 'Processing (' + (i + 1) + '/' + total + ')'), __pdfMsg('读取：' + item.name, 'Reading: ' + item.name));
+      // 每个文件在隔离副本上完成页面/链接/书签/统计变更；全部成功后才替换 merged，失败不留部分写入
+      const snapshot = {
+        linkStats: { fixed: linkStats.fixed, dropped: linkStats.dropped, unsupported: linkStats.unsupported },
+        outlineStats: { items: outlineStats.items, dropped: outlineStats.dropped },
+        flattenedFiles, flattenFailed, formsSkipped
+      };
+      let flattenedThisFile = false;
+      let staged = null;
       try{
         const buf = await item.file.arrayBuffer();
         const src = await PDFDocument.load(buf, { ignoreEncryption: true });
         if(src.isEncrypted) throw new Error('encrypted');
         const features = (typeof PDFStructure !== 'undefined') ? PDFStructure.detect(src) : (item.features || {});
-        let flattenedThisFile = false;
         if(flattenForms && features.forms > 0){
           try{
             src.getForm().flatten();
@@ -863,25 +870,35 @@ async function mergePDFs(){
         } else if(!flattenForms && features.forms > 0){
           formsSkipped++;
         }
+        // 临时文档隔离：加到副本的页面与结构不会污染主 merged
+        staged = await PDFDocument.load(await merged.save(), { ignoreEncryption: true });
         const indices = src.getPageIndices();
-        const copied = await merged.copyPages(src, indices);
+        const copied = await staged.copyPages(src, indices);
         const pairs = [];
         copied.forEach((p, j) => {
-          merged.addPage(p);
-          pairs.push([j, merged.getPageCount() - 1]);
+          staged.addPage(p);
+          pairs.push([j, staged.getPageCount() - 1]);
         });
         if(typeof PDFStructure !== 'undefined'){
-          const ls = PDFStructure.relinkPages(src, merged, pairs);
+          const ls = PDFStructure.relinkPages(src, staged, pairs);
           linkStats.fixed += ls.fixed; linkStats.dropped += ls.dropped; linkStats.unsupported += ls.unsupported;
           const pageMap = new Map();
           src.getPages().forEach((sp, j) => { if(copied[j]) pageMap.set(sp.ref.toString(), copied[j].ref); });
-          const os = PDFStructure.appendOutlines(src, merged, pageMap);
+          const os = PDFStructure.appendOutlines(src, staged, pageMap);
           outlineStats.items += os.items; outlineStats.dropped += os.dropped;
         }
+        // 原子提交：仅当该文件全部步骤成功后才替换主文档
+        merged = staged;
+        staged = null;
         mergedFiles++;
       }catch(err){
-        // 单个文件失败只标记该文件，继续合并其余文件；最终按实际写入数报告。
-        if(flattenedThisFile) flattenedFiles--;
+        // 回滚到处理该文件前的统计与主文档，失败文件不贡献任何页面/结构
+        linkStats = snapshot.linkStats;
+        outlineStats = snapshot.outlineStats;
+        flattenedFiles = snapshot.flattenedFiles;
+        flattenFailed = snapshot.flattenFailed;
+        formsSkipped = snapshot.formsSkipped;
+        try{ if(staged && typeof staged.destroy === 'function') await staged.destroy(); }catch(e2){}
         item.status = 'error';
         item.error = err && err.message === 'encrypted' ? 'encrypted' : 'unreadable';
         failedNames.push(item.name);
@@ -941,12 +958,12 @@ async function mergePDFs(){
     const __h5=(en
       ? (incomplete
           ? '<p style="color:var(--danger);">⚠ Merge incomplete: <strong>' + mergedFiles + '</strong> of <strong>' + okItems.length + '</strong> file(s) merged, <strong>' + totalPages + '</strong> page(s).</p>' +
-            '<p style="font-size:12px;color:var(--text-muted);">Failed: ' + esc(failedNames.join(', ')) + '</p>'
+            '<p style="font-size:12px;color:var(--text-muted);">Failed files (not written into the result): ' + esc(failedNames.join(', ')) + '</p>'
           : '<p>✅ Merge complete! Merged <strong>' + mergedFiles + '</strong> file(s), <strong>' + totalPages + '</strong> page(s).</p>') +
         '<p>File size: <strong>' + sizeText + '</strong></p>'
       : (incomplete
           ? '<p style="color:var(--danger);">⚠ 合并不完整：<strong>' + mergedFiles + '</strong> / <strong>' + okItems.length + '</strong> 个文件成功，共 <strong>' + totalPages + '</strong> 页。</p>' +
-            '<p style="font-size:12px;color:var(--text-muted);">失败文件：' + esc(failedNames.join('、')) + '</p>'
+            '<p style="font-size:12px;color:var(--text-muted);">失败文件（未写入合并结果）：' + esc(failedNames.join('、')) + '</p>'
           : '<p>✅ 合并成功！已合并 <strong>' + mergedFiles + '</strong> 个文件，共 <strong>' + totalPages + '</strong> 页。</p>') +
         '<p>文件大小：<strong>' + sizeText + '</strong></p>') + structLine +
       '<p style="color:var(--text-muted);font-size:12px;">' + (incomplete

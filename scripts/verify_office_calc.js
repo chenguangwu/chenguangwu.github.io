@@ -473,6 +473,34 @@ const CASES = [
   "expect": ["WIZEN OK"],
   "ref": "第764批：英文态向导生成消息、形状错误、分隔符与版本说明均为英文，公式本身不受语言影响。"
 }
+,{
+  "slug": "office/pdf-rotate",
+  "inputs": {},
+  "clicks": [
+    "var W=function(id){return document.getElementById(id);};var seen=[];function FakeIO(cb){this.observe=function(el){seen.push(el);};this.disconnect=function(){};}var prevIO=globalThis.IntersectionObserver;globalThis.IntersectionObserver=FakeIO;if(typeof window!=='undefined')window.IntersectionObserver=FakeIO;var origGE=document.getElementById;var fakeItem={id:'thumb-0',dataset:{dirty:'0',rendered:'1'}};var fakeWrap={isConnected:true,innerHTML:'<canvas></canvas>'};document.getElementById=function(id){if(id==='thumb-0')return fakeItem;if(id==='wrap-0')return fakeWrap;return origGE.apply(document,arguments);};state={version:7,numPages:3,rotations:[0,190,0],originalRotations:[0,190,0],selected:new Set(),renderedPages:new Set([0]),pdfjsDoc:{getPage:function(){return Promise.resolve({getViewport:function(){return {width:1,height:1};}});}}};thumbPaused=true;markThumbDirty(0,true);var pausedOk=fakeItem.dataset.dirty==='1'&&fakeWrap.innerHTML.indexOf('canvas')>=0;document.getElementById=origGE;var origQSA=document.querySelectorAll;var fakeItems=[{id:'thumb-0',dataset:{page:'0',dirty:'1',rendered:'1'}},{id:'thumb-1',dataset:{page:'1',dirty:'1',rendered:'0'}}];document.querySelectorAll=function(sel){if(String(sel).indexOf('thumbGrid')>=0)return fakeItems;return origQSA.apply(document,arguments);};thumbObserver={disconnect:function(){}};thumbPaused=true;seen=[];toggleThumbRendering();var resumed=thumbPaused===false&&seen.length===2&&seen[0].id==='thumb-0'&&seen[1].id==='thumb-1';document.querySelectorAll=origQSA;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/office/pdf-rotate.html','utf8');var seg=src.slice(src.indexOf('async function renderThumbCanvas'),src.indexOf('function isThumbVisible'));var abortOk=seg.split('if(thumbPaused){ __rotPauseAbort(i, item, wrap); return; }').length-1>=3;var jump=src.slice(src.indexOf('function jumpToPage'),src.indexOf('function toggleThumbRendering'));var jumpOk=jump.indexOf('if(!thumbPaused) renderThumbCanvas(p-1)')>=0;if(prevIO===undefined){try{delete globalThis.IntersectionObserver;}catch(e){}}else{globalThis.IntersectionObserver=prevIO;}if(typeof window!=='undefined')window.IntersectionObserver=prevIO;document.getElementById('__tbProbe').textContent='PROT765 '+((pausedOk&&resumed&&abortOk&&jumpOk)?'OK':'BAD '+pausedOk+'|'+resumed+'|'+abortOk+'|'+jumpOk+' seen='+seen.length);"
+  ],
+  "expect": ["PROT765 OK"],
+  "ref": "第765批：暂停期间 markThumbDirty 只置脏不渲染；跳页遵守暂停；renderThumbCanvas 入口及每次 await 后检查暂停并中止在途任务（置脏、恢复占位）；恢复时重新观察全部缩略图（含已渲染干净页）以便滚离回收。"
+}
+,{
+  "slug": "office/pdf-rotate",
+  "inputs": {},
+  "clicks": [
+    "var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/office/pdf-rotate.html','utf8');var load=src.slice(src.indexOf('async function loadPdf'),src.indexOf('async function renderAllThumbs'));var catchSeg=load.slice(load.indexOf('}catch(e){'));var head=load.slice(0,load.indexOf('try{'));var commit=load.indexOf('原子提交');var disc=load.indexOf('if(thumbObserver){ thumbObserver.disconnect(); thumbObserver = null; }');var stateSet=load.indexOf('state = {');var ok=head.indexOf('thumbObserver.disconnect')<0&&head.indexOf('state.version = version')<0&&head.indexOf('pageRenderToken.clear')<0&&head.indexOf('thumbPaused = false')<0&&disc>commit&&disc<stateSet&&load.indexOf('pageRenderToken.clear();',disc)>disc&&load.indexOf('pageRenderToken.clear();',disc)<stateSet&&catchSeg.indexOf('仍显示原文件')>=0&&catchSeg.indexOf('applyUiLanguage()')>=0&&catchSeg.indexOf('updateRenderProgress()')>=0&&load.indexOf('const hadPrev = !!(state && state.pdfjsDoc)')>=0;document.getElementById('__tbProbe').textContent='PROTLOAD765 '+((ok)?'OK':'BAD '+[head.indexOf('thumbObserver.disconnect'),head.indexOf('state.version = version'),head.indexOf('pageRenderToken.clear'),head.indexOf('thumbPaused = false'),disc,commit,stateSet]);"
+  ],
+  "expect": ["PROTLOAD765 OK"],
+  "ref": "第765批：替换失败回滚——loadPdf 解析成功前不改旧 state.version、不断开旧观察器、不清理令牌/暂停状态；成功后提交切换；失败提示仍显示原文件并刷新界面状态。"
+}
+,{
+  "slug": "office/pdf-merge",
+  "pdfLibStub": true,
+  "inputs": {},
+  "clicks": [
+    "var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/office/pdf-merge.html','utf8');var seg=src.slice(src.indexOf('async function mergePDFs'),src.indexOf('const outBytes = await merged.save()'));var loop=seg.slice(seg.indexOf('for(let i = 0; i < okItems.length; i++)'),seg.indexOf('if(merged.getPageCount() === 0)'));var ok=loop.indexOf('const staged = null')>=0||loop.indexOf('let staged = null')>=0;ok=ok&&loop.indexOf('await PDFDocument.load(await merged.save()')>=0&&loop.indexOf('staged.addPage(p)')>=0&&loop.indexOf('merged.addPage')<0&&loop.indexOf('PDFStructure.relinkPages(src, staged, pairs)')>=0&&loop.indexOf('PDFStructure.appendOutlines(src, staged, pageMap)')>=0&&loop.indexOf('merged = staged;')>loop.indexOf('PDFStructure.appendOutlines(src, staged, pageMap)')&&loop.indexOf('merged = staged;')<loop.indexOf('mergedFiles++')&&loop.indexOf('linkStats = snapshot.linkStats')>=0&&loop.indexOf('outlineStats = snapshot.outlineStats')>=0&&loop.indexOf('flattenedFiles = snapshot.flattenedFiles')>=0&&loop.indexOf('let flattenedThisFile = false;')<loop.indexOf('try{')&&src.indexOf('未写入合并结果')>=0;document.getElementById('__tbProbe').textContent='PMERGE765 '+((ok)?'OK':'BAD');"
+  ],
+  "expect": ["PMERGE765 OK"],
+  "ref": "第765批：合并事务隔离——每个文件先在 merged 的临时副本 staged 上完成页面复制、链接/书签重映射与统计，全部成功才 merged=staged；异常恢复统计快照并丢弃 staged，失败文件不贡献部分页面/结构，结果文案标明失败文件未写入合并结果。"
+}
 
 ];
 // 单例超时：office 两个 PDF 页的「注入失败态」会等待 pdfjsReady 轮询，该 Promise 在

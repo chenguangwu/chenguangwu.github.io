@@ -466,11 +466,8 @@ async function loadPdf(file){
   const token = ++loadToken;
   exportToken++;                 // 取消在途导出
   exporting = false;
-  const version = ++stateVersion; // 使旧缩略图/渲染立即失效
-  if(state) state.version = version;
-  if(thumbObserver){ thumbObserver.disconnect(); thumbObserver = null; }
-  thumbPaused = false;
-  pageRenderToken.clear();
+  const version = ++stateVersion; // 新文件代次；成功提交前不改动旧 state/观察器
+  const hadPrev = !!(state && state.pdfjsDoc);
 
   const prevDoc = state ? state.pdfjsDoc : null;
   let pendingDoc = null;
@@ -506,7 +503,10 @@ async function loadPdf(file){
       originalRotations.push(a);
     }
 
-    // 原子提交：文件、buffer、文档、页数与角度一次性对齐
+    // 原子提交：新文档解析与结构读取全部成功后，才切换观察器/令牌/状态
+    if(thumbObserver){ thumbObserver.disconnect(); thumbObserver = null; }
+    thumbPaused = false;
+    pageRenderToken.clear();
     state = {
       file, fileBuffer:raw, pdfjsDoc,
       rotations, originalRotations,
@@ -530,9 +530,12 @@ async function loadPdf(file){
     if(token !== loadToken) return;
     console.error(e);
     setLoadingState(false);
-    const msg = (e && e.message === 'pdfjs-not-ready')
+    applyUiLanguage();
+    updateRenderProgress();
+    let msg = (e && e.message === 'pdfjs-not-ready')
       ? M('PDF 解析引擎加载失败，请刷新页面重试','PDF engine failed to load. Refresh the page and retry.')
       : M('PDF 加载失败：' + ((e && e.message) || e), 'PDF load failed: ' + ((e && e.message) || e));
+    if(hadPrev) msg += M('；仍显示原文件，缩略图观察状态已保留。','; the previous file is still shown and its thumbnail observer is preserved.');
     ToolBox.showToast(msg, 'error');
   }
 }
@@ -647,9 +650,17 @@ function createThumbItem(i){
   return div;
 }
 
+function __rotPauseAbort(i, item, wrap){
+  if(item){ item.dataset.rendered = '0'; item.dataset.dirty = '1'; }
+  if(state && state.renderedPages) state.renderedPages.delete(i);
+  if(wrap && wrap.isConnected) wrap.innerHTML = '<div class="thumb-loading">' + M('滚动到此处加载','Scroll to load') + '</div>';
+  updateRenderProgress();
+}
+
 async function renderThumbCanvas(i){
   const st = state;
   if(!st || !st.pdfjsDoc) return;
+  if(thumbPaused){ const it0=document.getElementById('thumb-'+i); if(it0) it0.dataset.dirty='1'; return; }
   const doc = st.pdfjsDoc;
   const version = st.version;
   const angle = st.rotations[i];
@@ -664,6 +675,7 @@ async function renderThumbCanvas(i){
   try{
     const page = await doc.getPage(i+1);
     if(myToken !== pageRenderToken.get(i) || version !== state.version || doc !== state.pdfjsDoc || !wrap.isConnected) return;
+    if(thumbPaused){ __rotPauseAbort(i, item, wrap); return; }
 
     const base = page.getViewport({ scale:1 });
     const scale = Math.min(1.6, 230 / Math.max(base.width, 1));
@@ -677,9 +689,10 @@ async function renderThumbCanvas(i){
     offCtx.fillRect(0,0,off.width,off.height);
     await page.render({ canvasContext:offCtx, viewport }).promise;
 
-    // 每个 await 后校验：文件代次、页面令牌、角度快照、DOM 仍是同一容器
+    // 每个 await 后校验：文件代次、页面令牌、角度快照、DOM 仍是同一容器、未暂停
     if(myToken !== pageRenderToken.get(i) || version !== state.version || doc !== state.pdfjsDoc) return;
     if(angle !== state.rotations[i] || !wrap.isConnected || document.getElementById('wrap-' + i) !== wrap) return;
+    if(thumbPaused){ __rotPauseAbort(i, item, wrap); return; }
 
     const extra = (((angle - st.originalRotations[i]) % 360) + 360) % 360;
     const isSide = extra === 90 || extra === 270;
@@ -713,6 +726,7 @@ async function renderThumbCanvas(i){
     updateRenderProgress();
   }catch(e){
     if(myToken !== pageRenderToken.get(i) || version !== state.version || doc !== state.pdfjsDoc || !wrap.isConnected) return;
+    if(thumbPaused){ __rotPauseAbort(i, item, wrap); return; }
     console.error('render page', i, e);
     wrap.innerHTML = '<div class="thumb-error">' + M('渲染失败','Render failed') + '</div>';
     item.dataset.dirty = '1';
@@ -745,6 +759,7 @@ function markThumbDirty(i, renderNow){
   const item = document.getElementById('thumb-' + i);
   if(!item) return;
   item.dataset.dirty = '1';
+  if(thumbPaused) return; // 暂停期间只记录脏标记，恢复后由观察器按可见性补渲染
   if(renderNow || isThumbVisible(item)) renderThumbCanvas(i);
 }
 
@@ -877,7 +892,10 @@ function jumpToPage(){
   const item = document.getElementById('thumb-' + (p-1));
   if(!item) return;
   item.scrollIntoView({ behavior:'auto', block:'center' });
-  if(item.dataset.rendered !== '1') renderThumbCanvas(p-1);
+  if(item.dataset.rendered !== '1'){
+    item.dataset.dirty = '1';
+    if(!thumbPaused) renderThumbCanvas(p-1);
+  }
 }
 
 function toggleThumbRendering(){
@@ -887,6 +905,7 @@ function toggleThumbRendering(){
   if(thumbPaused){
     thumbObserver.disconnect();
   }else{
+    if(thumbObserver) thumbObserver.disconnect();
     const version = state.version;
     thumbObserver = new IntersectionObserver(function(entries){
       if(thumbPaused || version !== state.version) return;
@@ -908,8 +927,9 @@ function toggleThumbRendering(){
         if(item.dataset.dirty === '1' || item.dataset.rendered !== '1') renderThumbCanvas(i);
       });
     }, { rootMargin:'300px 0px' });
+    // 恢复观察所有缩略图（含已渲染且干净的页面），保证滚离时可回收画布，同时观察器按状态避免重复渲染
     document.querySelectorAll('#thumbGrid .thumb-item').forEach(function(item){
-      if(item.dataset.dirty === '1' || item.dataset.rendered !== '1') thumbObserver.observe(item);
+      thumbObserver.observe(item);
     });
   }
   applyUiLanguage();
