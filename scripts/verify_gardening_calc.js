@@ -583,6 +583,13 @@ async function main() {
     clicks: ["globalThis.TBKit={util:{isEn:function(){return true;},exportCsv:function(n,r){window.__bn=n;window.__br=r;}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}},preset:{bar:function(){}},util:{isEn:function(){return true;},exportCsv:function(n,r){window.__bn=n;window.__br=r;},diffBox:function(){}}};__balcony_sunlightExport();var r=window.__br||[],s=JSON.stringify(r);document.getElementById('__tbProbe').textContent='BALSUN '+((window.__bn==='balcony-sunlight-en.csv'&&s.indexOf('Partial sun')>=0&&s.indexOf('Kalanchoe')>=0&&s.indexOf('长寿花')<0&&s.indexOf('South')>=0&&s.indexOf('5.0')>=0)?'OK':'BAD '+window.__bn+' '+s.slice(0,150));"],
     expect: ["BALSUN OK"],
     ref: "复核失败：英文 CSV 固定中文表头且无当前数据行。现按语言生成表头、方向/楼层/季节/小时/类型/植物数据行与英文说明，植物按光照类型映射英文，文件名带 en/zh。" },
+{
+  "slug": "gardening/garden-layout",
+  "inputs": {"area":"20","coverDepth":"0.05","coverDensity":"1.6","coverPrice":"120"},
+  "clicks": ["setStyle('modern');calc()"],
+  "expect": ["植物总数50","¥1870","覆盖材料费¥38","0.32 t","覆盖面积4.0 m²","覆盖材料（非植物）"],
+  "ref": "卡「花园布局-碎石被当植物按株计算」：现代极简砾石/卵石从植物数组拆出为 covers，植物占比归一为 100%；20m² 全光照植物 50 株、苗费 1870，覆盖面积 4m²×0.05m×1.6t/m³=0.32t、¥38，不计入株数；结果显式区分覆盖材料。"
+}
 ];
   for (const c of cases) {
     try {
