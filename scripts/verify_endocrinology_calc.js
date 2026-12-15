@@ -94,9 +94,9 @@ const CASES = [
     "gender": "male"
   },
   "expect": [
-    "15.6%"
+    "4.5 教学风险评分（非官方 FRAX，不代表概率）"
   ],
-  "ref": "auto-restore"
+  "ref": "第755批：FRAX 改为非官方教学风险评分（不输出10年骨折概率）；65岁男性/55kg/160cm/T=-2.5 时自定义权重=2+2.5=4.5，不再显示伪概率 15.6%。"
 },
 {
   "slug": "endocrinology/gh-stimulation-test",
@@ -340,8 +340,16 @@ const CASES = [
     "expect": ["2.93", "120"],
     "ref": "默认 fpg=7.2/insulin=16→HOMA-IR 5.12(严重抵抗)/HOMA-β 86。注入 fpg=5.5/insulin=12→HOMA-IR=(12×5.5)/22.5=2.93(抵抗,切点2.5)/HOMA-β=(20×12)/(5.5−3.5)=120。锚数值 2.93 与 120，均≠默认态，零逃生。"
   }
-
+,
+  // ===== 第755批：FRAX 教学评分定位、BMD T 值边界、无概率/无药物建议 =====
+  { slug:"endocrinology/frax-score", inputs:{age:"65",weight:"55",height:"160",bmdT:"-2.5",gender:"male"}, expect:["4.5 教学风险评分（非官方 FRAX，不代表概率）","骨质疏松 BMD T=-2.5"], ref:"第755批：T=-2.5 按 WHO 参考归入骨质疏松（旧实现 < -2.5 误归骨量减少）；教学评分=4.5，不输出骨折概率。" },
+  { slug:"endocrinology/frax-score", inputs:{age:"65",weight:"55",height:"160",bmdT:"-1.0",gender:"female"}, expect:["4.0 教学风险评分（非官方 FRAX，不代表概率）","正常 BMD T=-1.0"], ref:"第755批：T=-1.0 归正常（旧实现 < -1.0 会归骨量减少）；评分=2+1.5+0.5=4.0。" },
+  { slug:"endocrinology/frax-score", inputs:{age:"65",weight:"55",height:"160",bmdT:"",gender:"female"}, expect:["3.5 教学风险评分（非官方 FRAX，不代表概率）","未提供 BMD T=—"], ref:"第755批：T 值留空显示未提供且不加 T 值分（2+1.5=3.5），不得误归正常或骨质疏松。" },
+  { slug:"endocrinology/frax-score", inputs:{age:"65",weight:"55",height:"160",bmdT:"abc",gender:"female"}, expect:["BMD T 值请填写有效数字"], ref:"第755批：T 值无效输入须提示而非静默按未提供/正常处理。" },
+  { slug:"endocrinology/frax-score", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/endocrinology/frax-score.html','utf8');var ok=h.indexOf('不是官方 FRAX')>=0&&h.indexOf('不输出10年骨折概率')>=0&&h.indexOf('bmdT <= -2.5')>=0&&h.indexOf('bmdT < -1.0')>=0&&h.indexOf('推荐抗骨质疏松药物治疗')<0&&h.indexOf('NOGG/中国指南')<0&&h.indexOf('hipFxProb')<0&&h.indexOf('majorFxProb')<0&&h.indexOf('10年髋部骨折概率')<0;document.getElementById('__tbProbe').textContent='FRAX755 '+(ok?'OK':'BAD');"], expect:["FRAX755 OK"], ref:"第755批：静态清理去除了 FRAX 概率换算/治疗阈值/具体药物建议，统一为非官方教学评分，并修正 T 边界为 <= -2.5 与 < -1.0。" },
+  { slug:"endocrinology/frax-score", clicks:["var d=JSON.parse(globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8'))['endocrinology/frax-score'];var t=JSON.stringify(d);var ok=t.indexOf('非官方')>=0&&t.indexOf('不输出10年骨折概率')>=0&&t.indexOf('WHO FRAX 模型估算')<0&&t.indexOf('主要骨折概率≥20%')<0;document.getElementById('__tbProbe').textContent='FRAXD755 '+(ok?'OK':'BAD');"], expect:["FRAXD755 OK"], ref:"第755批：深度解析数据源同步改为教学评分口径，避免 build 还原官方 FRAX 概率/干预阈值表述。" }
 ];
+
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
