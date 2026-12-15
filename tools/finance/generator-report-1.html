@@ -232,6 +232,7 @@
 <script>
 function money(v) { return (v < 0 ? '-' : '') + Math.abs(v).toFixed(2); }
 function gen() {
+  var __grEn = !!(window.__tbIsEnNow && window.__tbIsEnNow());
   var res = document.getElementById('res');
   var rev = parseFloat(document.getElementById('rev').value);
   var costRate = parseFloat(document.getElementById('costRate').value);
@@ -270,27 +271,43 @@ function gen() {
   var cff = -dividend;
   var netCash = cfo + cfi + cff;
   var cashEnd = cash0 + netCash;
-  var h = '<p style="margin-bottom:8px;"><strong>财务报表（单位：万元）</strong></p>';
-  h += '<p style="margin-top:8px;"><strong>一、利润表</strong></p>';
-  h += '<p>营业收入 ' + money(rev) + '｜营业成本 ' + money(cost) + '（成本率 ' + costRate.toFixed(2) + '%）｜毛利 ' + money(gross) + '</p>';
-  h += '<p>期间费用 ' + money(opex) + '｜折旧口径：' + (depMode === 'included' ? '已含在成本/期间费用，不再重复扣除' : '未含，已在营业利润中扣除 ' + money(dep)) + '｜营业利润 ' + money(opProfit) + '｜所得税 ' + money(tax) + '（税率 ' + taxRate.toFixed(2) + '%）｜<strong>净利润 ' + money(net) + '</strong></p>';
-  h += '<p>EBITDA（营业利润 + 折旧，参考）' + money(ebitda) + '</p>';
-  h += '<p style="margin-top:8px;"><strong>二、资产负债表</strong></p>';
-  h += '<p>资产总额 ' + money(asset) + '｜负债合计 ' + money(liab) + '（资产负债率 ' + debtRatio.toFixed(2) + '%）｜所有者权益 ' + money(equity) + '</p>';
-  h += '<p>平衡校验：' + money(asset) + ' − ' + money(liab) + ' − ' + money(equity) + ' = ' + money(asset - liab - equity) + ' ✓（仅验证资产负债表的会计恒等式）</p>';
+  var h = '<p style="margin-bottom:8px;"><strong>' + (__grEn ? 'Financial statements (unit: 10k CNY)' : '财务报表（单位：万元）') + '</strong></p>';
+  h += '<p style="margin-top:8px;"><strong>' + (__grEn ? '1. Income statement' : '一、利润表') + '</strong></p>';
+  h += __grEn
+    ? '<p>Revenue ' + money(rev) + ' | Cost of revenue ' + money(cost) + ' (cost ratio ' + costRate.toFixed(2) + '%) | Gross profit ' + money(gross) + '</p>'
+    : '<p>营业收入 ' + money(rev) + '｜营业成本 ' + money(cost) + '（成本率 ' + costRate.toFixed(2) + '%）｜毛利 ' + money(gross) + '</p>';
+  h += __grEn
+    ? '<p>Operating expenses ' + money(opex) + ' | Depreciation treatment: ' + (depMode === 'included' ? 'already inside cost/opex, not deducted again' : 'not included, deducted ' + money(dep) + ' in operating profit') + ' | Operating profit ' + money(opProfit) + ' | Income tax ' + money(tax) + ' (rate ' + taxRate.toFixed(2) + '%) | <strong>Net profit ' + money(net) + '</strong></p>'
+    : '<p>期间费用 ' + money(opex) + '｜折旧口径：' + (depMode === 'included' ? '已含在成本/期间费用，不再重复扣除' : '未含，已在营业利润中扣除 ' + money(dep)) + '｜营业利润 ' + money(opProfit) + '｜所得税 ' + money(tax) + '（税率 ' + taxRate.toFixed(2) + '%）｜<strong>净利润 ' + money(net) + '</strong></p>';
+  h += '<p>' + (__grEn ? 'EBITDA (operating profit + depreciation, reference) ' : 'EBITDA（营业利润 + 折旧，参考）') + money(ebitda) + '</p>';
+  h += '<p style="margin-top:8px;"><strong>' + (__grEn ? '2. Balance sheet' : '二、资产负债表') + '</strong></p>';
+  h += __grEn
+    ? '<p>Total assets ' + money(asset) + ' | Total liabilities ' + money(liab) + ' (debt ratio ' + debtRatio.toFixed(2) + '%) | Equity ' + money(equity) + '</p>'
+    : '<p>资产总额 ' + money(asset) + '｜负债合计 ' + money(liab) + '（资产负债率 ' + debtRatio.toFixed(2) + '%）｜所有者权益 ' + money(equity) + '</p>';
+  h += '<p>' + (__grEn ? 'Balance check: ' : '平衡校验：') + money(asset) + ' − ' + money(liab) + ' − ' + money(equity) + ' = ' + money(asset - liab - equity) + (__grEn ? ' ✓ (checks the balance-sheet identity only)' : ' ✓（仅验证资产负债表的会计恒等式）') + '</p>';
   // 三表勾稽桥接：利润表与现金流量表必须能解释资产负债表为何变化，不能只做表内自平衡。
   var nonCash0 = asset - cash0;
   var nonCashEnd = nonCash0 - dep + capex + wc; // 折旧减少非现金资产，资本开支与营运资本增加非现金资产
   var assetEnd = cashEnd + nonCashEnd;
   var equityEnd = equity + net - dividend;
   var bsGap = assetEnd - liab - equityEnd;
-  h += '<p style="margin-top:4px;">三表勾稽：期初非现金资产 ' + money(nonCash0) + ' − 折旧 ' + money(dep) + ' + 资本开支 ' + money(capex) + ' + 营运资本增加 ' + money(wc) + ' = 期末非现金资产 ' + money(nonCashEnd) + '；期末资产 = 期末现金 ' + money(cashEnd) + ' + 期末非现金资产 ' + money(nonCashEnd) + ' = <strong>' + money(assetEnd) + '</strong></p>';
-  h += '<p>期末权益 = 期初权益 ' + money(equity) + ' + 净利润 ' + money(net) + ' − 分红 ' + money(dividend) + ' = <strong>' + money(equityEnd) + '</strong>；负债按资产负债率随期初资产确定、本期不变 = ' + money(liab) + '；差额 ' + money(bsGap) + (Math.abs(bsGap) < 0.005 ? ' ✓' : ' ⚠') + '</p>';
-  h += '<p style="margin-top:8px;"><strong>三、现金流量表</strong></p>';
-  h += '<p>经营活动 ' + money(cfo) + '｜投资活动 ' + money(cfi) + '｜筹资活动 ' + money(cff) + '｜现金净增加额 ' + money(netCash) + '｜期末现金 ' + money(cashEnd) + '</p>';
-  h += '<p>间接法：净利润 ' + money(net) + ' + 折旧摊销 ' + money(dep) + ' − 营运资本增加 ' + money(wc) + ' = 经营活动现金流 ' + money(cfo) + ' ✓</p>';
-  if (opProfit <= 0) h += '<p style="color:var(--danger)">⚠ 营业利润为负（或为零），所得税按 0 处理，请核对成本与费用口径。</p>';
-  h += '<p style="font-size:12px;color:var(--text-muted);">说明：资产负债表的「资产 = 负债 + 权益」与现金流量表的「净利润 + 折旧 − 营运资本增加 = 经营现金流」各自恒成立；跨表勾稽依赖「期末负债不变、资产总额为期初口径、营运资本增加计入非现金资产」三项假设，差额不为 0 时上方会标 ⚠。同一组输入重复生成结果完全一致。</p>';
+  h += __grEn
+    ? '<p style="margin-top:4px;">Three-statement link: opening non-cash assets ' + money(nonCash0) + ' − depreciation ' + money(dep) + ' + capex ' + money(capex) + ' + increase in working capital ' + money(wc) + ' = closing non-cash assets ' + money(nonCashEnd) + '; closing assets = closing cash ' + money(cashEnd) + ' + closing non-cash assets ' + money(nonCashEnd) + ' = <strong>' + money(assetEnd) + '</strong></p>'
+    : '<p style="margin-top:4px;">三表勾稽：期初非现金资产 ' + money(nonCash0) + ' − 折旧 ' + money(dep) + ' + 资本开支 ' + money(capex) + ' + 营运资本增加 ' + money(wc) + ' = 期末非现金资产 ' + money(nonCashEnd) + '；期末资产 = 期末现金 ' + money(cashEnd) + ' + 期末非现金资产 ' + money(nonCashEnd) + ' = <strong>' + money(assetEnd) + '</strong></p>';
+  h += __grEn
+    ? '<p>Closing equity = opening equity ' + money(equity) + ' + net profit ' + money(net) + ' − dividends ' + money(dividend) + ' = <strong>' + money(equityEnd) + '</strong>; liabilities follow the opening asset base × debt ratio and stay flat in the period = ' + money(liab) + '; gap ' + money(bsGap) + (Math.abs(bsGap) < 0.005 ? ' ✓' : ' ⚠') + '</p>'
+    : '<p>期末权益 = 期初权益 ' + money(equity) + ' + 净利润 ' + money(net) + ' − 分红 ' + money(dividend) + ' = <strong>' + money(equityEnd) + '</strong>；负债按资产负债率随期初资产确定、本期不变 = ' + money(liab) + '；差额 ' + money(bsGap) + (Math.abs(bsGap) < 0.005 ? ' ✓' : ' ⚠') + '</p>';
+  h += '<p style="margin-top:8px;"><strong>' + (__grEn ? '3. Cash flow statement' : '三、现金流量表') + '</strong></p>';
+  h += __grEn
+    ? '<p>Operating ' + money(cfo) + ' | Investing ' + money(cfi) + ' | Financing ' + money(cff) + ' | Net increase in cash ' + money(netCash) + ' | Closing cash ' + money(cashEnd) + '</p>'
+    : '<p>经营活动 ' + money(cfo) + '｜投资活动 ' + money(cfi) + '｜筹资活动 ' + money(cff) + '｜现金净增加额 ' + money(netCash) + '｜期末现金 ' + money(cashEnd) + '</p>';
+  h += __grEn
+    ? '<p>Indirect method: net profit ' + money(net) + ' + depreciation & amortisation ' + money(dep) + ' − increase in working capital ' + money(wc) + ' = operating cash flow ' + money(cfo) + ' ✓</p>'
+    : '<p>间接法：净利润 ' + money(net) + ' + 折旧摊销 ' + money(dep) + ' − 营运资本增加 ' + money(wc) + ' = 经营活动现金流 ' + money(cfo) + ' ✓</p>';
+  if (opProfit <= 0) h += '<p style="color:var(--danger)">' + (__grEn ? '⚠ Operating profit is negative (or zero); income tax is treated as 0 — check the cost and expense basis.' : '⚠ 营业利润为负（或为零），所得税按 0 处理，请核对成本与费用口径。') + '</p>';
+  h += '<p style="font-size:12px;color:var(--text-muted);">' + (__grEn
+    ? 'Note: "assets = liabilities + equity" in the balance sheet and "net profit + depreciation − increase in working capital = operating cash flow" in the cash flow statement each hold on their own; the cross-statement link relies on three assumptions — closing liabilities unchanged, total assets at the opening basis, and the working-capital increase sitting in non-cash assets. A non-zero gap is flagged ⚠ above. The same inputs always reproduce identical results.'
+    : '说明：资产负债表的「资产 = 负债 + 权益」与现金流量表的「净利润 + 折旧 − 营运资本增加 = 经营现金流」各自恒成立；跨表勾稽依赖「期末负债不变、资产总额为期初口径、营运资本增加计入非现金资产」三项假设，差额不为 0 时上方会标 ⚠。同一组输入重复生成结果完全一致。') + '</p>';
   res.innerHTML = h;
 }
 gen();
@@ -455,7 +472,7 @@ function __generator_report_1Extras(force){
     if(!keys.length) return;
     var res=__generator_report_1ResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__generator_report_1_last<1000){
@@ -486,7 +503,7 @@ function __generator_report_1Export(){
         var box=document.querySelector('#generator_report_1Table');
         if(!box||!box.querySelector('tr')){
             var snap=__generator_report_1Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __generator_report_1Render(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -520,7 +537,7 @@ else document.addEventListener('DOMContentLoaded', __generator_report_1Boot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -533,5 +550,27 @@ else document.addEventListener('DOMContentLoaded', __generator_report_1Boot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['gen', 'copyRes'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

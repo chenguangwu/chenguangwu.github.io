@@ -359,7 +359,7 @@ function calc() {
   var balanceRaw = String(document.getElementById('balance').value||'').trim();
   var housePriceRaw = String(document.getElementById('housePrice').value||'').trim();
   var __hfEn0=false;
-  try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) __hfEn0=TBKit.util.isEn(); }catch(e){}
+  try{ if(window.__tbIsEnNow) __hfEn0=window.__tbIsEnNow(); }catch(e){}
   if(balanceRaw===''||housePriceRaw===''){
     var __miss=[];
     if(balanceRaw==='') __miss.push(__hfEn0?'account balance':'账户余额');
@@ -377,7 +377,7 @@ function calc() {
   // 同一结果区出现「−120 万」与「最高可贷 0 万」的矛盾。这里直接拒绝并给出带取值的提示。
   if(balanceWan < 0 || housePriceWan < 0){
     var __hfEn=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) __hfEn=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) __hfEn=window.__tbIsEnNow(); }catch(e){}
     var __parts=[];
     if(balanceWan<0) __parts.push(__hfEn ? 'account balance '+balanceRaw+' (×10,000 CNY)' : '账户余额 '+balanceRaw+' 万元');
     if(housePriceWan<0) __parts.push(__hfEn ? 'house price '+housePriceRaw+' (×10,000 CNY)' : '房屋总价 '+housePriceRaw+' 万元');
@@ -540,7 +540,7 @@ function toggleManualRules() {
 }
 
 function renderCityTable() {
-  var __ctEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var __ctEn=(window.__tbIsEnNow());
   var html = '<table><thead><tr><th>' + (__ctEn?'City':'城市') + '</th><th>' + (__ctEn?'Loan cap (¥10,000)':'贷款上限（万元）') + '</th><th>' + (__ctEn?'Balance multiple':'余额倍数') + '</th><th>' + (__ctEn?'Max term':'最长年限') + '</th></tr></thead><tbody>';
   var cities = ['北京','上海','广州','深圳','杭州','成都','武汉','南京','重庆','西安','苏州','天津'];
   for (var i = 0; i < cities.length; i++) {
@@ -728,7 +728,7 @@ function __housing_fund_loanExtras(force){
     if(!keys.length) return;
     var res=__housing_fund_loanResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__housing_fund_loan_last<1000){
@@ -763,7 +763,7 @@ function __housing_fund_loanExport(){
         if(!box||!box.querySelector('tr')){
             // F-N97：拒绝态没有业务明细表。导出按钮不能点了没反应 ——
             // 仍导出一份说明「本次输入无效」的可留档文件，避免用户误以为页面坏了。
-            var __en=false; try{ __en=TBKit.util.isEn(); }catch(e){}
+            var __en=false; try{ __en=window.__tbIsEnNow(); }catch(e){}
             var res=document.getElementById('result');
             var t=res?(res.textContent||'').replace(/\s+/g,' ').trim():'';
             if(t && TBKit.export && TBKit.export.csv){
@@ -812,7 +812,7 @@ else document.addEventListener('DOMContentLoaded', __housing_fund_loanBoot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -825,5 +825,27 @@ else document.addEventListener('DOMContentLoaded', __housing_fund_loanBoot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>
