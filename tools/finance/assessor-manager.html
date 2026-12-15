@@ -253,7 +253,11 @@ function calc(){
   if(dr>100) h+='<p style="color:var(--danger);">资不抵债：负债超过资产（资产负债率 &gt;100%）；示例模型仅按 &gt;80% 档计 0 分，不代表真实违约概率。</p>';
   h+='<p>示例合计：<strong style="font-size:28px;color:'+color+';">'+sc+'</strong>/100（六项得分直接相加、封顶 100；未加权、未校准）</p>';
   h+='<p>示例分档标签：<strong style="font-size:22px;color:'+color+';">'+grade+'</strong>（仅对应分数区间，不是信用评级结论）</p>';
-  h+='<p>示例授信算术：'+(limit>0?limit+'万元':'0 万元')+'（= 年营收 × 示例系数 '+mult+'；仅供教学，不是审批额度，也不代表可贷金额）</p>';
+  if(window.__tbIsEnNow && window.__tbIsEnNow()){
+h+='<p>Sample credit arithmetic: '+(limit>0?limit+'0k CNY':'0 CNY')+' (= annual revenue × sample factor '+mult+'; teaching only, not an approved limit and not an amount you can borrow)</p>';
+}else{
+h+='<p>示例授信算术：'+(limit>0?limit+'万元':'0 万元')+'（= 年营收 × 示例系数 '+mult+'；仅供教学，不是审批额度，也不代表可贷金额）</p>';
+}
   h+='<p style="color:var(--text-muted);">本页不输出催收阶段、上门或诉讼等动作建议；真实业务应由使用方引入经过验证且符合适用规则的模型，并保留人工复核。</p>';
   const __g1=h;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
@@ -411,7 +415,7 @@ function __assessor_managerExtras(force){
     if(!keys.length) return;
     var res=__assessor_managerResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__assessor_manager_last<1000){
@@ -449,7 +453,7 @@ function __assessor_managerExport(){
         var box=document.querySelector('#assessor_managerTable');
         if(!box||!box.querySelector('tr')){
             var snap=__assessor_managerSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __assessor_managerRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -483,7 +487,7 @@ else document.addEventListener('DOMContentLoaded', __assessor_managerBoot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ ifwindow.__tbIsEnNow() en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -496,5 +500,27 @@ else document.addEventListener('DOMContentLoaded', __assessor_managerBoot);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>
