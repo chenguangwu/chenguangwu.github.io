@@ -5,3 +5,5 @@
 - 方案：先确定需要预测的起点、终点和具体模型版本，逐项核实该模型的变量、权重、分数切点与概率来源；补齐必需输入并分别计算，或在不能验证时暂停输出 6 个月分层/死亡率。同步两页、表格、FAQ、SEO 和导出，避免仅修改标签或阈值。
 - 验证：由专科按原始评分卡准备多组独立手算样例，覆盖不同心衰/心梗史及 PCI 状态、各切点和缺失值；两页与对应模型及时间窗逐项对照。
 - 依据：[AHA 出院后六个月评分卡](https://professional.heart.org/-/media/PHD-Files-2/Science-News/a/ACC-AHA-Pocket-Guideline-Based-on-2007-Guideline-Revision-Mgmt-of-Patients-Unstable-Angina-NSTEMI.pdf?sc_lang=en#page=14)、[2004 出院后死亡模型](https://pubmed.ncbi.nlm.nih.gov/15187054/)、[Fox 2006 入院后六个月研究](https://pubmed.ncbi.nlm.nih.gov/17032691/)。
+
+GRACE 出院至 6 个月评分卡（Eagle 2004 出院模型 / AHA-ACC 口袋指南）使用另一套变量与权重（含既往心衰、既往心梗、院内 PCI），不能把入院 GRACE 总分换成 6 个月切点；grace-score 与 rater-risk-3 均停止输出 6 个月分层与死亡率，只保留院内终点并注明需另一评分卡。

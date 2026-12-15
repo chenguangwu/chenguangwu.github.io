@@ -314,16 +314,13 @@ const CASES = [
   "slug": "cardiology/has-bled",
   "radios": {
     "htn": "1",
-    "stroke": "1", "bleed": "0", "inr": "0", "elderly": "0"
+    "stroke": "1", "bleed": "0", "inr": "0", "elderly": "0",
+    "renal": "no", "liver": "no", "drugs": "yes", "alcohol": "yes"
   },
-  "checkIds": [
-    "drugs",
-    "alcohol"
-  , "factorsConfirmed"],
   "expect": [
     "未提供（取决于研究队列）"
   ],
-  "ref": "HAS-BLED 九项各 1 分：高血压 1 + 卒中史 1 + 合并抗血小板/NSAIDs 1 + 酗酒 1 = 4 分 → 高危（出血风险 8.70%）"
+  "ref": "HAS-BLED 九项各 1 分：高血压 1 + 卒中史 1 + 合并抗血小板/NSAIDs 1 + 酗酒 1 = 4 分 → 高危（出血风险 8.70%）。三态改造后 drugs/alcohol 通过 radio 注入 yes，肝/肾显式选 no，INR 选 inr0（稳定）⇒ 无未知项、正常出分。"
 },
 {
   "slug": "cardiology/holter-grading",
@@ -675,8 +672,7 @@ const CASES = [
 {
   "slug": "cardiology/has-bled",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/has-bled.html','utf8');var en=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/cardiology/has-bled.json','utf8');var zhOk=h.indexOf('3 分为中风险（加强监测）')<0&&h.indexOf('0 至 1 分为低出血风险、2 分为中等出血风险、3 分及以上为高出血风险')>=0;var enOk=en.indexOf('3 medium (closer monitoring)')<0&&en.indexOf('0-1 low bleeding risk, 2 moderate, >=3 high bleeding risk')>=0;document.getElementById('__tbProbe').textContent='HASBLED78 '+(zhOk&&enOk?'OK':'BAD');"],
-  "checkIds": ["factorsConfirmed"],
-  "expect": ["HASBLED78 OK"],
+    "expect": ["HASBLED78 OK"],
   "ref": "03-78 HAS-BLED 三处分级口径统一：计算分支与分级表均为 0–1 低/2 中等/≥3 高危，唯公式说明写「0–2 低、3 中、≥4 高」。本批公式说明中文 + EN 词典同步改到一致口径。源码形态哨兵：旧中文/旧英文串消失、新串出现；默认态不产哨兵（仅 clicks 读源码），零逃生。"
 },
 {
@@ -1107,9 +1103,8 @@ const CASES = [
 },
 {
   "slug": "cardiology/has-bled",
-  "radios": { "htn": "0", "stroke": "0", "bleed": "0", "inr": "0", "elderly": "0" },
-  "checkIds": ["factorsConfirmed"],
-  "expect": ["评分不等于抗凝许可"],
+  "radios": { "htn": "0", "stroke": "0", "bleed": "0", "inr": "0", "elderly": "0", "renal": "no", "liver": "no", "drugs": "no", "alcohol": "no" },
+    "expect": ["评分不等于抗凝许可"],
   "ref": "03-166 低分不得表述为可安全抗凝：5 项全否为 0 分，旧版写“可安全启动/继续抗凝治疗”；现限定为出血风险提示，并新增“评分不等于抗凝许可”总提示。"
 },
 {
@@ -1222,6 +1217,24 @@ const CASES = [
   ,{ slug: "cardiology/chads2-vasc", inputs: { sex: "m", age: "0" }, clicks: ["calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='AFLOW '+((h.indexOf('低评分·需评估')>=0&&h.indexOf('无需口服抗凝药')<0&&h.indexOf('不给出处方')>=0)?'OK':'BAD');"], expect: ["AFLOW OK"], ref: "第516批：男性 0 分不再直接写「无需 OAC」，改为低评分仍需临床评估。" },
   { slug: "cardiology/chads2-vasc", inputs: { sex: "m", age: "2", chf: "1", htn: "1", dm: "1", stroke: "1", vasc: "1" }, checkIds: ["chf","htn","dm","stroke","vasc"], clicks: ["calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='AFHIGH '+((h.indexOf('较高·需评估')>=0&&h.indexOf('不构成个体处方')>=0&&h.indexOf('推荐口服抗凝药')<0)?'OK':'BAD');"], expect: ["AFHIGH OK"], ref: "第516批：高分不再推荐具体药物，改为讨论提示并明确不构成个体处方。" }
 
+  ,{
+  "slug": "cardiology/grace-score",
+  "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/cardiology/grace-score.html','utf8');var ok=h.indexOf('约 138 分')<0&&h.indexOf('1.47 mg/dL')>=0&&h.indexOf('= 146 分')>=0&&h.indexOf('本页不计算')>=0&&h.indexOf('6个月死亡分层')<0;document.getElementById('__tbProbe').textContent='GRACE6M '+(ok?'OK':'BAD');"],
+  "expect": ["GRACE6M OK"],
+  "ref": "第733批·卡：正文算例肌酐未标单位且 138 分与页面口径不符（页面单位 mg/dL，130 µmol/L≈1.47 mg/dL 实际得 146 分、>140 属高危）；同时按 Fox 2006/Eagle 2004 口径停止用院内总分推 6 个月分层，改为「本页不计算」。"
+},
+{
+  "slug": "cardiology/rater-risk-3",
+  "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/cardiology/rater-risk-3.html','utf8');var ok=h.indexOf('6 个月死亡分层：')<0&&h.indexOf('本页只做院内终点')>=0&&h.indexOf('risk6m')<0&&h.indexOf('mort6m')<0;document.getElementById('__tbProbe').textContent='RATER6M '+(ok?'OK':'BAD');"],
+  "expect": ["RATER6M OK"],
+  "ref": "第733批·卡：rater-risk-3 同样把院内总分套 6 个月切点（≤88/89–118/>118）却从不输出，属死代码与错误口径；现仅保留院内终点并注明出院后需另一套评分卡。"
+},
+{
+  "slug": "cardiology/nyha-classification",
+  "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/cardiology/nyha-classification.html','utf8');var ok=h.indexOf('高死亡风险；')<0&&h.indexOf('1年内死亡或再住院风险显著升高（Bittner标准）')<0&&h.indexOf('轻度/代偿良好</td>')<0&&h.indexOf('仅记录距离')>=0&&h.indexOf('Bittner 1993')>=0;document.getElementById('__tbProbe').textContent='NYHADIST '+(ok?'OK':'BAD');"],
+  "expect": ["NYHADIST OK"],
+  "ref": "第733批·卡：6MWT 四档与「<300 m 一年死亡/再住院风险升高」源自 Bittner 1993 SOLVD 特定队列与 ATS 2002 声明，属群体关联；页面改为分段记录距离，不再给「代偿良好/极重度」等级或死亡风险结论。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
