@@ -42,7 +42,7 @@ window.INDUSTRY_INFO = {
   'structural'           : { name: '结构工程', icon: '🏗️', hot: 443365 },
   'electromagnetism'     : { name: '电磁学', icon: '⚡', hot: 432468 },
   'kinematics'           : { name: '运动学', icon: '🏃', hot: 429955 },
-  'tax'                  : { name: '税务', icon: '💸', hot: 419981 },
+  'tax'                  : { name: '税务', icon: '💸', hot: 419985 },
   'nuclear'              : { name: '核物理', icon: '☢️', hot: 413883 },
   'construction'         : { name: '建筑地产', icon: '🏗️', hot: 409251 },
   'investment'           : { name: '投资理财', icon: '💹', hot: 405575 },

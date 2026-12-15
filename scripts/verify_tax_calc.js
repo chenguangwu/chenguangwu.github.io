@@ -708,6 +708,7 @@ const CASES = [
     inputs: { price: "", disc: "", r: "" },
     expect: ["请填写「原价（不含税）」后再计算。"],
     ref: "空态守卫：首项 price 不合规 ⇒ 提示原价（不含税）；默认 200/20/13 不触发。第653批标签补「不含税」口径。" },
+  { slug: "tax/tax-on-discount", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/tax/tax-on-discount.html','utf8');var ok=h.indexOf('默认原价为不含税价')>=0&&h.indexOf('价税分离')>=0&&h.indexOf('不构成开票或纳税申报依据')>=0&&h.indexOf('财税〔2016〕36号附件1第四十三条')>=0&&h.indexOf('国税函〔2010〕56号')>=0&&h.indexOf('PRC VAT Interim Regulations, Art. 5')<0&&h.indexOf('PRC VAT Interim Regulations, Art. 6')<0&&h.indexOf('通常按折扣后实际成交额计税')<0&&h.indexOf('直接价格折扣降低计税基数更省')<0&&h.indexOf('含税标价能直接输入本页吗')>=0;document.getElementById('__tbProbe').textContent='TAXDISC '+(ok?'OK':'BAD');"], expect: ["TAXDISC OK"], ref: "第774批：明确默认原价不含税、含税标价先价税分离；折扣开票/返现规则限定为中国增值税并引财税〔2016〕36号附件1第43条、国税函〔2010〕56号，删除错误法条引用与绝对化结论，标注简化估算不构成开票依据。" },
 
   { slug: "tax/vat-from-exclusive",
     inputs: { ex: "", r: "" },
