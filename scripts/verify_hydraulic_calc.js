@@ -1550,7 +1550,7 @@ const CASES = [
   { slug:"hydraulic/calc-pressure-capacity", inputs:{"p0":"9","p1":"12","p2":"21","dv":"5","proc":"iso","pUnit":"gauge","patm":"0.1013"}, expect:["表压→绝压","15.59","17.93"], ref:"表压 9/12/21 MPa 加大气压 0.1013 后按绝压 9.1013/12.1013/21.1013 计算：V₀=5×12.1013×21.1013/[9.1013×(21.1013−12.1013)]≈15.59 L，推荐 17.93 L。绝压默认 9/12/21 得 15.00/17.25，不命中。" },
   { slug:"hydraulic/calc-pressure-capacity", inputs:{"p0":"9","p1":"12","p2":"21","dv":"5","proc":"iso","pUnit":"gauge","patm":"0"}, expect:["大气压须为大于 0"], ref:"表压换算依赖大气压，0 或非有限应中止，避免把表压直接当绝压。" },
   { slug:"hydraulic/detector-22", inputs:{"nas1":"2000000","nas2":"300000","nas3":"40000","nas4":"6000","nas5":"2000"}, expect:["超出 NAS 0–12 表范围","超上限"], ref:"5-15μm 200 万颗已超过 NAS 12 的 1,024,000 上限；旧实现直接截断为 NAS 12 并可能评「偏高」。修复后明确超表范围。" },
-  { slug:"hydraulic/detector-22", inputs:{"iso4":"2000000","iso6":"500000","iso14":"100000"}, expect:["不符合","系统适用性按 ISO 三档代码逐项全部满足判定"], ref:"≥4/≥6/≥14 分别 2M/500k/100k（满足累计递减），三档代码均超 22；伺服目标 16/14/11 仅第三档超。旧实现只看 ≥6μm 会误判符合，修复后逐档比较为不符合。" },
+  { slug:"hydraulic/detector-22", inputs:{"iso4":"2000000","iso6":"500000","iso14":"100000"}, expect:["不符合","21/19/17","系统适用性按 ISO 三档代码逐项全部满足判定"], ref:"第772批：每100mL 2M/500k/100k → 每mL 20000/5000/1000 → 21/19/17；三档均超伺服目标 16/14/11，逐档比较为不符合。" },
   { slug:"hydraulic/flow-1", inputs:{"qavg":"50","k":"0.2","qdry":"-5","days":"365"}, expect:["枯水期流量不能为负值","无来水请填 0"], ref:"负枯水流量旧实现按占比 0 并跳过提示；修复后拒绝负值并指引零来水填 0。" },
   { slug:"hydraulic/flow-1", inputs:{"qavg":"50","k":"0.2","qdry":"0","days":"365"}, expect:["不可计算","无枯水来水"], ref:"枯水流量 0 时占比无定义，旧实现显示 0% 且不提示；修复后标不可计算并提示外源补水。" },
   { slug:"hydraulic/calc-54", inputs:{"g":"39.24","bw":"2","hg":"3","h":"2","f":"1","hw":"0"}, expect:["临界状态","不能据此判定可靠自重关闭"], ref:"G=39.24 kN、P=39.24 kN、T=39.24 kN ⇒ 闭门力 0；旧实现走正值分支称可靠自重关闭。修复后标临界平衡，不给可靠结论。" },
@@ -1608,12 +1608,13 @@ const CASES = [
   { slug:"hydraulic/pressure-drop", inputs:{"P":"1.6","D":"200","sigma":"137","add":"1.5"}, expect:["取整参考壁厚","非标准规格"], ref:"0.5 mm 档只是计算取整值，不能称标准规格；实际可采购壁厚须按选定标准/厂家规格表核定。" },
   { slug:"hydraulic/density-4", inputs:{"rdDesign":"1.75","rdWet":"2.05","w":"12.5","kDesign":"98","wop":"-1","wtol":"2"}, expect:["最优含水量不小于0","允许偏差"], ref:"最优含水量为负值无物理意义；旧实现允许并参与 ±2% 判定。修复后拒绝并说明容差范围。" },
   { slug:"hydraulic/density-4", inputs:{"rdDesign":"1.75","rdWet":"2.05","w":"12.5","kDesign":"98","wop":"13","wtol":"0"}, expect:["超出±0.0%","偏湿"], ref:"允许偏差=0 时 Δw=-0.5% 必超差；旧实现固定 ±2% 会误判合格。容差改为项目可输入。" },
-  { slug:"hydraulic/detector-22", inputs:{"iso4":"250000","iso6":"32000","iso14":"4000"}, expect:["16/13/9","换算每 mL"], ref:"输入按每 100 mL，ISO 代码表按每 mL：2500/320/40 → 16/13/9；旧实现直接用 250000 查表得 21/19/16，等级严重偏高。" },
+  { slug:"hydraulic/detector-22", inputs:{"iso4":"250000","iso6":"32000","iso14":"4000"}, expect:["18/16/12","换算每 mL"], ref:"第772批按 ISO 4406:1999 表1：输入每100mL 250000/32000/4000 → 每mL 2500/320/40，上界含于本级 → 18/16/12；旧表数值偏大10倍误得16/13/9。" },
+  { slug:"hydraulic/detector-22", inputs:{"iso4":"130000","iso6":"64000","iso14":"8000"}, expect:["17/16/13","换算每 mL"], ref:"第772批边界：每mL 1300/640/80 恰落在 17/16/13 区间上界，须归入本级。" },
   { slug:"hydraulic/lifespan", inputs:{p:"1",t:"-55",v:"0"}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/lifespan.html','utf8');var ok=h.indexOf('if(p<0||t<-60||v<0)return;')>=0;document.getElementById('__tbProbe').textContent='HYD60 '+(ok?'OK':'BAD');"], expect:["HYD60 OK"], ref:"主计算允许温度 ≥−60℃，历史保存原仍在 t<−50 处返回，−55℃ 可算却不可存；修复后保存分支与主计算同为 −60℃，探针读源码断言两处门槛一致。" },
   { slug:"hydraulic/lifespan", inputs:{p:"1",t:"20",v:"0",medium:"oil",pos:"piston"}, expect:["只表示静止"], ref:"第512批：零速度不再直接按往复活塞推荐；须选择静密封或填实际速度。" },
   { slug:"hydraulic/lifespan", inputs:{p:"1",t:"20",v:"0",medium:"oil",pos:"static"}, expect:["静密封首选 O 圈"], ref:"第512批：速度为 0 且选择静密封时按静密封工况正常输出。" },
-  { slug:"hydraulic/lifespan", inputs:{p:"1",t:"20",v:"-1",medium:"oil",pos:"piston"}, expect:["不得为负"], ref:"第512批：负速度提示只说明速度大小不得为负，不再把 0 与静止混在同一句。" }
-
+  { slug:"hydraulic/lifespan", inputs:{p:"1",t:"20",v:"-1",medium:"oil",pos:"piston"}, expect:["不得为负"], ref:"第512批：负速度提示只说明速度大小不得为负，不再把 0 与静止混在同一句。" },
+  { slug: "hydraulic/detector-22", inputs: { iso4: "250000", iso6: "32000", iso14: "4000" }, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/detector-22.html','utf8');var ok=h.indexOf('大于下限、至多不超过上限')>=0&&h.indexOf('{code:18,min:1300,max:2500}')>=0&&h.indexOf('fmtISOCode')>=0&&h.indexOf('250,000 个/100mL = 2,500 个/mL → 代码 18')>=0&&h.indexOf('原始计数少于 20 颗')>=0&&h.indexOf('SAE AS4059')>=0&&h.indexOf('实测颗粒数（个/100mL）')>=0;document.getElementById('__tbProbe').textContent='TB772 '+((ok)?'OK':'BAD');"], expect: ["TB772 OK"], ref: "第772批：detector-22 ISO 4406:1999 表1 修正为每mL正确区间且上界含于本级，示例统一每100mL口径，补<20颗≥前缀与NAS历史标准/目标参考声明。" },
 ];;;;;;;;;;;;;
 
 // ---------------------------------------------------------------- main

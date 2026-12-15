@@ -23,7 +23,7 @@ window.INDUSTRY_INFO = {
   'machinery'            : { name: '机械制造', icon: '⚙️', hot: 706572 },
   'sports'               : { name: '体育竞技', icon: '⚽', hot: 685233 },
   'math'                 : { name: '数学计算', icon: '🧮', hot: 610383 },
-  'hydraulic'            : { name: '水利工程', icon: '💧', hot: 605474 },
+  'hydraulic'            : { name: '水利工程', icon: '💧', hot: 605472 },
   'automotive'           : { name: '汽车交通', icon: '🚗', hot: 598407 },
   'materials'            : { name: '材料科学', icon: '🧱', hot: 537636 },
   'general'              : { name: '通用工程', icon: '🛠️', hot: 520273 },
