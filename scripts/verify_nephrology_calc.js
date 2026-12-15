@@ -49,20 +49,20 @@ const CASES = [
 // ===== 第267批·卡2：尿钠留空不得按 0 参与 FENa/UAG =====
 {
   "slug": "nephrology/urine-electrolyte",
-  "clicks": ["document.getElementById('uNa').value='';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('请检查以下字段')>=0&&t.indexOf('尿钠')>=0&&t.indexOf('FENa')<0;if(!ok) throw new Error('UEMISS BAD '+t.slice(0,120));"],
+  "clicks": ["document.getElementById('uNa').value='';calc();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('请检查以下字段')>=0&&t.indexOf('尿钠')>=0&&t.indexOf('FENa')<0;if(!ok) throw new Error('UEMISS BAD '+t.slice(0,120));"],
   "expect": ["请检查以下字段"],
   "ref": "第267批·卡2：尿钠留空时列出缺失字段并停止计算，不再用 0 生成 FENa 0%/低尿钠/肾前性提示；旧实现 parseFloat||0 把未检测当零。"
 },
 // ===== 第267批：尿电解质 UAG 酸中毒前提 =====
 {
   "slug": "nephrology/urine-electrolyte",
-  "clicks": ["document.getElementById('sampleMode').value='24h';document.getElementById('uVol').value='2468';document.getElementById('uNa').value='50';document.getElementById('uK').value='40';document.getElementById('uCl').value='100';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('24h混匀尿样')>=0&&t.indexOf('FENa')>=0&&t.indexOf('不作计算')>=0;if(!ok) throw new Error('UEUAG BAD '+t.slice(0,160));"],
+  "clicks": ["document.getElementById('sampleMode').value='24h';document.getElementById('uVol').value='2468';document.getElementById('uNa').value='50';document.getElementById('uK').value='40';document.getElementById('uCl').value='100';calc();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('24h混匀尿样')>=0&&t.indexOf('FENa')>=0&&t.indexOf('不作计算')>=0;if(!ok) throw new Error('UEUAG BAD '+t.slice(0,160));"],
   "expect": ["123"],
   "ref": "第746批：24h 混匀尿样模式计算 24h 排泄量（50×2.468≈123），不计算 FENa/UAG；UAG 条件化文案在即时尿模式断言。"
 },
 {
   "slug": "nephrology/urine-electrolyte",
-  "clicks": ["document.getElementById('uNa').value='50';document.getElementById('uK').value='40';document.getElementById('uCl').value='90';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('零值，处于中性区间')>=0&&t.indexOf('提示肾性产NH₄⁺减少（RTA）')<0;if(!ok) throw new Error('UEZERO BAD '+t.slice(0,160));"],
+  "clicks": ["document.getElementById('uNa').value='50';document.getElementById('uK').value='40';document.getElementById('uCl').value='90';calc();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('零值，处于中性区间')>=0&&t.indexOf('提示肾性产NH₄⁺减少（RTA）')<0;if(!ok) throw new Error('UEZERO BAD '+t.slice(0,160));"],
   "expect": ["零值，处于中性区间"],
   "ref": "第267批·卡5 + 第746批：UAG=0 按中性区间并注明 UAG 是尿铵间接估计，不再归入「正值→RTA」；现仅在即时尿模式计算 UAG。"
 },
@@ -75,51 +75,51 @@ const CASES = [
 },
 {
   "slug": "nephrology/uacr",
-  "clicks": ["document.getElementById('albumin').value='0';document.getElementById('ucr').value='8.8';calc();var t=document.getElementById('result').textContent;if(t.indexOf('可能低于检验方法检出限')<0) throw new Error('UACRZERO BAD '+t.slice(0,120));"],
+  "clicks": ["document.getElementById('albumin').value='0';document.getElementById('ucr').value='8.8';calc();var t=document.getElementById('result').innerHTML;if(t.indexOf('可能低于检验方法检出限')<0) throw new Error('UACRZERO BAD '+t.slice(0,120));"],
   "expect": ["可能低于检验方法检出限"],
   "ref": "第266批·卡2：白蛋白为 0 仍按 A1 显示，但补「可能低于检出限/稀释影响，请核对检验报告并复测」说明；旧实现只显示正常范围，用户会把 0 当成真实阴性。"
 },
 // ===== 第265批：肾病综合征 去无依据85% / 仅记录项说明 =====
 {
   "slug": "nephrology/nephrotic-syndrome",
-  "clicks": ["document.getElementById('age').value='middle';document.getElementById('onset').value='insidious';document.getElementById('lm').value='membranous';document.getElementById('if').value='igg_gb';document.getElementById('em').value='unknown';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('膜性肾病(MN)')>=0&&t.indexOf('85%')<0&&t.indexOf('没有经校验的百分比')>=0;if(!ok) throw new Error('NSMATCH BAD '+t.slice(0,160));"],
+  "clicks": ["document.getElementById('age').value='middle';document.getElementById('onset').value='insidious';document.getElementById('lm').value='membranous';document.getElementById('if').value='igg_gb';document.getElementById('em').value='unknown';calc();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('膜性肾病(MN)')>=0&&t.indexOf('85%')<0&&t.indexOf('没有经校验的百分比')>=0;if(!ok) throw new Error('NSMATCH BAD '+t.slice(0,160));"],
   "expect": ["膜性肾病(MN)"],
   "ref": "第265批·卡3：膜性肾病结果只给「规则条件：高匹配」，不再出现无来源的「匹配度约 85%」，并明确匹配等级来自本页启发式规则、无经校验百分比。"
 },
 {
   "slug": "nephrology/nephrotic-syndrome",
-  "clicks": ["document.getElementById('age').value='child';document.getElementById('onset').value='insidious';document.getElementById('lm').value='normal';document.getElementById('if').value='negative';document.getElementById('em').value='unknown';document.getElementById('hypertension').checked=true;calc();var t=document.getElementById('result').textContent;if(t.indexOf('不参与分型规则：高血压')<0) throw new Error('NSHTN BAD '+t.slice(0,160));"],
+  "clicks": ["document.getElementById('age').value='child';document.getElementById('onset').value='insidious';document.getElementById('lm').value='normal';document.getElementById('if').value='negative';document.getElementById('em').value='unknown';document.getElementById('hypertension').checked=true;calc();var t=document.getElementById('result').innerHTML;if(t.indexOf('不参与分型规则：高血压')<0) throw new Error('NSHTN BAD '+t.slice(0,160));"],
   "expect": ["不参与分型规则：高血压"],
   "ref": "第265批·卡2：勾选高血压时结果明确标注「仅作记录、不参与分型规则」，不再让用户误以为影响分型；旧实现读取后完全未使用也无说明。"
 },
 {
   "slug": "nephrology/nephrotic-syndrome",
-  "clicks": ["document.getElementById('age').value='child';document.getElementById('onset').value='insidious';document.getElementById('lm').value='normal';document.getElementById('if').value='negative';document.getElementById('em').value='unknown';var r=document.getElementById('steroidDepend');r.checked=true;var q=document.querySelector.bind(document);document.querySelector=function(sel){if(sel==='input[name=steroidStatus]:checked')return r;return q(sel);};calc();var t=document.getElementById('result').textContent;if(t.indexOf('不参与分型规则：激素依赖')<0) throw new Error('NSSD BAD '+t.slice(0,160));"],
+  "clicks": ["document.getElementById('age').value='child';document.getElementById('onset').value='insidious';document.getElementById('lm').value='normal';document.getElementById('if').value='negative';document.getElementById('em').value='unknown';var r=document.getElementById('steroidDepend');r.checked=true;var q=document.querySelector.bind(document);document.querySelector=function(sel){if(sel==='input[name=steroidStatus]:checked')return r;return q(sel);};calc();var t=document.getElementById('result').innerHTML;if(t.indexOf('不参与分型规则：激素依赖')<0) throw new Error('NSSD BAD '+t.slice(0,160));"],
   "expect": ["不参与分型规则：激素依赖"],
   "ref": "第265批·卡2：激素依赖同样标明仅记录不参与规则；旧实现 steroidDepend 变量读取后未参与任何分支。"
 },
 // ===== 第264批：肾性贫血 EPO 零值/铁未评估/达标不给可执行剂量 =====
 {
   "slug": "nephrology/renal-anemia-epo",
-  "clicks": ["document.getElementById('ferritin').value='0';document.getElementById('tsat').value='25';calc();var t=document.getElementById('result').textContent;if(t.indexOf('零值建议复核检验报告')<0) throw new Error('RAZERO BAD '+t.slice(0,80));"],
+  "clicks": ["document.getElementById('ferritin').value='0';document.getElementById('tsat').value='25';calc();var t=document.getElementById('result').innerHTML;if(t.indexOf('零值建议复核检验报告')<0) throw new Error('RAZERO BAD '+t.slice(0,80));"],
   "expect": ["零值建议复核检验报告"],
   "ref": "第264批·卡3：铁蛋白为 0 时缺铁分支必须带「零值建议复核检验报告」提示；旧实现 zeroNote 只拼到中文串尾部，英文分支丢失提示。"
 },
 {
   "slug": "nephrology/renal-anemia-epo",
-  "clicks": ["globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('ferritin').value='0';document.getElementById('tsat').value='25';calc();var t=document.getElementById('result').textContent;if(t.indexOf('Zero value: verify against the lab report')<0) throw new Error('RAZEROEN BAD '+t.slice(0,80));"],
+  "clicks": ["globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('ferritin').value='0';document.getElementById('tsat').value='25';calc();var t=document.getElementById('result').innerHTML;if(t.indexOf('Zero value: verify against the lab report')<0) throw new Error('RAZEROEN BAD '+t.slice(0,80));"],
   "expect": ["Zero value: verify against the lab report"],
   "ref": "第264批·卡3：英文态零值同样提示复核检验报告；旧实现英文分支没有 zeroNote。"
 },
 {
   "slug": "nephrology/renal-anemia-epo",
-  "clicks": ["document.getElementById('ferritin').value='';document.getElementById('tsat').value='';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('先评估铁状态')>=0&&t.indexOf('EPO单次剂量 (IU)')<0&&t.indexOf('减量25%')<0;if(!ok) throw new Error('RAIRON BAD '+t.slice(0,120));"],
+  "clicks": ["document.getElementById('ferritin').value='';document.getElementById('tsat').value='';calc();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('先评估铁状态')>=0&&t.indexOf('EPO单次剂量 (IU)')<0&&t.indexOf('减量25%')<0;if(!ok) throw new Error('RAIRON BAD '+t.slice(0,120));"],
   "expect": ["先评估铁状态"],
   "ref": "第264批·卡3/卡5：铁蛋白与 TSAT 都未填时只提示先评估铁状态，不给 EPO 数值也不展示剂量调整指令；旧实现铁未评估仍输出具体剂量与调整原则。"
 },
 {
   "slug": "nephrology/renal-anemia-epo",
-  "clicks": ["document.getElementById('hgb').value='115';document.getElementById('targetHgb').value='110';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('关于剂量调整')>=0&&t.indexOf('减量25%')<0&&t.indexOf('暂停EPO')<0;if(!ok) throw new Error('RANOTNEED BAD '+t.slice(0,120));"],
+  "clicks": ["document.getElementById('hgb').value='115';document.getElementById('targetHgb').value='110';calc();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('关于剂量调整')>=0&&t.indexOf('减量25%')<0&&t.indexOf('暂停EPO')<0;if(!ok) throw new Error('RANOTNEED BAD '+t.slice(0,120));"],
   "expect": ["关于剂量调整"],
   "ref": "第264批·卡5：HGB 达标（暂不需要 EPO）时不展示可执行的增减量/暂停恢复指令，只保留个体化说明；旧实现无条件展示「EPO剂量调整原则」清单。"
 },
@@ -851,25 +851,25 @@ const CASES = [
 },
 {
   "slug":"nephrology/ca-p-product",
-  "clicks":["var sv=function(id,v){document.getElementById(id).value=v;};sv('calcium','2.1');sv('phosphorus','1.9');sv('albumin','35');sv('ckdStage','g4');sv('pth','250');sv('pthULN','65');calc();var t=document.getElementById('result').textContent;var bad=['充分透析','低钙透析液','碳酸镧','骨化三醇','活性维生素D（骨化三醇'].filter(function(x){return t.indexOf(x)>=0});var ok=t.indexOf('管理讨论要点（教育性，非处方）')>=0&&t.indexOf('血磷高于参考范围')>=0&&bad.length===0;document.getElementById('__tbProbe').textContent='CP752a '+(ok?'OK':'BAD '+bad.join(','));"],
+  "clicks":["var sv=function(id,v){document.getElementById(id).value=v;};sv('calcium','2.1');sv('phosphorus','1.9');sv('albumin','35');sv('ckdStage','g4');sv('pth','250');sv('pthULN','65');calc();var t=document.getElementById('result').innerHTML;var bad=['充分透析','低钙透析液','碳酸镧','骨化三醇','活性维生素D（骨化三醇'].filter(function(x){return t.indexOf(x)>=0});var ok=t.indexOf('管理讨论要点（教育性，非处方）')>=0&&t.indexOf('血磷高于参考范围')>=0&&bad.length===0;document.getElementById('__tbProbe').textContent='CP752a '+(ok?'OK':'BAD '+bad.join(','));"],
   "expect":["CP752a OK"],
   "ref":"第752批：G4 非透析高磷结果不得出现透析措施或具体药物处方，只给专科评估的管理讨论要点。"
 },
 {
   "slug":"nephrology/ca-p-product",
-  "clicks":["var sv=function(id,v){document.getElementById(id).value=v;};sv('calcium','2.2');sv('phosphorus','1.8');sv('albumin','40');sv('ckdStage','g5');sv('pth','250');sv('pthULN','65');calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('非透析 CKD G3a–G5 的 iPTH 最优水平未知')>=0&&t.indexOf('不设统一目标')>=0&&t.indexOf('单次偏高不等于确诊继发性甲旁亢')>=0&&t.indexOf('150-675')<0&&t.indexOf('2–9×')<0;document.getElementById('__tbProbe').textContent='CP752b '+(ok?'OK':'BAD');"],
+  "clicks":["var sv=function(id,v){document.getElementById(id).value=v;};sv('calcium','2.2');sv('phosphorus','1.8');sv('albumin','40');sv('ckdStage','g5');sv('pth','250');sv('pthULN','65');calc();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('非透析 CKD G3a–G5 的 iPTH 最优水平未知')>=0&&t.indexOf('不建议设统一目标')>=0&&t.indexOf('单次值不等于继发性甲旁亢')>=0&&t.indexOf('150-675')<0&&t.indexOf('2–9×')<0;document.getElementById('__tbProbe').textContent='CP752b '+(ok?'OK':'BAD');"],
   "expect":["CP752b OK"],
   "ref":"第752批：G5 非透析 iPTH 不套用 150–675 或 2–9 倍目标，改为最优水平未知+不设统一目标+不凭单次值确诊。"
 },
 {
   "slug":"nephrology/ca-p-product",
-  "clicks":["var sv=function(id,v){document.getElementById(id).value=v;};sv('calcium','2.2');sv('phosphorus','1.8');sv('albumin','40');sv('ckdStage','dialysis');sv('pth','300');sv('pthULN','');calc();var t1=document.getElementById('result').textContent;var ok1=t1.indexOf('未提供实验室参考上限')>=0&&t1.indexOf('150-675')<0;sv('pthULN','75');calc();var t2=document.getElementById('result').textContent;var ok2=t2.indexOf('150–675')>=0&&t2.indexOf('2–9×实验室参考上限')>=0;document.getElementById('__tbProbe').textContent='CP752c '+((ok1&&ok2)?'OK':'BAD '+ok1+'/'+ok2);"],
+  "clicks":["var sv=function(id,v){document.getElementById(id).value=v;};sv('calcium','2.2');sv('phosphorus','1.8');sv('albumin','40');sv('ckdStage','dialysis');sv('pth','300');sv('pthULN','');calc();var t1=document.getElementById('result').innerHTML;var ok1=t1.indexOf('未提供实验室参考上限')>=0&&t1.indexOf('150-675')<0;sv('pthULN','75');calc();var t2=document.getElementById('result').innerHTML;var ok2=t2.indexOf('150–675')>=0&&t2.indexOf('2–9×实验室参考上限')>=0;document.getElementById('__tbProbe').textContent='CP752c '+((ok1&&ok2)?'OK':'BAD '+ok1+'/'+ok2);"],
   "expect":["CP752c OK"],
   "ref":"第752批：透析 iPTH 的 2–9 倍必须基于用户提供的实验室参考上限换算；未提供时不输出固定 150–675。"
 },
 {
   "slug":"nephrology/ca-p-product",
-  "clicks":["var sv=function(id,v){document.getElementById(id).value=v;};sv('calcium','2.2');sv('phosphorus','1.0');sv('albumin','40');sv('ckdStage','g3');sv('pth','');sv('pthULN','');calc();var t=document.getElementById('result').textContent;var bad=['达标','血管钙化风险较低','需积极降磷治疗'].filter(function(x){return t.indexOf(x)>=0});var ok=t.indexOf('钙磷乘积（仅数学计算）')>=0&&t.indexOf('不是 KDIGO 达标目标或风险分级')>=0&&bad.length===0;document.getElementById('__tbProbe').textContent='CP752d '+(ok?'OK':'BAD '+bad.join(','));"],
+  "clicks":["var sv=function(id,v){document.getElementById(id).value=v;};sv('calcium','2.2');sv('phosphorus','1.0');sv('albumin','40');sv('ckdStage','g3');sv('pth','');sv('pthULN','');calc();var t=document.getElementById('result').innerHTML;var bad=['在目标范围内','血管钙化风险较低','需积极降磷治疗','显著升高'].filter(function(x){return t.indexOf(x)>=0});var ok=t.indexOf('钙磷乘积（仅数学计算）')>=0&&t.indexOf('不是 KDIGO 达标目标或风险分级')>=0&&bad.length===0;document.getElementById('__tbProbe').textContent='CP752d '+(ok?'OK':'BAD '+bad.join(','));"],
   "expect":["CP752d OK"],
   "ref":"第752批：Ca×P 数值不再输出达标/血管钙化低风险/积极降磷结论，只显示数学分区并说明 KDIGO 不推荐用乘积指导实践。"
 },
