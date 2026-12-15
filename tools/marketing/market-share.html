@@ -302,7 +302,7 @@ function renderComps(){
 function addComp(){ comps.push({name:'新企业', nameEn:'New company', value:1000}); renderComps(); calc(); }
 function delComp(i){ if(comps.length<=2){ToolBox.showToast(i18nText('toast.msg560'),'warning');return;} comps.splice(i,1); renderComps(); calc(); }
 
-function __tbEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function')return TBKit.util.isEn();}catch(e){}try{return !!(window.I18n&&I18n.isEnglish&&I18n.isEnglish());}catch(e){return false;}}
+function __tbEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function')return window.__tbIsEnNow();}catch(e){}try{return !!(window.I18n&&I18n.isEnglish&&I18n.isEnglish());}catch(e){return false;}}
 function __tbSt(zh,en){return __tbEn()?en:zh;}
 function __msClear(){
   window.__msValid=false;
@@ -582,7 +582,7 @@ function applySharePreset(kind){
     if(typeof TBKit==='undefined'||!TBKit.chart) return;
     if(!document.getElementById('msChart')) return;
     if(!window.__msValid){var mt0=document.getElementById('msTbody');if(mt0)mt0.innerHTML='';var mc0=document.getElementById('msChart');if(mc0)mc0.innerHTML='';return;}
-    var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+    var en=(typeof TBKit!=='undefined'&&window.__tbIsEnNow());
     var g=ms_groups();
     TBKit.chart.bar('#msChart',{labels:g.map(function(x){return x.name;}),series:[{name:en?'Share %':'占比%',data:g.map(function(x){return x.pct;})}],height:300,title:en?'Market Share (%)':'市场占比(%)'});
     var t=document.getElementById('msTbody'); if(!t) return;
@@ -592,7 +592,7 @@ function applySharePreset(kind){
     var hs=[['msTh0','#'],['msTh1',en?'Company':'企业'],['msTh2',en?'Value':'数值'],['msTh3',en?'Share':'占比'],['msTh4',en?'Cumulative':'累计']];
     hs.forEach(function(p){var el=document.getElementById(p[0]); if(el) el.textContent=p[1];});
   }
-  function ms_fillTabs(){ var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn()); var b=document.querySelectorAll('#msTabs .tab-btn'); if(b[0])b[0].textContent=en?'Chart':'图表'; if(b[1])b[1].textContent=en?'Table':'明细表'; }
+  function ms_fillTabs(){ var en=(typeof TBKit!=='undefined'&&window.__tbIsEnNow()); var b=document.querySelectorAll('#msTabs .tab-btn'); if(b[0])b[0].textContent=en?'Chart':'图表'; if(b[1])b[1].textContent=en?'Table':'明细表'; }
   function ms_bindTabs(){ var tabs=document.querySelectorAll('#msTabs .tab-btn'); tabs.forEach(function(btn){ btn.addEventListener('click',function(){ tabs.forEach(function(b){b.classList.remove('active');}); btn.classList.add('active'); var v=btn.getAttribute('data-v'); var c=document.getElementById('msChart'); var card=document.getElementById('msTableCard'); if(c)c.style.display=v==='chart'?'':'none'; if(card)card.style.display=v==='table'?'block':'none'; }); }); }
   function ms_all(){try{ms_render();}catch(e){}ms_fillTabs();}
   if(typeof calc==='function'){ var __msc0=calc; calc=function(){ __msc0(); ms_all(); }; }
@@ -630,5 +630,27 @@ function applySharePreset(kind){
     b.addEventListener('click',function(){try{tbkExport(b);}catch(e){}});
   });
 }catch(e){}})();
-</script></body>
+</script>
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
+</body>
 </html>

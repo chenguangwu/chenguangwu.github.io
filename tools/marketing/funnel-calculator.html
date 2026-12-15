@@ -322,7 +322,7 @@ let steps = [
   {name:'成交', value:800}
 ];
 
-function __fnEn(){ var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){} return en; }
+function __fnEn(){ try{return !!(window.__tbIsEnNow&&window.__tbIsEnNow());}catch(e){return false;} }
 const STEP_NAME_EN={'曝光':'Impressions','点击':'Clicks','访问':'Visits','咨询':'Inquiries','成交':'Deals','商品浏览':'Product views','加入购物车':'Add to cart','提交订单':'Checkout','支付成功':'Paid','网站访问':'Website visits','账号注册':'Sign-ups','开始试用':'Trial starts','付费转化':'Paid conversions','广告曝光':'Ad impressions','点击留资':'Clicks to leads','预约试听':'Booked demos','报名缴费':'Enrolled & paid','内容曝光':'Content impressions','点击访问':'Clicks to visits','获取线索':'Leads captured','销售成交':'Closed deals','广告展示':'Ad displays','点击下载':'Clicks to download','安装激活':'Installs & activations','注册用户':'Registered users','内容阅读':'Content reads','关注账号':'Follows','互动评论':'Comments & engagement','转化购买':'Purchase','私域曝光/进群':'Private-domain exposure / group joins','添加企微':'WeChat contacts added','首单转化':'First-order conversion','复购':'Repeat purchase'};
 function __nm(zh){ return __fnEn()?(STEP_NAME_EN[zh]||zh):zh; }
 
@@ -601,7 +601,7 @@ function deleteHistory(i){
 }
 
 function clearHistory(){
-  if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all history?":"确定清空所有历史记录？"))) return;
+  if(!confirm(((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Clear all history?":"确定清空所有历史记录？"))) return;
   localStorage.removeItem(HISTORY_KEY);
   renderHistory();
   ToolBox.showToast(i18nText());
@@ -706,7 +706,7 @@ function __fnChartDraw(){
     var host=document.getElementById('funnelChart');
     if(!host) return;
     if(typeof steps==='undefined'||!steps||steps.length<2) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var labels=[],vals=[];
     var blocked=false;
     steps.forEach(function(s,i){
@@ -724,6 +724,28 @@ function __fnChartDraw(){
 var __tb_fn0=calc;
 calc=function(){__tb_fn0();try{__fnChartDraw();}catch(e){}};
 (function(){function b(){try{__fnChartDraw();}catch(e){}}if(document.readyState&&document.readyState!=='loading')b();else document.addEventListener('DOMContentLoaded',b);})();
+</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc','renderEditor'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
 </script>
 </body>
 </html>

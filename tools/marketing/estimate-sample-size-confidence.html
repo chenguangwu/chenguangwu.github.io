@@ -264,14 +264,15 @@ function calc(){
     '<p>未勾选有限总体，按<strong>无限总体</strong>假设估算（未启用有限总体修正 FPC）；若实际总体规模较小，请勾选「有限总体」并填写 N。样本量 n₀ = <strong>'+fmt(nInf,0)+'</strong>。</p>';
 
   // 应答率放大提示
-  var respTip='若预期应答率 70%，实际需发放问卷约 '+fmt(Math.ceil((useFPC?nFpc:nInf)/0.7),0)+' 份。';
+  var __esEn=false;try{__esEn=!!(window.__tbIsEnNow&&window.__tbIsEnNow());}catch(e){}
+var respTip=__esEn?('if the expected response rate is 70%, about '+fmt(Math.ceil((useFPC?nFpc:nInf)/0.7),0)+' questionnaires must be sent out.'):('若预期应答率 70%，实际需发放问卷约 '+fmt(Math.ceil((useFPC?nFpc:nInf)/0.7),0)+' 份。');
 
   const __g3=cards+
     '<h3 style="margin-top:12px;">📊 多置信水平对比</h3>'+tbl+
     '<div class="result-box" style="margin-top:8px;">'+
     fpcNote+
     '<p>参数：Z='+fmt(z,3)+'，p='+fmt(p*100,0)+'%，e=±'+fmt(e*100,2)+'%。</p>'+
-    '<p style="color:var(--text-muted);font-size:12px;">💡 应答率调整：'+respTip+'</p>'+
+    '<p style="color:var(--text-muted);font-size:12px;">💡 '+(__esEn?'Response-rate adjustment: ':'应答率调整：')+respTip+'</p>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   saveHistory({z:z,e:e*100,p:p*100,N:useFPC?N:'' ,finite:finite?1:0});
 }
@@ -367,7 +368,7 @@ function __estimate_sample_size_confidenceExtras(){
     if(!keys.length) return;
     var res=__estimate_sample_size_confidenceResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__estimate_sample_size_confidence_last<1000) return;
@@ -394,7 +395,7 @@ function __estimate_sample_size_confidenceExport(){
         var box=document.querySelector('#estimate_sample_size_confidenceTable');
         if(!box||!box.querySelector('tr')){
             var snap=__estimate_sample_size_confidenceSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __estimate_sample_size_confidenceRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -523,7 +524,7 @@ else document.addEventListener('DOMContentLoaded', __estimate_sample_size_confid
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -536,5 +537,27 @@ else document.addEventListener('DOMContentLoaded', __estimate_sample_size_confid
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc', 'copyRes'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

@@ -120,7 +120,7 @@
   
 <div class="formula-eq">话题标签生成：按核心关键词 + 行业 + 平台，组合通用热词库与平台专属标签，输出可直接使用的中文话题标签集合。</div></div>
 
-    <div data-tb="preset" data-tb-presets='[{"label":"核心关键词新品·行业分类美妆·目标平台小红书","labelEn":"keyword=新品 · industry=美妆 · platform=小红书","values":{"keyword":"新品","industry":"美妆","platform":"小红书"}}]'></div>
+    <div data-tb="preset" data-tb-presets='[{"label":"核心关键词新品·行业分类美妆·目标平台小红书","labelEn":"New product · Beauty · Xiaohongshu","values":{"keyword":"新品","industry":"美妆","platform":"小红书"}}]'></div>
 <label for="keyword">核心关键词</label><input type="text" id="keyword" value="新品" oninput="calc()">
 <label style="margin-top:12px;" for="industry">行业分类</label><input type="text" id="industry" value="美妆" oninput="calc()">
 <label style="margin-top:12px;" for="platform">目标平台</label><input type="text" id="platform" value="小红书" oninput="calc()">
@@ -210,7 +210,7 @@
 function __he(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/`/g,'&#96;');}
 function copyTag(el){
   var t=el.getAttribute('data-tag')||'';
-  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&window.__tbIsEnNow());}catch(e){}
   var okLabel=en?'Copied hashtag':'已复制标签';
   if(typeof navigator!=='undefined'&&navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(t).then(function(){if(typeof ToolBox!=='undefined')ToolBox.showToast(okLabel);}).catch(function(){
@@ -221,7 +221,7 @@ function copyTag(el){
 }
 function copyAllTags(el){if(typeof ToolBox!=='undefined'&&ToolBox.copyText){ToolBox.copyText(el.getAttribute('data-tags')||'');}}
 function calc(){
-  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&window.__tbIsEnNow());}catch(e){}
   const kw = document.getElementById('keyword').value.trim();
   const ind = document.getElementById('industry').value.trim();
   const plat = document.getElementById('platform').value.trim();
@@ -407,7 +407,7 @@ function __marketing_chinese_hashtag_generatorExtras(){
     if(!keys.length) return;
     var res=__marketing_chinese_hashtag_generatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__marketing_chinese_hashtag_generator_last<1000) return;
@@ -434,7 +434,7 @@ function __marketing_chinese_hashtag_generatorExport(){
         var box=document.querySelector('#marketing_chinese_hashtag_generatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__marketing_chinese_hashtag_generatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __marketing_chinese_hashtag_generatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -526,7 +526,7 @@ else document.addEventListener('DOMContentLoaded', __marketing_chinese_hashtag_g
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(window.__tbIsEnNow) en=window.__tbIsEnNow(); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
@@ -539,5 +539,27 @@ else document.addEventListener('DOMContentLoaded', __marketing_chinese_hashtag_g
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
 /*TBKIT-INJECT-END*/</script>
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>
