@@ -493,7 +493,7 @@ function fromUSD(usd, code){
   return usd * c.rate;
 }
 
-function __ccIsEn(){ return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()); }
+function __ccIsEn(){ return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && window.__tbIsEnNow()); }
 // 手动汇率状态：区分「未启用手动」与「手动值无效」，避免无效输入静默回退到内置汇率。
 function __ccPairKey(){ return fromCurrency + '>' + toCurrency; }
 function __ccBindManualPair(){
@@ -925,7 +925,7 @@ function deleteHistory(i){
 }
 
 function clearHistory(){
-  if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all history?":"确定要清空所有历史记录吗？"))) return;
+  if(!confirm(((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Clear all history?":"确定要清空所有历史记录吗？"))) return;
   try{ localStorage.removeItem(HISTORY_KEY); }catch(e){}
   renderHistory();
   ToolBox.showToast(i18nText('toast.msg273'));
@@ -1229,7 +1229,7 @@ function __currency_converterExtras(force){
     if(!keys.length) return;
     var res=__currency_converterResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__currency_converter_last<1000){
@@ -1260,7 +1260,7 @@ function __currency_converterExport(){
         var box=document.querySelector('#currency_converterTable');
         if(!box||!box.querySelector('tr')){
             var snap=__currency_converterSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __currency_converterRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -1350,5 +1350,27 @@ else document.addEventListener('DOMContentLoaded', __currency_converterBoot);
     </div>
 </div>
 <!-- /SEO 介绍区块 -->
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

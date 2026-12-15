@@ -320,16 +320,34 @@ function restoreModeState(m){
   }
 }
 
+// 输入区模板随语言重建：英文态不能沿用解析期生成的中文标签，故用函数产出
+function dcEn(){ return !!(window.__tbIsEnNow && window.__tbIsEnNow()); }
 const inputs = [
-  `<label for="price">原价（元）</label><input type="number" id="price" value="100" oninput="calc()" placeholder="如 100">
+  () => dcEn() ? `<label for="price">Original price (CNY)</label><input type="number" id="price" value="100" oninput="calc()" placeholder="e.g. 100">
+   <label style="margin-top:12px;">Discount (0–10 scale, 10 = full price; up to 2 decimals, stackable)</label>
+   <div class="discount-chain" id="discountChain"></div>
+   <button type="button" class="btn" onclick="addDiscount()">+ Add discount</button>`
+  : `<label for="price">原价（元）</label><input type="number" id="price" value="100" oninput="calc()" placeholder="如 100">
    <label style="margin-top:12px;">折扣（0–10 折，最多两位小数，支持叠加）</label>
    <div class="discount-chain" id="discountChain"></div>
    <button type="button" class="btn" onclick="addDiscount()">+ 添加折扣</button>`,
-  `<div class="input-grid">
+  () => dcEn() ? `<div class="input-grid">
+     <div><label for="finalPrice">Discounted price (CNY)</label><input type="number" id="finalPrice" value="80" oninput="calc()" min="0" placeholder="e.g. 80"><div class="field-error" id="finalPriceError" style="display:none;"></div></div>
+     <div><label for="discountRate">Discount rate (8 means 80% of list price)</label><input type="number" id="discountRate" value="8" oninput="calc()" step="0.1" min="0" max="10" placeholder="e.g. 8"><div class="field-error" id="discountRateError" style="display:none;"></div></div>
+   </div>`
+  : `<div class="input-grid">
      <div><label for="finalPrice">折后价格（元）</label><input type="number" id="finalPrice" value="80" oninput="calc()" min="0" placeholder="如 80"><div class="field-error" id="finalPriceError" style="display:none;"></div></div>
      <div><label for="discountRate">折扣率（如 8 表示 8 折）</label><input type="number" id="discountRate" value="8" oninput="calc()" step="0.1" min="0" max="10" placeholder="如 8"><div class="field-error" id="discountRateError" style="display:none;"></div></div>
    </div>`,
-  `<div class="input-grid">
+  () => dcEn() ? `<div class="input-grid">
+     <div><label for="amount">Amount (CNY)</label><input type="number" id="amount" value="100" oninput="calc()" placeholder="e.g. 100"></div>
+     <div><label for="taxRate">Tax rate (%)</label><input type="number" id="taxRate" value="13" oninput="calc()" step="0.1" placeholder="e.g. 13"></div>
+   </div>
+   <div class="checkbox-row">
+     <label><input type="radio" name="taxDir" value="add" checked onchange="calc()"> Amount is pre-tax → add tax</label>
+     <label><input type="radio" name="taxDir" value="remove" onchange="calc()"> Amount is tax-inclusive → extract tax</label>
+   </div>`
+  : `<div class="input-grid">
      <div><label for="amount">金额（元）</label><input type="number" id="amount" value="100" oninput="calc()" placeholder="如 100"></div>
      <div><label for="taxRate">税率（%）</label><input type="number" id="taxRate" value="13" oninput="calc()" step="0.1" placeholder="如 13"></div>
    </div>
@@ -343,7 +361,8 @@ function setMode(m){
   if(m !== currentMode) captureModeState();
   currentMode = m;
   document.querySelectorAll('#modeTabs button').forEach(b => b.classList.toggle('active', +b.dataset.mode === m));
-  const __g0=inputs[m];document.getElementById('inputArea').innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
+  const __g0 = typeof inputs[m] === 'function' ? inputs[m]() : inputs[m];
+  document.getElementById('inputArea').innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
   if(m === 0) renderDiscountChain();
   restoreModeState(m);
   calc();
@@ -352,9 +371,19 @@ function setMode(m){
 function renderDiscountChain(){
   const el = document.getElementById('discountChain');
   if(!el) return;
+  const __dc = dcEn();
+  const __suffix = __dc ? '% of list' : '折';
+  const __ph = __dc ? 'e.g. 8.55 (0–10 scale)' : '如 8.55（0–10 折）';
+  const __aria = (i) => __dc ? `Discount level ${i + 1} (0–10 scale, up to 2 decimals)` : `第 ${i + 1} 级折扣（折，0–10，最多两位小数）`;
+  const __ariaDel = (i) => __dc ? `Remove discount level ${i + 1}` : `删除第 ${i + 1} 级折扣`;
   const __g1=discounts.map((d, i) =>
-    `<span class="discount-chip">${i > 0 ? '<span class="x">×</span>' : ''}<input type="number" aria-label="第 ${i + 1} 级折扣（折，0–10，最多两位小数）" value="${Math.round(d * 1000) / 100}" step="0.01" min="0" max="10" oninput="updateDiscount(${i}, this.value)" placeholder="如 8.55（0–10 折）"><span>折</span>${discounts.length > 1 ? `<button type="button" onclick="removeDiscount(${i})" aria-label="删除第 ${i + 1} 级折扣" title="删除第 ${i + 1} 级折扣">×</button>` : ''}</span>`
+    `<span class="discount-chip">${i > 0 ? '<span class="x">×</span>' : ''}<input type="number" aria-label="${__aria(i)}" value="${Math.round(d * 1000) / 100}" step="0.01" min="0" max="10" oninput="updateDiscount(${i}, this.value)" placeholder="${__ph}"><span>${__suffix}</span>${discounts.length > 1 ? `<button type="button" onclick="removeDiscount(${i})" aria-label="${__ariaDel(i)}" title="${__ariaDel(i)}">×</button>` : ''}</span>`
   ).join('');el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+}
+
+function rerenderInputs(){
+  // 语言切换后重建输入区与折扣链（模板在解析期只生成一次，不重建则标签恒为旧语言）
+  setMode(currentMode);
 }
 
 function addDiscount(){
@@ -418,6 +447,7 @@ function toTaxFromDiscount(){
 }
 
 function calc(){
+  const dcT = (zh, en) => (dcEn() ? en : zh);
 // S1-FIN：空输入首屏给提示（不留空白结果区）
 var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
 if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('bigPrice').textContent='—';__discountFinalPrice=null;document.getElementById('detailResult').innerHTML='<p style="color:var(--text-muted)">请输入参数后查看计算结果。</p>';return;}
@@ -427,7 +457,7 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
 
   if(currentMode === 0){
     const p = parseFloat(document.getElementById('price').value);
-    if(isNaN(p) || p < 0){ big.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter original price":"请输入原价"); detail.innerHTML=''; return; }
+    if(isNaN(p) || p < 0){ big.textContent = ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Enter original price":"请输入原价"); detail.innerHTML=''; return; }
     if(discounts.some(d => !isFinite(d) || d < 0 || d > 1)){ big.textContent = '折扣须在 0–10 折之间（0 折为免费）'; detail.innerHTML=''; return; }
     const totalRate = discounts.reduce((a, b) => a * b, 1);
     const finalPrice = p * totalRate;
@@ -446,15 +476,15 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
       ${discounts.length > 1 ? `<div class="info-box" style="margin-top:10px;">叠加折扣计算：${discounts.map(d => d).join(' × ')} = ${totalRate.toFixed(4)}</div>` : ''}
       <button type="button" class="btn" onclick="toTaxFromDiscount()" style="margin-top:10px;">将折后价转入含税计算（按税前加税）</button>
     `;const __g5=`
-      <div class="save-box">节省 ¥ ${fmt(saved)}（${offPct.toFixed(1)}% OFF）</div>
+      <div class="save-box">${dcT('节省', 'Save')} ¥ ${fmt(saved)}（${offPct.toFixed(1)}% OFF）</div>
       <div class="result-grid">
-        <div class="result-item"><div class="v">¥ ${fmt(p)}</div><div class="l">原价</div></div>
-        <div class="result-item"><div class="v">${(totalRate*100).toFixed(1)}%</div><div class="l">综合折扣率</div></div>
-        <div class="result-item"><div class="v">${(totalRate*10).toFixed(2)} 折</div><div class="l">相当于</div></div>
-        <div class="result-item"><div class="v">¥ ${fmt(saved)}</div><div class="l">节省金额</div></div>
+        <div class="result-item"><div class="v">¥ ${fmt(p)}</div><div class="l">${dcT('原价', 'Original price')}</div></div>
+        <div class="result-item"><div class="v">${(totalRate*100).toFixed(1)}%</div><div class="l">${dcT('综合折扣率', 'Combined discount')}</div></div>
+        <div class="result-item"><div class="v">${(totalRate*10).toFixed(2)}${dcT(' 折', '% of list')}</div><div class="l">${dcT('相当于', 'Equivalent')}</div></div>
+        <div class="result-item"><div class="v">¥ ${fmt(saved)}</div><div class="l">${dcT('节省金额', 'Amount saved')}</div></div>
       </div>
-      ${discounts.length > 1 ? `<div class="info-box" style="margin-top:10px;">叠加折扣计算：${discounts.map(d => fmtDiscount(d) + ' 折').join(' × ')} = 综合 ${(totalRate * 10).toFixed(2)} 折（各折扣按输入值参与计算，结果保留两位小数）</div>` : ''}
-      <button type="button" class="btn" onclick="toTaxFromDiscount()" style="margin-top:10px;">将折后价转入含税计算（按税前加税）</button>
+      ${discounts.length > 1 ? `<div class="info-box" style="margin-top:10px;">${dcT('叠加折扣计算：', 'Stacked discounts: ')}${discounts.map(d => fmtDiscount(d) + dcT(' 折', '%')).join(' × ')} = ${dcT('综合 ', 'combined ')}${(totalRate * 10).toFixed(2)}${dcT(' 折（各折扣按输入值参与计算，结果保留两位小数）', '% of list (each level uses its input value; result kept to 2 decimals)')}</div>` : ''}
+      <button type="button" class="btn" onclick="toTaxFromDiscount()" style="margin-top:10px;">${dcT('将折后价转入含税计算（按税前加税）', 'Send discounted price to the tax calculator (treat as pre-tax)')}</button>
     `;detail.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   } else if(currentMode === 1){
     const fp = parseFloat(document.getElementById('finalPrice').value);
@@ -463,26 +493,26 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
     const drErr = (!isNaN(dr) && isFinite(dr) && dr > 0 && dr <= 10) ? '' : '折扣须为大于 0 且不超过 10 折（如 8 表示 8 折）；0 折时原价无法唯一确定。';
     setFieldError('finalPriceError', fpErr);
     setFieldError('discountRateError', drErr);
-    if(fpErr || drErr){ big.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid number":"请输入有效数值"); detail.innerHTML=''; return; }
+    if(fpErr || drErr){ big.textContent = ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Enter a valid number":"请输入有效数值"); detail.innerHTML=''; return; }
     const rate = dr / 10;
     const original = fp / rate;
     const saved = original - fp;
-    const __g9=`原价 ¥ ${fmt(original)}`;big.textContent=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
+    const __g9=`${dcT('原价', 'Original price')} ¥ ${fmt(original)}`;big.textContent=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
     const __g10=`
-      <div class="save-box">原价与折后差额：¥ ${fmt(saved)}</div>
+      <div class="save-box">${dcT('原价与折后差额：', 'Gap between list price and discounted price: ')}¥ ${fmt(saved)}</div>
       <div class="result-grid">
-        <div class="result-item"><div class="v">¥ ${fmt(fp)}</div><div class="l">折后价</div></div>
-        <div class="result-item"><div class="v">${dr} 折</div><div class="l">折扣率 ${(rate*100).toFixed(1)}%</div></div>
-        <div class="result-item"><div class="v">¥ ${fmt(original)}</div><div class="l">原价</div></div>
-        <div class="result-item"><div class="v">¥ ${fmt(saved)}</div><div class="l">节省金额</div></div>
+        <div class="result-item"><div class="v">¥ ${fmt(fp)}</div><div class="l">${dcT('折后价', 'Discounted price')}</div></div>
+        <div class="result-item"><div class="v">${dr}${dcT(' 折', '% of list')}</div><div class="l">${dcT('折扣率 ', 'Discount rate ')}${(rate*100).toFixed(1)}%</div></div>
+        <div class="result-item"><div class="v">¥ ${fmt(original)}</div><div class="l">${dcT('原价', 'Original price')}</div></div>
+        <div class="result-item"><div class="v">¥ ${fmt(saved)}</div><div class="l">${dcT('节省金额', 'Amount saved')}</div></div>
       </div>
     `;detail.innerHTML=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));
   } else {
     const amt = parseFloat(document.getElementById('amount').value);
     const tr = parseFloat(document.getElementById('taxRate').value);
     const dir = document.querySelector('input[name=taxDir]:checked').value;
-    if(isNaN(amt) || isNaN(tr)){ big.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter amount and tax rate":"请输入金额和税率"); detail.innerHTML=''; return; }
-    if(amt < 0 || tr < 0 || tr > 100){ big.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a non-negative amount and a 0–100% tax rate":"请输入非负金额与 0–100% 的税率"); detail.innerHTML=''; return; }
+    if(isNaN(amt) || isNaN(tr)){ big.textContent = ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Enter amount and tax rate":"请输入金额和税率"); detail.innerHTML=''; return; }
+    if(amt < 0 || tr < 0 || tr > 100){ big.textContent = ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Enter a non-negative amount and a 0–100% tax rate":"请输入非负金额与 0–100% 的税率"); detail.innerHTML=''; return; }
     let pre, post, tax;
     if(dir === 'add'){
       pre = amt; tax = amt * tr / 100; post = amt + tax;
@@ -650,7 +680,7 @@ function __discount_calculatorExtras(force){
     if(!keys.length) return;
     var res=__discount_calculatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__discount_calculator_last<1000){
@@ -681,7 +711,7 @@ function __discount_calculatorExport(){
         var box=document.querySelector('#discount_calculatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__discount_calculatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __discount_calculatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -770,5 +800,27 @@ else document.addEventListener('DOMContentLoaded', __discount_calculatorBoot);
     </div>
 </div>
 <!-- /SEO 介绍区块 -->
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc', 'rerenderInputs'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

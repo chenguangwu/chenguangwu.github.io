@@ -410,6 +410,15 @@ var UNIT_NAMES = {
   liang: '两',
   qian: '钱'
 };
+// 英文态单位与纯度名（数据映射，不是界面标签，字典层覆盖不到）
+var UNIT_NAMES_EN = { g: 'g', kg: 'kg', oz: 'oz', liang: 'liang', qian: 'qian' };
+var PURITY_NAMES_EN = {
+  '0.9999': 'Fine gold 999.9',
+  '0.999': 'Fine gold 999',
+  '0.916': '22K gold',
+  '0.75': '18K gold',
+  '0.585': '14K gold'
+};
 
 var PURITY_NAMES = {
   '0.9999': '足金999.9',
@@ -536,7 +545,8 @@ function calcAll(){
     return;
   }
   var discount = discountRaw;
-  var purityName = PURITY_NAMES[String(purity)] || '自定义';
+  var __goldEnInit = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
+  var purityName = __goldEnInit ? (PURITY_NAMES_EN[String(purity)] || 'Custom') : (PURITY_NAMES[String(purity)] || '自定义');
   var effPricePerGram = goldPrice / GOLD_BASE_PURITY * purity; // 按999.9基准折算到目标纯度
   var html = '';
 
@@ -557,18 +567,23 @@ function calcAll(){
       return goldError('输入数值过大，中间结果超出可表示范围；请缩小金价、重量后重试。');
     }
 
+    var __goldEn = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
     html += '<div class="gold-main-amt">¥ ' + fmt(totalCny, 2) + '</div>';
-    html += usdOk ? '<div class="gold-sub-amt">约 <strong>$ ' + fmt(totalUsd, 2) + '</strong> 美元</div>' : '<div class="gold-sub-amt">美元金额未计算（美元汇率留空）</div>';
+    html += usdOk
+      ? (__goldEn ? '<div class="gold-sub-amt">approx. <strong>$ ' + fmt(totalUsd, 2) + '</strong> USD</div>' : '<div class="gold-sub-amt">约 <strong>$ ' + fmt(totalUsd, 2) + '</strong> 美元</div>')
+      : (__goldEn ? '<div class="gold-sub-amt">USD amount not computed (USD rate left blank)</div>' : '<div class="gold-sub-amt">美元金额未计算（美元汇率留空）</div>');
     html += '<div class="gold-grid">';
-    html += gcell(fmt(grams, 4), '实际重量（克）');
-    html += gcell(fmt(pureGrams, 4), '纯金当量（克）');
-    html += gcell('¥ ' + fmt(effPricePerGram, 2), purityName + ' 每克价');
-    html += gcell(fmt(rawWeight, 4) + ' ' + UNIT_NAMES[unit], '输入重量');
-    html += gcell('¥ ' + fmt(recycleCny, 2), '回收估价（' + discount + '%）');
-    html += gcell(usdOk ? '$ ' + fmt(recycleUsd, 2) : '未计算（无汇率）', '回收估价（美元）');
+    html += gcell(fmt(grams, 4), __goldEn ? 'Actual weight (g)' : '实际重量（克）');
+    html += gcell(fmt(pureGrams, 4), __goldEn ? 'Fine-gold equivalent (g)' : '纯金当量（克）');
+    html += gcell('¥ ' + fmt(effPricePerGram, 2), purityName + (__goldEn ? ' price per gram' : ' 每克价'));
+    html += gcell(fmt(rawWeight, 4) + ' ' + (__goldEn ? UNIT_NAMES_EN[unit] : UNIT_NAMES[unit]), __goldEn ? 'Input weight' : '输入重量');
+    html += gcell('¥ ' + fmt(recycleCny, 2), (__goldEn ? 'Recycle estimate (' : '回收估价（') + discount + '%)');
+    html += gcell(usdOk ? '$ ' + fmt(recycleUsd, 2) : (__goldEn ? 'not computed (no FX rate)' : '未计算（无汇率）'), __goldEn ? 'Recycle estimate (USD)' : '回收估价（美元）');
     html += '</div>';
     html += '<div class="hint-line" style="margin-top:12px;">';
-    html += '计算式：' + fmt(rawWeight, 4) + UNIT_NAMES[unit] + ' = ' + fmt(grams, 4) + '克 × 含金量' + (purity*100).toFixed(2) + '% × (¥' + fmt(goldPrice, 2) + '/克 ÷ ' + GOLD_BASE_PURITY + ') = ¥' + fmt(totalCny, 2);
+    var __gUnitEn = (__goldEn ? ' grams × purity ' : '克 × 含金量');
+    var __gPriceEn = (__goldEn ? '/gram ÷ ' : '/克 ÷ ');
+    html += (__goldEn ? 'Formula: ' : '计算式：') + fmt(rawWeight, 4) + (__goldEn ? UNIT_NAMES_EN[unit] : UNIT_NAMES[unit]) + ' = ' + fmt(grams, 4) + __gUnitEn + (purity*100).toFixed(2) + '% × (¥' + fmt(goldPrice, 2) + __gPriceEn + GOLD_BASE_PURITY + ') = ¥' + fmt(totalCny, 2);
     html += '</div>';
   } else {
     // 按总价反算重量
@@ -804,7 +819,7 @@ function __gold_price_calculatorExtras(force){
     if(!keys.length) return;
     var res=__gold_price_calculatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__gold_price_calculator_last<1000){
@@ -836,7 +851,7 @@ function __gold_price_calculatorExport(){
         var box=document.querySelector('#gold_price_calculatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__gold_price_calculatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            var en=(TBKit.util&&window.__tbIsEnNow())?true:false;
             __gold_price_calculatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -918,5 +933,27 @@ else document.addEventListener('DOMContentLoaded', __gold_price_calculatorBoot);
     </div>
 </div>
 <!-- /SEO 介绍区块 -->
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['goldError', 'calcAll', 'convWeight', 'renderPurityTable'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>

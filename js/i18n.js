@@ -927,6 +927,12 @@ var LANG_REGISTRY = [
   function apply(root) {
     root = root || document;
     snapshotFallback();
+    // 面包屑 nav 的 aria-label 由构建期注入（构建只写一次的字段，页面不带 data-i18n-aria），
+    // 英文态曾残留「面包屑导航」。apply 每次都会走这里，直接覆盖，无需逐页改 HTML。
+    try {
+      var __bcNavs = document.querySelectorAll('nav.breadcrumb[aria-label]');
+      for (var __b = 0; __b < __bcNavs.length; __b++) __bcNavs[__b].setAttribute('aria-label', t('bc.nav', '面包屑导航'));
+    } catch (e) {}
     var nodes = root.querySelectorAll('[data-i18n],[data-i18n-ph],[data-i18n-title],[data-i18n-aria],[data-i18n-alt],[data-i18n-html]');
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];

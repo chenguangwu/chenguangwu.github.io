@@ -336,12 +336,13 @@ var chinaCPI = [
 ];
 
 function initCPIChips(){
+  var __infEn = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
   var avg10 = chinaCPI.reduce(function(s,d){return s+d.rate;},0) / chinaCPI.length;
   var chips = [
-    {label:'近年均值(2015–2025) ' + avg10.toFixed(2) + '%', rate: avg10.toFixed(2)},
-    {label:'3% (温和)', rate:'3'},
-    {label:'5% (较高)', rate:'5'},
-    {label:'8% (高通胀)', rate:'8'}
+    {label:(__infEn ? 'Recent average (2015–2025) ' : '近年均值(2015–2025) ') + avg10.toFixed(2) + '%', rate: avg10.toFixed(2)},
+    {label:(__infEn ? '3% (mild)' : '3% (温和)'), rate:'3'},
+    {label:(__infEn ? '5% (elevated)' : '5% (较高)'), rate:'5'},
+    {label:(__infEn ? '8% (high)' : '8% (高通胀)'), rate:'8'}
   ];
   var html = '';
   chips.forEach(function(c,i){
@@ -360,7 +361,7 @@ function setRate(r, el){
 function __inflationSyncModeUI(){
   document.getElementById('tabForward').classList.toggle('active', mode === 'forward');
   document.getElementById('tabBackward').classList.toggle('active', mode === 'backward');
-  const __g1=mode === 'forward' ? '当前金额(元)' : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Future amount (CNY)":"未来金额(元)");document.getElementById('amtLabel').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const __g1=mode === 'forward' ? '当前金额(元)' : ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Future amount (CNY)":"未来金额(元)");document.getElementById('amtLabel').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=mode === 'forward' ? '年后' : '年前';document.getElementById('yearsLabel').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function switchMode(m){
@@ -443,18 +444,23 @@ var data = getYearData(years);
   var legendPP = document.getElementById('legendPP');
   var legendNA = document.getElementById('legendNA');
   if(legendPP) legendPP.textContent = mode === 'forward' ? '购买力' : '折现价值';
-  if(legendNA) legendNA.textContent = mode === 'forward' ? '所需金额' : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Fixed future amount":"固定未来金额（输入值）");
+  if(legendNA) legendNA.textContent = mode === 'forward' ? '所需金额' : ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Fixed future amount":"固定未来金额（输入值）");
   var chartNote = document.getElementById('chartNote');
   if(chartNote){
+    var __infEn2 = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
     chartNote.textContent = mode === 'forward'
-      ? '横轴：从今天起的年数；蓝线：今天一笔金额在未来各年的实际购买力；红线：未来各年的名义价格（今天金额 × 累计通胀）。基准日＝今天。'
-      : '横轴：从今天到该未来时点的年数；红线：固定输入的未来金额（水平基准，不随年份变化）；蓝线：同一笔未来金额按累计通胀折现到各时点的现价。基准日＝今天。';
+      ? (__infEn2
+        ? 'X axis: years from today; blue line: real purchasing power of a single amount today in each future year; red line: nominal price in each future year (today\'s amount × cumulative inflation). Base date = today.'
+        : '横轴：从今天起的年数；蓝线：今天一笔金额在未来各年的实际购买力；红线：未来各年的名义价格（今天金额 × 累计通胀）。基准日＝今天。')
+      : (__infEn2
+        ? 'X axis: years from today to that future point; red line: the fixed future amount you entered (a flat baseline that does not change by year); blue line: that same future amount discounted by cumulative inflation to each point in time. Base date = today.'
+        : '横轴：从今天到该未来时点的年数；红线：固定输入的未来金额（水平基准，不随年份变化）；蓝线：同一笔未来金额按累计通胀折现到各时点的现价。基准日＝今天。');
   }
 
   var amtZero = amt === 0;
   var refPP = mode === 'forward' ? last.purchasingPower : first.purchasingPower;
   var changePct = amtZero ? null : (refPP / amt - 1) * 100;
-  var __amtEn = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) ? TBKit.util.isEn() : false;
+  var __amtEn = (window.__tbIsEnNow) ? window.__tbIsEnNow() : false;
 
   var statHtml = '';
   if(mode === 'forward'){
@@ -761,7 +767,7 @@ function __inflation_calculatorExtras(force){
     if(!keys.length) return;
     var res=__inflation_calculatorResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=window.__tbIsEnNow();
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(!force && now-__inflation_calculator_last<1000){
@@ -891,7 +897,7 @@ else document.addEventListener('DOMContentLoaded', __inflation_calculatorBoot);
 (function(){
 
   function __finIsEn(){
-    try { if (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn()) return true; } catch(e){}
+    try { if (typeof TBKit !== 'undefined' && TBKit.util && window.__tbIsEnNow()) return true; } catch(e){}
     try { return new URLSearchParams(location.search).get('lang') === 'en-US'; } catch(e){}
     return false;
   }
@@ -1009,5 +1015,27 @@ else document.addEventListener('DOMContentLoaded', __inflation_calculatorBoot);
 })();
 </script>
 
+
+<script>
+/* TOOLBOX-LATE-LANG */
+// 解析期 isEn 不可靠（defer 的 i18n/tool-kit 尚未执行）。此处按 I18n → <html lang> → TBKit
+// 三级探测，并在语言确定 / 字典就绪后重绘页面自身渲染函数。
+window.__tbIsEnNow = window.__tbIsEnNow || function () {
+  try { if (window.I18n && typeof window.I18n.get === 'function') return window.I18n.get() === 'en-US'; } catch (e) {}
+  try { var l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); if (l) return l.indexOf('en') === 0; } catch (e) {}
+  try { if (window.TBKit && TBKit.util && typeof TBKit.util.isEn === 'function') return TBKit.util.isEn(); } catch (e) {}
+  return false;
+};
+(function () {
+  var hooks = ['calc', 'initCPIChips'];
+  function rerun() {
+    for (var i = 0; i < hooks.length; i++) {
+      try { if (typeof window[hooks[i]] === 'function') window[hooks[i]](); } catch (e) {}
+    }
+  }
+  document.addEventListener('toolbox:langchange', function () { setTimeout(rerun, 0); });
+  document.addEventListener('toolbox:dictready', function () { setTimeout(rerun, 0); });
+})();
+</script>
 </body>
 </html>
