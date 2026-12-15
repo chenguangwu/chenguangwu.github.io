@@ -501,6 +501,25 @@ const CASES = [
   "expect": ["PMERGE765 OK"],
   "ref": "第765批：合并事务隔离——每个文件先在 merged 的临时副本 staged 上完成页面复制、链接/书签重映射与统计，全部成功才 merged=staged；异常恢复统计快照并丢弃 staged，失败文件不贡献部分页面/结构，结果文案标明失败文件未写入合并结果。"
 }
+,{
+  "slug": "office/pdf-merge",
+  "pdfLibStub": true,
+  "inputs": {},
+  "clicks": [
+    "var origPS=globalThis.PDFStructure;try{delete globalThis.PDFStructure;}catch(e){};if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;}}};}else{TBKit.util.isEn=function(){return false;};}var ok=[{id:'a',status:'ok',structState:'failed',features:null},{id:'b',status:'ok',structState:'ok',features:{forms:0,outlines:0,internalLinks:0}}];updateStructureNotice(ok);var box=document.getElementById('pdfStructNotice');var h=String(box.innerHTML);var degOk=h.indexOf('无法判断')>=0&&h.indexOf('重试结构检测')>=0&&h.indexOf('仍然继续合并')>=0&&h.indexOf('可能丢失书签')>=0&&h.indexOf('未检测到')<0&&h.indexOf('mergeStructRetryBtn')>=0&&h.indexOf('mergeStructContinueBtn')>=0;globalThis.PDFStructure={};updateStructureNotice([ok[1]]);var h2=String(box.textContent);var normalOk=h2.indexOf('未检测到表单、书签或内部页内跳转')>=0&&h2.indexOf('重试结构检测')<0;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/office/pdf-merge.html','utf8');var srcOk=src.indexOf('async function mergePDFs(structConfirmed)')>=0&&src.indexOf('if(structDegradedRun && structConfirmed !== true)')>=0&&src.indexOf('mergePDFs(true)')>=0&&src.indexOf('retryMergeStructureDetection')>=0&&src.indexOf('ensureMergeStructureLib')>=0&&src.indexOf('本次合并时结构检测不可用或失败')>=0&&src.indexOf('structState !==')>=0;if(origPS===undefined){try{delete globalThis.PDFStructure;}catch(e){}}else{globalThis.PDFStructure=origPS;}document.getElementById('__tbProbe').textContent='PSTRUCT766 '+((degOk&&normalOk&&srcOk)?'OK':'BAD '+degOk+'|'+normalOk+'|'+srcOk+' h='+h.slice(0,90)+' h2='+h2.slice(0,60));"
+  ],
+  "expect": ["PSTRUCT766 OK"],
+  "ref": "第766批：合并页结构检测降级——依赖缺失/检测失败时提示“无法判断”并给出重试与继续合并确认按钮，不再显示“未检测到”；检测成功且为 0 时才显示“未检测到”；入口 mergePDFs 对未确认降级状态拦截，确认按钮显式调用 mergePDFs(true)，结果摘要披露结构可能缺失。"
+}
+,{
+  "slug": "office/pdf-split",
+  "inputs": {},
+  "clicks": [
+    "var origPS=globalThis.PDFStructure;if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;}}};}else{TBKit.util.isEn=function(){return false;};}pdfFile={name:'x.pdf'};pdfArrayBuffer=new ArrayBuffer(8);pdfStructState='failed';pdfFeatures=null;globalThis.PDFStructure={};renderPdfFeatureNotice();var box=document.getElementById('pdfStructNotice');var h1=String(box.innerHTML);var failOk=h1.indexOf('执行失败')>=0&&h1.indexOf('无法判断')>=0&&h1.indexOf('重试结构检测')>=0&&h1.indexOf('仍然继续提取')>=0&&h1.indexOf('可能丢失书签')>=0&&h1.indexOf('splitStructRetryBtn')>=0;pdfStructState='ok';pdfFeatures={forms:0,outlines:0,internalLinks:0};renderPdfFeatureNotice();var h2=String(box.textContent);var normOk=h2.indexOf('未检测到表单、书签或内部页内跳转')>=0&&h2.indexOf('重试结构检测')<0;pdfStructState='unavailable';pdfFeatures=null;try{delete globalThis.PDFStructure;}catch(e){};renderPdfFeatureNotice();var h3=String(box.innerHTML);var missOk=h3.indexOf('依赖未加载')>=0&&h3.indexOf('splitStructContinueBtn')>=0;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/office/pdf-split.html','utf8');var srcOk=src.indexOf('async function doExtract(structConfirmed)')>=0&&src.indexOf('if (structDegradedRun && structConfirmed !== true)')>=0&&src.indexOf('function confirmSplitStructureAndExtract()')>=0&&src.indexOf('function retrySplitStructureDetection()')>=0&&src.indexOf('ensureSplitStructureLib')>=0&&src.indexOf('本次提取')<0&&src.indexOf('结构检测不可用或失败，书签、内部页内跳转与表单结构可能缺失')>=0&&src.indexOf('let pdfStructState')>=0;if(origPS===undefined){try{delete globalThis.PDFStructure;}catch(e){}}else{globalThis.PDFStructure=origPS;}pdfFile=null;pdfArrayBuffer=null;pdfFeatures=null;pdfStructState='none';document.getElementById('__tbProbe').textContent='SSTRUCT766 '+((failOk&&normOk&&missOk&&srcOk)?'OK':'BAD '+failOk+'|'+normOk+'|'+missOk+'|'+srcOk+' h1='+h1.slice(0,80)+' h3='+h3.slice(0,60));"
+  ],
+  "expect": ["SSTRUCT766 OK"],
+  "ref": "第766批：拆分页结构检测降级——检测异常显示“执行失败”风险+重试/确认继续按钮，依赖缺失显示“依赖未加载”，检测成功且为 0 才显示“未检测到”；提取入口 doExtract 拦截未确认降级状态，确认按钮与重试函数独立，结果摘要披露结构可能缺失。"
+}
 
 ];
 // 单例超时：office 两个 PDF 页的「注入失败态」会等待 pdfjsReady 轮询，该 Promise 在

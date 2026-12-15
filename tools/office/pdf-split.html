@@ -649,6 +649,8 @@ let thumbRenderToken = 0;    // 缩略图任务令牌
 let thumbRendering = false;  // 当前是否有缩略图任务
 let thumbRenderFor = 0;      // 缩略图任务对应的文件代次
 let pdfFeatures = null;      // 表单/书签/链接检测结果
+let pdfStructState = 'none'; // none | ok | unavailable | failed
+let pdfStructConfirmed = false; // 结构检测降级时用户是否明确确认继续提取
 
 // 初始化事件
 (function init() {
@@ -781,8 +783,9 @@ async function handleFile(file) {
       return;
     }
 
-    // 结构检测使用独立副本，不阻塞/不污染后续提取
+    // 结构检测使用独立副本，不阻塞/不污染后续提取；显式区分“成功(含未检测到)”与“无法检测”
     let features = null;
+    let structState = 'unavailable';
     try {
       if (typeof PDFStructure !== 'undefined' && typeof PDFLib !== 'undefined') {
         const probe = await PDFLib.PDFDocument.load(buf.slice(0), { ignoreEncryption: true });
@@ -791,9 +794,11 @@ async function handleFile(file) {
           return;
         }
         features = PDFStructure.detect(probe);
+        structState = 'ok';
       }
     } catch (featureErr) {
       console.warn('PDF structure detect failed:', featureErr);
+      structState = 'failed';
     }
     if (myVersion !== fileVersion) {
       try { await doc.destroy(); } catch (e) {}
@@ -806,6 +811,8 @@ async function handleFile(file) {
     pdfjsDoc = doc;
     totalPages = doc.numPages;
     pdfFeatures = features;
+    pdfStructState = structState;
+    pdfStructConfirmed = false;
     thumbsRendered = false;
     selectedPages.clear();
     if (previousDoc && previousDoc !== doc) {
@@ -867,6 +874,8 @@ async function handleFile(file) {
     pdfjsDoc = null;
     totalPages = 0;
     pdfFeatures = null;
+    pdfStructState = 'none';
+    pdfStructConfirmed = false;
     thumbsRendered = false;
     selectedPages.clear();
     document.getElementById('fileName').textContent = '';
@@ -884,7 +893,56 @@ async function handleFile(file) {
   }
 }
 
-// 结构检测提示
+// 结构检测提示（区分“未检测到”与“无法检测”，提供重试/确认继续）
+let __splitStructLibPromise = null;
+function ensureSplitStructureLib(){
+  if(typeof PDFStructure !== 'undefined') return Promise.resolve(true);
+  if(__splitStructLibPromise) return __splitStructLibPromise;
+  if(typeof document === 'undefined' || !document.head) return Promise.resolve(false);
+  __splitStructLibPromise = new Promise(function(resolve){
+    const sc = document.createElement('script');
+    sc.src = '/js/tools/pdf-structure.js';
+    sc.onload = function(){ resolve(typeof PDFStructure !== 'undefined'); };
+    sc.onerror = function(){ resolve(false); };
+    document.head.appendChild(sc);
+  }).then(function(okv){ __splitStructLibPromise = null; return okv; });
+  return __splitStructLibPromise;
+}
+function isSplitStructDegraded(){
+  return typeof PDFStructure === 'undefined' || pdfStructState !== 'ok' || !pdfFeatures;
+}
+async function retrySplitStructureDetection(){
+  if(!pdfArrayBuffer) return;
+  if(typeof PDFStructure === 'undefined') await ensureSplitStructureLib();
+  if(typeof PDFStructure === 'undefined'){
+    pdfStructState = 'unavailable';
+    pdfStructConfirmed = false;
+    renderPdfFeatureNotice();
+    ToolBox.showToast(__pdfMsg('结构检测依赖仍未加载，无法完成检测','The structure detection dependency is still unavailable.'), 'warning');
+    return;
+  }
+  let state = 'failed', features = null;
+  try{
+    const probe = await PDFLib.PDFDocument.load(pdfArrayBuffer.slice(0), { ignoreEncryption: true });
+    features = PDFStructure.detect(probe);
+    state = 'ok';
+  }catch(featureErr){
+    console.warn('PDF structure detect retry failed:', featureErr);
+  }
+  pdfFeatures = features;
+  pdfStructState = state;
+  pdfStructConfirmed = false;
+  renderPdfFeatureNotice();
+  ToolBox.showToast(state === 'ok'
+    ? __pdfMsg('结构检测已完成','Structure detection completed.')
+    : __pdfMsg('结构检测仍失败，请确认风险后再提取','Structure detection still failed; confirm the risk before extracting.'), state === 'ok' ? 'success' : 'warning');
+}
+function confirmSplitStructureAndExtract(){
+  if(isSplitStructDegraded()){
+    pdfStructConfirmed = true;
+    doExtract(true);
+  }
+}
 function renderPdfFeatureNotice(){
   const box = document.getElementById('pdfStructNotice');
   const wrap = document.getElementById('pdfFlattenWrap');
@@ -895,8 +953,18 @@ function renderPdfFeatureNotice(){
     wrap.style.display = 'none';
     return;
   }
-  if(typeof PDFStructure === 'undefined' || !pdfFeatures){
-    box.textContent = en ? 'Structure detection is unavailable or failed. Bookmarks and internal page links may be lost, and form fields cannot be detected. Review the split PDF before use.' : '结构检测不可用或失败：书签和内部页内跳转可能丢失，表单字段无法检测。请在拆分后自行核对 PDF 内容。';
+  if(isSplitStructDegraded()){
+    const missing = typeof PDFStructure === 'undefined';
+    const lead = missing
+      ? (en ? 'Structure detection dependency is not loaded; the presence of bookmarks, internal page links and form fields cannot be determined.' : '结构检测依赖未加载，无法判断是否存在书签、内部页内跳转或表单字段。')
+      : (pdfStructState === 'failed'
+          ? (en ? 'Structure detection failed; the presence of bookmarks, internal page links and form fields cannot be determined.' : '结构检测执行失败，无法判断是否存在书签、内部页内跳转或表单字段。')
+          : (en ? 'Structure detection is unavailable; the presence of bookmarks, internal page links and form fields cannot be determined.' : '结构检测不可用，无法判断是否存在书签、内部页内跳转或表单字段。'));
+    box.innerHTML = '<span>' + lead + (en
+      ? ' Continuing may lose bookmarks and internal page links, and form fields may not be recognized. Retry detection first, or explicitly confirm to continue extracting.'
+      : '继续提取可能丢失书签与内部页内跳转，表单字段也可能无法识别。请先重试检测，或明确确认后再继续提取。') + '</span> ' +
+      '<button type="button" class="btn" id="splitStructRetryBtn" onclick="retrySplitStructureDetection()">' + (en ? 'Retry detection' : '重试结构检测') + '</button> ' +
+      '<button type="button" class="btn" id="splitStructContinueBtn" onclick="confirmSplitStructureAndExtract()">' + (en ? 'Continue extracting anyway' : '仍然继续提取') + '</button>';
     box.style.display = 'block';
     wrap.style.display = 'none';
     return;
@@ -1241,7 +1309,7 @@ function getSelectedPages() {
 }
 
 // 提取页面
-async function doExtract() {
+async function doExtract(structConfirmed) {
   if (isExtracting) return;
   if (isLoadingFile) {
     ToolBox.showToast(__pdfMsg('文件仍在加载，请稍候','The file is still loading. Please wait.'), 'warning');
@@ -1249,6 +1317,15 @@ async function doExtract() {
   }
   if (!pdfArrayBuffer) {
     ToolBox.showToast(__pdfMsg('请先上传 PDF 文件','Upload a PDF file first.'), 'warning');
+    return;
+  }
+  const structDegradedRun = isSplitStructDegraded();
+  if (structDegradedRun && structConfirmed !== true) {
+    pdfStructConfirmed = false;
+    renderPdfFeatureNotice();
+    const box = document.getElementById('pdfStructNotice');
+    if (box && box.scrollIntoView) { try{ box.scrollIntoView({ block:'nearest' }); }catch(e){} }
+    ToolBox.showToast(__pdfMsg('结构检测不可用或失败：请先在提示区重试检测，或点击“仍然继续提取”确认风险','Structure detection is unavailable or failed. Retry detection or confirm in the notice before extracting.'), 'warning');
     return;
   }
 
@@ -1294,7 +1371,11 @@ async function doExtract() {
     const sourceDoc = await PDFDocument.load(sourceBuffer, { ignoreEncryption: true });
     if (stale()) return;
 
-    const features = (typeof PDFStructure !== 'undefined') ? PDFStructure.detect(sourceDoc) : (sourceFeatures || {});
+    let features = sourceFeatures || {};
+    if (typeof PDFStructure !== 'undefined') {
+      try { features = PDFStructure.detect(sourceDoc); }
+      catch (detErr) { console.warn('PDF structure detect failed during extract:', detErr); features = sourceFeatures || {}; }
+    }
     if (stale()) return;
 
     let flattenFailed = false;
@@ -1324,7 +1405,13 @@ async function doExtract() {
     });
 
     let structText = '';
-    if(typeof PDFStructure !== 'undefined'){
+    const structMissingRun = structDegradedRun || typeof PDFStructure === 'undefined';
+    if(structMissingRun){
+      structText = en
+        ? ' · Structure detection was unavailable or failed; bookmarks, internal page links and form structure may be missing.'
+        : ' · 结构检测不可用或失败，书签、内部页内跳转与表单结构可能缺失。';
+    }
+    if(typeof PDFStructure !== 'undefined' && !structMissingRun){
       const linkStats = PDFStructure.relinkPages(sourceDoc, newDoc, pairs);
       const pageMap = new Map();
       pairs.forEach(function(pair){
@@ -1432,6 +1519,8 @@ function resetTool() {
   extractedPages = [];
   extractedSourceName = '';
   pdfFeatures = null;
+  pdfStructState = 'none';
+  pdfStructConfirmed = false;
 
   document.getElementById('fileInput').value = '';
   document.getElementById('uploadZone').style.display = '';

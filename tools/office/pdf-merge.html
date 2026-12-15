@@ -552,16 +552,78 @@ async function loadPageCount(item){
     // pdf-lib 的 ignoreEncryption 只是跳过密码检查，copyPages 并不能解密；显式标错并跳过。
     if(doc.isEncrypted) throw new Error('encrypted');
     item.pages = doc.getPageCount();
-    item.features = (typeof PDFStructure !== 'undefined') ? PDFStructure.detect(doc) : null;
+    item.structState = 'unavailable';
+    item.features = null;
+    if(typeof PDFStructure !== 'undefined'){
+      try{
+        item.features = PDFStructure.detect(doc);
+        item.structState = 'ok';
+      }catch(featureErr){
+        console.warn('PDF structure detect failed:', featureErr);
+        item.structState = 'failed';
+        item.features = null;
+      }
+    }
     item.status = 'ok';
   }catch(err){
     item.pages = null;
     item.status = 'error';
+    item.structState = 'failed';
+    item.features = null;
   }
   renderList();
 }
 
 /* ---------- 结构提示 ---------- */
+function isMergeStructDegraded(okItems){
+  if(typeof PDFStructure === 'undefined') return true;
+  return (okItems || []).some(function(f){ return f.structState !== 'ok' || !f.features; });
+}
+
+let __mergeStructLibPromise = null;
+function ensureMergeStructureLib(){
+  if(typeof PDFStructure !== 'undefined') return Promise.resolve(true);
+  if(__mergeStructLibPromise) return __mergeStructLibPromise;
+  if(typeof document === 'undefined' || !document.head) return Promise.resolve(false);
+  __mergeStructLibPromise = new Promise(function(resolve){
+    const sc = document.createElement('script');
+    sc.src = '/js/tools/pdf-structure.js';
+    sc.onload = function(){ resolve(typeof PDFStructure !== 'undefined'); };
+    sc.onerror = function(){ resolve(false); };
+    document.head.appendChild(sc);
+  }).then(function(okv){ __mergeStructLibPromise = null; return okv; });
+  return __mergeStructLibPromise;
+}
+
+async function retryMergeStructureDetection(){
+  const okItems = files.filter(function(f){ return f.status === 'ok'; });
+  if(okItems.length === 0) return;
+  if(typeof PDFStructure === 'undefined') await ensureMergeStructureLib();
+  if(typeof PDFStructure === 'undefined'){
+    updateStructureNotice(okItems);
+    ToolBox.showToast(__pdfMsg('结构检测依赖仍未加载，无法完成检测','The structure detection dependency is still unavailable.'), 'warning');
+    return;
+  }
+  for(let i = 0; i < okItems.length; i++){
+    const item = okItems[i];
+    try{
+      const buf = await item.file.arrayBuffer();
+      const doc = await PDFDocument.load(buf, { ignoreEncryption: true });
+      item.features = PDFStructure.detect(doc);
+      item.structState = 'ok';
+    }catch(featureErr){
+      console.warn('PDF structure detect retry failed:', featureErr);
+      item.features = null;
+      item.structState = 'failed';
+    }
+  }
+  updateStructureNotice(okItems);
+  const degraded = isMergeStructDegraded(okItems);
+  ToolBox.showToast(degraded
+    ? __pdfMsg('结构检测仍失败，请确认风险后再合并','Structure detection still failed; confirm the risk before merging.')
+    : __pdfMsg('结构检测已完成','Structure detection completed.'), degraded ? 'warning' : 'success');
+}
+
 function updateStructureNotice(okItems){
   const box = document.getElementById('pdfStructNotice');
   const wrap = document.getElementById('pdfFlattenWrap');
@@ -572,8 +634,19 @@ function updateStructureNotice(okItems){
     return;
   }
   const en = typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn();
-  if(typeof PDFStructure === 'undefined' || okItems.some(function(f){ return !f.features; })){
-    box.textContent = en ? 'Structure detection is unavailable or failed. Bookmarks and internal page links may be lost; form fields cannot be detected. Review the merged PDF before use.' : '结构检测不可用或失败：书签和内部页内跳转可能丢失，表单字段无法检测。请在合并后自行核对 PDF 内容。';
+  if(isMergeStructDegraded(okItems)){
+    const missing = typeof PDFStructure === 'undefined';
+    const failedCount = okItems.filter(function(f){ return f.structState === 'failed'; }).length;
+    const lead = missing
+      ? (en ? 'Structure detection dependency is not loaded; the presence of bookmarks, internal page links and form fields cannot be determined.' : '结构检测依赖未加载，无法判断是否存在书签、内部页内跳转或表单字段。')
+      : (failedCount > 0
+          ? (en ? 'Structure detection failed for ' + failedCount + ' file(s); the presence of bookmarks, internal page links and form fields cannot be determined.' : '有 ' + failedCount + ' 个文件的结构检测执行失败，无法判断是否存在书签、内部页内跳转或表单字段。')
+          : (en ? 'Structure detection is unavailable; the presence of bookmarks, internal page links and form fields cannot be determined.' : '结构检测不可用，无法判断是否存在书签、内部页内跳转或表单字段。'));
+    box.innerHTML = '<span>' + lead + (en
+      ? ' Continuing may lose bookmarks and internal page links, and form fields may not be recognized. Retry detection first, or explicitly confirm to continue merging.'
+      : '继续合并可能丢失书签与内部页内跳转，表单字段也可能无法识别。请先重试检测，或明确确认后再继续合并。') + '</span> ' +
+      '<button type="button" class="btn" id="mergeStructRetryBtn" onclick="retryMergeStructureDetection()">' + (en ? 'Retry detection' : '重试结构检测') + '</button> ' +
+      '<button type="button" class="btn" id="mergeStructContinueBtn" onclick="mergePDFs(true)">' + (en ? 'Continue merging anyway' : '仍然继续合并') + '</button>';
     box.style.display = 'block';
     wrap.style.display = 'none';
     return;
@@ -821,11 +894,19 @@ function hideProgress(){
   document.getElementById('mergeProgress').style.display = 'none';
 }
 
-async function mergePDFs(){
+async function mergePDFs(structConfirmed){
   if(isMerging) return;
   const okItems = files.filter(f => f.status === 'ok');
   if(okItems.length < 2){
     ToolBox.showToast(__pdfMsg('请至少添加 2 个可正常读取的 PDF 文件','Add at least two readable PDF files.'), 'warning');
+    return;
+  }
+  const structDegradedRun = isMergeStructDegraded(okItems);
+  if(structDegradedRun && structConfirmed !== true){
+    updateStructureNotice(okItems);
+    const box = document.getElementById('pdfStructNotice');
+    if(box && box.scrollIntoView) { try{ box.scrollIntoView({ block:'nearest' }); }catch(e){} }
+    ToolBox.showToast(__pdfMsg('结构检测不可用或失败：请先在提示区重试检测，或点击“仍然继续合并”确认风险','Structure detection is unavailable or failed. Retry detection or confirm in the notice before merging.'), 'warning');
     return;
   }
   isMerging = true;
@@ -858,7 +939,11 @@ async function mergePDFs(){
         const buf = await item.file.arrayBuffer();
         const src = await PDFDocument.load(buf, { ignoreEncryption: true });
         if(src.isEncrypted) throw new Error('encrypted');
-        const features = (typeof PDFStructure !== 'undefined') ? PDFStructure.detect(src) : (item.features || {});
+        let features = item.features || {};
+        if(typeof PDFStructure !== 'undefined'){
+          try{ features = PDFStructure.detect(src); }
+          catch(detErr){ console.warn('PDF structure detect failed during merge:', detErr); features = item.features || {}; }
+        }
         if(flattenForms && features.forms > 0){
           try{
             src.getForm().flatten();
@@ -927,6 +1012,11 @@ async function mergePDFs(){
     const totalPages = merged.getPageCount();
     const sizeKb = (outBytes.byteLength / 1024).toFixed(1);
     let structLine = '';
+    if(structDegradedRun){
+      structLine += '<p style="font-size:12px;line-height:1.7;color:var(--warning,#b45309);">' +
+        (en ? 'Structure detection was unavailable or failed during this merge; bookmarks, internal page links and form structure may be missing.' : '本次合并时结构检测不可用或失败：书签、内部页内跳转与表单结构可能缺失，请核对生成的 PDF。') +
+        '</p>';
+    }
     if(outlineStats.items || outlineStats.dropped || linkStats.fixed || linkStats.dropped || flattenedFiles || flattenFailed || formsSkipped){
       structLine = '<p style="font-size:12px;line-height:1.7;">' +
         (en
