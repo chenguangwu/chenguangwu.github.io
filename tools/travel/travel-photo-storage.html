@@ -278,6 +278,7 @@ function calc(){
     document.getElementById('totalSize').textContent='—';
     document.getElementById('breakdown').innerHTML='<p style="color:var(--danger)">'+(__isEn()?'Enter valid values: trip days must be a positive integer, daily photo count a non-negative integer, and video minutes non-negative; blanks are not treated as 0.':'请填写有效参数：旅行天数为大于 0 的整数，每天照片张数为 ≥0 的整数，视频分钟数为 ≥0；空值不会被当成 0。')+'</p>';
     document.getElementById('recommend').innerHTML='';
+    window.__tpsLast=null;
     return;
   }
   const cam=document.getElementById('camType').value;
@@ -290,6 +291,7 @@ function calc(){
     document.getElementById('totalSize').textContent='—';
     document.getElementById('breakdown').innerHTML='<p style="color:var(--danger)">'+(__isEn()?'Custom photo size must be a positive number (blank estimates by camera type); custom video rate must be ≥0 (blank estimates by resolution).':'实测单张大小须为大于 0 的数字（留空按相机类型估算）；实测视频每分钟大小须为 ≥0 的数字（留空按分辨率估算）。')+'</p>';
     document.getElementById('recommend').innerHTML='';
+    window.__tpsLast=null;
     return;
   }
   const [minMB0,maxMB0]=camMB[cam];
@@ -325,6 +327,7 @@ function calc(){
   const srcVideo=vid==='none'?(__en1?'not shot':'未拍摄'):(cv!==null?(__en1?'custom input '+cv+' MB/min':'按实测输入 '+cv+' MB/min'):(__en1?'estimated by resolution '+videoMB[vid]+' MB/min':'按分辨率估算 '+videoMB[vid]+' MB/min'));
   rec+='<div style="margin-top:6px;color:var(--text-muted);font-size:12px;">'+(__en1?'Source: photo size '+srcPhoto+'; video '+srcVideo+'. Actual usage depends on compression, codec and quality.':'参数来源：单张大小 '+srcPhoto+'；视频 '+srcVideo+'。实际占用受压缩格式、编码器与画质影响。')+'</div>';
   const __g3=rec;document.getElementById('recommend').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  window.__tpsLast={photos:photos,photoText:fmtSize(photoMB),videoText:fmtSize(videoMBTotal),rangeText:fmtSize(minTotal)+'-'+fmtSize(maxTotal),totalText:fmtSize(totalMB),needText:fmtSize(needGB*1000),card:card||0,days:days,perDay:perDay};
 }
 calc();
 </script><script>
@@ -445,7 +448,8 @@ function __travel_photo_storageExport(){
     var resText=(resEl&&resEl.textContent||'').replace(/\s+/g,' ').trim();
     var recText=(recEl&&recEl.textContent||'').replace(/\s+/g,' ').trim();
     var totalText=(totalEl&&totalEl.textContent||'').trim();
-    if(Object.keys(snap).length===0||!resText||!recText||!totalText||totalText==='—'){
+    var last=(window.__tpsLast||null);
+    if(Object.keys(snap).length===0||!resText||!recText||!totalText||totalText==='—'||!last){
         var msg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid current result to export. Fill in photo counts and capacity parameters first.':'当前没有可导出的有效结果，请先填写有效的照片数量与容量参数。';
         if(window.ToolBox&&typeof ToolBox.showToast==='function'){ToolBox.showToast(msg);}
         return;
@@ -453,7 +457,15 @@ function __travel_photo_storageExport(){
     var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||(typeof ToolBox!=='undefined'&&ToolBox.util&&ToolBox.util.isEn&&ToolBox.util.isEn);
     var rows=[[en?'Field':'项目',en?'Value':'值']];
     Object.keys(snap).forEach(function(k){rows.push([k,String(snap[k])]);});
+    rows.push([en?'Trip days':'旅行天数',String(last.days)]);
+    rows.push([en?'Photos per day':'每天照片',String(last.perDay)]);
+    rows.push([en?'Photos total':'照片总数',String(last.photos)]);
+    rows.push([en?'Photos used':'照片占用',last.photoText]);
+    rows.push([en?'Video used':'视频占用',last.videoText]);
+    rows.push([en?'Estimated range (min-max)':'估算范围（最小-最大）',last.rangeText]);
     rows.push([en?'Estimated total':'估算总量',totalText]);
+    rows.push([en?'Required with 30% headroom':'含 30% 余量所需容量',last.needText]);
+    rows.push([en?'Recommended card':'推荐存储卡',last.card?last.card+' GB':(en?'over 512 GB / multiple cards':'超过 512 GB / 多卡')]);
     rows.push([en?'Current breakdown':'当前分项',resText]);
     rows.push([en?'Card recommendation':'存储卡建议',recText]);
     var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');

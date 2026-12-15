@@ -150,7 +150,7 @@
 <div class="formula-box">
   
   
-<div class="formula-eq">染色镜片透光率 VLT = 基础透光率 × (100 − 染色浓度) ÷ 100 × 颜色基光系数 ÷ 92 × 100；染色浓度越高透光率越低（0% 至 100%）。</div></div>
+<div class="formula-eq">染色镜片透光率估算：VLT = 基础透光率 × (1 − 染色浓度/100) × 色调修正系数；色调修正系数 = 1 + (颜色系数 ÷ 0.92 − 1) × (染色浓度/100)。染色浓度为 0 时系数为 1，VLT 等于基础透光率（连续，无跳变）；浓度越高透光率越低。颜色系数为按颜色标称值的经验估计，实际值须按 ISO 8980-3 / GB 10810.3 用分光光度计实测。</div></div>
 
     <h3 style="font-size:14px;margin-bottom:8px;">选择染色颜色</h3>
     <div class="tint-grid" id="tintGrid"></div>
@@ -411,14 +411,16 @@ function calc(){
   __tint_valid=true;
   const __g2=density + '%';document.getElementById('densityVal').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
-  // VLT = 基础透光率 × (1 - 染色浓度) × 颜色基光系数；零浓度＝未染色，不施加颜色系数
+  // VLT = 基础透光率 × (1 - 染色浓度) × 色调修正系数；色调修正随染色深度线性生效，零浓度时恒为 1（未染色，无色调影响）
   var colorFactor = currentTint.baseVlt;
   var densityFactor = (100 - density) / 100;
+  var tintDepth = density / 100;
+  var hueAdj = 1 + (colorFactor / 0.92 - 1) * tintDepth;
   var finalVlt;
   if(density === 0){
     finalVlt = baseVlt;
   } else {
-    finalVlt = baseVlt * densityFactor * colorFactor / 92 * 100;
+    finalVlt = baseVlt * densityFactor * hueAdj;
   }
   finalVlt = Math.max(0, Math.min(100, finalVlt));
 
@@ -436,7 +438,8 @@ function calc(){
   html += '<p>染色颜色：<strong>'+currentTint.name+'</strong></p>';
   html += '<p>染色浓度：<strong>'+density+'%</strong></p>';
   html += '<p>基础透光率：<strong>'+baseVlt+'%</strong>'+(density===0?'（未染色，颜色系数不施加）':'，颜色系数：<strong>'+Math.round(colorFactor*100)+'%</strong>')+'</p>';
-  html += '<p>最终VLT = '+(density===0?baseVlt+'%（未染色，等于基础透光率）':baseVlt+' × '+densityFactor.toFixed(2)+' × '+(colorFactor/0.92).toFixed(2))+' = <strong>'+finalVlt.toFixed(1)+'%</strong></p>';
+  html += '<p>最终VLT = '+(density===0?baseVlt+'%（未染色，等于基础透光率）':baseVlt+' × '+densityFactor.toFixed(2)+' × '+hueAdj.toFixed(3))+' = <strong>'+finalVlt.toFixed(1)+'%</strong></p>';
+  html += '<p style="color:var(--text-muted);font-size:12px;">'+(density===0?'未染色时色调修正系数为 1，最终 VLT 严格等于基础透光率；':'色调修正系数 = 1 + (颜色系数÷92% − 1) × 染色深度，染色深度趋于 0 时系数趋于 1，VLT 连续回到基础值；')+'色调系数为经验估计（按颜色标称值），实际 VLT 需用分光光度计按 ISO 8980-3 / GB 10810.3 实测，本结果为估算。</p>';
   html += '</div>';
 
   // 分类判定

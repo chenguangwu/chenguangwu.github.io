@@ -179,6 +179,11 @@ const CASES = [
     expect: ["58.0", "1.56", "22.9", "35.71"],
     ref: "去默认化：**标准 SWOLF = 划次 + 时间 = 16 + 42 = 58.0**（BATCH54 已修掉原式「划次 + 时间/5」的量纲错）；DPS = 25/16 = 1.56 m；SR = 16/42×60 = 22.9 次/分；速度 = 25/42×60 = 35.71 m/min。默认 20/30 → 50.0 / 1.25 / 40.0 / 50.00",
   },
+  { slug: "sports/swimming-stroke-efficiency",
+    inputs: { "pool-length": "25", "stroke-count": "20", "swim-time": "30", "stroke-type": "freestyle", "body-weight": "70", "total-dist": "1500", "total-time": "40" },
+    expect: ["392.0", "60.0 趟", "37.5"],
+    ref: "累计训练口径：1500 m / 25 m = 60 趟；整次热量 = MET 8.0 × 3.5 × 70 kg ÷ 200 × 40 min = 392.0 kcal；平均速度 = 1500/40 = 37.5 m/min。默认累计留空 ⇒ 三串均不出现，零逃生。" },
+
   // ── SF-N29 50m 池按每 25m 折算（÷2）评级（C 批修复）──
   { slug: "sports/swimming-stroke-efficiency", inputs: { "pool-length": "50", "stroke-count": "20", "swim-time": "30", "stroke-type": "freestyle" },
     expect: ["效率指数 - 精英水平"],
@@ -432,7 +437,7 @@ const CASES = [
   {
     slug: "sports/swimming-stroke-efficiency",
     inputs: { "stroke-count": "20", "swim-time": "1", "body-weight": "50", "stroke-type": "freestyle" },
-    expect: ["<0.1", "固定 MET 粗略估算"],
+    expect: ["<0.1", "固定 MET 估算"],
     ref: "第6批：单趟 1s、体重 50kg、自由泳 MET 8.0 ⇒ 单趟热量 = 8.0×50×(1/3600) ≈ 0.011 kcal，四舍五入到 1 位会显 0.0（易被误读为未消耗/精确测量）；现微小非零值显 <0.1，并在结果处标注固定 MET 为粗略假设、非个人实测。默认体重为空不出热量块，两串均不命中。（P5 卡片26：时间合法下限 1s，旧 0.1s 越界用例已改为 1s 重算。）"
   },
   {

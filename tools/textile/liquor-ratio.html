@@ -137,7 +137,7 @@
     <h2 data-zh="🧵 染色浴比计算器">染色浴比计算器</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算染色浴比、染液总量及染化料浓度换算">Liquor Ratio</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">染整浴比与浓度换算<br>染液总量(L) = 织物重量(kg) × 浴比<br>染化料溶液体积(L) = 用量(g) ÷ 密度(g/cm³) ÷ 1000<br>加水体积(L) = 染液总量 − 染化料体积<br>染化料浓度(g/L) = 用量(g) ÷ 染液总量(L)<br>折合 owf% = 用量(g) ÷ 1000 ÷ 织物重量(kg) × 100<br>浓度换算关系：浓度(g/L) = owf% × 10 ÷ 浴比；owf% = 浓度(g/L) × 浴比 ÷ 10</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">染整浴比与浓度换算<br>染液总量(L) = 织物重量(kg) × 浴比<br>染化料溶液体积(L) = 已配溶液体积（若填写）；否则 = 用量(g) ÷ 密度(g/cm³) ÷ 1000<br>加水体积(L) = 染液总量 − 染化料体积<br>染化料浓度(g/L) = 用量(g) ÷ 染液总量(L)<br>折合 owf% = 用量(g) ÷ 1000 ÷ 织物重量(kg) × 100<br>浓度换算关系：浓度(g/L) = owf% × 10 ÷ 浴比；owf% = 浓度(g/L) × 浴比 ÷ 10</div>
       <div class="formula-desc tb-bi"><span class="t-zh">按织物重量与浴比计算染液体积和染化料总量，也支持由 owf% 或 g/L 浓度反算所需染料。染液配制：按织物重量与浴比（1:10 等）算出所需总液量、加水量与染化料浓度（g/L）。</span><span class="t-en">Compute liquor volume and total dyestuff from fabric weight and liquor ratio, or back-calculate dye needed from owf% or g/L concentration</span></div>
     </div>
 
@@ -165,6 +165,12 @@
         <div>
           <label for="density">染化料密度（g/mL，可选）</label>
           <input type="number" id="density" value="1.2" step="0.1" min="0" oninput="calc()" placeholder="如 1.2">
+        </div>
+      </div>
+      <div class="input-row" style="margin-top:12px;">
+        <div>
+          <label for="chemVol">已配染化料溶液体积（L，可选；填写后优先于密度换算）</label>
+          <input type="number" id="chemVol" value="" step="0.1" min="0" oninput="calc()" placeholder="留空则按质量÷密度估算">
         </div>
       </div>
     </div>
@@ -397,16 +403,18 @@ function calcLiquor(){
   var r=getNum('ratio',en?'Liquor ratio':'浴比',true,false);
   var c=getNum('chemAmount',en?'Total chemical amount':'染化料总量',true,true);
   var d=getNum('density',en?'Chemical density':'染化料密度',false,false);
+  var cv=getNum('chemVol',en?'Prepared solution volume':'已配溶液体积',false,false);
   var errs=[];
-  if(!f.ok)errs.push(f.msg);if(!r.ok)errs.push(r.msg);if(!c.ok)errs.push(c.msg);if(!d.ok)errs.push(d.msg);
+  if(!f.ok)errs.push(f.msg);if(!r.ok)errs.push(r.msg);if(!c.ok)errs.push(c.msg);if(!d.ok)errs.push(d.msg);if(!cv.ok)errs.push(cv.msg);
   if(errs.length){
     document.getElementById('statGrid').innerHTML='';
     document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+errs.join(en?';':'；')+(en?'. Missing items are not replaced with 0.':'。未用 0 代替缺项。')+'</p>';
     return;
   }
   var fabricWt=f.v,ratio=r.v,chemAmount=c.v,density=(d.v==null?null:d.v);
+  var givenVol=(cv.v==null?null:cv.v);
   var totalLiquor=fabricWt*ratio; // L
-  var chemVolume=density!=null?chemAmount/density/1000:null; // L
+  var chemVolume=givenVol!=null?givenVol:(density!=null?chemAmount/density/1000:null); // L
   if(chemVolume!=null&&chemVolume>totalLiquor){
     document.getElementById('statGrid').innerHTML='';
     document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+(en?'The chemical solution volume '+fmtQty(chemVolume,3)+' L exceeds the total liquor '+fmtQty(totalLiquor,2)+' L; a non-negative water addition cannot be obtained. Check the amount, density or liquor ratio.':'染化料溶液体积 '+fmtQty(chemVolume,3)+' L 已超过总浴量 '+fmtQty(totalLiquor,2)+' L，无法得到非负加水量。请核对用量、密度或浴比。')+'</p>';
@@ -415,7 +423,7 @@ function calcLiquor(){
   var waterVolume=chemVolume!=null?totalLiquor-chemVolume:null;
   var chemConc=totalLiquor>0?chemAmount/totalLiquor:0;
   var owfPct=fabricWt>0?chemAmount/1000/fabricWt*100:0;
-  var waterText=waterVolume==null?(en?'Unknown (density needed)':'未知（需密度）'):fmtQty(waterVolume,2)+'L';
+  var waterText=waterVolume==null?(en?'Unknown (enter volume or density)':'未知（需已配体积或密度）'):fmtQty(waterVolume,2)+'L';
   var statHtml='<div class="stat-card"><div class="val">'+fmtQty(totalLiquor,2)+'L</div><div class="lbl">'+(en?'Total liquor':'染液总量')+'</div></div>'
     +'<div class="stat-card"><div class="val">'+waterText+'</div><div class="lbl">'+(en?'Water volume':'加水体积')+'</div></div>'
     +'<div class="stat-card"><div class="val">'+fmtConc(chemConc)+'g/L</div><div class="lbl">'+(en?'Chemical concentration':'染化料浓度')+'</div></div>'
@@ -428,7 +436,11 @@ function calcLiquor(){
   html+='<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
   html+='<p style="font-weight:600;">'+(en?'Liquor calculation:':'染液计算：')+'</p>';
   html+='<p>'+(en?'Total liquor = ':'染液总量 = ')+fabricWt+' × '+ratio+' = <strong style="color:var(--primary);">'+fmtQty(totalLiquor,2)+' L</strong></p>';
-  if(density!=null){
+  if(givenVol!=null){
+    html+='<p>'+(en?'Chemical solution volume: ':'染化料溶液体积：')+'<strong>'+fmtQty(chemVolume,3)+' L</strong>'+(en?' (entered directly)':'（按已配溶液体积直接采用）')+'</p>';
+    html+='<p>'+(en?'Water volume = ':'加水体积 = ')+fmtQty(totalLiquor,2)+' - '+fmtQty(chemVolume,3)+' = <strong>'+fmtQty(waterVolume,2)+' L</strong></p>';
+    html+='<p style="color:var(--text-muted);font-size:12px;">'+(en?'Note: the solution volume is the one you entered; dissolved volumes of several chemicals do not simply add up, so verify the actual water addition on site.':'注：溶液体积按你填写的已配体积采用；多种染化料溶解后体积不简单相加，实际加水量请按现场配制复核。')+'</p>';
+  }else if(density!=null){
     html+='<p>'+(en?'Chemical solution volume = ':'染化料溶液体积 = ')+fmtQty(chemAmount,2)+' ÷ '+density+' ÷ 1000 = <strong>'+fmtQty(chemVolume,3)+' L</strong></p>';
     html+='<p>'+(en?'Water volume = ':'加水体积 = ')+fmtQty(totalLiquor,2)+' - '+fmtQty(chemVolume,3)+' = <strong>'+fmtQty(waterVolume,2)+' L</strong></p>';
     html+='<p style="color:var(--text-muted);font-size:12px;">'+(en?'Note: solution volume and water addition are theoretical estimates based on a single density; for powders or mixed chemicals, mass cannot be converted directly to a pre-mixed solution volume, and dissolved volumes do not simply add. The result is for estimation only; verify the actual water addition against on-site preparation.':'注：溶液体积与加水量按单一密度理论估算；粉末或多种染化料混合时，质量不能直接折算为预配溶液体积，溶解后体积也不简单相加，结果仅供估算，实际加水量请按现场配制复核。')+'</p>';

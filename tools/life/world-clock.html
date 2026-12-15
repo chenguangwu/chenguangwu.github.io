@@ -1119,7 +1119,18 @@ function __world_clockViewRecord(en){
         var slots=slotsEl?slotsEl.textContent.replace(/\s+/g,' ').trim():'';
         if(!slots) return null;
         var names=Array.from(meetingCities).map(function(id){return __world_clockCityName(id, en);}).join(' / ');
-        return {view: en?'Meeting overlap':'会议共同时间', cities:names, workHours:'09:00–18:00 local', result:slots};
+        var mDateEl=document.getElementById('meetingDate');
+        var mDate=(mDateEl&&mDateEl.value)?mDateEl.value:'';
+        var workParts=Array.from(meetingCities).map(function(id){
+            var cname=__world_clockCityName(id,en);
+            var w=meetingWork[id]||{start:'09:00',end:'18:00'};
+            var tz=id;
+            try{ tz=Intl.DateTimeFormat('en-US',{timeZone:id,timeZoneName:'shortOffset'}).formatToParts(new Date()).filter(function(x){return x.type==='timeZoneName';})[0].value; }catch(e){}
+            return cname+' '+(w.start||'')+'-'+(w.end||'')+' ('+tz+')';
+        }).join('; ');
+        var workCfg={};
+        Array.from(meetingCities).forEach(function(id){var w=meetingWork[id]||{start:'09:00',end:'18:00'};workCfg[id]={start:w.start,end:w.end};});
+        return {view: en?'Meeting overlap':'会议共同时间', cities:names, date:mDate, workHours:workParts, workConfig:JSON.stringify(workCfg), result:slots};
     }
     var items=[];
     var cards=document.querySelectorAll('.clock-item');
@@ -1179,6 +1190,22 @@ function __world_clockRender(keys,rk,en){
                     if(rec.time){var t=document.getElementById('diffTime'); if(t) t.value=rec.time;}
                     calcDiff();
                     return;
+                }
+                // 会议视图：按 workConfig 还原所选城市与各城工作时段，再按 date 还原共同日期，最后重算
+                if(rec.workConfig){
+                    try{
+                        var cfg=JSON.parse(rec.workConfig);
+                        meetingCities=new Set(Object.keys(cfg));
+                        meetingWork={};
+                        Object.keys(cfg).forEach(function(id){meetingWork[id]={start:cfg[id].start,end:cfg[id].end};});
+                        switchTab('meeting');
+                        renderMeetingCities();
+                        updateMeetingGrid();
+                        if(rec.date){var md=document.getElementById('meetingDate'); if(md) md.value=rec.date;}
+                        if(typeof calcMeeting==='function') calcMeeting(); else updateMeetingGrid();
+                        __world_clock_skip=false;
+                        return;
+                    }catch(e4){}
                 }
                 // 其余视图（会议/时钟）历史仅为摘要，缺完整配置时不改动当前草稿
                 for(var k in rec){
