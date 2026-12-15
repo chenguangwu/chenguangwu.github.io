@@ -143,7 +143,7 @@
 <div class="input-row"><div><label for="q1">1. 服务响应</label><select id="q1" onchange="calc()" style="font-size:16px;"><option value="5">极快 (5分)</option><option value="4">较快 (4分)</option><option value="3">一般 (3分)</option><option value="2">较慢 (2分)</option><option value="1">很慢 (1分)</option></select></div><div><label for="q2">2. 专业能力</label><select id="q2" onchange="calc()" style="font-size:16px;"><option value="5">优秀 (5分)</option><option value="4">良好 (4分)</option><option value="3">一般 (3分)</option><option value="2">不足 (2分)</option><option value="1">差 (1分)</option></select></div></div>
 <div class="input-row"><div><label for="q3">3. 服务规范</label><select id="q3" onchange="calc()" style="font-size:16px;"><option value="5">非常规范 (5分)</option><option value="4">较规范 (4分)</option><option value="3">一般 (3分)</option><option value="2">不够规范 (2分)</option><option value="1">混乱 (1分)</option></select></div><div><label for="q4">4. 满意度</label><select id="q4" onchange="calc()" style="font-size:16px;"><option value="5">非常满意 (5分)</option><option value="4">满意 (4分)</option><option value="3">一般 (3分)</option><option value="2">不满意 (2分)</option><option value="1">很不满意 (1分)</option></select></div></div>
 <div class="input-row"><div><label for="q5">5. 安全管理</label><select id="q5" onchange="calc()" style="font-size:16px;"><option value="5">完善 (5分)</option><option value="4">较好 (4分)</option><option value="3">一般 (3分)</option><option value="2">不足 (2分)</option><option value="1">缺失 (1分)</option></select></div></div>
-<div class="toolbar"><div id="assessor_37Presets"></div><button type="button" class="btn primary" onclick="calc()">评估质量</button><button class="btn" type="button" onclick="__assessor_37Export()">导出明细 CSV</button><button type="button" class="btn" onclick="ToolBox.copyFromElement('res','tool.copy_ok')">复制结果</button></div>
+<div class="toolbar"><div id="assessor_37Presets"></div><button type="button" class="btn primary" onclick="calc()">评估质量</button><button class="btn" type="button" onclick="__assessor_37Export()">导出当前评估 CSV</button><button type="button" class="btn" onclick="__assessor_37ExportHist()">导出历史记录 CSV</button><button type="button" class="btn" onclick="ToolBox.copyFromElement('res','tool.copy_ok')">复制结果</button></div>
 <div class="result-box" id="res"></div>
 <div id="resRefBar" style="margin-top:12px"></div> <div id="assessor_37Table"></div> <div id="assessor_37Diff"></div> <div id="assessor_37Chart"></div> <div id="assessor_37Hist"></div>
   </div>
@@ -240,6 +240,8 @@ function calc(){
   if(improvements.length)h+='<div class="info-box"><strong>重点改进项：</strong>'+improvements.join('、')+'</div>';
   const __g1=h;try{ if(typeof avg==='number'&&isFinite(avg)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:avg,unit:'',bands:[{"lo":4.5,"hi":null,"label":{"zh":"服务质量优秀","en":"Excellent service quality"},"color":"var(--success)"},{"lo":3.5,"hi":4.5,"label":{"zh":"服务质量良好","en":"Good service quality"},"color":"var(--success)"},{"lo":2.5,"hi":3.5,"label":{"zh":"服务质量一般","en":"Fair service quality"},"color":"var(--warning)"},{"lo":null,"hi":2.5,"label":{"zh":"服务质量不合格","en":"Unqualified service quality"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  var __dims={};for(var __i=0;__i<5;__i++){__dims[items[__i]]=+document.getElementById('q'+(__i+1)).value;}
+  window.__assessor37State={en:__tbEn(),dims:__dims,total:total,avg:avg,status:status,advice:advice,improvements:improvements.slice()};
 }
 calc();
 </script>
@@ -337,12 +339,13 @@ function __assessor_37Time(t){
 function __assessor_37Render(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time (history)':'时间（历史记录）'].concat(keys).concat([en?'Total':'总分',en?'Average':'均值',en?'Level':'等级',rk]);
         var rows=arr.map(function(it){
             var row=[__assessor_37Time(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            row.push(it.d.__total==null?'':it.d.__total);
+            row.push(it.d.__avg==null?'':it.d.__avg);
+            row.push(it.d.__level==null?'':it.d.__level);
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -352,7 +355,7 @@ function __assessor_37Render(keys,rk,en){
             __assessor_37_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__total'||k==='__avg'||k==='__level'||k==='__advice') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -363,14 +366,7 @@ function __assessor_37Render(keys,rk,en){
             }catch(e2){}
             __assessor_37_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__assessor_37Time(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#assessor_37Chart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
+        try{ var __ch=document.getElementById('assessor_37Chart'); if(__ch) __ch.innerHTML=''; }catch(e){}
     }catch(e3){}
 }
 function __assessor_37Extras(){
@@ -384,7 +380,9 @@ function __assessor_37Extras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__assessor_37_last<1000) return;
+    var st=window.__assessor37State;
+    if(!st) return;
+    if(now-__assessor_37_last<1000){ try{ clearTimeout(window.__ass37T); }catch(e){} window.__ass37T=setTimeout(function(){ __assessor_37_skip=true; try{ __assessor_37Extras(); }catch(e){} __assessor_37_skip=false; }, 1050-(now-__assessor_37_last)); return; }
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -398,21 +396,37 @@ function __assessor_37Extras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__assessor_37Score(res);
+    rec.__total=st.total;rec.__avg=st.avg;rec.__level=st.status;rec.__advice=st.advice;
     TBKit.history.record(rec);
     __assessor_37Render(keys,rk,en);
 }
 function __assessor_37Export(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#assessor_37Table');
-        if(!box||!box.querySelector('tr')){
-            var snap=__assessor_37Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __assessor_37Render(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#assessor_37Table','assessor-37.csv'); } catch(e){}
+    var en=TBKit.util.isEn();
+    if(!window.__assessor37State||window.__assessor37State.en!==en) calc();
+    var st=window.__assessor37State;
+    if(!st){ try{ToolBox.showToast(en?'Complete all five dimensions before exporting.':'请先完成五个维度评分，再导出。','warning');}catch(e){} return; }
+    var rows=[];
+    rows.push([en?'Dimension':'质量维度',en?'Score (0-5)':'评分（0-5）']);
+    Object.keys(st.dims).forEach(function(k){ rows.push([k,String(st.dims[k])]); });
+    rows.push([en?'Total':'质量总分',st.total+'/25']);
+    rows.push([en?'Average':'均值',st.avg.toFixed(2)]);
+    rows.push([en?'Quality level':'质量等级',st.status]);
+    rows.push([en?'Advice':'建议',st.advice]);
+    rows.push([en?'Priority improvements':'重点改进项',st.improvements.join(', ')||'-']);
+    try{ if(TBKit.export&&TBKit.export.csv) TBKit.export.csv('assessor-37-current.csv',rows); }catch(e){}
+}
+function __assessor_37ExportHist(){
+    if (typeof TBKit === 'undefined') return;
+    var en=TBKit.util.isEn();
+    var arr=[]; try{ arr=TBKit.history.list()||[]; }catch(e){}
+    if(!arr.length){ try{ToolBox.showToast(en?'No history records yet.':'暂无历史记录。','info');}catch(e){} return; }
+    var keys=[]; arr.forEach(function(it){ for(var k in it.d){ if(k.indexOf('__')!==0&&keys.indexOf(k)<0) keys.push(k); } });
+    var rows=[];
+    rows.push([en?'History record (not current assessment)':'历史记录（非当前评估）']);
+    rows.push([en?'Time':'时间'].concat(keys).concat([en?'Total':'总分',en?'Average':'均值',en?'Level':'等级']));
+    arr.forEach(function(it){ var row=[__assessor_37Time(it.t)]; keys.forEach(function(k){ row.push(it.d[k]==null?'':it.d[k]); }); row.push(it.d.__total==null?'':it.d.__total); row.push(it.d.__avg==null?'':it.d.__avg); row.push(it.d.__level==null?'':it.d.__level); rows.push(row); });
+    try{ if(TBKit.export&&TBKit.export.csv) TBKit.export.csv('assessor-37-history.csv',rows); }catch(e){}
 }
 function __assessor_37Presets(){
     if (typeof TBKit === 'undefined') return;

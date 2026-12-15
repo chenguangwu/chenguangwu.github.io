@@ -544,7 +544,8 @@ const CASES = [
   "inputs": {"activity":"0","extent":"0","bmi":"20","weightLoss":"0","albumin":"38","intake":"0","age":"45","complications":"2"},
   "expect": ["中度营养风险"],
   "ref": "瘘管/脓肿应为 3 分：旧选项值 1 只加 2 分，总分 2 判低风险；现总分 3 判中度。"
-}
+},
+  { slug: "gastroenterology/detector-7", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gastroenterology/detector-7.html','utf8');var ok=h.indexOf('有效性趋势')<0&&h.indexOf('__tbScore=__detector_7Score')<0&&h.indexOf('__detector_7Complete')>=0&&h.indexOf('window.__detector7State')>=0&&h.indexOf('历史记录（非当前评估）')>=0;document.getElementById('__tbProbe').textContent='DET744 '+(ok?'OK':'BAD');"], expect: ["DET744 OK"], ref: "第744批：detector-7 缺项不记历史、移除关键词通过结论与有效性趋势，导出区分当前评估与历史记录，1 秒节流补记尾随变更。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

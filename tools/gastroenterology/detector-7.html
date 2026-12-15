@@ -118,7 +118,7 @@
 <div class="input-row"><div><label for="ab3">3. 甲硝唑</label><select id="ab3" onchange="calc()" style="font-size:16px;"><option value="">请选择…</option><option value="0">敏感</option><option value="1">耐药</option></select></div><div><label for="ab4">4. 左氧氟沙星</label><select id="ab4" onchange="calc()" style="font-size:16px;"><option value="">请选择…</option><option value="0">敏感</option><option value="1">耐药</option></select></div></div>
 <div class="input-row"><div><label for="ab5">5. 四环素</label><select id="ab5" onchange="calc()" style="font-size:16px;"><option value="">请选择…</option><option value="0">敏感</option><option value="1">耐药</option></select></div><div><label for="ab6">6. 呋喃唑酮</label><select id="ab6" onchange="calc()" style="font-size:16px;"><option value="">请选择…</option><option value="0">敏感</option><option value="1">耐药</option></select></div></div>
 <div class="input-row"><div><label for="prior">既往根除治疗次数</label><input type="number" id="prior" value="0" style="font-size:16px;" placeholder="如 0"></div></div>
-<div class="toolbar"><div id="detector_7Presets"></div><button type="button" class="btn primary" onclick="calc()">分析耐药</button><button class="btn" type="button" onclick="__detector_7Export()">导出明细 CSV</button><button type="button" class="btn" onclick="ToolBox.copyFromElement('res','tool.copy_ok')">复制结果</button></div>
+<div class="toolbar"><div id="detector_7Presets"></div><button type="button" class="btn primary" onclick="calc()">分析耐药</button><button class="btn" type="button" onclick="__detector_7Export()">导出当前评估 CSV</button><button type="button" class="btn" onclick="__detector_7ExportHist()">导出历史记录 CSV</button><button type="button" class="btn" onclick="ToolBox.copyFromElement('res','tool.copy_ok')">复制结果</button></div>
 <div class="result-box" id="res"></div> <div id="detector_7Table"></div> <div id="detector_7Diff"></div> <div id="detector_7Chart"></div> <div id="detector_7Hist"></div>
   </div>
 
@@ -200,6 +200,7 @@ function __tbSt(zh,en){return __tbEn()?en:zh;}
 function calc(){
   if(['ab1','ab2','ab3','ab4','ab5','ab6'].some(function(id){return document.getElementById(id).value==='';})){
     document.getElementById('res').innerHTML='<div class="tip-box tip-info tb-guard">请逐项选择 6 种抗生素的耐药结果。</div>';
+    window.__detector7State=null;
     return;
   }
   var abs=['克拉霉素','阿莫西林','甲硝唑','左氧氟沙星','四环素','呋喃唑酮'];
@@ -221,6 +222,7 @@ function calc(){
   h+=ToolBox.createTable(['抗生素','药敏结果'],rows);
   h+='<div class="tip-box tip-'+tip+'">'+advice+'</div>';
   const __g1=h;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  window.__detector7State={en:__tbEn(),resCount:resCount,resistant:resistant.slice(),sensitive:sensitive.slice(),prior:prior,regimen:regimen,summary:(document.getElementById('res').textContent||'').replace(/\s+/g,' ').trim()};
 }
 calc();
 </script>
@@ -329,15 +331,18 @@ function __detector_7Time(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __detector_7Complete(){
+    var ids=['ab1','ab2','ab3','ab4','ab5','ab6'];
+    for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(!e||e.value==='')return false;}
+    return true;
+}
 function __detector_7Render(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time (history)':'时间（历史记录）'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__detector_7Time(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -358,28 +363,22 @@ function __detector_7Render(keys,rk,en){
             }catch(e2){}
             __detector_7_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__detector_7Time(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#detector_7Chart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
+        try{ var __ch=document.getElementById('detector_7Chart'); if(__ch) __ch.innerHTML=''; }catch(e){}
     }catch(e3){}
 }
 function __detector_7Extras(){
     if (typeof TBKit === 'undefined') return;
     if (__detector_7_skip) return;
+    if(!__detector_7Complete()) return;
     var snap=__detector_7Snap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
     var res=__detector_7ResText();
-    if(!res) return;
+    if(!res||res.indexOf('请逐项选择')>=0) return;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__detector_7_last<1000) return;
+    if(now-__detector_7_last<1000){ try{ clearTimeout(window.__detT); }catch(e){} window.__detT=setTimeout(function(){ __detector_7_skip=true; try{ __detector_7Extras(); }catch(e){} __detector_7_skip=false; }, 1050-(now-__detector_7_last)); return; }
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -393,21 +392,36 @@ function __detector_7Extras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__detector_7Score(res);
     TBKit.history.record(rec);
     __detector_7Render(keys,rk,en);
 }
 function __detector_7Export(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#detector_7Table');
-        if(!box||!box.querySelector('tr')){
-            var snap=__detector_7Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __detector_7Render(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#detector_7Table','detector-7.csv'); } catch(e){}
+    var en=TBKit.util.isEn();
+    if(!window.__detector7State||window.__detector7State.en!==en) calc();
+    var st=window.__detector7State;
+    if(!st){ try{ToolBox.showToast(en?'Complete all 6 antibiotic results before exporting the current assessment.':'请先完成 6 种抗生素耐药结果，再导出当前评估。','warning');}catch(e){} return; }
+    var rows=[];
+    rows.push([en?'Field':'字段',en?'Current assessment value':'当前评估值']);
+    rows.push([en?'Resistant count':'耐药数量',st.resCount+'/6']);
+    rows.push([en?'Resistant drugs':'耐药药物',st.resistant.join(', ')||'-']);
+    rows.push([en?'Susceptible drugs':'敏感药物',st.sensitive.join(', ')||'-']);
+    rows.push([en?'Prior treatment failures':'既往治疗失败次数',String(st.prior)]);
+    rows.push([en?'Pattern summary':'耐药模式摘要',st.regimen]);
+    rows.push([en?'Assessment summary':'评估摘要',st.summary]);
+    try{ if(TBKit.export&&TBKit.export.csv) TBKit.export.csv('detector-7-current.csv',rows); }catch(e){}
+}
+function __detector_7ExportHist(){
+    if (typeof TBKit === 'undefined') return;
+    var en=TBKit.util.isEn();
+    var arr=[]; try{ arr=TBKit.history.list()||[]; }catch(e){}
+    if(!arr.length){ try{ToolBox.showToast(en?'No history records yet.':'暂无历史记录。','info');}catch(e){} return; }
+    var keys=[]; arr.forEach(function(it){ for(var k in it.d){ if(k!=='__tbScore'&&keys.indexOf(k)<0) keys.push(k); } });
+    var rows=[];
+    rows.push([en?'History record (not current assessment)':'历史记录（非当前评估）']);
+    rows.push([en?'Time':'时间'].concat(keys));
+    arr.forEach(function(it){ var row=[__detector_7Time(it.t)]; keys.forEach(function(k){ row.push(it.d[k]==null?'':it.d[k]); }); rows.push(row); });
+    try{ if(TBKit.export&&TBKit.export.csv) TBKit.export.csv('detector-7-history.csv',rows); }catch(e){}
 }
 function __detector_7Presets(){
     if (typeof TBKit === 'undefined') return;
