@@ -140,7 +140,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="请根据过去 48 小时膝关节或目标关节的症状，选择最符合的选项（0=无，1=轻度，2=中度，3=重度，4=极重度）。">Guguanjieyan Womac Zhishu</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">WOMAC 总分 = 疼痛（5 项）+ 僵硬（2 项）+ 关节功能（17 项），共 24 项每项 0 至 4 分，满分 96 分；总分低于 25 分为轻度、25 至 48 分为中度、49 至 72 分为重度、73 分及以上为极重度，分值越高关节症状越重、功能受限越明显。</div>
+      <div class="formula-eq">WOMAC 原始总分 = 疼痛（5 项）+ 僵硬（2 项）+ 关节功能（17 项），共 24 项每项 0 至 4 分，满分 96 分；标准化总分 = round(原始总分 ÷ 96 × 100)（0–100，与 womac 页一致）。本页自定分档（非标准阈值，仅供随访参考）：标准化总分 &lt;25 轻度、25–50 中度、51–75 重度、&gt;75 极重度；分值越高关节症状越重、功能受限越明显，分级不指定治疗方案。</div>
   
 </div>
 
@@ -162,17 +162,17 @@
 
     <div class="toolbar" style="margin-top:10px;flex-wrap:wrap;gap:6px;">
       <span style="font-size:13px;color:var(--text-muted);">📋 示例答卷：</span>
-      <button class="btn" type="button" onclick="applyWomacPreset('mild')">轻度（24 分）</button>
-      <button class="btn" type="button" onclick="applyWomacPreset('moderate')">中度（48 分）</button>
-      <button class="btn" type="button" onclick="applyWomacPreset('severe')">重度（72 分）</button>
-      <button class="btn" type="button" onclick="applyWomacPreset('extreme')">极重度（96 分）</button>
+      <button class="btn" type="button" onclick="applyWomacPreset('mild')">轻度（原始 20 分）</button>
+      <button class="btn" type="button" onclick="applyWomacPreset('moderate')">中度（原始 48 分）</button>
+      <button class="btn" type="button" onclick="applyWomacPreset('severe')">重度（原始 72 分）</button>
+      <button class="btn" type="button" onclick="applyWomacPreset('extreme')">极重度（原始 96 分）</button>
     </div>
 
     <div class="result-box" id="res"></div>
     <div id="womacChart" style="margin-top:12px;"></div>
     <table id="womacHidden" style="display:none"><thead><tr><th data-zh="章节" scope="col">Section</th><th data-zh="项目" scope="col">Item</th><th data-zh="得分" scope="col">Score</th></tr></thead><tbody></tbody></table>
 
-    <div class="info-box">💡 WOMAC 总分 0~96 分（Likert 5 级版，24 项 × 0~4 分），分数越高表示症状/功能障碍越重：轻度 &lt;25，中度 25~48，重度 49~72，极重度 ≥73。答卷仅保存在本机浏览器 localStorage，不上传服务器；点击「重置」或清除本站点浏览器数据即可删除已存答卷。</div>
+    <div class="info-box">💡 WOMAC 原始总分 0~96 分（Likert 5 级版，24 项 × 0~4 分），标准化总分 = round(原始分 ÷ 96 × 100)，分数越高表示症状/功能障碍越重。本页自定分档（非标准阈值，与 womac 页一致）：标准化总分 &lt;25 轻度、25~50 中度、51~75 重度、&gt;75 极重度；分级仅作随访参考，不指定治疗。答卷仅保存在本机浏览器 localStorage，不上传服务器；点击「重置」或清除本站点浏览器数据即可删除已存答卷。</div>
 
     <div class="tool-notes" style="--tool-accent:#7C3AED;">
 <div class="card" id="constRefBox">
@@ -265,7 +265,8 @@ function applyWomacPreset(kind){
   if(V===undefined) return;
   [['pain',5],['stiff',2],['func',17]].forEach(function(pair){
     for(var i=0;i<pair[1];i++){
-      var r=document.querySelector('input[name="'+pair[0]+'_'+i+'"][value="'+V+'"]');
+      var vv=(kind==='mild'&&pair[0]==='func'&&i>=13)?0:V;
+      var r=document.querySelector('input[name="'+pair[0]+'_'+i+'"][value="'+vv+'"]');
       if(r){ r.checked=true; r.dispatchEvent(new Event('change',{bubbles:true})); }
     }
   });
@@ -292,14 +293,16 @@ function calc() {
     const __g2='<p style="color:var(--text-muted)">已完成 ' + (24 - missing) + ' / 24 项，请继续选择所有项目。</p>';res.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')); return;
   }
 
+  const norm = Math.round(total / 96 * 100);
   let severity, cls;
-  if (total < 25) { severity = '轻度（Mild）'; cls = 'score-mild'; }
-  else if (total <= 48) { severity = '中度（Moderate）'; cls = 'score-moderate'; }
-  else if (total <= 72) { severity = '重度（Severe）'; cls = 'score-severe'; }
+  if (norm < 25) { severity = '轻度（Mild）'; cls = 'score-mild'; }
+  else if (norm <= 50) { severity = '中度（Moderate）'; cls = 'score-moderate'; }
+  else if (norm <= 75) { severity = '重度（Severe）'; cls = 'score-severe'; }
   else { severity = '极重度（Extreme）'; cls = 'score-severe'; }
 
   const __g3='<div class="data-grid">' +
-    '<div class="data-card"><div class="num">' + total + '</div><div class="label">WOMAC 总分（0~96）</div></div>' +
+    '<div class="data-card"><div class="num">' + total + '</div><div class="label">WOMAC 原始总分（0~96）</div></div>' +
+    '<div class="data-card"><div class="num">' + norm + '</div><div class="label">标准化总分（0~100）</div></div>' +
     '<div class="data-card"><div class="num"><span class="severity-badge ' + cls + '">' + severity + '</span></div><div class="label">严重程度</div></div>' +
     '<div class="data-card"><div class="num">' + pain.total + '</div><div class="label">疼痛（0~20）</div></div>' +
     '<div class="data-card"><div class="num">' + stiff.total + '</div><div class="label">僵硬（0~8）</div></div>' +
@@ -397,9 +400,10 @@ function __womacExport(){
   }
   var total=totals.pain+totals.stiff+totals.func;
   var sevEn;
-  if(total<25)sevEn='Mild';else if(total<=48)sevEn='Moderate';else if(total<=72)sevEn='Severe';else sevEn='Extreme';
+  var __norm=Math.round(total/96*100);if(__norm<25)sevEn='Mild';else if(__norm<=50)sevEn='Moderate';else if(__norm<=75)sevEn='Severe';else sevEn='Extreme';
   var tr2=document.createElement('tr');tr2.innerHTML='<td><b>'+(en?'Summary':'汇总')+'</b></td><td>'+(en?'Pain/Stiff/Func':'疼痛/僵硬/功能')+'</td><td>'+totals.pain+'/'+totals.stiff+'/'+totals.func+'</td>';tbody.appendChild(tr2);
   var tr3=document.createElement('tr');tr3.innerHTML='<td><b>'+(en?'Total':'总分')+'</b></td><td>0-96</td><td>'+total+' ('+sevEn+')</td>';tbody.appendChild(tr3);
+  var tr4=document.createElement('tr');tr4.innerHTML='<td><b>'+(en?'Normalized':'标准化')+'</b></td><td>0-100</td><td>'+__norm+'</td>';tbody.appendChild(tr4);
   TBKit.util.exportTable('#womacHidden', en?'womac-index.csv':'WOMAC骨关节炎指数.csv');
 }
 </script>
