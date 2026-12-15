@@ -66,7 +66,7 @@ window.INDUSTRY_INFO = {
   'cosmetic-derm'        : { name: '美容皮肤', icon: '✨', hot: 293099 },
   'food-testing'         : { name: '食品检测', icon: '🧫', hot: 292693 },
   'geology'              : { name: '地质勘探', icon: '🪨', hot: 287558 },
-  'photo'                : { name: '摄影参数', icon: '📷', hot: 268630 },
+  'photo'                : { name: '摄影参数', icon: '📷', hot: 268634 },
   'ophthalmology'        : { name: '眼科医学', icon: '👁️', hot: 261268 },
   'eco'                  : { name: '生态环保', icon: '🌱', hot: 253823 },
   'livestock'            : { name: '畜牧养殖', icon: '🐄', hot: 247135 },

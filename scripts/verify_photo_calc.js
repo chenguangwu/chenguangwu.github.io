@@ -437,6 +437,24 @@ const CASES = [
     ref: "976 负距离守卫：distance=-10 时 Math.max(1/4000, …) 把负秒数夹成 1/4000，修复前输出看似正常的快门；默认 distance=10 不含该提示。"
   },
   {
+    slug: "photo/photo-11",
+    inputs: { speed: "100", distance: "20", focal: "200" },
+    expect: ["79.58", "0.0006 s", "1592"],
+    ref: "第776批：示例 100 km/h、20 m、200 mm 按 t=10/(f×ω) 得 0.000628 s，分母四舍五入 1592，与示例公式一致（非 1/796）。"
+  },
+  {
+    slug: "photo/photo-11",
+    inputs: { speed: "200", distance: "10", focal: "200" },
+    expect: ["318.31", "0.0003 s", "1/4000", "1/6366", "1/4000 s 下限"],
+    ref: "第776批：200 km/h、10 m、200 mm 公式原值约 1/6366 s，短于页面 1/4000 s 下限；结果钳制为 1/4000 s 并明确提示公式原值，消除公式与实现不一致。"
+  },
+  {
+    slug: "photo/photo-11",
+    inputs: { speed: "80", distance: "15", focal: "135" },
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/photo/photo-11.html','utf8');var ok=h.indexOf('0.175 mm')>=0&&h.indexOf('不是标准规定')>=0&&h.indexOf('文字与标准引据')<0&&h.indexOf('ISO 12231')<0&&h.indexOf('ISO 2720')<0&&h.indexOf('10×π/180')>=0;var r=document.getElementById('result').innerHTML;ok=ok&&r.indexOf('1/4000 s')<0;document.getElementById('__tbProbe').textContent='P11MODEL '+(ok?'OK':'BAD');"], expect: ["P11MODEL OK"],
+    ref: "第776批：公式框说明系数10=约0.175mm 像移经验容差与1/4000s钳制；删除与摇摄公式无关的 ISO 12231/2720 伪引据；未触及下限的普通输入不出现下限提示。"
+  },
+  {
     slug: "photo/photo-6",
     inputs: { focal: "85", sensor_w: "24", sensor_h: "16" },
     expect: ["16.07 °", "10.75 °", "19.26 °"],
