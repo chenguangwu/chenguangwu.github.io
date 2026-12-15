@@ -499,7 +499,9 @@ const CASES = [
   // ---- 批次1：B类/相对/扩展 守卫与零值回归 ----
   { slug: "metrology/type-b-uncertainty", inputs: { a: "-0.05", k: "1.732" }, expect: ["「区间半宽 a」不能为负数。"], ref: "半宽为负旧版平方/直除产出负 u_B；新守卫拒绝负值。" },
   { slug: "metrology/type-b-uncertainty", inputs: { a: "0", k: "1.732" }, expect: ["0.00000", "—"], ref: "有效零半宽：u_B=0 合法保留；占比 0/0 未定义显示 —，不再用替代分母。" },
-  { slug: "metrology/type-b-uncertainty", inputs: { a: "0.05", k: "0" }, expect: ["「包含因子 k」须大于 0。"], ref: "k=0 旧守卫按分母拒绝文案不准；现明确 k 须大于 0。" },
+  { slug: "metrology/type-b-uncertainty", inputs: { a: "0.05", k: "0" }, expect: ["「分布换算因子 k_d（a→u）」须大于 0。"], ref: "第768批：k_d 须为正；标签澄清为分布换算因子而非覆盖因子。" },
+  { slug: "metrology/type-b-uncertainty", inputs: { a: "0.08", k: "2" }, expect: ["扩展 U 示例 (k_p=2，正态近似)", "分布换算因子倒数 (1/k_d)"], ref: "第768批：动态结果标签区分分布换算因子 k_d 与扩展覆盖因子 k_p，示例 U 仅作示意。" },
+  { slug: "metrology/type-b-uncertainty", inputs: { a: "0.08", k: "2" }, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/type-b-uncertainty.html','utf8');var ok=h.indexOf('Welch–Satterthwaite')>=0&&h.indexOf('有效自由度')>=0&&h.indexOf('分布换算因子 k_d')>=0&&h.indexOf('不是扩展不确定度覆盖因子 k_p')>=0&&h.indexOf('t_p(ν_eff)')>=0&&h.indexOf('扩展 U 示例 (k_p=2，正态近似)')>=0;document.getElementById('__tbProbe').textContent='TB768 '+((ok)?'OK':'BAD');"], expect: ["TB768 OK"], ref: "第768批：页面说明覆盖因子 k_p 随置信概率与有效自由度确定（小自由度按 t_p(ν_eff)），区分 a→u 的分布换算因子 k_d 与 u→U 的覆盖因子 k_p，并声明本页不计算 ν_eff。" },
   { slug: "metrology/relative-uncertainty", inputs: { u: "-0.5", x: "10" }, expect: ["「标准不确定度 u」不能为负数。"], ref: "标准不确定度为负旧版输出负百分比并写历史；新守卫拒绝。" },
   { slug: "metrology/relative-uncertainty", inputs: { u: "0", x: "10" }, expect: ["0.000 相对不确定度 u_rel (%)", "— 相对不确定度倒数"], ref: "u=0 且 x 非零：相对量 0% 保留；倒数 1/0 未定义显示 —。" },
   { slug: "metrology/relative-uncertainty", inputs: { u: "0.2", x: "0" }, expect: ["— 相对不确定度 u_rel (%)", "— 相对不确定度倒数", "0.0000e+0 不确定度与测量值乘积"], ref: "x=0：相对量与 ppm 未定义显示 —，不产生 Infinity/NaN 明细或历史。" },
