@@ -454,9 +454,13 @@ const CASES = [
     "cb_gangrene",
     "cb_abdpain"
   ],
+  "clicks": [
+    "document.getElementById('r17AssessType').value='initial';document.getElementById('r17ActivityMode').value='new';document.getElementById('r17Done').checked=true;calc();"
+  ],
   "expect": [
-    "7 BVAS总分（最高63）",
-    "皮肤 4 6 4"
+    "9 BVAS总分（最高63）",
+    "皮肤 6 6 6",
+    "中等活动度"
   ],
   "ref": "皮肤病变组 max=6，溃疡(4)+坏疽(4)=原始 8 被幂等封顶到 6；腹部组 max=9，腹痛 3 → 3；总分 9 → 中等活动度。期望串「8 (>上限)」同时验证封顶标记（原始 8 / 上限 6 / 实计 6）；清空勾选 → 0 分，两串均失配。"
 },
@@ -580,6 +584,10 @@ const CASES = [
   { slug: "rheumatology/bvas", inputs: {}, clicks: ["document.getElementById('assessType').value='initial';document.getElementById('activityMode').value='persistent';document.getElementById('noneConfirmed').checked=true;var __q=document.querySelectorAll;document.querySelectorAll=function(s){if(s==='.g2')return [{checked:false},{checked:false},{checked:true},{checked:false},{checked:false}];return [];};calc();document.querySelectorAll=__q;var b=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='BVASPERSIST '+((b.indexOf('持续活动（全部异常均为持续活动')>=0&&b.indexOf('溃疡 (+4)')>=0)?'OK':'BAD');"], expect: ["BVASPERSIST OK"], ref: "第740批：持续活动模式可计分并标注，溃疡按 v3 计 4 分。" },
   { slug: "rheumatology/bvas", inputs: {}, clicks: ["var __q=document.querySelectorAll;var __m8=[{checked:false},{checked:false},{checked:false},{checked:false},{checked:false},{checked:true},{checked:false}];document.querySelectorAll=function(s){if(s==='.g8')return __m8;return [];};document.getElementById('assessType').value='followup';document.getElementById('activityMode').value='new';document.getElementById('noneConfirmed').checked=true;onAssessTypeChange();var dis=__m8[5].disabled;calc();var unc=__m8[5].checked;document.querySelectorAll=__q;var rr=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='BVASFU '+((dis&&!unc&&rr.indexOf('肌酐250-499')<0&&rr.indexOf('无活动')>=0)?'OK':'BAD');"], expect: ["BVASFU OK"], ref: "第740批：复评时肌酐绝对值档禁用且不计分；仅勾该档时总分为 0。" },
   { slug: "rheumatology/bvas", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/bvas.html','utf8');var ok=h.indexOf('发热≥38℃ (2)')>=0&&h.indexOf('溃疡 (4)')>=0&&h.indexOf('血尿≥10RBC/hpf (6)')>=0&&h.indexOf('非官方 BVAS v3')>=0&&h.indexOf('assessType')>=0&&h.indexOf('activityMode')>=0;document.getElementById('__tbProbe').textContent='BVASV3TXT '+(ok?'OK':'BAD');"], expect: ["BVASV3TXT OK"], ref: "第740批：已知 v3 权重/阈值校正、初评复评与活动模式控件、非官方声明均在位。" },
+  { slug: "rheumatology/rater-17", inputs: {}, clicks: ["document.getElementById('r17AssessType').value='initial';document.getElementById('r17ActivityMode').value='new';document.getElementById('r17Done').checked=true;calc();var r=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='R17ZERO '+((r.indexOf('0')>=0&&r.indexOf('无活动')>=0&&r.indexOf('已逐项核对')>=0)?'OK':'BAD');"], expect: ["R17ZERO OK"], ref: "第741批：完整评估且所有条目核对为无阳性时可记录 0 分与无活动（旧版未选阳性一律拦截，无法记录完整零分）。" },
+  { slug: "rheumatology/rater-17", inputs: {}, checkIds: ["cb_ulcer"], expect: ["尚未完成评估", "已标记阳性项"], ref: "第741批：未选择评估时点/活动模式且未确认逐项核对时，仅勾选一项也须提示未完成并只列已标记阳性项，不出总分。" },
+  { slug: "rheumatology/rater-17", inputs: {}, clicks: ["document.getElementById('r17AssessType').value='followup';onR17AssessTypeChange();var dis=document.getElementById('cb_cr2').disabled;document.getElementById('cb_cr2').checked=true;document.getElementById('r17ActivityMode').value='new';document.getElementById('r17Done').checked=true;calc();var r=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='R17FU '+((dis&&r.indexOf('0')>=0&&r.indexOf('复评（肌酐绝对值档不适用')>=0)?'OK':'BAD');"], expect: ["R17FU OK"], ref: "第741批：复评时肌酐绝对值档禁用，勾选也不计分；结果标注复评口径。" },
+  { slug: "rheumatology/rater-17", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/rater-17.html','utf8');var ok=h.indexOf('Assessment incomplete')>=0&&h.indexOf('Item-by-item')>=0||(h.indexOf('Assessment incomplete')>=0&&h.indexOf('item-by-item review confirmation')>=0)&&h.indexOf('No activity')>=0&&h.indexOf('Clinical interpretation')>=0&&h.indexOf('BVAS-based simplified score')>=0&&h.indexOf('非官方 BVAS v3')>=0;document.getElementById('__tbProbe').textContent='R17EN '+(ok?'OK':'BAD');"], expect: ["R17EN OK"], ref: "第741批：英文态动态结果（守卫、分级、标题、解读、表头）均有 en 分支，且页面声明非官方简化改编。" },
 ]
 
 async function main() {
