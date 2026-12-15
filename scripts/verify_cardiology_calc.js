@@ -524,7 +524,7 @@ const CASES = [
   "inputs": {
     "s_age": "2", "s_bp": "0", "s_killip": "0", "s_wt": "0"
   },
-  "checkIds": ["s_confirmed"],
+  "clicks": ["document.getElementById('s_anterior').value='no';document.getElementById('s_dm').value='no';document.getElementById('s_time').value='no';calcSTEMI();"],
   "expect": [
     "2/14"
   ],
@@ -535,7 +535,7 @@ const CASES = [
   "inputs": {
     "s_age": "3", "s_bp": "5", "s_killip": "2", "s_wt": "1"
   },
-  "checkIds": ["s_anterior", "s_dm", "s_time", "s_confirmed"],
+  "clicks": ["document.getElementById('s_anterior').value='yes';document.getElementById('s_dm').value='yes';document.getElementById('s_time').value='yes';calcSTEMI();"],
   "expect": [
     "14/14"
   ],
@@ -725,7 +725,6 @@ const CASES = [
 ,{
   "slug": "cardiology/timi-score",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/timi-score.html','utf8');var ok=h.indexOf('体重&lt;67kg 2')<0&&h.indexOf('weight &lt;67 kg = 2')<0&&h.indexOf('体重&lt;67kg 1')>=0&&h.indexOf('weight &lt;67 kg = 1')>=0&&h.indexOf('满分 14')>=0;document.getElementById('__tbProbe').textContent='TIMIBASIS '+(ok?'OK':'BAD');"],
-  "checkIds": ["n_confirmed"],
   "expect": ["TIMIBASIS OK"],
   "ref": "TIMI STEMI 依据表权重与代码一致：体重<67kg 与前壁/LBBB 各 1 分，满分 14；旧表写 2 分、合计 16，与 calcSTEMI 的 14 分不符。"
 }
@@ -1182,24 +1181,27 @@ const CASES = [
 {
   "slug": "cardiology/timi-score",
   "inputs": { "s_age": "", "s_bp": "", "s_killip": "", "s_wt": "" },
-  "clicks": ["calcNSTE();var c='';ToolBox.copyText=function(t){c=String(t);};copyResult();var e=document.getElementById('result-nste');document.getElementById('__tbProbe').textContent='TIMICOPY '+((c.indexOf('NSTE-ACS TIMI')>=0)?'OK':'BAD c='+c.slice(0,20)+' g='+!!e.querySelector('.tb-guard')+' i='+!!e.querySelector('.info-box')+' h='+(e.innerHTML||'').length+' t='+activeTimiTab());"],
-  "checkIds": ["s_confirmed"],
+  "clicks": ["['n_age','n_rf','n_cad','n_asa','n_angina','n_st','n_enz'].forEach(function(k){document.getElementById(k).value='no';});calcNSTE();;var c='';ToolBox.copyText=function(t){c=String(t);};copyResult();var e=document.getElementById('result-nste');document.getElementById('__tbProbe').textContent='TIMICOPY '+((c.indexOf('NSTE-ACS TIMI')>=0)?'OK':'BAD c='+c.slice(0,20)+' g='+!!e.querySelector('.tb-guard')+' i='+!!e.querySelector('.info-box')+' h='+(e.innerHTML||'').length+' t='+activeTimiTab());"],
   "expect": ["TIMICOPY OK"],
   "ref": "03-174 另一标签页空态不阻断复制：仅 NSTE 有效、STEMI 仍 guard；旧版 copyResult 发现任一侧 guard 即 return。现按当前激活标签只校验对应结果，并加评分名前缀。"
 },
 {
   "slug": "cardiology/timi-score",
+  "clicks": ["globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};calcNSTE();var h=document.getElementById('result-nste').innerHTML;var bad=/[\u4e00-\u9fff]/.test(h.replace(/TIMI/g,''));document.getElementById('__tbProbe').textContent='TIMIEN '+(h.indexOf('still unknown')>=0&&!bad?'OK':'BAD '+(bad?'zh':'')+' '+h.slice(0,60));"],
+  "expect": ["TIMIEN OK"],
+  "ref": "第738批·卡：三态改造后英文态守卫必须整段英文——未评估项清单标题与说明经 __timiTranslate 输出，不残留中文；旧实现守卫直接写中文字符串。"
+},
+{
+  "slug": "cardiology/timi-score",
   "inputs": { "s_age": "2", "s_bp": "2", "s_killip": "2", "s_wt": "0" },
-  "clicks": ["calcSTEMI();switchTab('stemi');var c='';ToolBox.copyText=function(t){c=String(t);};copyResult();document.getElementById('__tbProbe').textContent='TIMICOPY2 '+((c.indexOf('STEMI TIMI')>=0&&c.indexOf('/14')>=0)?'OK':'BAD '+c.slice(0,30));"],
-  "checkIds": ["s_confirmed"],
+  "clicks": ["document.getElementById('s_anterior').value='no';document.getElementById('s_dm').value='no';document.getElementById('s_time').value='no';calcSTEMI();;switchTab('stemi');var c='';ToolBox.copyText=function(t){c=String(t);};copyResult();document.getElementById('__tbProbe').textContent='TIMICOPY2 '+((c.indexOf('STEMI TIMI')>=0&&c.indexOf('/14')>=0)?'OK':'BAD '+c.slice(0,30));"],
   "expect": ["TIMICOPY2 OK"],
   "ref": "03-175 双结果复制目标：先有 NSTE 有效结果，再完成 STEMI 并切到 STEMI；旧版按 result-nste.style.display!=='none' 误选隐藏的 NSTE；现按 tab-content active 选 STEMI。"
 },
 {
   "slug": "cardiology/timi-score",
   "inputs": { "s_age": "", "s_bp": "", "s_killip": "", "s_wt": "" },
-  "clicks": ["calcNSTE();switchTab('stemi');var c='',msg='';ToolBox.copyText=function(t){c=String(t);};ToolBox.toast=function(t){msg=String(t);};copyResult();document.getElementById('__tbProbe').textContent='TIMICOPY3 '+((c===''&&msg.indexOf('尚无有效结果')>=0)?'OK':'BAD c='+c.slice(0,20)+' m='+msg);"],
-  "checkIds": ["s_confirmed"],
+  "clicks": ["['n_age','n_rf','n_cad','n_asa','n_angina','n_st','n_enz'].forEach(function(k){document.getElementById(k).value='no';});calcNSTE();;switchTab('stemi');var c='',msg='';ToolBox.copyText=function(t){c=String(t);};ToolBox.toast=function(t){msg=String(t);};copyResult();document.getElementById('__tbProbe').textContent='TIMICOPY3 '+((c===''&&msg.indexOf('尚无有效结果')>=0)?'OK':'BAD c='+c.slice(0,20)+' m='+msg);"],
   "expect": ["TIMICOPY3 OK"],
   "ref": "03-174 当前结果缺项明确提示：NSTE 有效但切到空态 STEMI，复制必须拒绝且提示当前页无有效结果，不能静默复制另一页。"
 },
