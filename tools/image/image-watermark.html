@@ -392,9 +392,10 @@
             </div>
             <div id="customPosWrap" style="display:none;">
               <div class="xy-inputs">
-                <div><label for="wmX">X 坐标 (px)</label><input type="number" id="wmX" value="20" min="0" oninput="scheduleRender()" placeholder="如 20"></div>
-                <div><label for="wmY">Y 坐标 (px)</label><input type="number" id="wmY" value="20" min="0" oninput="scheduleRender()" placeholder="如 20"></div>
+                <div><label for="wmX">X 坐标 (px)</label><input type="number" id="wmX" value="20" oninput="scheduleRender()" placeholder="如 20"></div>
+                <div><label for="wmY">Y 坐标 (px)</label><input type="number" id="wmY" value="20" oninput="scheduleRender()" placeholder="如 20"></div>
               </div>
+              <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">坐标以原图左上角为原点，可填负值或超出图片尺寸做裁切效果；若整块水印完全落到画布外，会自动夹回到边缘保留可见部分。</p>
             </div>
           </div>
         </div>
@@ -1119,7 +1120,14 @@ function drawImageWatermark(W, H, margin, mode) {
 function computePos(W, H, wmW, wmH, margin, mode) {
   if (mode === 'custom') {
     var cx = __wmCustomCoord('wmX'), cy = __wmCustomCoord('wmY');
-    return { x: cx.ok ? cx.value : 0, y: cy.ok ? cy.value : 0 };
+    var x0 = cx.ok ? cx.value : 0, y0 = cy.ok ? cy.value : 0;
+    // 允许负坐标与部分越界（故意裁切效果），但保证水印至少有一块可见：完全落在画布外时夹回边界
+    var keep = Math.min(24, Math.max(1, Math.min(wmW, wmH) / 4));
+    if (x0 > W - keep) x0 = W - keep;
+    if (y0 > H - keep) y0 = H - keep;
+    if (x0 < keep - wmW) x0 = keep - wmW;
+    if (y0 < keep - wmH) y0 = keep - wmH;
+    return { x: x0, y: y0 };
   }
   var x, y;
   switch (pos) {
