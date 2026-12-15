@@ -447,6 +447,8 @@ GATES = (
                                  "accounting/cash-conversion-cycle", "dyeing/color-diff", "it/text-diff")),
     # 指南 description 三处 content 必须与 data-i18n-head-fb 回退逐字一致（2026-11-24 第677批）。
     ("guide desc fallback audit", ("python3", "scripts/audit_guide_desc_fb.py")),
+    # late-lang 重绘钩子必须真实存在：钩子名写错会静默失效（2026-12-15 第710批）。
+    ("late-lang hook audit", ("python3", "scripts/audit_late_lang_hooks.py")),
 )
 
 
