@@ -137,7 +137,7 @@
     <h2 data-zh="🧪 尿电解质（钠钾氯）排泄计算器">Urine Electrolyte</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算24h尿电解质排泄量及排泄分数，评估电解质平衡与肾小管功能">Urine Electrolyte</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">24h 尿电解质排泄量(mmol/d) = 尿浓度(mmol/L) × 尿量(L)。尿钠排泄分数 FENa =（UNa × SCr）÷（SNa × UCr[μmol/L]）× 100%；尿阴离子间隙 UAG = UNa + UK − UCl。判读：尿钠&lt;20 提示肾前性/肾外丢失，&gt;40 提示肾性丢失；FENa&lt;1% 提示肾前性AKI，≥2% 提示肾性AKI(ATN)；UAG 须在存在代谢性酸中毒的前提下解读：负值提示肾外 HCO₃⁻丢失(腹泻)，正值提示肾性产NH₄⁺减少(RTA)；未确认酸中毒时仅作参考。</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">24h 尿电解质排泄量(mmol/d) = 尿浓度(mmol/L) × 尿量(L)。尿钠排泄分数 FENa =（UNa × SCr）÷（SNa × UCr[μmol/L]）× 100%；尿阴离子间隙 UAG = UNa + UK − UCl。采样与判读：<strong>24h 排泄量仅适用于混匀 24 小时尿样</strong>（浓度×24h 尿量）；<strong>FENa 与 UAG 仅适用于与血样同步采集的即时尿</strong>，24h 样本不作 FENa/UAG 判读，两种样本类型须分别采集并在上方选择。FENa 仅在已确认 AKI 且未使用利尿剂时提供有限的病因线索（&lt;1% 偏肾前性、1–2% 灰区、≥2% 偏肾性/ATN），CKD、利尿剂或非 AKI 人群鉴别价值有限，单次指标不能确诊。UAG 须在存在代谢性酸中毒的前提下解读：负值提示肾外 HCO₃⁻丢失(腹泻)，正值提示肾性产NH₄⁺减少(RTA)；未确认酸中毒时仅作参考。</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：(UNa × SCr) ÷ (SNa × UCr) × 100%；(uNa×sCr)÷(sNa×uCrUmol)×100；uVol÷1000">Key formulas: (UNa × SCr) ÷ (SNa × UCr) × 100%; (uNa×sCr)÷(sNa×uCrUmol)×100; uVol÷1000</p>
     </div>
 
@@ -177,9 +177,28 @@
         <input type="number" id="uCr" value="8" step="0.1" oninput="calc()" placeholder="如 8">
       </div>
     </div>
+    <div class="input-row">
+      <div>
+        <label for="sampleMode">尿样类型（决定可计算哪些指标）</label>
+        <select id="sampleMode" onchange="calc()">
+          <option value="spot" selected>即时尿（与血样同步采集）</option>
+          <option value="24h">混匀 24 小时尿样</option>
+        </select>
+      </div>
+      <div>
+        <label for="akiStatus">临床背景（用于 FENa 解释）</label>
+        <select id="akiStatus" onchange="calc()">
+          <option value="unknown" selected>未确认 AKI / 背景未知</option>
+          <option value="aki_nodiu">已确认 AKI，未使用利尿剂</option>
+          <option value="aki_diu">已确认 AKI，正在使用利尿剂</option>
+          <option value="no_aki">无 AKI / CKD 或稳定期</option>
+        </select>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px;">采样要求：24h 排泄量须用混匀 24h 尿的浓度×24h 尿量；FENa、UAG 须用与同期血样（血钠、血肌酐）配对采集的即时尿。两种样本不可混用，选错类型时对应指标不计算。</p>
 
     <div class="toolbar">
-      <div id="urine_electrolytePresets"></div><button type="button" class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__urine_electrolyteExport()">导出明细 CSV</button>
+      <div id="urine_electrolytePresets"></div><button type="button" class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__urine_electrolyteExport()">导出当前评估 CSV</button><button class="btn" type="button" onclick="__urine_electrolyteExportHist()">导出历史记录 CSV</button>
       <button type="button" class="btn" onclick="copyResult()">复制结果</button>
     </div>
 
@@ -194,14 +213,14 @@
         <tr><td>24h尿钠</td><td>130-260 mmol/d</td><td>反映饮食钠摄入</td></tr>
         <tr><td>24h尿钾</td><td>25-100 mmol/d</td><td>反映饮食钾摄入及肾排泄</td></tr>
         <tr><td>24h尿氯</td><td>110-250 mmol/d</td><td>与尿钠平行变化</td></tr>
-        <tr><td>尿钠排泄分数 FENa</td><td><1%（肾前性）</td><td>鉴别AKI病因</td></tr>
-        <tr><td>尿氯</td><td>鉴别低钠血症</td><td><20肾外丢失，>20肾性丢失</td></tr>
+        <tr><td>尿钠排泄分数 FENa（即时尿）</td><td>&lt;1% 偏肾前性；1–2% 灰区；≥2% 偏肾性</td><td>仅作已确认 AKI 的辅助线索；CKD、利尿剂、非 AKI 人群鉴别价值有限</td></tr>
+        <tr><td>尿氯</td><td>鉴别低钠血症</td><td>&lt;20 肾外丢失，&gt;20 肾性丢失（需结合临床）</td></tr>
       </tbody>
     </table>
   </div>
 
   <div class="info-box">
-    提示：FENa是鉴别AKI病因(肾前性vs肾性)的重要指标。使用利尿剂时FENa不可靠，可改用FEUN(尿素氮排泄分数)。尿阴离子间隙(UAG = UNa+UK-UCl)可帮助判断代谢性酸中毒病因。本工具仅供学习参考。
+    提示：FENa 仅在已确认 AKI、未用利尿剂且使用即时尿与同步血样时提供有限的病因线索，<1% 偏肾前性、1–2% 灰区、≥2% 偏肾性；CKD、利尿剂使用、非少尿/非 AKI 人群及早期 ATN、造影剂肾病等均可造成重叠，单次指标不能确诊，使用利尿剂时可考虑 FEUN 等并结合临床。24h 排泄量须用混匀 24h 尿样计算，不能把即时尿浓度直接乘以全天尿量。UAG = UNa+UK−UCl 须在代谢性酸中毒前提下解读。本工具仅供学习参考。
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -279,6 +298,7 @@
 
 <script>
 function calc(){
+  window.__ueState=null;
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   function __pnum(t){ t=String(t).trim(); if(t==='')return null; var x=parseFloat(t); return isFinite(x)?x:NaN; }
   var uNa=__pnum(document.getElementById('uNa').value);
@@ -288,82 +308,84 @@ function calc(){
   var sNa=__pnum(document.getElementById('sNa').value);
   var sCr=__pnum(document.getElementById('sCr').value);
   var uCr=__pnum(document.getElementById('uCr').value);
+  var modeEl=document.getElementById('sampleMode');
+  var mode=modeEl?modeEl.value:'spot';
+  var akiEl=document.getElementById('akiStatus');
+  var aki=akiEl?akiEl.value:'unknown';
 
   var __bad=[];
-  if(uVol===null||!isFinite(uVol)||uVol<=0)__bad.push(en?'urine volume':'尿量');
-  if(sNa===null||!isFinite(sNa)||sNa<=0)__bad.push(en?'serum Na':'血钠');
-  if(sCr===null||!isFinite(sCr)||sCr<=0)__bad.push(en?'serum Cr':'血肌酐');
-  if(uCr===null||!isFinite(uCr)||uCr<=0)__bad.push(en?'urine Cr':'尿肌酐');
+  if(mode==='24h'&&(uVol===null||!isFinite(uVol)||uVol<=0))__bad.push(en?'urine volume (24h)':'24h 尿量');
+  if(mode!=='24h'&&(sNa===null||!isFinite(sNa)||sNa<=0))__bad.push(en?'serum Na':'血钠');
+  if(mode!=='24h'&&(sCr===null||!isFinite(sCr)||sCr<=0))__bad.push(en?'serum Cr':'血肌酐');
+  if(mode!=='24h'&&(uCr===null||!isFinite(uCr)||uCr<=0))__bad.push(en?'urine Cr':'尿肌酐');
   if(uNa===null||!isFinite(uNa)||uNa<0)__bad.push(en?'urine Na':'尿钠');
-  if(uK===null||!isFinite(uK)||uK<0)__bad.push(en?'urine K':'尿钾');
-  if(uCl===null||!isFinite(uCl)||uCl<0)__bad.push(en?'urine Cl':'尿氯');
+  if(mode!=='24h'&&(uK===null||!isFinite(uK)||uK<0))__bad.push(en?'urine K':'尿钾');
+  if(mode!=='24h'&&(uCl===null||!isFinite(uCl)||uCl<0))__bad.push(en?'urine Cl':'尿氯');
+  if(mode==='24h'&&(uK===null||!isFinite(uK)||uK<0))__bad.push(en?'urine K':'尿钾');
+  if(mode==='24h'&&(uCl===null||!isFinite(uCl)||uCl<0))__bad.push(en?'urine Cl':'尿氯');
   if(__bad.length){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Check these fields: '+__bad.join(', ')+'. Urine volume and serum/urine values must be >0; urine Na/K/Cl concentrations must be filled and non-negative. Blank is not counted as 0.':'请检查以下字段：'+__bad.join('、')+'。尿量、血钠、血肌酐与尿肌酐须大于 0；尿钠、尿钾、尿氯浓度须填写且不能为负；留空不按 0 计。')+'</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Check these fields: '+__bad.join(', ')+'. Values must be filled and valid (volume/creatinine/Na >0; urine Na/K/Cl non-negative). Blank is not counted as 0.':'请检查以下字段：'+__bad.join('、')+'。所需数值须填写且有效（尿量/肌酐/血钠须大于 0；尿钠、尿钾、尿氯不能为负）；留空不按 0 计。')+'</p>';
     return;
   }
 
-  // 24h排泄量 = 浓度(mmol/L) × 尿量(L)
-  var volL=uVol/1000;
-  var na24=uNa*volL;
-  var k24=uK*volL;
-  var cl24=uCl*volL;
+  var html='', state={en:en,mode:mode,aki:aki,uNa:uNa,uK:uK,uCl:uCl,uVol:uVol,sNa:sNa,sCr:sCr,uCr:uCr};
+  var na24=null,k24=null,cl24=null,feNa=null,uag=null,feColor='#6B7280';
 
-  // 尿电解质排泄分数 FENa = (UNa × SCr) / (SNa × UCr) × 100%
-  // 注意单位统一：尿肌酐 mmol/L → μmol/L ×1000
-  var uCrUmol=uCr*1000;
-  var feNa=(uNa*sCr)/(sNa*uCrUmol)*100;
-
-  // 尿阴离子间隙 UAG = UNa + UK - UCl
-  var uag=uNa+uK-uCl;
-
-  // 尿钠评估
-  var naAssess;
-  if(uNa<20){naAssess=en?'Low urine Na (<20), suggests extrarenal loss (diarrhea/vomiting) or prerenal (effective circulating volume depletion)':'低尿钠(<20)，提示肾外丢失(腹泻/呕吐)或肾前性(有效循环血量不足)';}
-  else if(uNa>40){naAssess=en?'High urine Na (>40), suggests renal loss (diuretics/tubular injury/adrenal insufficiency)':'高尿钠(>40)，提示肾性丢失(利尿剂/肾小管损伤/肾上腺功能不全)';}
-  else{naAssess=en?'Urine Na between 20–40; combine with clinical picture':'尿钠在20-40之间，需结合临床综合判断';}
-
-  var html='<div class="data-grid">';
-  html+='<div class="data-card"><div class="num">'+na24.toFixed(0)+'</div><div class="label">'+(en?'24h urine Na (mmol/d)':'24h尿钠 (mmol/d)')+'</div></div>';
-  html+='<div class="data-card"><div class="num">'+k24.toFixed(0)+'</div><div class="label">'+(en?'24h urine K (mmol/d)':'24h尿钾 (mmol/d)')+'</div></div>';
-  html+='<div class="data-card"><div class="num">'+cl24.toFixed(0)+'</div><div class="label">'+(en?'24h urine Cl (mmol/d)':'24h尿氯 (mmol/d)')+'</div></div>';
-  html+='</div>';
-
-  html+='<div class="data-grid" style="margin-top:8px;">';
-  var feNaColor=feNa<1?'#065F46':(feNa<2?'#92400E':'#B91C1C');
-  html+='<div class="data-card"><div class="num" style="color:'+feNaColor+';">'+feNa.toFixed(2)+'%</div><div class="label">'+(en?'FENa fractional excretion of Na':'FENa 尿钠排泄分数')+'</div></div>';
-  var uagColor=uag<0?'#1D4ED8':(uag===0?'#9CA3AF':'#92400E');
-  html+='<div class="data-card"><div class="num" style="color:'+uagColor+';">'+uag.toFixed(0)+'</div><div class="label">'+(en?'UAG urine anion gap':'UAG 尿阴离子间隙')+'</div></div>';
-  html+='</div>';
-
-  html+='<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'Measure interpretation':'指标解读')+'</h4><ul>';
-  html+='<li><strong>'+(en?'24h urine Na':'24h尿钠')+'</strong>：'+na24.toFixed(0)+' mmol/d '+(en?'(normal 130–260)':'（正常130-260）')+'，'+naAssess+'</li>';
-  html+='<li><strong>'+(en?'24h urine K':'24h尿钾')+'</strong>：'+k24.toFixed(0)+' mmol/d '+(en?'(normal 25–100)':'（正常25-100）')+'</li>';
-  html+='<li><strong>'+(en?'24h urine Cl':'24h尿氯')+'</strong>：'+cl24.toFixed(0)+' mmol/d '+(en?'(normal 110–250)':'（正常110-250）')+'</li>';
-  html+='<li><strong>FENa</strong>：'+feNa.toFixed(2)+'%（';
-  if(feNa<1){html+=en?'&lt;1%, suggests prerenal AKI (effective circulating volume depletion)':'&lt;1%，提示肾前性AKI（有效循环血量不足）';}
-  else{html+=en?'≥1%, suggests intrinsic renal AKI (e.g., ATN)':'≥1%，提示肾性AKI（急性肾小管坏死等）';}
-  html+='）</li>';
-  html+='<li><strong>UAG</strong>：'+uag.toFixed(0)+'（';
-  if(uag<0){html+=en?'negative: if metabolic acidosis is present, suggests extrarenal HCO₃⁻ loss (diarrhea); without confirmed acidosis, the value alone cannot localize the cause':'负值：若同时存在代谢性酸中毒，提示肾外丢失HCO₃⁻（腹泻）；未确认酸中毒时，单凭该值不能判断病因';}
-  else if(uag===0){html+=en?'zero, neutral range; combine with other markers; UAG is an indirect estimate of urine ammonium, not a direct measurement':'零值，处于中性区间，需结合其他指标；UAG 为尿铵的间接估计，不等于直接测量';}
-  else{html+=en?'positive: if metabolic acidosis is present, suggests reduced renal NH₄⁺ production (RTA); requires acid-base status and unmeasured anions before etiologic judgment':'正值：若同时存在代谢性酸中毒，提示肾性产NH₄⁺减少（RTA）；需结合酸碱状态与未测阴离子后再判断病因';}
-  html+='）</li>';
-  html+='</ul></div>';
-
-  // FENa结果框
-  html+='<div class="tip-box" style="border-color:'+feNaColor+';color:'+feNaColor+';background:'+feNaColor+'1a;">';
-  if(feNa<1){
-    html+='<strong>'+(en?'FENa <1% → suggests prerenal AKI':'FENa <1% → 提示肾前性AKI')+'</strong><br>'+(en?'Common causes: dehydration, heart failure, cirrhosis, early sepsis. Sodium retention intact, low urine Na.':'常见原因：脱水、心衰、肝硬化、脓毒症早期。肾脏保钠功能正常，尿钠低。');
-  }else if(feNa<2){
-    html+='<strong>'+(en?'FENa 1–2% → borderline':'FENa 1-2% → 临界值')+'</strong><br>'+(en?'Combine with clinical and other markers. May occur with diuretics, early ATN, or contrast nephropathy.':'需结合临床和其他指标判断。使用利尿剂、早期ATN或造影剂肾病可能在此范围。');
-  }else{
-    html+='<strong>'+(en?'FENa ≥2% → suggests intrinsic renal AKI':'FENa ≥2% → 提示肾性AKI')+'</strong><br>'+(en?'Common causes: ATN, acute interstitial nephritis. Sodium retention impaired, increased urine Na excretion.':'常见原因：急性肾小管坏死(ATN)、急性间质性肾炎。肾脏保钠功能障碍，尿钠排出增多。');
+  if(mode==='24h'){
+    var volL=uVol/1000;
+    na24=uNa*volL;k24=uK*volL;cl24=uCl*volL;
+    state.na24=na24;state.k24=k24;state.cl24=cl24;
+    html+='<div class="data-grid">';
+    html+='<div class="data-card"><div class="num">'+na24.toFixed(0)+'</div><div class="label">'+(en?'24h urine Na (mmol/d)':'24h尿钠 (mmol/d)')+'</div></div>';
+    html+='<div class="data-card"><div class="num">'+k24.toFixed(0)+'</div><div class="label">'+(en?'24h urine K (mmol/d)':'24h尿钾 (mmol/d)')+'</div></div>';
+    html+='<div class="data-card"><div class="num">'+cl24.toFixed(0)+'</div><div class="label">'+(en?'24h urine Cl (mmol/d)':'24h尿氯 (mmol/d)')+'</div></div>';
+    html+='</div>';
+    html+='<div class="tip-box tip-info">'+(en?'24h mixed urine sample: excretion totals are calculated from the 24h urine concentration × 24h volume. FENa and UAG require a spot urine paired with simultaneous serum and are not calculated from a 24h sample.':'24h 混匀尿样：排泄总量按 24h 尿浓度 × 24h 尿量计算。FENa 与 UAG 需与血样同步采集的即时尿，24h 样本不作计算。')+'</div>';
+    html+='<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'Interpretation':'结果解读')+'</h4><ul>';
+    html+='<li><strong>'+(en?'24h urine Na':'24h尿钠')+'</strong>：'+na24.toFixed(0)+' mmol/d</li>';
+    html+='<li><strong>'+(en?'24h urine K':'24h尿钾')+'</strong>：'+k24.toFixed(0)+' mmol/d</li>';
+    html+='<li><strong>'+(en?'24h urine Cl':'24h尿氯')+'</strong>：'+cl24.toFixed(0)+' mmol/d</li>';
+    html+='<li>'+ (en?'Reference ranges in the table are general adult values; interpret with dietary intake, medications (diuretics) and clinical context.':'参考范围见下方表格（一般成人参考）；需结合饮食摄入、利尿剂等用药与临床情况解读。')+'</li>';
+    html+='</ul></div>';
+  } else {
+    var uCrUmol=uCr*1000;
+    feNa=(uNa*sCr)/(sNa*uCrUmol)*100;
+    uag=uNa+uK-uCl;
+    state.feNa=feNa;state.uag=uag;
+    feColor=feNa<1?'#065F46':(feNa<2?'#92400E':'#B91C1C');
+    html+='<div class="data-grid" style="margin-top:2px;">';
+    html+='<div class="data-card"><div class="num" style="color:'+feColor+';">'+feNa.toFixed(2)+'%</div><div class="label">'+(en?'FENa fractional excretion of Na':'FENa 尿钠排泄分数')+'</div></div>';
+    var uagColor=uag<0?'#1D4ED8':(uag===0?'#9CA3AF':'#92400E');
+    html+='<div class="data-card"><div class="num" style="color:'+uagColor+';">'+uag.toFixed(0)+'</div><div class="label">'+(en?'UAG urine anion gap':'UAG 尿阴离子间隙')+'</div></div>';
+    html+='</div>';
+    html+='<div class="tip-box tip-info">'+(en?'Spot urine paired with simultaneous serum: FENa and UAG are calculated; 24h excretion totals require a 24h mixed urine sample and are not calculated.':'即时尿 + 同期血样：计算 FENa 与 UAG；24h 排泄量需 24h 混匀尿样，此处不作计算。')+'</div>';
+    // FENa interpretation conditional
+    var feInterp='';
+    var band=feNa<1?'lt1':(feNa<2?'mid':'ge2');
+    if(aki==='unknown'){ feInterp=en?'Clinical background (AKI status, diuretics, CKD) not confirmed: the FENa value is for reference only and cannot indicate prerenal or intrinsic AKI; interpret with history, urine output, medications and sampling conditions.':'未确认 AKI 及临床背景（是否 AKI、利尿剂、CKD）：FENa 仅作数值记录，不能据此判断肾前性或肾性 AKI；需结合病史、尿量、用药与采样条件综合判断。'; }
+    else if(aki==='no_aki'){ feInterp=en?'No AKI / stable CKD: FENa is for reference only. In non-AKI and CKD populations the threshold has limited discriminatory value and cannot be used to infer prerenal or intrinsic cause.':'无 AKI / CKD 或稳定期：FENa 仅作数值参考，在非 AKI 与 CKD 人群中阈值鉴别作用有限，不能据此推断肾前性或肾性病因。'; }
+    else if(aki==='aki_diu'){ feInterp=en?'AKI with diuretic use: diuretics often raise FENa and limit its diagnostic value; consider FEUN and integrate clinical findings, medication timing and urine output. Cannot confirm etiology from this value alone.':'已确认 AKI 但正在使用利尿剂：利尿剂常使 FENa 升高、鉴别价值有限，可考虑 FEUN 并结合临床、用药时间与尿量判断，不能凭单值确诊。'; }
+    else {
+      if(band==='lt1') feInterp=en?'Confirmed AKI, no diuretics: FENa <1% may suggest a prerenal pattern (volume depletion), but can also occur with contrast nephropathy, early obstruction and other conditions; a clue only, not a diagnosis.':'已确认 AKI 且未使用利尿剂：FENa <1% 可提供肾前性（容量不足）线索，但也可见于造影剂肾病、早期梗阻等，仅为线索，不能单凭此值确诊。';
+      else if(band==='mid') feInterp=en?'Confirmed AKI, no diuretics: FENa 1–2% is a borderline/gray zone; may occur with early ATN, diuretics or contrast nephropathy; integrate clinical picture and other markers.':'已确认 AKI 且未使用利尿剂：FENa 1–2% 为灰区/临界范围，可见于早期 ATN、造影剂肾病等（使用利尿剂时更不可靠），需结合临床与其他指标判断。';
+      else feInterp=en?'Confirmed AKI, no diuretics: FENa ≥2% may suggest an intrinsic renal pattern (e.g., ATN, acute interstitial nephritis); a clue only, not a diagnosis.':'已确认 AKI 且未使用利尿剂：FENa ≥2% 可提供肾性（如 ATN、急性间质性肾炎）线索，仅为线索，不能单凭此值确诊。';
+    }
+    // UAG interpretation
+    var uagInterp='';
+    if(uag<0){uagInterp=en?'negative: if metabolic acidosis is present, suggests extrarenal HCO₃⁻ loss (diarrhea); without confirmed acidosis, the value alone cannot localize the cause':'负值：若同时存在代谢性酸中毒，提示肾外丢失 HCO₃⁻（腹泻）；未确认酸中毒时，单凭该值不能判断病因';}
+    else if(uag===0){uagInterp=en?'zero, neutral range; combine with other markers; UAG is an indirect estimate of urine ammonium, not a direct measurement':'零值，处于中性区间，需结合其他指标；UAG 为尿铵的间接估计，不等于直接测量';}
+    else{uagInterp=en?'positive: if metabolic acidosis is present, suggests reduced renal NH₄⁺ production (RTA); requires acid-base status and unmeasured anions before etiologic judgment':'正值：若同时存在代谢性酸中毒，提示肾性产 NH₄⁺ 减少（RTA）；需结合酸碱状态与未测阴离子后再判断病因';}
+    html+='<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'Interpretation':'结果解读')+'</h4><ul>';
+    html+='<li><strong>FENa</strong>：'+feNa.toFixed(2)+'% — '+feInterp+'</li>';
+    html+='<li><strong>UAG</strong>：'+uag.toFixed(0)+' — '+uagInterp+'</li>';
+    html+='</ul></div>';
+    html+='<div class="tip-box" style="border-color:'+feColor+';color:'+feColor+';background:'+feColor+'1a;"><strong>'+(en?'FENa ':'FENa ')+feNa.toFixed(2)+'%</strong><br>'+feInterp+'</div>';
+    state.feInterp=feInterp;state.uagInterp=uagInterp;state.band=band;
   }
-  html+='</div>';
-
-  const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  document.getElementById('result').innerHTML=html;
+  state.summary=(document.getElementById('result').textContent||'').replace(/\s+/g,' ').trim();
+  window.__ueState=state;
 }
-
 function copyResult(){
   ToolBox.copyText(document.getElementById('result').innerText, i18nText('msg233'));
 }
@@ -470,85 +492,88 @@ function __urine_electrolyteTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
-function __urine_electrolyteRender(keys,rk,en){
+function __urine_electrolyteRender(keys,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time (history)':'时间（历史记录）',en?'Sample':'样本',en?'FENa (%)':'FENa (%)',en?'UAG':'UAG',en?'24h Na':'24h 尿钠',en?'24h K':'24h 尿钾',en?'24h Cl':'24h 尿氯',en?'Result summary':'结果摘要'];
         var rows=arr.map(function(it){
-            var row=[__urine_electrolyteTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
-            return row;
+            var d=it.d;
+            return [__urine_electrolyteTime(it.t),d.__mode==='24h'?(en?'24h':'24h 尿'):(d.__mode==='spot'?(en?'Spot':'即时尿'):''),d.__fe==null?'':d.__fe,d.__uag==null?'':d.__uag,d.__na24==null?'':d.__na24,d.__k24==null?'':d.__k24,d.__cl24==null?'':d.__cl24,d.__summary==null?'':d.__summary];
         });
         TBKit.matrix.table('#urine_electrolyteTable',{head:head,rows:rows});
         TBKit.util.diffBox('#urine_electrolyteDiff');
         TBKit.history.mount('#urine_electrolyteHist',function(rec){
             __urine_electrolyte_skip=true;
             try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
-                }
+                ['uNa','uK','uCl','uVol','sNa','sCr','uCr','sampleMode','akiStatus'].forEach(function(k){ var e=document.getElementById(k); if(e&&rec[k]!=null) e.value=rec[k]; });
                 calc();
             }catch(e2){}
             __urine_electrolyte_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__urine_electrolyteTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#urine_electrolyteChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
+        try{ var __ch=document.getElementById('urine_electrolyteChart'); if(__ch) __ch.innerHTML=''; }catch(e){}
     }catch(e3){}
 }
 function __urine_electrolyteExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__urine_electrolyte_skip) return;
-    var snap=__urine_electrolyteSnap();
-    var keys=Object.keys(snap);
-    if(!keys.length) return;
-    var res=__urine_electrolyteResText();
-    if(!res) return;
+    var st=window.__ueState;
+    if(!st) return;
     var en=TBKit.util.isEn();
-    var rk=en?'Result':'结果';
+    if(st.en!==en) return;
     var now=Date.now();
     if(now-__urine_electrolyte_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
-    if(last){
-        var same=true;
-        for(var i=0;i<keys.length;i++){
-            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
-        }
-        if(same&&String(last[rk])===String(res)) return;
-    }
+    var sig=[st.mode,st.aki,st.uNa,st.uK,st.uCl,st.mode==='24h'?st.uVol:'',st.mode==='spot'?st.sNa:'',st.mode==='spot'?st.sCr:'',st.mode==='spot'?st.uCr:''].join('|');
+    if(last&&String(last.__sig||'')===sig&&String(last.__summary||'')===String(st.summary)) return;
     __urine_electrolyte_last=now;
-    var rec={};
-    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
-    rec.__tbScore=__urine_electrolyteScore(res);
+    var rec={uNa:st.uNa,uK:st.uK,uCl:st.uCl,sampleMode:st.mode,akiStatus:st.aki};
+    if(st.mode==='24h'){rec.uVol=st.uVol;} else {rec.sNa=st.sNa;rec.sCr=st.sCr;rec.uCr=st.uCr;}
+    rec.__sig=sig;rec.__mode=st.mode;rec.__summary=st.summary;
+    if(st.feNa!=null)rec.__fe=st.feNa.toFixed(2);
+    if(st.uag!=null)rec.__uag=String(st.uag);
+    if(st.na24!=null){rec.__na24=st.na24.toFixed(0);rec.__k24=st.k24.toFixed(0);rec.__cl24=st.cl24.toFixed(0);}
     TBKit.history.record(rec);
-    __urine_electrolyteRender(keys,rk,en);
+    __urine_electrolyteRender([],en);
 }
 function __urine_electrolyteExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#urine_electrolyteTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__urine_electrolyteSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __urine_electrolyteRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#urine_electrolyteTable','urine-electrolyte.csv'); } catch(e){}
+    var en=TBKit.util.isEn();
+    if(!window.__ueState||window.__ueState.en!==en) calc();
+    var st=window.__ueState;
+    if(!st){ try{ToolBox.showToast(en?'Check the required inputs before exporting the current assessment.':'请先补全当前样本类型所需的输入，再导出当前评估。','warning');}catch(e){} return; }
+    var rows=[];
+    rows.push([en?'Field':'字段',en?'Current assessment value':'当前评估值']);
+    rows.push([en?'Urine sample type':'尿样类型',st.mode==='24h'?(en?'Mixed 24h urine':'混匀 24h 尿样'):(en?'Spot urine with simultaneous serum':'即时尿 + 同期血样')]);
+    rows.push([en?'Urine Na / K / Cl (mmol/L)':'尿钠/尿钾/尿氯 (mmol/L)',st.uNa+' / '+st.uK+' / '+st.uCl]);
+    if(st.mode==='24h'){
+      rows.push([en?'24h urine volume (mL)':'24h 尿量 (mL)',String(st.uVol)]);
+      rows.push([en?'24h urine Na (mmol/d)':'24h 尿钠 (mmol/d)',st.na24.toFixed(0)]);
+      rows.push([en?'24h urine K (mmol/d)':'24h 尿钾 (mmol/d)',st.k24.toFixed(0)]);
+      rows.push([en?'24h urine Cl (mmol/d)':'24h 尿氯 (mmol/d)',st.cl24.toFixed(0)]);
+      rows.push([en?'Not calculated':'未计算',en?'FENa/UAG require spot urine paired with serum':'FENa/UAG 需同步即时尿与血样，未计算']);
+    }else{
+      rows.push([en?'Serum Na (mmol/L)':'血钠 (mmol/L)',String(st.sNa)]);
+      rows.push([en?'Serum Cr (umol/L)':'血肌酐 (μmol/L)',String(st.sCr)]);
+      rows.push([en?'Urine Cr (mmol/L)':'尿肌酐 (mmol/L)',String(st.uCr)]);
+      rows.push([en?'Clinical context':'临床背景',st.aki]);
+      rows.push(['FENa (%)',st.feNa.toFixed(2)]);
+      rows.push(['UAG',String(st.uag)]);
+      rows.push([en?'Interpretation':'解读',st.feInterp+' ； '+st.uagInterp]);
+      rows.push([en?'Not calculated':'未计算',en?'24h excretion requires mixed 24h urine':'24h 排泄量需混匀 24h 尿样，未计算']);
+    }
+    try{ if(TBKit.export&&TBKit.export.csv) TBKit.export.csv('urine-electrolyte-current.csv',rows); }catch(e){}
+}
+function __urine_electrolyteExportHist(){
+    if (typeof TBKit === 'undefined') return;
+    var en=TBKit.util.isEn();
+    var arr=[]; try{ arr=TBKit.history.list()||[]; }catch(e){}
+    if(!arr.length){ try{ToolBox.showToast(en?'No history records yet.':'暂无历史记录。','info');}catch(e){} return; }
+    var rows=[];
+    rows.push([en?'History record (not current assessment)':'历史记录（非当前评估）']);
+    rows.push([en?'Time':'时间',en?'Sample':'样本','FENa (%)','UAG',en?'24h Na':'24h 尿钠',en?'24h K':'24h 尿钾',en?'24h Cl':'24h 尿氯',en?'Result summary':'结果摘要']);
+    arr.forEach(function(it){ var d=it.d; rows.push([__urine_electrolyteTime(it.t),d.__mode==='24h'?(en?'24h':'24h 尿'):(d.__mode==='spot'?(en?'Spot':'即时尿'):''),d.__fe==null?'':d.__fe,d.__uag==null?'':d.__uag,d.__na24==null?'':d.__na24,d.__k24==null?'':d.__k24,d.__cl24==null?'':d.__cl24,d.__summary==null?'':d.__summary]); });
+    try{ if(TBKit.export&&TBKit.export.csv) TBKit.export.csv('urine-electrolyte-history.csv',rows); }catch(e){}
 }
 function __urine_electrolytePresets(){
     if (typeof TBKit === 'undefined') return;

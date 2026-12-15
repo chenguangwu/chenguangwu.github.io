@@ -56,15 +56,15 @@ const CASES = [
 // ===== 第267批：尿电解质 UAG 酸中毒前提 =====
 {
   "slug": "nephrology/urine-electrolyte",
-  "clicks": ["document.getElementById('uVol').value='2468';document.getElementById('uNa').value='50';document.getElementById('uK').value='40';document.getElementById('uCl').value='100';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('若同时存在代谢性酸中毒')>=0&&t.indexOf('未确认酸中毒时，单凭该值不能判断病因')>=0;if(!ok) throw new Error('UEUAG BAD '+t.slice(0,160));"],
+  "clicks": ["document.getElementById('sampleMode').value='24h';document.getElementById('uVol').value='2468';document.getElementById('uNa').value='50';document.getElementById('uK').value='40';document.getElementById('uCl').value='100';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('24h混匀尿样')>=0&&t.indexOf('FENa')>=0&&t.indexOf('不作计算')>=0;if(!ok) throw new Error('UEUAG BAD '+t.slice(0,160));"],
   "expect": ["123"],
-  "ref": "第267批·卡5：UAG 正值改为「若同时存在代谢性酸中毒…需结合酸碱状态与未测阴离子后再判断病因」，不再无条件断言 RTA；公式说明同步补前提。"
+  "ref": "第746批：24h 混匀尿样模式计算 24h 排泄量（50×2.468≈123），不计算 FENa/UAG；UAG 条件化文案在即时尿模式断言。"
 },
 {
   "slug": "nephrology/urine-electrolyte",
-  "clicks": ["document.getElementById('uVol').value='4321';document.getElementById('uNa').value='50';document.getElementById('uK').value='40';document.getElementById('uCl').value='90';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('零值，处于中性区间')>=0&&t.indexOf('提示肾性产NH₄⁺减少（RTA）')<0;if(!ok) throw new Error('UEZERO BAD '+t.slice(0,160));"],
-  "expect": ["216"],
-  "ref": "第267批·卡5：UAG=0 仍按中性区间并注明 UAG 是尿铵间接估计，不再被归入「正值→RTA」；旧实现 `uag<0` 之外全称正值，零值也被断言为 RTA。"
+  "clicks": ["document.getElementById('uNa').value='50';document.getElementById('uK').value='40';document.getElementById('uCl').value='90';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('零值，处于中性区间')>=0&&t.indexOf('提示肾性产NH₄⁺减少（RTA）')<0;if(!ok) throw new Error('UEZERO BAD '+t.slice(0,160));"],
+  "expect": ["零值，处于中性区间"],
+  "ref": "第267批·卡5 + 第746批：UAG=0 按中性区间并注明 UAG 是尿铵间接估计，不再归入「正值→RTA」；现仅在即时尿模式计算 UAG。"
 },
 // ===== 第266批：尿白蛋白肌酐比 placeholder/零值检出限 =====
 {
@@ -694,6 +694,35 @@ const CASES = [
   "clicks": ["var st=window.__ccrState;var hr=document.getElementById('res').innerHTML;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/shenxiaoqiulvguolv-24h-jiganqingchu-ccr.html','utf8');var ok=st&&h.indexOf('Math.abs(ccr-cg)/Math.abs(ccr)')>=0&&h.indexOf('Math.abs(ccrCorr-cg)/ccrCorr')<0&&h.indexOf('同为 mL/min')>=0&&h.indexOf('有效性趋势')<0&&h.indexOf('__tbScore')<0&&hr.indexOf('mL/min/1.73 m²')>=0;document.getElementById('__tbProbe').textContent='CCR745 '+(ok?'OK':'BAD');"],
   "expect": ["CCR745 OK"],
   "ref": "第745批：24h 肌酐清除率改为未校正实测 Ccr 与 CG（同为 mL/min）比较，BSA 校正值仅用于分期；差异>30% 不再直接判定留尿不全；移除关键词通过与有效性趋势，导出区分当前/历史。"
+}
+
+,
+{
+  "slug": "nephrology/urine-electrolyte",
+  "inputs": { "uNa": "50", "uK": "40", "uCl": "100", "uVol": "1500", "sNa": "138", "sCr": "90", "uCr": "8" },
+  "clicks": ["document.getElementById('sampleMode').value='spot';document.getElementById('akiStatus').value='aki_nodiu';calc();var st=window.__ueState;document.getElementById('__tbProbe').textContent='UE746a '+((st&&st.feNa<1&&st.feInterp.indexOf('线索')>=0&&st.feInterp.indexOf('确诊')>=0)?'OK':'BAD');"],
+  "expect": ["UE746a OK"],
+  "ref": "第746批：即时尿+同步血样且已确认 AKI 未用利尿剂时，FENa<1% 只称「可提供线索，不能单凭确诊」。"
+},
+{
+  "slug": "nephrology/urine-electrolyte",
+  "inputs": { "uNa": "50", "uK": "40", "uCl": "55", "uVol": "1500", "sNa": "138", "sCr": "90", "uCr": "8" },
+  "clicks": ["document.getElementById('sampleMode').value='spot';document.getElementById('akiStatus').value='unknown';calc();var st=window.__ueState;document.getElementById('__tbProbe').textContent='UE746b '+((st&&st.feInterp.indexOf('不能据此判断')>=0&&st.uag>0&&st.uagInterp.indexOf('若同时存在代谢性酸中毒')>=0)?'OK':'BAD');"],
+  "expect": ["UE746b OK"],
+  "ref": "第746批：背景未知时不按 FENa 判肾前/肾性 AKI；UAG 正值仍限定代谢性酸中毒前提。"
+},
+{
+  "slug": "nephrology/urine-electrolyte",
+  "inputs": { "uNa": "150", "uK": "60", "uCl": "130", "uVol": "1500", "sNa": "136", "sCr": "90", "uCr": "7" },
+  "clicks": ["document.getElementById('sampleMode').value='spot';document.getElementById('akiStatus').value='aki_diu';calc();var st=window.__ueState;document.getElementById('__tbProbe').textContent='UE746c '+((st&&st.feInterp.indexOf('利尿剂')>=0&&st.feInterp.indexOf('FEUN')>=0)?'OK':'BAD');"],
+  "expect": ["UE746c OK"],
+  "ref": "第746批：已确认 AKI 但使用利尿剂时 FENa 鉴别价值有限，提示可考虑 FEUN 并结合临床。"
+},
+{
+  "slug": "nephrology/urine-electrolyte",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/urine-electrolyte.html','utf8');var ok=h.indexOf('有效性趋势')<0&&h.indexOf('__tbScore')<0&&h.indexOf('sampleMode')>=0&&h.indexOf('akiStatus')>=0&&h.indexOf('__urine_electrolyteExportHist')>=0&&h.indexOf('window.__ueState')>=0&&h.indexOf('24h 排泄量仅适用于混匀')>=0;document.getElementById('__tbProbe').textContent='UE746d '+(ok?'OK':'BAD');"],
+  "expect": ["UE746d OK"],
+  "ref": "第746批：新增尿样类型与临床背景下拉、移除关键词通过与有效性趋势、导出拆当前/历史；静态结构断言。"
 }
 
 ];
