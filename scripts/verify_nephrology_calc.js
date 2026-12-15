@@ -633,7 +633,7 @@ const CASES = [
 {
   "slug": "nephrology/renal-anemia-epo",
   "inputs": { "hgb": "128", "weight": "65", "ferritin": "200", "tsat": "25" },
-  "expect": [ "EPO单次剂量（暂不需要）", "EPO周总量（暂不需要）" ],
+  "expect": [ "ESA 剂量：本页不提供", "达到或超过成人维持目标参考" ],
   "ref": "HGB 达标、暂不需要 EPO 时不展示可执行剂量：单次/周总量卡为「暂不需要」，不给出非零给药量。默认 hgb 85 ⇒ needsEPO=true，不命中该标签。"
 },
 {
@@ -745,6 +745,48 @@ const CASES = [
   "slug":"nephrology/nephrotic-syndrome",
   "clicks":["document.getElementById('age').value='adult';document.getElementById('lm').value='normal';document.getElementById('em').value='unknown';document.getElementById('onset').value='insidious'; document.getElementById('if').value='negative'; calc(); var h=document.getElementById('result').innerHTML; var n=(h.match(/不是本例的观察结果/g)||[]).length; document.getElementById('__tbProbe').textContent=n>=1?'OK':'BAD:'+n;"],
   "expect":["OK"]
+},
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "inputs": {"hgb":"85","targetHgb":"110","weight":"65","dialysis":"hd","ferritin":"500","tsat":"30"},
+  "expect": ["符合 KDIGO 2026 血透人群启动铁治疗的讨论条件","铁蛋白 ≤500 μg/L 且 TSAT ≤30%","本页不提供固定剂量"],
+  "ref": "第749批：血透铁治疗按 KDIGO 2026 联合条件 ferritin ≤500 且 TSAT ≤30（含边界）判定，不再用 TSAT<20 或铁蛋白<200 单项判缺铁，也不给固定静脉铁剂量。"
+},
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "inputs": {"hgb":"95","targetHgb":"110","weight":"65","dialysis":"hd","ferritin":"501","tsat":"30"},
+  "expect": ["未同时满足血透人群铁治疗讨论条件","不等于无需处理","Practice Point 2.2"],
+  "ref": "第749批：未同时满足联合条件时不简单判为无须处理，并注明治疗中铁蛋白>700 或 TSAT≥40 可暂不常规补铁。"
+},
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "inputs": {"hgb":"90","targetHgb":"110","weight":"65","dialysis":"pd","ferritin":"90","tsat":"39"},
+  "expect": ["符合 KDIGO 2026 腹透/非透析人群启动铁治疗的讨论条件","口服或静脉铁按偏好、耐受"],
+  "ref": "第749批：腹透/非透析按 KDIGO 2026 2.3 两组联合条件（<100且<40%，或100–<300且<25%）判断，不套用血透阈值。"
+},
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "inputs": {"hgb":"95","targetHgb":"115","weight":"65","dialysis":"nondialysis","ferritin":"150","tsat":"26"},
+  "expect": ["未同时满足腹透/非透析人群铁治疗讨论条件"],
+  "ref": "第749批：非透析 ferritin=150 但 TSAT=26%（不满足<25%）不算符合联合条件。"
+},
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "inputs": {"hgb":"85","targetHgb":"110","weight":"65","dialysis":"pd","ferritin":"90","tsat":"35"},
+  "expect": ["ESA 剂量：本页不提供","本页不提供剂量","ESA 参考（教育性，非处方）","成人 ESA 维持目标 Hb <115 g/L"],
+  "ref": "第749批：停止以体重与透析方式生成 ESA 单次/周剂量与增减量指令；仅保留 KDIGO 2026 启动与 <115 g/L 目标参考。"
+},
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/renal-anemia-epo.html','utf8');var bad=['50*weight','30*weight','40*weight','25*weight','20*weight','减量25%','增加剂量50%','每次100mg','total 500–1000 mg','总量500-1000mg','100-120（不超过130）','<500一般不需静脉铁','<20%需补铁','value=\"120\"'];var hits=bad.filter(function(x){return h.indexOf(x)>=0;});var ok=hits.length===0&&h.indexOf('铁蛋白 ≤500 μg/L 且 TSAT ≤30%')>=0&&h.indexOf('window.__raState')>=0&&h.indexOf('renal-anemia-history.csv')>=0&&h.indexOf('KDIGO 2026')>=0;document.getElementById('__tbProbe').textContent='RA749 '+(ok?'OK':'BAD '+hits.join(','));"],
+  "expect": ["RA749 OK"],
+  "ref": "第749批：静态断言移除全部按体重剂量公式/固定调整比例/固定静脉铁剂量/旧 KDIGO 目标与铁阈值表，更新为 KDIGO 2026 口径并拆分当前/历史导出。"
+},
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "inputs": {"hgb":"85","targetHgb":"110","weight":"65","dialysis":"hd","ferritin":"0","tsat":"25"},
+  "expect": ["零值建议复核检验报告"],
+  "ref": "第749批：铁蛋白为 0 时仍附零值复核提示（保留 RAZERO 语义，联合条件判定不吞掉 zeroNote）。"
 }];
 async function main() {
   const only = process.argv.slice(2);
