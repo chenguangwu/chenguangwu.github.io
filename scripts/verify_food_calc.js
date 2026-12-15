@@ -265,10 +265,11 @@ const CASES = [
     "time": "5",
     "temp": "180"
   },
+  "clicks": ["document.getElementById('weight').value='750';document.getElementById('time').value='5';document.getElementById('temp').value='180';document.getElementById('lossPct').value='15';calc();"],
   "expect": [
     "1013"
   ],
-  "ref": "auto-restore"
+  "ref": "auto-restore；第761批：750g/5min/180°C/失水假设15% 仍得油脂热量 1013 kcal（外加 112.5g 油）。"
 },
 {
   "slug": "food/recipe-generator",
@@ -1507,11 +1508,11 @@ const CASES = [
   slug: "food/oil-absorption-estimator",
   clicks: [
     "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/oil-absorption-estimator.html','utf8');"
-    +"var src=h.indexOf('OIL_TIME_MIN')>=0&&h.indexOf('outOfRange')>=0&&h.indexOf('measuredOil')>=0&&h.indexOf('可外推范围')>=0;"
+    +"var src=h.indexOf('OIL_TIME_MIN')>=0&&h.indexOf('OIL_TEMP_MIN = 150, OIL_TEMP_MAX = 200')>=0&&h.indexOf('measuredOil')>=0&&h.indexOf('outOfRange')<0&&h.indexOf('可外推范围')<0&&h.indexOf('不进行外推')>=0;"
     +"document.getElementById('__tbProbe').textContent='OILRANGE '+(src?'OK':'BAD src='+src);"
   ],
   expect: ["OILRANGE OK"],
-  ref: "第16批·模型适用范围：时间 0.5–15min、油温 120–230°C 为常见区间，硬越界(油温100–250/时间≤30)不输出确定性估算；区间外线性外推标注仅供参考、偏差±30%–50%；适用食材/裹粉/含水量边界写入说明。"
+  ref: "第16批·模型适用范围（第761批更新）：时间 0.5–15min、油温 150–200°C 为模型声明适用区间；越界不线性外推、不输出模型估算，已填实测吸油量时按实测计算；模型为页面自设未验证经验假设。"
 },
 {
   slug: "food/convert-20",
@@ -1839,6 +1840,12 @@ const CASES = [
   },
   { slug:"food/nutrition-calculator", clicks:["items=[];document.getElementById('customName').value='t';document.getElementById('cGrams').value='100';document.getElementById('cCal').value='100';document.getElementById('cProtein').value='50';document.getElementById('cFat').value='30';document.getElementById('cCarb').value='20.4';confirmCustom();var rej=items.length===0;document.getElementById('cCarb').value='20';confirmCustom();var acc=items.length===1;document.getElementById('__tbProbe').textContent='NUT100 '+((rej&&acc)?'OK':'BAD rej='+rej+' acc='+acc);"], expect:["NUT100 OK"], ref:"第400批：蛋白质+脂肪+碳水 100.4g 必须拒绝并与“不能超过 100g”文案一致；恰好 100g 应接受。" }
   ,{ slug: "food/food-calorie-counter", inputs: {}, clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');var n=h.split('if(!saveMeals()){ __fcRestore(snap)').length-1;var ok=n>=7&&h.indexOf('the change was not saved. The page has been restored')>=0&&h.indexOf('本次改动未保存，页面已恢复操作前数据')>=0&&h.indexOf('changes are kept in memory only')<0&&h.indexOf('页面已恢复原数据')<0;document.getElementById('__tbProbe').textContent='FCROLL573 '+(ok?'OK n='+n:'BAD n='+n);"], expect: ["FCROLL573 OK"], ref: "第573批：沿用昨日/删除某日/沿用记录/添加食物/删记录/清空等失败路径统一 __fcRestore(snap) 回滚，中英提示统一为「未保存，已恢复操作前数据」。" }
+  ,{ slug:"food/oil-absorption-estimator", clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/food/oil-absorption-estimator.html','utf8');var ok=src.indexOf('150–200°C、油炸时间 0.5–15 分钟')>=0&&src.indexOf('120–230')<0&&src.indexOf('100–250')<0&&src.indexOf('失水率假设 (%)')>=0&&src.indexOf('默认 15% 不是实测或标准推荐')>=0&&src.indexOf('OIL_TEMP_MIN = 150, OIL_TEMP_MAX = 200')>=0&&src.indexOf('不进行外推')>=0;document.getElementById('__tbProbe').textContent='OILDEF '+((ok)?'OK':'BAD');"], expect:["OILDEF OK"], ref:"第761批：油温范围统一为模型声明的 150–200°C（时间 0.5–15 分钟），删除 120–230/100–250 两套口径；失水率改标用户自填假设、默认15仅示例，允许0–100%。" }
+  ,{ slug:"food/oil-absorption-estimator", inputs:{weight:"500",time:"5",temp:"130",lossPct:"15",measuredOil:""}, clicks:["calc();var r=document.getElementById('result').innerHTML;var ok=r.indexOf('超出本页模型适用工艺范围')>=0&&r.indexOf('150–200')>=0&&r.indexOf('不输出模型估算')>=0&&r.indexOf('吸油率')<0;document.getElementById('__tbProbe').textContent='OIL130 '+((ok)?'OK':'BAD '+r.slice(0,140));"], expect:["OIL130 OK"], ref:"第761批：130°C 不在 150–200°C 适用范围内，不再输出估算吸油率/热量，明确不进行外推并建议改填实测吸油量。" }
+  ,{ slug:"food/oil-absorption-estimator", inputs:{weight:"500",time:"20",temp:"180",lossPct:"15",measuredOil:""}, clicks:["calc();var r=document.getElementById('result').innerHTML;var ok=r.indexOf('超出本页模型适用工艺范围')>=0&&r.indexOf('0.5–15')>=0&&r.indexOf('吸油率')<0;document.getElementById('__tbProbe').textContent='OILTIME '+((ok)?'OK':'BAD '+r.slice(0,140));"], expect:["OILTIME OK"], ref:"第761批：油炸时间 20 分钟超出 0.5–15 分钟范围，不输出模型估算。" }
+  ,{ slug:"food/oil-absorption-estimator", inputs:{weight:"500",time:"20",temp:"180",lossPct:"0",measuredOil:"25"}, clicks:["calc();var r=document.getElementById('result').innerHTML;var ok=r.indexOf('超出本页模型适用工艺范围')<0&&r.indexOf('25g')>=0&&r.indexOf('实测吸油量')>=0&&r.indexOf('0g')>=0&&r.indexOf('525g')>=0;document.getElementById('__tbProbe').textContent='OILMEA '+((ok)?'OK':'BAD '+r.slice(0,200));"], expect:["OILMEA OK"], ref:"第761批：超出模型范围但填写实测吸油量 25g 仍按实测计算（不套用模型），失水率 0% 合法，成品 500−0+25=525g。" }
+  ,{ slug:"food/oil-absorption-estimator", inputs:{weight:"500",time:"5",temp:"180",lossPct:"15",measuredOil:""}, clicks:["calc();var r=document.getElementById('result').innerHTML;var ok=r.indexOf('失水率为自填假设')>=0&&r.indexOf('非实测')>=0&&r.indexOf('系数为页面自设经验假设')>=0&&r.indexOf('误差未验证')>=0;document.getElementById('__tbProbe').textContent='OILASM '+((ok)?'OK':'BAD '+r.slice(0,160));"], expect:["OILASM OK"], ref:"第761批：结果明确失水率为自填假设（非实测/标准值），模型系数为页面自设未验证经验假设。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
