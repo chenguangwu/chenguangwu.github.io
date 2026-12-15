@@ -165,7 +165,7 @@
     <div class="stage-tab" id="stageTab">
       <div id="pressure_injury_descriptionPresets"></div>
       <button class="active" data-stage="1" onclick="__piStageClick('1',this)">1期</button>
-      <button class="btn" type="button" onclick="__pressure_injury_descriptionExport()">导出明细 CSV</button>
+      <button class="btn" type="button" onclick="__pressure_injury_descriptionExport()">导出历史记录 CSV（最近 10 条）</button>
       <button data-stage="2" onclick="__piStageClick('2',this)">2期</button>
       <button data-stage="3" onclick="__piStageClick('3',this)">3期</button>
       <button data-stage="4" onclick="__piStageClick('4',this)">4期</button>
@@ -230,6 +230,10 @@
     <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:0 0 12px;"><input type="checkbox" id="confirmObserved" onchange="generate()" style="margin-top:2px;"> <span>我已核对：以上分期、部位和长宽深为本次实际评估/测量，创面所见为本次实际观察；分期典型特征仅作参考，不冒充实际所见。</span></label>
     <div class="result-box" id="result">
       <div class="desc-output" id="descOutput"></div>
+    </div>
+    <div id="pressure_injury_descriptionCurrent" style="margin-top:10px;"></div>
+    <div class="info-box" id="pressure_injury_descriptionHistNote" style="font-size:12.5px;line-height:1.7;">
+      <strong>当前确认记录与历史导出分开：</strong>上方仅显示当前表单通过分期、部位、尺寸、实际所见与核对后形成的确认记录；下方历史表仅保存本机浏览器中最近 <strong>10 条</strong>已确认的有效记录（最多导出最近 10 条），未确认草稿或无效输入不进入历史，也不导出。全部内容仅存本机、不上传；请勿在部位或创面所见中填写患者姓名、住院号等可识别身份的信息。
     </div>
     <div id="pressure_injury_descriptionTable"></div>
     <div id="pressure_injury_descriptionDiff"></div>
@@ -652,12 +656,15 @@ function __pressure_injury_descriptionTime(t){
 function __pressure_injury_descriptionRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间',en?'Stage':'分期'].concat(keys).concat([rk]);
+        var head=[en?'Time':'时间',en?'Stage':'分期',en?'Site':'部位',en?'Length (cm)':'长(cm)',en?'Width (cm)':'宽(cm)',en?'Depth (cm)':'深(cm)',en?'Exudate':'渗出液',en?'Surrounding skin':'周围皮肤',en?'Observed wound':'实际创面所见',en?'Confirmed description':'确认描述'];
         var rows=arr.map(function(it){
-            var row=[__pressure_injury_descriptionTime(it.t),(it.d.__stage||'-')];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var r=it.d[rk];row.push(r==null?'':r);
-            return row;
+            var d=it.d||{};
+            var st=it.__stage||d.__stage||'-';
+            var depthRaw=d.woundD;
+            var depth=(depthRaw===''||depthRaw==null)?(en?'not measured':'未测'):String(depthRaw);
+            var ex=(st==='1'||st==='dti')?'—':(d.exudate||'');
+            var desc=it[rk]||it['结果']||it['Result']||d.__desc||'';
+            return [__pressure_injury_descriptionTime(it.t),st,d.__site||d.__loc||'',d.woundL||'',d.woundW||'',depth,ex,d.surrounding||'',d.observedWound||'',desc];
         });
         TBKit.matrix.table('#pressure_injury_descriptionTable',{head:head,rows:rows});
         TBKit.util.diffBox('#pressure_injury_descriptionDiff');
@@ -707,7 +714,7 @@ function __pressure_injury_descriptionRender(keys,rk,en){
         }
     }catch(e3){}
 }
-function __pressure_injury_descriptionExtras(){
+function __pressure_injury_descriptionExtras(force){
     if (typeof TBKit === 'undefined') return;
     if (__pressure_injury_description_skip) return;
     var snap=__pressure_injury_descriptionSnap();
@@ -718,7 +725,7 @@ function __pressure_injury_descriptionExtras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__pressure_injury_description_last<1000) return;
+    if(!force && now-__pressure_injury_description_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -733,13 +740,18 @@ function __pressure_injury_descriptionExtras(){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__stage=currentStage; // D-N124：分期单独入记录（不进 keys/CSV 业务列），供回放还原
+    var __curS=(typeof __EMR_S!=='undefined'&&__EMR_S)?__EMR_S:(window.__EMR_S||null);
+    rec.__site=(__curS&&__curS.loc)||'';
+    rec.__obs=(__curS&&__curS.obs)||'';
+    rec.__desc=res;
     rec.__full=1; // 新记录完整保存空值，回放时不再提示“旧记录”
     TBKit.history.record(rec);
     __pressure_injury_descriptionRender(keys,rk,en);
 }
 function __pressure_injury_descriptionExport(){
     if (typeof TBKit === 'undefined') return;
-    try{ __pressure_injury_description_last=0; __pressure_injury_descriptionExtras(); }catch(e){}
+    try{ __pressure_injury_description_last=0; __pressure_injury_descriptionExtras(true); }catch(e){}
+    try{ __pressure_injury_descriptionShowCurrent(); }catch(e){}
     try{
         var box=document.querySelector('#pressure_injury_descriptionTable');
         if(!box||!box.querySelector('tr')){
@@ -754,14 +766,42 @@ function __pressure_injury_descriptionPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#pressure_injury_descriptionPresets',[{label:'默认参数',labelEn:'Default',values:{woundL:'3', woundW:'2', woundD:'0', exudate:'无', surrounding:'完好',presetStage:'1',presetLoc:'骶尾部'}},{"label":"骶尾 2 期压红","labelEn":"Sacral stage 2 redness","values":{"woundL":"4","woundW":"3","woundD":"0","exudate":"少量浆液性","surrounding":"红斑",presetStage:'2',presetLoc:'骶尾部'}},{"label":"足跟 3 期溃疡","labelEn":"Heel stage 3 ulcer","values":{"woundL":"5","woundW":"4","woundD":"2","exudate":"中等量浆液性","surrounding":"浸渍",presetStage:'3',presetLoc:'足跟'}},{"label":"坐骨 4 期深部损伤","labelEn":"Ischial stage 4 deep injury","values":{"woundL":"8","woundW":"6","woundD":"4","exudate":"脓性","surrounding":"破损",presetStage:'4',presetLoc:'坐骨结节'}}],function(){ var st=document.getElementById('presetStage').value; var btn=document.querySelector('#stageTab button[data-stage="'+st+'"]'); if(btn&&typeof selectStage==='function') selectStage(st,btn); var loc=document.getElementById('presetLoc').value; document.querySelectorAll('#locationCheck input[type=radio]').forEach(function(cb){cb.checked=(loc!==''&&cb.value===loc);}); var cc=document.getElementById('confirmObserved'); if(cc) cc.checked=false; generate(); });
 }
+function __pressure_injury_descriptionShowCurrent(){
+    var el=document.getElementById('pressure_injury_descriptionCurrent'); if(!el) return;
+    var s=(typeof __EMR_S!=='undefined'&&__EMR_S)?__EMR_S:(window.__EMR_S||null);
+    var en=(typeof __emrEn==='function')?__emrEn():false;
+    if(!s){
+        el.innerHTML='<div class="info-box" style="font-size:12.5px;"><strong>'+(en?'Current confirmed record: none. Complete stage, site, valid size, actual wound observation and confirm before generating; unconfirmed drafts are not recorded or exported.':'当前确认记录：暂无。请先完成分期、部位、有效尺寸、实际创面所见并勾选核对确认；未确认草稿不进入当前记录，也不进入历史导出。')+'</strong></div>';
+        return;
+    }
+    var size=s.l+'×'+s.w+(s.d>0?('×'+s.d):'')+'cm';
+    if(s.dState==='unmeasured') size+=(en?' (depth not measured)':'（深度未测）');
+    else if(s.dState==='unknown') size+=(en?' (depth cannot be determined)':'（深度无法判断）');
+    else if(s.dState==='zero') size+=(en?' (depth 0 cm)':'（深度 0 cm）');
+    el.innerHTML='<div class="note-box" style="padding:10px 12px;border:1px dashed var(--border,#d1d5db);border-radius:8px;background:var(--bg-hover,#f8fafc);font-size:12.5px;line-height:1.7;"><div style="font-weight:700;margin-bottom:4px;">'+(en?'Current confirmed record (separate from history export)':'当前确认记录（与历史导出分开，仅代表当前表单确认态）')+'</div>'+
+      (en?'Stage: ':'分期：')+(s.nm||s.st)+(en?'; Site: ':'；部位：')+__emrEsc(s.loc)+(en?'; Wound: ':'；创面：')+size+
+      (en?'; Observed: ':'；实际所见：')+__emrEsc(s.obs)+'</div>';
+}
+var __pidSaveTimer=null;
+function __pressure_injury_descriptionScheduleTrailing(){
+    if(__pidSaveTimer) clearTimeout(__pidSaveTimer);
+    __pidSaveTimer=setTimeout(function(){ __pidSaveTimer=null; try{ __pressure_injury_descriptionExtras(true); }catch(e){} }, 650);
+}
+function __pressure_injury_descriptionAfterChange(){
+    try{ __emrData(); }catch(e){}
+    try{ __pressure_injury_descriptionShowCurrent(); }catch(e){}
+    try{ __pressure_injury_descriptionExtras(); }catch(e){}
+    __pressure_injury_descriptionScheduleTrailing();
+}
 var __pressure_injury_description_f0=(typeof selectStage==='function')?selectStage:null;
 if(__pressure_injury_description_f0){
-    selectStage=function(){ var __r=__pressure_injury_description_f0.apply(null,arguments); try{ __pressure_injury_descriptionExtras(); }catch(e){} return __r; };
+    selectStage=function(){ var __r=__pressure_injury_description_f0.apply(null,arguments); __pressure_injury_descriptionAfterChange(); return __r; };
 }
 var __pressure_injury_description_g0=(typeof generate==='function')?generate:null;
 if(__pressure_injury_description_g0){
-    generate=function(){ var __r=__pressure_injury_description_g0.apply(null,arguments); try{ __pressure_injury_descriptionExtras(); }catch(e){} return __r; };
+    generate=function(){ var __r=__pressure_injury_description_g0.apply(null,arguments); __pressure_injury_descriptionAfterChange(); return __r; };
 }
+try{ __pressure_injury_descriptionShowCurrent(); }catch(e){}
 function __pressure_injury_descriptionBoot(){ try{ __pressure_injury_descriptionPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __pressure_injury_descriptionBoot();
 else document.addEventListener('DOMContentLoaded', __pressure_injury_descriptionBoot);

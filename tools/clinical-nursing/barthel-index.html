@@ -176,9 +176,9 @@
 <div id="resultRefBar" style="margin-top:12px"></div>
 <div id="__tbnExtras" style="margin-top:12px"></div>
 <div class="input-group" style="margin-top:12px;max-width:420px;">
-  <label for="biPatientTag" data-zh="评估对象标识（仅存本机）">Patient identifier (local only)</label>
-  <input id="biPatientTag" type="text" placeholder="如床号/姓名缩写，仅保存在本机" oninput="__tbnRender()" autocomplete="off">
-  <div class="input-hint" data-zh="不同标识的历史趋势相互隔离，不会混入同一患者。">Trends for different identifiers are kept separate.</div>
+  <label for="biPatientTag" data-zh="评估对象标识（本地匿名编号，必填，仅存本机）">Patient identifier (local anonymous code, required, local only)</label>
+  <input id="biPatientTag" type="text" placeholder="如匿名编号 A-01（勿填真实姓名/住院号），仅保存在本机" oninput="__tbnRender()" autocomplete="off">
+  <div class="input-hint" data-zh="必须填写非空匿名标识才能保存趋势；不同标识的趋势相互隔离，不会混入同一对象；未填标识不会保存，也无法查看旧版未注明归属的记录。">A non-empty anonymous identifier is required to save a trend; different identifiers are kept separate; nothing is saved without one.</div>
 </div>
 
     <div class="toolbar" style="margin-top:16px;">
@@ -626,13 +626,16 @@ function __tbnRender(){
   var host=document.getElementById('__tbnExtras'); if(!host)return;
   var EN=__tbnIsEn(), all=__tbnHist();
   var tagEl=document.getElementById('biPatientTag');
-  var tag=(tagEl&&tagEl.value||'').trim()||'默认';
-  var hist=all.filter(function(h){return (h.p||'默认')===tag;});
+  var tag=(tagEl&&tagEl.value||'').trim();
+  var legacy=all.filter(function(h){return !h.p||h.p==='默认';});
+  var legacyNote=legacy.length?('<p style="color:var(--text-muted);font-size:12.5px;margin:8px 0">'+(EN?'Found '+legacy.length+' legacy record(s) saved without an identifier. Their ownership cannot be determined, so they are not shown under or merged into any current identifier.':'检测到 '+legacy.length+' 条旧版未填标识的“默认”记录，因无法判定归属，不会显示或并入任何当前评估对象的趋势。')+'</p>'):'';
+  if(!tag){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'Enter a non-empty local anonymous identifier first to view or save trend records. Assessments without an identifier are not saved; legacy unlabeled records cannot be attributed.':'请先填写非空的本地匿名评估对象标识，再查看或保存该对象的趋势记录；未填标识不会保存，旧版未注明归属的记录无法判定属于哪一对象。')+'</p>'+legacyNote;return;}
+  var hist=all.filter(function(h){return h.p===tag;});
   var LBL=EN?'Barthel Index Score':'记录Barthel总分(分)';
   var T=EN?{hist:'Saved assessments',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'barthel-history.csv',col:'Band'}
           :{hist:'已保存评估',sc:'记录值',no:'序号',time:'时间',exp:'导出 CSV',file:'barthel-history.csv',col:'等级'};
-  if(!hist.length){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'No saved assessments for this identifier. Select all 10 items and use “Save assessment to trend”; editing alone does not create a record.':'当前评估对象暂无已保存评估。完成 10 项后点“保存本次评估到趋势”；逐项编辑不会自动生成记录。')+'</p>';return;}
-  host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>';
+  if(!hist.length){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'No saved assessments for this identifier. Select all 10 items and use “Save assessment to trend”; editing alone does not create a record.':'当前评估对象暂无已保存评估。完成 10 项后点“保存本次评估到趋势”；逐项编辑不会自动生成记录。')+'</p>'+legacyNote;return;}
+  host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>'+legacyNote;
   var labels=hist.map(function(h,i){return '#'+(i+1);});
   if(typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:labels,series:[{name:LBL,data:hist.map(function(h){return h.v;})}]});}catch(e){}}
   var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.v,h.l||''];});
@@ -649,10 +652,11 @@ function saveAssessment(){
   var total=0,k,snap={};for(k in scores){total+=scores[k];snap[k]=scores[k];}
   var label=document.getElementById('totalLabel').textContent;
   var tagEl=document.getElementById('biPatientTag');
-  var tag=(tagEl&&tagEl.value||'').trim()||'默认';
+  var tag=(tagEl&&tagEl.value||'').trim();
+  if(!tag){if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'Enter a non-empty local anonymous identifier before saving; nothing was saved':'请先填写非空的本地匿名评估对象标识再保存；本次未保存');if(tagEl&&tagEl.focus)tagEl.focus();return;}
   var hist=__tbnHist();
   hist.push({t:Date.now(),v:total,l:label,s:snap,p:tag});
-  var sameTag=hist.filter(function(h){return (h.p||'默认')===tag;});
+  var sameTag=hist.filter(function(h){return h.p===tag;});
   if(sameTag.length>30){var drop=sameTag.length-30,seen=0;hist=hist.filter(function(h){if((h.p||'默认')!==tag)return true;seen++;return seen>drop;});}
   var saved=false;
   try{localStorage.setItem(__TBNKEY,JSON.stringify(hist)); saved=localStorage.getItem(__TBNKEY)!==null;}catch(e){saved=false;}
@@ -662,16 +666,17 @@ function saveAssessment(){
 function clearTrend(){
   var en=__tbnIsEn(), ok=true;
   var tagEl=document.getElementById('biPatientTag');
-  var tag=(tagEl&&tagEl.value||'').trim()||'默认';
-  // 患者隔离后只能清除当前评估对象的趋势，不能把其他标识的历史一并删掉。
+  var tag=(tagEl&&tagEl.value||'').trim();
+  if(!tag){if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'Enter a non-empty local anonymous identifier before clearing a trend':'请先填写非空的本地匿名评估对象标识再清除趋势');return;}
+  // 患者隔离后只能清除当前评估对象的趋势，不能把其他标识或旧版无归属记录一并删掉。
   var rd=__tbnRead();
   if(rd.err){ ok=false; }
   else{
-    var keep=rd.list.filter(function(h){return (h.p||'默认')!==tag;});
+    var keep=rd.list.filter(function(h){return h.p!==tag;});
     try{
       if(keep.length) localStorage.setItem(__TBNKEY,JSON.stringify(keep));
       else localStorage.removeItem(__TBNKEY);
-      ok=(__tbnRead().list.filter(function(h){return (h.p||'默认')===tag;}).length===0);
+      ok=(__tbnRead().list.filter(function(h){return h.p===tag;}).length===0);
     }catch(e){ok=false;}
   }
   // 本页趋势只存于 __TBNKEY，不调用通用 TBKit.history.clear()，避免误清其他工具/页面共用的历史。

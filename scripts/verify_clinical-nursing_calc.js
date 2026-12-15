@@ -159,9 +159,13 @@ const CASES = [
   "slug": "clinical-nursing/assessor-rater-risk",
   "inputs": {
     "m1": "25",
-    "m4": "20"
+    "m2": "0",
+    "m3": "0",
+    "m4": "20",
+    "m5": "0",
+    "m6": "0"
   },
-  "clicks": ["__morseConfirmAll()"],
+  "clicks": ["calc()"],
   "expect": [
     "【Morse 跌倒风险评估（6 项 · 满分 125）】 结果：Morse 总分 45/125 → 分级：高风险"
   ],
@@ -2144,19 +2148,19 @@ const CASES = [
 
   {
     slug: "clinical-nursing/barthel-index",
-    clicks: ["try{localStorage.removeItem('__tbn_barthel');}catch(e){};var vals={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};for(var k in vals)selectScore(k,vals[k]);var before=__tbnHist().length;saveAssessment();var after=__tbnHist().length;document.getElementById('result').innerHTML+='<div>BISAVE '+((before===0&&after===1)?'OK':'BAD '+before+'/'+after)+'</div>';"],
+    clicks: ["try{localStorage.removeItem('__tbn_barthel');}catch(e){};var vals={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};for(var k in vals)selectScore(k,vals[k]);document.getElementById('biPatientTag').value='P-A';var before=__tbnHist().length;saveAssessment();var after=__tbnHist().length;document.getElementById('result').innerHTML+='<div>BISAVE '+((before===0&&after===1)?'OK':'BAD '+before+'/'+after)+'</div>';"],
     expect: ["BISAVE OK"],
     ref: "逐项选择只形成草稿，不写趋势；仅点击“保存本次评估到趋势”后追加一条完整记录。旧实现每次 calc 都写历史。"
   },
   {
     slug: "clinical-nursing/barthel-index",
-    clicks: ["var vals={eating:0,bathing:5,grooming:0,dressing:0,bowels:0,bladder:0,toilet:0,transfer:0,walking:0,stairs:0};for(var k in vals)selectScore(k,vals[k]);saveAssessment();vals={eating:5,bathing:0,grooming:0,dressing:0,bowels:0,bladder:0,toilet:0,transfer:0,walking:0,stairs:0};for(var k2 in vals)selectScore(k2,vals[k2]);saveAssessment();var h=__tbnHist();document.getElementById('result').innerHTML+='<div>BIEQ '+((h.length>=2&&h[h.length-1].v===h[h.length-2].v&&h[h.length-1].s.eating!==h[h.length-2].s.eating)?'OK':'BAD '+JSON.stringify(h.slice(-2)))+'</div>';"],
+    clicks: ["var vals={eating:0,bathing:5,grooming:0,dressing:0,bowels:0,bladder:0,toilet:0,transfer:0,walking:0,stairs:0};for(var k in vals)selectScore(k,vals[k]);document.getElementById('biPatientTag').value='P-A';saveAssessment();vals={eating:5,bathing:0,grooming:0,dressing:0,bowels:0,bladder:0,toilet:0,transfer:0,walking:0,stairs:0};for(var k2 in vals)selectScore(k2,vals[k2]);saveAssessment();var h=__tbnHist();document.getElementById('result').innerHTML+='<div>BIEQ '+((h.length>=2&&h[h.length-1].v===h[h.length-2].v&&h[h.length-1].s.eating!==h[h.length-2].s.eating)?'OK':'BAD '+JSON.stringify(h.slice(-2)))+'</div>';"],
     expect: ["BIEQ OK"],
     ref: "相同总分的两次复评也必须各占一条记录，并保存分项快照；旧实现仅在总分/等级变化时追加，相同总分被吞。"
   },
   {
     slug: "clinical-nursing/barthel-index",
-    clicks: ["var vals={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};for(var k in vals)selectScore(k,vals[k]);saveAssessment();var n=__tbnHist().length;clearTrend();var m=__tbnHist().length;document.getElementById('result').innerHTML+='<div>BICLEAR '+((n>=1&&m===0)?'OK':'BAD '+n+'/'+m)+'</div>';"],
+    clicks: ["var vals={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};for(var k in vals)selectScore(k,vals[k]);document.getElementById('biPatientTag').value='P-A';saveAssessment();var n=__tbnHist().length;clearTrend();var m=__tbnHist().length;document.getElementById('result').innerHTML+='<div>BICLEAR '+((n>=1&&m===0)?'OK':'BAD '+n+'/'+m)+'</div>';"],
     expect: ["BICLEAR OK"],
     ref: "清除本地趋势必须删除 __tbn_barthel 并反馈；刷新/重渲染后不再出现记录。旧实现无清除入口。"
   },
@@ -2204,7 +2208,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/barthel-index",
-    clicks: ["try{localStorage.removeItem('__tbn_barthel');}catch(e){};var vals={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};for(var k in vals)selectScore(k,vals[k]);saveAssessment();var cap='';var old=ToolBox.showToast;ToolBox.showToast=function(t){cap=t;};var oldR=localStorage.removeItem;localStorage.removeItem=function(){throw new Error('blocked');};clearTrend();localStorage.removeItem=oldR;ToolBox.showToast=old;var left=__tbnHist().length;document.getElementById('result').innerHTML+='<div>BICLEARFAIL '+((left>=1&&/清除失败/.test(cap))?'OK':'BAD '+left+'/'+cap)+'</div>';"],
+    clicks: ["try{localStorage.removeItem('__tbn_barthel');}catch(e){};var vals={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};for(var k in vals)selectScore(k,vals[k]);document.getElementById('biPatientTag').value='P-A';saveAssessment();var cap='';var old=ToolBox.showToast;ToolBox.showToast=function(t){cap=t;};var oldR=localStorage.removeItem;localStorage.removeItem=function(){throw new Error('blocked');};clearTrend();localStorage.removeItem=oldR;ToolBox.showToast=old;var left=__tbnHist().length;document.getElementById('result').innerHTML+='<div>BICLEARFAIL '+((left>=1&&/清除失败/.test(cap))?'OK':'BAD '+left+'/'+cap)+'</div>';"],
     expect: ["BICLEARFAIL OK"],
     ref: "清除失败必须如实提示，不能仍报告已清除；旧实现吞掉异常后固定成功。"
   },
@@ -2274,7 +2278,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/assessor-rater-risk",
-    clicks: ["document.getElementById('m1').value='25';document.getElementById('m4').value='20';calc();startNewAssessment();var __ok=(__morseDirty===false&&window.__EMR_SUM===null&&window.__EMR_NOTE===''&&document.getElementById('m1').value==='0'&&document.getElementById('m4').value==='0');document.getElementById('res').innerHTML=__ok?'MNEW OK':'MNEW BAD dirty='+__morseDirty+' sum='+(window.__EMR_SUM===null)+' note='+String(window.__EMR_NOTE).slice(0,20);"],
+    clicks: ["document.getElementById('m1').value='25';document.getElementById('m4').value='20';calc();startNewAssessment();var __ok=(__morseDirty===false&&window.__EMR_SUM===null&&window.__EMR_NOTE===''&&document.getElementById('m1').value===''&&document.getElementById('m4').value==='');document.getElementById('res').innerHTML=__ok?'MNEW OK':'MNEW BAD dirty='+__morseDirty+' sum='+(window.__EMR_SUM===null)+' note='+String(window.__EMR_NOTE).slice(0,20);"],
     expect: ["MNEW OK"],
     ref: "开始新评估必须回到未确认默认态：不保留上一患者总分、风险等级与护理记录，避免连续评估串数据。"
   },
@@ -2293,7 +2297,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/assessor-rater-risk",
-    clicks: ["startNewAssessment();var __r=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,' ');var __ok=(/当前为默认评分/.test(__r)&&window.__EMR_SUM===null&&window.__EMR_NOTE==='');document.getElementById('res').innerHTML=__ok?'M33DEF OK':'M33DEF BAD '+__r.slice(0,80);"],
+    clicks: ["startNewAssessment();var __r=document.getElementById('res').innerHTML.replace(/<[^>]+>/g,' ');var __ok=(/当前为未评估状态/.test(__r)&&window.__EMR_SUM===null&&window.__EMR_NOTE==='');document.getElementById('res').innerHTML=__ok?'M33DEF OK':'M33DEF BAD '+__r.slice(0,80);"],
     expect: ["M33DEF OK"],
     ref: "六项全为默认零分时不得生成低风险分级、护理建议或记录；须逐项确认后才计算。"
   },
@@ -2305,13 +2309,13 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/assessor-rater-risk",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-rater-risk.html','utf8');document.getElementById('m1').value='25';document.getElementById('m2').value='15';document.getElementById('m3').value='30';document.getElementById('m4').value='20';document.getElementById('m5').value='20';document.getElementById('m6').value='15';__morseConfirmAll();var ok=(h.indexOf('assessor-rater-risk-current.csv')>=0&&h.indexOf('exportTable')<0&&(window.__MORSE_ROWS||[]).length===6&&window.__EMR_SUM&&window.__EMR_SUM.total===125);document.getElementById('res').innerHTML+='<div>M33EXP '+((ok)?'OK':'BAD')+'</div>';"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-rater-risk.html','utf8');document.getElementById('m1').value='25';document.getElementById('m2').value='15';document.getElementById('m3').value='30';document.getElementById('m4').value='20';document.getElementById('m5').value='20';document.getElementById('m6').value='15';calc();var ok=(h.indexOf('assessor-rater-risk-current.csv')>=0&&h.indexOf('exportTable')<0&&(window.__MORSE_ROWS||[]).length===6&&window.__EMR_SUM&&window.__EMR_SUM.total===125);document.getElementById('res').innerHTML+='<div>M33EXP '+((ok)?'OK':'BAD')+'</div>';"],
     expect: ["M33EXP OK"],
     ref: "导出明细必须直接使用当前六项输入与当前等级，不依赖可能滞后一秒的历史表；文件名为 current。"
   },
   {
     slug: "clinical-nursing/assessor-rater-risk",
-    clicks: ["document.getElementById('m1').value='25';document.getElementById('m2').value='15';document.getElementById('m3').value='30';document.getElementById('m4').value='20';document.getElementById('m5').value='20';document.getElementById('m6').value='15';__morseConfirmAll();var n=String(globalThis.__EMR_NOTE||'');var ok=(n.indexOf('评估时间：20')>=0&&n.indexOf('跌倒史')>=0&&n.indexOf('精神状态')>=0);document.getElementById('res').innerHTML='<div>MORSETIME '+((ok)?'OK':'BAD note='+n.slice(0,240))+'</div>';"],
+    clicks: ["document.getElementById('m1').value='25';document.getElementById('m2').value='15';document.getElementById('m3').value='30';document.getElementById('m4').value='20';document.getElementById('m5').value='20';document.getElementById('m6').value='15';calc();var n=String(globalThis.__EMR_NOTE||'');var ok=(n.indexOf('评估时间：20')>=0&&n.indexOf('跌倒史')>=0&&n.indexOf('精神状态')>=0);document.getElementById('res').innerHTML='<div>MORSETIME '+((ok)?'OK':'BAD note='+n.slice(0,240))+'</div>';"],
     expect: ["MORSETIME OK"],
     ref: "护理记录必须包含实际评估时间与六项选择/分值；旧实现固定空白评估日期。"
   },
@@ -2323,7 +2327,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/assessor-rater-risk",
-    clicks: ["document.getElementById('m1').value='25';__morseConfirmAll();var had=__EMR_SUM?__EMR_SUM.total:null;startNewAssessment();var ok=(!__EMR_SUM&&document.getElementById('m1').value==='0'&&__morseDirty===false);document.getElementById('res').innerHTML+='<div>MORSENEW '+((ok)?'OK':'BAD '+had)+'</div>';"],
+    clicks: ["document.getElementById('m1').value='25';calc();var had=__EMR_SUM?__EMR_SUM.total:null;startNewAssessment();var ok=(!__EMR_SUM&&document.getElementById('m1').value===''&&__morseDirty===false);document.getElementById('res').innerHTML+='<div>MORSENEW '+((ok)?'OK':'BAD '+had)+'</div>';"],
     expect: ["MORSENEW OK"],
     ref: "开始新评估必须清空六项确认、结果与护理记录，不能沿用上一患者选项。"
   },
@@ -2437,6 +2441,14 @@ const CASES = [
   { slug:"clinical-nursing/calc-rater-risk", clicks:["var a=__calc_rater_riskScore('1/6 项已确认，草稿');var b=__calc_rater_riskScore('Braden total 12，高风险');document.getElementById('__tbProbe').textContent='BRADSTATE '+((a===0&&b===1)?'OK':'BAD');"], expect:["BRADSTATE OK"], ref:"第413批：草稿/部分确认不得写入评估历史；完整评估仍按有效记录保存。" }
   ,{ slug:"clinical-nursing/restraint-duration", inputs:{startDate:"2026-12-31",startTime:"23:00",totalHours:"2"}, clicks:["calc();var n=String(window.__EMR_NOTE||'');var ok=n.indexOf('2026-12-31 23:00')>=0&&n.indexOf('2027-01-01 01:00')>=0;document.getElementById('__tbProbe').textContent='RSTDATE '+(ok?'OK':'BAD');"], expect:["RSTDATE OK"], ref:"第420批：跨日计划须使用输入日期并在首次松解写明次日日期，不能只给 HH:MM 或按当天假设。" }
   ,{ slug:"clinical-nursing/restraint-duration", inputs:{startDate:"2026-12-31",startTime:"23:00",totalHours:"1"}, clicks:["calc();var n=String(window.__EMR_NOTE||'');var ok=window.__RESTRAINT_PLAN.count===0&&window.__RESTRAINT_PLAN.firstRelease===null&&n.indexOf('首次松解：无（无计划松解）')>=0;document.getElementById('__tbProbe').textContent='RSTZERO '+(ok?'OK':'BAD');"], expect:["RSTZERO OK"], ref:"第420批：零次松解时首次松解必须显示无，不能把结束事件当成首次松解。" }
+
+  ,{ slug:"clinical-nursing/assessor-rater-risk", inputs:{m1:"0",m2:"0",m3:"0",m4:"0",m5:"0",m6:"0"}, clicks:["calc()"], expect:["Morse 总分 0/125 → 分级：低风险"], ref:"第757批：六项均主动选择“无 (0分)”是合法零分评估，应生成 0 分低风险结果与记录；初始未选择占位不得被当成零分。" }
+  ,{ slug:"clinical-nursing/assessor-rater-risk", inputs:{m1:"25"}, clicks:["calc()"], expect:["当前为未评估状态","已逐项确认 1 / 6"], ref:"第757批：仅选择部分项目时只显示进度提示，不计算总分、不生成风险分级或护理记录。" }
+  ,{ slug:"clinical-nursing/assessor-rater-risk", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-rater-risk.html','utf8');var n=(h.match(/未评估（请选择）/g)||[]).length;var ok=h.indexOf('__morseConfirmAll')<0&&n>=6&&h.indexOf('示例：六项均无（0分）')>=0&&h.indexOf('__morseDemo=true')>=0;document.getElementById('res').innerHTML+='<div>MORSEPERITEM '+(ok?'OK':'BAD n='+n)+'</div>';"], expect:["MORSEPERITEM OK"], ref:"第757批：六项均以未评估占位起始，删除一键确认六项按钮，预设演示数据单独标注示例且不写入护理记录。" }
+  ,{ slug:"clinical-nursing/barthel-index", clicks:["try{localStorage.removeItem('__tbn_barthel');}catch(e){};var vals={eating:10,bathing:5,grooming:5,dressing:10,bowels:10,bladder:10,toilet:10,transfer:15,walking:15,stairs:10};for(var k in vals)selectScore(k,vals[k]);var tag=document.getElementById('biPatientTag');tag.value='';var t='';var old=ToolBox.showToast;ToolBox.showToast=function(x){t=x;};saveAssessment();ToolBox.showToast=old;var n=__tbnHist().length;var host=document.getElementById('__tbnExtras').innerHTML;document.getElementById('result').innerHTML+='<div>BIEMPTYTAG '+((n===0&&t!==''&&/请先填写非空/.test(host))?'OK':'BAD '+n+'/'+t+'/'+host.slice(0,60))+'</div>';"], expect:["BIEMPTYTAG OK"], ref:"第757批：未填本地匿名标识时拒绝保存评估到趋势，并提示先填写标识，不得回退“默认”与不同患者混存。" }
+  ,{ slug:"clinical-nursing/barthel-index", clicks:["try{localStorage.setItem('__tbn_barthel',JSON.stringify([{t:Date.now(),v:50,l:'x',s:{},p:'默认'}]));}catch(e){};var tag=document.getElementById('biPatientTag');tag.value='P-NEW';__tbnRender();var txt=document.getElementById('__tbnExtras').innerHTML;tag.value='';__tbnRender();var txt2=document.getElementById('__tbnExtras').innerHTML;var ok=(/无法判定归属/.test(txt)&&/无法判定归属/.test(txt2)&&txt.indexOf('记录值')<0);document.getElementById('result').innerHTML+='<div>BILEGACY '+(ok?'OK':'BAD')+'</div>';"], expect:["BILEGACY OK"], ref:"第757批：旧版未填标识的“默认”记录无法判定归属，不并入任何对象趋势，并向用户明确提示。" }
+  ,{ slug:"clinical-nursing/pressure-injury-description", clicks:["document.getElementById('woundL').value='4';document.getElementById('woundW').value='3';document.getElementById('woundD').value='1';document.getElementById('observedWound').value='骶尾部 4x3cm 浅表溃疡';document.getElementById('confirmObserved').checked=true;document.getElementById('loc0').checked=true;generate();var cur=document.getElementById('pressure_injury_descriptionCurrent').innerHTML;var ok1=/当前确认记录/.test(cur)&&/实际所见/.test(cur)&&/骶尾部 4x3cm/.test(cur);document.getElementById('woundL').value='0';generate();var cur2=document.getElementById('pressure_injury_descriptionCurrent').innerHTML;var ok=ok1&&/暂无/.test(cur2)&&(typeof __EMR_S==='undefined'||!__EMR_S);document.getElementById('__tbProbe').textContent='PICURRENT '+(ok?'OK':'BAD cur='+cur.slice(0,80)+' cur2='+cur2.slice(0,80));"], expect:["PICURRENT OK"], ref:"第757批：当前确认记录单独显示分期/部位/尺寸/实际所见并与历史导出分离；无效输入后清除当前确认记录。" }
+  ,{ slug:"clinical-nursing/pressure-injury-description", clicks:["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8'));var r=String(__pressure_injury_descriptionRender),e=String(__pressure_injury_descriptionExport),x=String(__pressure_injury_descriptionExtras);var ok=r.indexOf(\"en?'Site':'部位'\")>=0&&r.indexOf(\"en?'Observed wound':'实际创面所见'\")>=0&&r.indexOf('slice(0,10)')>=0&&e.indexOf('Extras(true)')>=0&&x.indexOf('function __pressure_injury_descriptionExtras(force)')>=0&&h.indexOf('导出历史记录 CSV（最近 10 条）')>=0&&h.indexOf('__pressure_injury_descriptionScheduleTrailing')>=0&&h.indexOf('未确认草稿或无效输入不进入历史')>=0;document.getElementById('__tbProbe').textContent='PIHIST '+(ok?'OK':'BAD');"], expect:["PIHIST OK"], ref:"第757批：历史表单列分期/部位/长宽深/渗出/周围皮肤/实际所见/确认描述，最多显示导出最近 10 条；导出强制同步最终状态并有末尾延后保存，明确未确认草稿与无效输入不入历史。" }
 ];async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
