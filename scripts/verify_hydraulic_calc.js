@@ -409,6 +409,12 @@ const CASES = [
     ref: "η=50% 时年淤积=20×0.5÷1.35=7.41 万 m³，50 年累计 370.37；旧实现把入库沙量全部当淤积且称剩余有效库容。默认 η=100 ⇒ 14.81，不命中。",
   },
   {
+    slug: "hydraulic/yuji-nisha-kurongsunshi",
+    inputs: { Ws: "20", gamma: "1.35", V: "1000", years: "50", eta: "100" },
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/yuji-nisha-kurongsunshi.html','utf8');var ok=h.indexOf('剩余有效库容')<0&&h.indexOf('：年淤积体积=Ws÷γ（万')<0&&h.indexOf('计入截留后的年淤积=Ws÷γ×η/100')>=0&&h.indexOf('剩余总库容=max(V−累计,0)')>=0&&h.indexOf('剩余总库容不等于有效库容')>=0;var r=document.getElementById('res').innerHTML;ok=ok&&r.indexOf('剩余总库容')>=0&&r.indexOf('剩余有效库容')<0;document.getElementById('__tbProbe').textContent='YJMODEL '+(ok?'OK':'BAD');"], expect: ["YJMODEL OK"],
+    ref: "第777批：公式框/简介/提示统一为计入截留率 η 的年淤积与剩余总库容口径，删除『剩余有效库容』与固定 50 年/1000 万 m³ 简介，明确剩余总库容不等于有效库容且不扣死库容。"
+  },
+  {
     slug: "hydraulic/flow-rate",
     inputs: { pipeD: "400", pipeV: "2.0", chB: "3", chH: "1.5", chM: "2", chN: "0.016", chI: "0.0008" },
     expect: ["251.33 L/s", "0.1257 m²", "904.78 m³/h"],
