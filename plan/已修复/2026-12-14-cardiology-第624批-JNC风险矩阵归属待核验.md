@@ -9,3 +9,5 @@
 - 方案：先逐条查证矩阵及适用人群、终点和原始出处，不能证实则删除“严格按 JNC-7”的归属或改为清楚标注经验证的来源；把血压分类与心血管风险分开呈现，正常血压合并既往事件不得静默归为平均风险，未建立可靠模型时只列已勾选因素而不作风险分层。同步正文、表格、算法和随访逻辑。
 - 验证：交叉测试正常/前期/1级/2级各自无危险因素、多个危险因素、靶器官损害和既往卒中；逐项对照经专科认可的原始表和三种语言。
 - 依据：[NHLBI JNC-7 原报告与资料](https://www.nhlbi.nih.gov/health-topics/seventh-report-of-joint-national-committee-on-prevention-detection-evaluation-and-treatment-high-blood-pressure)、[JNC-7 成人血压分类](https://www.ncbi.nlm.nih.gov/books/NBK9633/)。
+
+JNC 7（2003）原文只给成人血压分级与危险因素评估，未发布低/中/高/很高危矩阵（A/B/C 风险组出自 JNC VI）；页面已把表格表头、公式、代码注释与深解统一改为「本页自建教学示意」，并注明不得当作 JNC-7 或现行指南分层依据。正常血压合并靶器官损害/临床情况走 pending「需临床评估」分支，不再静默归为平均风险，随访亦不落入默认年度日程。
