@@ -138,6 +138,7 @@
       <div><label for="total">比赛总时间 (分钟)</label><input type="number" id="total" value="6" min="1" max="60" step="0.5" oninput="calc()" enterkeyhint="done" aria-label="比赛总时间，单位分钟" placeholder="e.g. 6 (1–60)"></div>
       <div><label for="rounds">回合数</label><input type="number" id="rounds" value="3" min="1" max="10" step="1" oninput="calc()" enterkeyhint="done" aria-label="回合数" placeholder="e.g. 3 (1–10)"></div>
       <div><label for="rest">回合间歇 (秒)</label><input type="number" id="rest" value="30" min="0" max="180" step="5" oninput="calc()" enterkeyhint="done" aria-label="回合间歇时间，单位秒" placeholder="e.g. 30 (0–180)"></div>
+<div style="display:flex;align-items:center;gap:8px;grid-column:1/-1;"><input type="checkbox" id="showPace" onchange="calc()" style="width:auto;"><label for="showPace" style="margin:0;">显示示例节奏档（95%–105%，默认关闭）</label></div>
     </div>
     <div class="toolbar">
       <div id="time_31Presets"></div>
@@ -249,17 +250,21 @@ function calc(){
   var eventSec=totalSec+iv.rest*(rounds-1);
   var roundDur=baseSec/60;
   var totalEvent=eventSec/60;
-  // 节奏示例：线性从 95% 到 105%，仅为相对本人回合配速的参考档位，非经专业验证的生理负荷标准
-  var schedHtml='<div style="margin-top:10px;max-height:240px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;padding:10px;">';
-  for(var i=0;i<rounds;i++){
-    var intensity=rounds>1?(95+(i/(rounds-1))*10):100;
-    var color=i===0?'#065F46':(i===rounds-1?'#B91C1C':'#92400E');
-    schedHtml+='<div class="step-line" style="border-left-color:'+color+';"><strong>第'+(i+1)+'回合</strong> · '+fmtSec(perSec(i))+' · 示例节奏档 '+intensity.toFixed(0)+'%</div>';
+  // 节奏示例（默认关闭，仅用户主动勾选时显示）：线性 95%→105% 为相对本人回合配速的编辑示例，无专业验证的生理负荷依据
+  var showPace=!!(document.getElementById('showPace')&&document.getElementById('showPace').checked);
+  var schedHtml='';
+  if(showPace){
+    schedHtml='<div style="margin-top:10px;max-height:240px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;padding:10px;">';
+    for(var i=0;i<rounds;i++){
+      var intensity=rounds>1?(95+(i/(rounds-1))*10):100;
+      var color=i===0?'#065F46':(i===rounds-1?'#B91C1C':'#92400E');
+      schedHtml+='<div class="step-line" style="border-left-color:'+color+';"><strong>第'+(i+1)+'回合</strong> · '+fmtSec(perSec(i))+' · 示例节奏档 '+intensity.toFixed(0)+'%</div>';
+    }
+    schedHtml+='</div>';
   }
-  schedHtml+='</div>';
-  var paceNote=rounds===1
+  var paceNote=(!showPace?'📌 当前仅显示时长规划（示例节奏档默认关闭）。如需查看 95%–105% 的编辑示例，可勾选上方“显示示例节奏档”；该百分比仅以本人该回合配速为相对参照，无专业验证的生理负荷依据，页面未采集能力、体重、规则或身体状态，请按比赛进程与自身体能调整，勿视为强度处方。':(rounds===1
     ?'📌 节奏说明：当前仅 1 个回合，不存在回合间递增；示例节奏档按本人该回合配速 100% 参考。页面未采集能力、体重、比赛规则或身体状态，因此不构成经专业验证的强度处方，请按比赛进程、对手与自身体能调整；也可只参考时长分配，忽略强度档位。'
-    :'📌 节奏说明：各回合 95%–105% 为示例规划档位，基准是运动员本人的回合配速，页面未采集能力、体重、比赛规则或身体状态，因此不构成经专业验证的强度处方，105% 也不代表可实现的生理上限。请按比赛进程、对手与自身体能调整；也可只参考时长分配，忽略强度档位。';
+    :'📌 节奏说明：各回合 95%–105% 仅为可关闭/可忽略的编辑示例，基准是运动员本人的回合配速，页面未采集能力、体重、比赛规则或身体状态，因此不构成经专业验证的强度处方，105% 也不代表可实现的生理上限。请按比赛进程、对手与自身体能调整，或取消勾选只看时长分配。'));
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+fmtSec(baseSec)+(rem>0?'<span style="font-size:12px;color:var(--text-muted);">（前 '+rem+' 回合各 +1 秒）</span>':'')+'</div><div class="label">单回合时长</div></div>'+
     '<div class="data-card"><div class="num">'+iv.rest+'</div><div class="label">回合间歇 (秒)</div></div>'+
@@ -279,6 +284,7 @@ function resetAll(){
   document.getElementById('total').value=6;
   document.getElementById('rounds').value=3;
   document.getElementById('rest').value=30;
+  var sp=document.getElementById('showPace'); if(sp) sp.checked=false;
   ['total','rounds','rest'].forEach(function(id){setInvalid(document.getElementById(id),false);});
   calc();
   ToolBox.showToast(i18nText(), 'info');

@@ -327,9 +327,9 @@ const CASES = [
   {
     slug: "sports/time-31",
     inputs: { total: "6", rounds: "3", rest: "30" },
-    clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('示例节奏档')>=0&&h.indexOf('建议强度')<0&&h.indexOf('不构成经专业验证的强度处方')>=0;document.getElementById('res').innerHTML+='<div>T31 '+(ok?'OK':'BAD')+'</div>';"],
+    clicks: ["var sp=document.getElementById('showPace');sp.checked=false;calc();var h=document.getElementById('res').innerHTML;var off=h.indexOf('示例节奏档默认关闭')>=0&&h.indexOf('建议强度')<0;sp.checked=true;calc();var h2=document.getElementById('res').innerHTML;var on=h2.indexOf('示例节奏档')>=0&&h2.indexOf('不构成经专业验证的强度处方')>=0;document.getElementById('res').innerHTML+='<div>T31 '+((off&&on)?'OK':'BAD')+'</div>';"],
     expect: ["T31 OK"],
-    ref: "2026-12-01 第3批：旧页面未采集能力/状态就给 95%→105%「建议强度」，百分比基准与测量方法无依据，105% 是否可实现取决于基准。现改为可参考的示例节奏档，明示基准为本人回合配速、非经专业验证的强度处方、105% 不代表生理上限，可忽略强度只看时长；旧「建议强度」标签移除。"
+    ref: "第798批：95%→105% 无生理负荷依据，示例节奏档默认关闭仅显示时长分配，用户勾选后才显示，并明示基准为本人回合配速、非强度处方、105% 非生理上限；关闭/开启两态均验证。"
   },
   {
     slug: "sports/convert-29",
