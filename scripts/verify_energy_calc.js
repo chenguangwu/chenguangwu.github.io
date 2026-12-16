@@ -289,8 +289,9 @@ const CASES = [
   {
     slug: "energy/heat-pump-cop",
     inputs: { heatOutput: "15", copInput: "4" },
-    expect: ["3.75"],
-    ref: "COP = 15/4 = 3.75",
+    clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/heat-pump-cop.html','utf8');var sOk=h.indexOf('参考区间（非认证）')>=0&&h.indexOf('非认证参考区间')>=0&&h.indexOf('不是 SCOP/SEER 季节模型')>=0&&h.indexOf('不代表国家标准或认证等级')>=0&&h.indexOf('Reference band A (≥3.5)')>=0&&h.indexOf('一级能效')<0&&h.indexOf('强烈推荐')<0&&h.indexOf('不建议选购')<0&&h.indexOf('按 SCOP/SEER 评估全年费用')<0&&h.indexOf('约新国标 3 级')<0;document.getElementById('__tbProbe').textContent='HP820 '+(sOk?'OK':'BAD');"],
+    expect: ["HP820 OK", "3.75", "参考档 A（≥3.5）", "非认证参考区间"],
+    ref: "第820批：单一工况比值只输出非认证参考档（参考档 A–D），不输出认证能效等级与选购建议；文案明确固定功率年费用假设，不是 SCOP/SEER 季节模型。"
   },
   {
     slug: "energy/heat-pump-cop",
@@ -1816,3 +1817,4 @@ async function main() {
   if (fails.length) process.exit(1);
 }
 if (require.main === module) main();
+
