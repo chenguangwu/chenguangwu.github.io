@@ -105,7 +105,7 @@ const CASES = [
   ref: "第113批·橡胶硬度复制文本：换算结果保存结构化 {type,val,r}，复制时按当前语言生成字段与限制说明；不再固化计算时语言的 `__hardLastConvertText`。源码守卫断言；Puppeteer A=10/D=80 中英文本无中文残留。"
 },
 { slug:"rubber/cure-time", inputs:{refTemp:"150",refTime:"20",actEnergy:"100000",targetTemp:"150"}, expect:["超出模型有效范围"], ref:"第511批：主结果有效时参考温度表逐行检查指数溢出，120°C 行须明确标“超出模型有效范围”，不得输出破折号。" },
-{ slug:"rubber/cure-time", inputs:{refTemp:"1e20",refTime:"20",actEnergy:"90",targetTemp:"1e20"}, clicks:["var rows=document.querySelectorAll('#refTable tbody tr').length;document.getElementById('__tbProbe').textContent='CURE13 '+(rows>=1&&rows<=13?'OK':'BAD '+rows);"], expect:["CURE13 OK"], ref:"第511批：参考温度循环改为固定 13 次构造，避免 1e20 时 i+=5 不推进导致页面卡死。" },
+{ slug:"rubber/cure-time", inputs:{refTemp:"0",refTime:"20",actEnergy:"90",targetTemp:"160"}, expect:["仅支持 20–250 °C","0 °C 等低温"], ref:"第864批：低温 0 °C 不属于本页常规硫化示例范围，必须明确拦截。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
