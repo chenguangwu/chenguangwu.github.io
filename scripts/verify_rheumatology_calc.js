@@ -618,6 +618,11 @@ const CASES = [
   { slug:"rheumatology/detector-8", inputs:{screen:"45",confirm:"38",normal:"35",normalConfirm:"34",mixing:"uncorrected",aptt:"38",apttNormal:"32",screenCutoff:"110",cutoff:"1.2",anticoag:"none"}, clicks:["calc()"], expect:["未超过实验室截断值——不能判 LA 阳性","1.15"], ref:"第754批：screen 45/confirm 38/筛查对照 35/独立确认对照 34 → 标准化比值≈1.15 未超过实验室截断 1.2，不是 3/3 阳性也不能写作 LA 阳性。" },
   { slug:"rheumatology/detector-8", inputs:{screen:"42",confirm:"33",normal:"35",normalConfirm:"34",mixing:"uncorrected",aptt:"38",apttNormal:"32",screenCutoff:"110",cutoff:"1.2",anticoag:"warfarin"}, clicks:["calc()"], expect:["抗凝药干扰——结果不可靠，不作出 LA 判读","请勿自行停药"], ref:"第754批：存在华法林干扰时不出 LA 阳性/阴性结论，提示由医生与实验室评估且不自行停药。" },
   { slug:"rheumatology/detector-8", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/detector-8.html','utf8');var ok=h.indexOf('id=\"normalConfirm\"')>=0&&h.indexOf('id=\"cutoff\"')>=0&&h.indexOf('id=\"screenCutoff\"')>=0&&h.indexOf('id=\"anticoag\"')>=0&&h.indexOf('三步法 3/3 阳性')<0&&h.indexOf('必要时停药后复查')<0&&h.indexOf('暂不需抗凝')<0&&h.indexOf('抗凝治疗（华法林/肝素）')<0&&h.indexOf('比值>1.2提示LA阳性')<0;document.getElementById('__tbProbe').textContent='D8754 '+(ok?'OK':'BAD');"], expect:["D8754 OK"], ref:"第754批：detector-8 增加独立确认对照/可编辑实验室截断值/抗凝药干扰，删除固定 1.2 通用阈值与停药/抗凝处方措辞。" },
+{ slug:"rheumatology/il6-inflammation",
+  clicks:["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/il6-inflammation.html','utf8');var bad=/mg\/kg|Tocilizumab is recommended|First-line|糖皮质激素冲击及 IL-6 抑制剂/.test(src);if(bad) throw new Error('IL6_829_STATIC_BAD');document.getElementById('il6').value='1200';document.getElementById('crp').value='120';document.getElementById('esr').value='60';document.getElementById('ferritin').value='2000';document.getElementById('plt').value='500';document.getElementById('fib').value='6';calc();var t=document.getElementById('result').textContent;if(t.indexOf('未验证评分')<0||/mg\/kg|冲击/.test(t)) throw new Error('IL6_829_DYNAMIC_BAD '+t.slice(0,160));"],
+  expect:["高炎症负荷（未验证评分）"],
+  ref:"第829批：自定义炎症负荷评分不得触发统一免疫抑制/激素冲击或固定药物剂量；高分仅输出未验证评分提示并交由专科评估。" },
+
 ]
 
 
