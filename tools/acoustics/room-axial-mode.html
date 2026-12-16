@@ -280,14 +280,15 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
               var __ig=__tbInputGuard(['L', 'n', 'c'],["房间尺寸 L (m)", "模式阶数 n", "声速 c (m/s)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 const L=num('L'),n=num('n'),c=num('c');
-            if(!(L>0)||!(c>0)||!(n>0)||n!==Math.floor(n)||n>50){ToolBox.setResult('result','<p style="color:var(--danger)">房间尺寸与声速须为正数，阶数须为 1–50 的整数。</p>');return;}
+            if(!(L>0)||!(c>0)||!(n>0)||n!==Math.floor(n)||n>50){ToolBox.setResult('result','<p style="color:var(--danger)">'+(en?'Room dimension and sound speed must be positive; mode order must be an integer 1–50.':'房间尺寸与声速须为正数，阶数须为 1–50 的整数。')+'</p>');return;}
             const f0=c/(2*L);
             const __g2=dataGrid([
-                [(n*f0).toFixed(2),'当前阶数轴向共振频率 f_n (Hz)'],
-                [(2*L/n).toFixed(4), '当前阶数对应波长 (m)'],
-                [f0.toFixed(2), '基模频率 f_1 (Hz)'],
-                [(c/L).toFixed(2), '二阶轴向模态频率 f_2 = c/L (Hz)']
+                [(n*f0).toFixed(2), en?'Axial mode frequency f_n (Hz)':'当前阶数轴向共振频率 f_n (Hz)'],
+                [(2*L/n).toFixed(4), en?'Wavelength at this mode (m)':'当前阶数对应波长 (m)'],
+                [f0.toFixed(2), en?'Fundamental f_1 (Hz)':'基模频率 f_1 (Hz)'],
+                [(c/L).toFixed(2), en?'Second axial mode f_2 = c/L (Hz)':'二阶轴向模态频率 f_2 = c/L (Hz)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
             try{ calcFullModes(); }catch(e){}
         }
@@ -308,28 +309,19 @@ function calcFullModes(){
   if(!(Lx>0&&Ly>0&&Lz>0&&c>0)){ if(box) box.innerHTML=''; return; }
   var en=false; try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(err){}
   var T={axial: en?'Axial':'轴向', tang: en?'Tangential':'切向', obl: en?'Oblique':'斜向'};
+  // 取 12 阶时，任一方向阶数 n_i 满足 n_i*c/(2L_i) <= 12*c/(2*Lmax) => n_i <= 12*L_i/Lmax <= 12，
+  // 因此枚举 0..12 即可完整覆盖最低 12 阶，无需 96 阶立方枚举或同步大排序。
   var modes=[];
-  var N=3, top=[];
-  while(N<=96){
-    modes=[];
-    for(var nx=0;nx<=N;nx++)for(var ny=0;ny<=N;ny++)for(var nz=0;nz<=N;nz++){
-      if(nx+ny+nz===0) continue;
-      var f=(c/2)*Math.sqrt((nx/Lx)*(nx/Lx)+(ny/Ly)*(ny/Ly)+(nz/Lz)*(nz/Lz));
-      var ty=(nx>0&&ny>0&&nz>0)?T.obl:((nx>0&&ny>0)||(nx>0&&nz>0)||(ny>0&&nz>0))?T.tang:T.axial;
-      modes.push({f:f, ty:ty, n:[nx,ny,nz]});
-    }
-    modes.sort(function(a,b){return a.f-b.f;});
-    top=modes.slice(0,12);
-    var cut=top[top.length-1].f;
-    var safe=true;
-    if(c/2*(N+1)/Lx<=cut)safe=false;
-    if(c/2*(N+1)/Ly<=cut)safe=false;
-    if(c/2*(N+1)/Lz<=cut)safe=false;
-    if(safe)break;
-    N*=2;
+  var MAXN=12;
+  for(var nx=0;nx<=MAXN;nx++)for(var ny=0;ny<=MAXN;ny++)for(var nz=0;nz<=MAXN;nz++){
+    if(nx+ny+nz===0) continue;
+    var f=(c/2)*Math.sqrt((nx/Lx)*(nx/Lx)+(ny/Ly)*(ny/Ly)+(nz/Lz)*(nz/Lz));
+    var ty=(nx>0&&ny>0&&nz>0)?T.obl:((nx>0&&ny>0)||(nx>0&&nz>0)||(ny>0&&nz>0))?T.tang:T.axial;
+    modes.push({f:f, ty:ty, n:[nx,ny,nz]});
   }
+  modes.sort(function(a,b){return a.f-b.f;});
+  var top=modes.slice(0,12);
   var h='<div style="font-size:13px;line-height:1.95">';
-  if(!safe){h+='<div style="font-size:12px;color:var(--warning);margin-bottom:6px;">⚠ 搜索上限内未证明已覆盖最低 12 阶，下列结果可能不完整；请缩小房间尺寸比例后复核。</div>';}
   for(var i=0;i<top.length;i++){
     h+='<div>'+(i+1)+'. '+top[i].ty+' ('+top[i].n.join(',')+') — '+top[i].f.toFixed(2)+' Hz</div>';
   }
