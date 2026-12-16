@@ -82,7 +82,7 @@ window.INDUSTRY_INFO = {
   'clinical-nursing'     : { name: '临床护理', icon: '💉', hot: 217473 },
   'ecommerce'            : { name: '电子商务', icon: '🛍️', hot: 201648 },
   'forestry'             : { name: '林业资源', icon: '🌲', hot: 200041 },
-  'metallurgy'           : { name: '冶金材料', icon: '🔩', hot: 196562 },
+  'metallurgy'           : { name: '冶金材料', icon: '🔩', hot: 196566 },
   'music'                : { name: '音乐艺术', icon: '🎵', hot: 191953 },
   'hr'                   : { name: '人力资源', icon: '👥', hot: 187685 },
   'clinical-lab'         : { name: '临床检验', icon: '🔬', hot: 186508 },

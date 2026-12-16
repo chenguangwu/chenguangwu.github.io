@@ -401,7 +401,14 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metallurgy/stats-10.html','utf8');var dd=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var en=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/metallurgy/stats-10.json','utf8');var ok=h.indexOf('收得率 = 成品金属量 ÷ 投入金属量 × 100')<0&&h.indexOf('成材率 = 合格成品 ÷ 总投入 × 100')<0&&h.indexOf('收得率 = 合格坯（锭）量 ÷ 入炉金属料 × 100%')>=0&&h.indexOf('成材率 = 合格成品材量 ÷ 合格坯（锭）量 × 100%')>=0&&dd.indexOf('入炉 120 t、合格坯 100 t、成品材 92 t')>=0&&dd.indexOf('成材率 = 92÷100 = 92.00%')>=0&&en.indexOf('product rate = qualified product ÷ raw material × 100%')<0&&en.indexOf('overall product rate = qualified finished product ÷ metallic charge × 100%')>=0;document.getElementById('__tbProbe').textContent='YIELDDOC '+(ok?'OK':'BAD');"],
   "expect": ["YIELDDOC OK"],
   "ref": "12-N228：页面引据表此前把收得率写成「成品/投入」、成材率写成「合格品/总投入」，深解算例把综合成材率 92% 误称成材率。修复后三率按收得率=合格坯/入炉料、成材率=成品材/合格坯、综合成材率=成品材/入炉料统一，中英源同步；旧版任一旧串命中即红。"
-}
+}  ,{
+    "slug": "metallurgy/steel-calc-1",
+    "inputs": {"lw":"200","N":"50","V":"20","M":"2","ffw":"160","t":"10"},
+    "clicks": ["document.getElementById('weldType').value='fillet';document.getElementById('betaF').value='0';document.getElementById('weldType').value='butt';updateInputs();calcWeld();"],
+    "expect": ["简化几何应力参考（非规范验算）"],
+    "ref": "第860批：角焊缝先填 βf=0 再切换对接焊缝，禁用的无关 βf 不得阻止对接分支计算。"
+  }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
