@@ -1845,7 +1845,53 @@ const CASES = [
   ,{ slug:"food/oil-absorption-estimator", inputs:{weight:"500",time:"20",temp:"180",lossPct:"15",measuredOil:""}, clicks:["calc();var r=document.getElementById('result').innerHTML;var ok=r.indexOf('超出本页模型适用工艺范围')>=0&&r.indexOf('0.5–15')>=0&&r.indexOf('吸油率')<0;document.getElementById('__tbProbe').textContent='OILTIME '+((ok)?'OK':'BAD '+r.slice(0,140));"], expect:["OILTIME OK"], ref:"第761批：油炸时间 20 分钟超出 0.5–15 分钟范围，不输出模型估算。" }
   ,{ slug:"food/oil-absorption-estimator", inputs:{weight:"500",time:"20",temp:"180",lossPct:"0",measuredOil:"25"}, clicks:["calc();var r=document.getElementById('result').innerHTML;var ok=r.indexOf('超出本页模型适用工艺范围')<0&&r.indexOf('25g')>=0&&r.indexOf('实测吸油量')>=0&&r.indexOf('0g')>=0&&r.indexOf('525g')>=0;document.getElementById('__tbProbe').textContent='OILMEA '+((ok)?'OK':'BAD '+r.slice(0,200));"], expect:["OILMEA OK"], ref:"第761批：超出模型范围但填写实测吸油量 25g 仍按实测计算（不套用模型），失水率 0% 合法，成品 500−0+25=525g。" }
   ,{ slug:"food/oil-absorption-estimator", inputs:{weight:"500",time:"5",temp:"180",lossPct:"15",measuredOil:""}, clicks:["calc();var r=document.getElementById('result').innerHTML;var ok=r.indexOf('失水率为自填假设')>=0&&r.indexOf('非实测')>=0&&r.indexOf('系数为页面自设经验假设')>=0&&r.indexOf('误差未验证')>=0;document.getElementById('__tbProbe').textContent='OILASM '+((ok)?'OK':'BAD '+r.slice(0,160));"], expect:["OILASM OK"], ref:"第761批：结果明确失水率为自填假设（非实测/标准值），模型系数为页面自设未验证经验假设。" }
-
+,
+{
+  "slug": "food/wine-alcohol-converter",
+  "inputs": {
+    "conv-val": "0",
+    "conv-from": "brix"
+  },
+  "clicks": [
+    "convertUnit();var h=document.getElementById('conv-result').innerHTML;var ok=h.indexOf('1.0000')>=0&&h.indexOf('0.00')>=0&&h.indexOf('—')<0;document.getElementById('__tbProbe').textContent='WINEZERO '+((ok)?'OK':'BAD '+h.slice(0,160));"
+  ],
+  "expect": [
+    "WINEZERO OK"
+  ],
+  "ref": "卡「酒精度换算-Balling公式来源与适用范围待核」：源单位 Brix=0 为已知零糖度，转 SG=1.0000 并回显 0.00 Brix/Plato，不得显示—或断言含酒精。"
+},
+{
+  "slug": "food/wine-alcohol-converter",
+  "inputs": {
+    "og-input": "1.090",
+    "og-unit": "sg",
+    "fg-input": "1.020",
+    "fg-unit": "sg"
+  },
+  "clicks": [
+    "calcABV();var h=document.getElementById('abv-result').innerHTML;var fgRow=h.slice(h.indexOf('发酵后(FG)'));var ok=h.indexOf('已产酒精')>=0&&fgRow.indexOf('—')>=0&&fgRow.indexOf('4.')<0;document.getElementById('__tbProbe').textContent='WINEFGMIX '+((ok)?'OK':'BAD '+fgRow.slice(0,160));"
+  ],
+  "expect": [
+    "WINEFGMIX OK"
+  ],
+  "ref": "OG=1.090、FG=1.020（均 SG，已产酒精）：FG 为水-乙醇-残糖混合液，不得用纯糖模型反推其 Brix/Plato（旧实现会显示约 4.x Brix），应记为—并说明混合液模型不适用。"
+},
+{
+  "slug": "food/wine-alcohol-converter",
+  "inputs": {
+    "og-input": "12",
+    "og-unit": "brix",
+    "fg-input": "0",
+    "fg-unit": "brix"
+  },
+  "clicks": [
+    "calcABV();var h=document.getElementById('abv-result').innerHTML;var fgRow=h.slice(h.indexOf('发酵后(FG)'));var ok=fgRow.indexOf('0.0')>=0&&fgRow.indexOf('—')<0;document.getElementById('__tbProbe').textContent='WINEKNOWN0 '+((ok)?'OK':'BAD '+fgRow.slice(0,120));"
+  ],
+  "expect": [
+    "WINEKNOWN0 OK"
+  ],
+  "ref": "源单位 Brix 的 FG=0 是已知零糖度，必须保留 0.0 显示，不得因 SG=1 被 sgToBrix 返回 null 覆盖为—。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
