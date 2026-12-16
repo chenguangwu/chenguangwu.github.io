@@ -618,7 +618,7 @@
   }
 
   // 执行替换（snap 为 Worker 试跑时绑定的输入快照；缺省时回读当前 DOM）
-  function doReplaceCore(snap) {
+  function doReplaceCore(snap, pre) {
     const text = snap ? snap.text : document.getElementById('sourceText').value;
     const pattern = snap ? snap.pattern : document.getElementById('findInput').value;
     const replacement = snap ? snap.replacement : document.getElementById('replaceInput').value;
@@ -643,8 +643,8 @@
       return;
     }
 
-    // Find matches for counting
-    const matchInfo = findMatches(text, pattern, opts);
+    // 正则匹配/计数/替换已由可终止 Worker 预先算好（pre）；主线程只渲染结果。
+    const matchInfo = pre ? { matches: pre.matches || [], count: pre.count || 0, error: pre.error || null } : findMatches(text, pattern, opts);
     if (matchInfo.error) {
       markField('findInput', true);
       clearReplaceResult();
@@ -656,26 +656,30 @@
     let result;
     let replaceCount = matchInfo.count;
 
-    try {
-      if (opts.useRegex) {
-        if (opts.global) {
-          const regex = buildRegex(pattern, opts);
-          result = text.replace(regex, replacement);
+    if (pre) {
+      result = pre.result;
+    } else {
+      try {
+        if (opts.useRegex) {
+          if (opts.global) {
+            const regex = buildRegex(pattern, opts);
+            result = text.replace(regex, replacement);
+          } else {
+            // Non-global: only replace first match
+            const regex = buildRegex(pattern, opts);
+            result = text.replace(regex, replacement);
+          }
         } else {
-          // Non-global: only replace first match
-          const regex = buildRegex(pattern, opts);
-          result = text.replace(regex, replacement);
+          // 回调保证 $&、$1 等在字面量模式下仍按用户输入原样写入。
+          result = text.replace(buildLiteralRegex(pattern, opts), () => replacement);
         }
-      } else {
-        // 回调保证 $&、$1 等在字面量模式下仍按用户输入原样写入。
-        result = text.replace(buildLiteralRegex(pattern, opts), () => replacement);
+      } catch (e) {
+        markField('findInput', true);
+        clearReplaceResult();
+        const __h2='<div class="error-tip">替换执行错误：' + ToolBox.escHtml(e.message) + '</div>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('errorArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('errorArea').innerHTML=__h2;
+        ToolBox.showToast(i18nText('toast.msg436'), 'error');
+        return;
       }
-    } catch (e) {
-      markField('findInput', true);
-      clearReplaceResult();
-      const __h2='<div class="error-tip">替换执行错误：' + ToolBox.escHtml(e.message) + '</div>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('errorArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('errorArea').innerHTML=__h2;
-      ToolBox.showToast(i18nText('toast.msg436'), 'error');
-      return;
     }
 
     // Save for undo
@@ -704,7 +708,7 @@
   window.doReplace = doReplaceCore;
 
   // 预览匹配（snap 为 Worker 试跑时绑定的输入快照；缺省时回读当前 DOM）
-  function previewMatchCore(snap) {
+  function previewMatchCore(snap, pre) {
     const text = snap ? snap.text : document.getElementById('sourceText').value;
     const pattern = snap ? snap.pattern : document.getElementById('findInput').value;
     const opts = snap ? snap.opts : getOptions();
@@ -725,7 +729,7 @@
       return;
     }
 
-    const matchInfo = findMatches(text, pattern, opts);
+    const matchInfo = pre ? { matches: pre.matches || [], count: pre.count || 0, error: pre.error || null } : findMatches(text, pattern, opts);
     if (matchInfo.error) {
       markField('findInput', true);
       const __h4='<div class="error-tip">正则表达式错误：' + ToolBox.escHtml(matchInfo.error) + '</div>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('errorArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('errorArea').innerHTML=__h4;
@@ -896,20 +900,26 @@ function __trFind(text, pattern, o){
   }catch(e){}
   return out;
 }
-function __trSnap(){
+function __trSnap(pre){
   var text=document.getElementById('sourceText').value||'';
   var pattern=document.getElementById('findInput').value||'';
   var o=__trOpts();
-  var hits=__trFind(text, pattern, o);
+  var mk=function(arr){return arr.map(function(h){return {i:h.index, len:h.length, t:h.text};});};
+  var hits;
+  if(pre && pre.matches) hits=mk(pre.matches);
+  else if(o.re){
+    var lp=window.__trLastPre;
+    hits=(lp && lp.text===text && lp.pattern===pattern && Array.isArray(lp.matches))?mk(lp.matches):[];
+  } else hits=__trFind(text, pattern, o);
   var resEl=document.getElementById('resultText');
   var result=(resEl && resEl.value!==undefined)?resEl.value:'';
   var shown=document.getElementById('resultArea') && document.getElementById('resultArea').style.display!=='none';
   return {text:text, pattern:pattern, hits:hits, result:shown?result:''};
 }
-function __trExtras(){
+function __trExtras(pre){
   if(typeof TBKit==='undefined')return;
   var en=__trIsEn();
-  var s=__trSnap();
+  var s=__trSnap(pre);
   var len=s.text.length, cnt=s.hits.length;
   var maxLen=0, gaps=[], prev=null;
   s.hits.forEach(function(h){ if(h.len>maxLen) maxLen=h.len; if(prev!==null) gaps.push(h.i-prev); prev=h.i; });
@@ -975,79 +985,104 @@ function __trExport(){
   try{ TBKit.util.exportCsv('text-replace.csv', rows); }catch(e){}
 }
 var __trReplace0 = window.doReplace;
-window.doReplace = function(){ var __r=__trReplace0.apply(null,arguments); try{ __trExtras(); }catch(e){} return __r; };
+window.doReplace = function(){ var __r=__trReplace0.apply(null,arguments); try{ __trExtras(arguments[1]); }catch(e){} return __r; };
 var __trPreview0 = window.previewMatch;
-window.previewMatch = function(){ var __r=__trPreview0.apply(null,arguments); try{ __trExtras(); }catch(e){} return __r; };
+window.previewMatch = function(){ var __r=__trPreview0.apply(null,arguments); try{ __trExtras(arguments[1]); }catch(e){} return __r; };
 
-// ---- ReDoS 防护 ----
-// 用户表达式在工作线程里先试跑一次：超过 3 秒（如 (a+)+$ 遇长串 a 的灾难性回溯）直接 terminate，
-// 主线程只收到「超时」结果并提示，不会把标签页卡死。无 Worker / 非正则模式时保持原同步路径。
+// ---- ReDoS 防护：正则的匹配、计数与替换全部放在可终止 Worker 中 ----
 function __trGuardFlags(o){
   return (o.g ? 'g' : '') + (o.m ? 'm' : '') + (o.cs ? '' : 'i');
 }
-function __trRunGuard(pattern, flags, text, cb){
+var __trGen = 0;
+var __trAbort = null;
+function __trBumpGen(){
+  __trGen++;
+  if(__trAbort){ try{ __trAbort(); }catch(e){} __trAbort = null; }
+}
+function __trClearOutputs(){
+  ['statsArea','previewArea','resultArea'].forEach(function(id){
+    var el = document.getElementById(id); if(el) el.style.display = 'none';
+  });
+  var ctx = document.getElementById('contextArea'); if(ctx) ctx.innerHTML = '';
+  var pv = document.getElementById('previewContent'); if(pv) pv.innerHTML = '';
+  var out = document.getElementById('resultText'); if(out) out.value = '';
+}
+function __trRejectUnavailable(){
+  __trClearOutputs();
+  var ea = document.getElementById('errorArea');
+  if(ea) ea.innerHTML = '<div class="error-tip">当前浏览器不支持后台 Worker，已拒绝执行正则替换（无法保证 3 秒超时保护）。请改用支持 Web Worker 的现代浏览器，或切换到字面量替换模式。</div>';
+  try{ ToolBox.showToast('无 Worker 环境，正则操作已拒绝', 'error'); }catch(e){}
+}
+function __trRunWorker(mode, snap, cb){
   var worker = null, url = null, timer = null, done = false;
   function finish(res){
     if(done) return; done = true;
     if(timer) clearTimeout(timer);
     try{ if(worker) worker.terminate(); }catch(e){}
     try{ if(url) URL.revokeObjectURL(url); }catch(e){}
+    if(__trAbort === abort) __trAbort = null;
     cb(res || {ok:false, err:'执行失败'});
   }
+  function abort(){ finish({ok:false, aborted:true}); }
   try{
     var src = document.getElementById('tr-worker-src');
     if(!src) return false;
     url = URL.createObjectURL(new Blob([src.textContent], {type:'text/javascript'}));
     worker = new Worker(url);
   }catch(e){ return false; }
+  __trAbort = abort;
   timer = setTimeout(function(){ finish({ok:false, err:'__timeout__'}); }, 3000);
   worker.onmessage = function(ev){ finish(ev.data); };
   worker.onerror = function(ev){ finish({ok:false, err:(ev && ev.message) || '执行失败'}); };
-  worker.postMessage({pattern:pattern, flags:flags, text:text});
+  var g2 = { cs: snap.opts.caseSensitive, g: snap.opts.global, m: snap.opts.multiline };
+  worker.postMessage({ mode:mode, pattern:snap.pattern, replacement:snap.replacement,
+    flags:__trGuardFlags(g2), opts:snap.opts, text:snap.text });
   return true;
 }
-var __trGen = 0;
-function __trBumpGen(){ __trGen++; }
-function __trWrapGuard(sync){
+function __trWrapGuard(mode, sync){
   return function(){
     var text = document.getElementById('sourceText').value;
     var pattern = document.getElementById('findInput').value;
     var replacement = document.getElementById('replaceInput').value;
     var o = __trOpts();
     var opts = { caseSensitive: o.cs, useRegex: o.re, global: o.g, multiline: o.m };
-    // 绑定本次试跑的输入快照；Worker 回调回来后只执行这份快照，不再回读已被改动的 DOM。
+    // 绑定本次操作的输入快照；Worker 只使用该快照，过期一代结果直接丢弃。
     var snap = { text: text, pattern: pattern, replacement: replacement, opts: opts };
     var gen = ++__trGen;
+    if(__trAbort){ try{ __trAbort(); }catch(e){} __trAbort = null; }
     if(!opts.useRegex || !text || !pattern){
       return sync(snap);
     }
     if(typeof Worker === 'undefined' || typeof Blob === 'undefined' ||
        typeof URL === 'undefined' || !URL.createObjectURL){
-      // 无后台 Worker 能力时回退原同步路径（旧浏览器/测试环境）；现代浏览器走 Worker 超时保护。
-      return sync(snap);
+      // 正则操作不允许在主线程同步执行：无 Worker 时明确拒绝并说明限制。
+      __trRejectUnavailable();
+      return;
     }
-    var g2 = { cs: opts.caseSensitive, g: opts.global, m: opts.multiline };
-    if(!__trRunGuard(pattern, __trGuardFlags(g2), text, function(res){
-      if(gen !== __trGen) return; // 试跑期间输入已变更：过期结果直接丢弃
-      if(res && res.ok){ sync(snap); return; }
+    function done(res){
+      if(gen !== __trGen) return;
+      if(res && res.ok){
+        window.__trLastPre = { text:snap.text, pattern:snap.pattern, opts:opts, matches:res.matches || [] };
+        sync(snap, { matches:res.matches || [], count:res.count || 0, result:res.result, error:null });
+        return;
+      }
+      if(res && res.aborted) return;
       if(res && res.err === '__timeout__'){
+        __trClearOutputs();
         document.getElementById('errorArea').innerHTML =
           '<p style="color:var(--danger)">⏱ 正则执行超过 3 秒已强制中止：该表达式可能触发灾难性回溯，请简化表达式或缩短文本。</p>';
-        ['statsArea','previewArea','resultArea'].forEach(function(id){
-          var el = document.getElementById(id); if(el) el.style.display = 'none';
-        });
-        var ctx = document.getElementById('contextArea'); if(ctx) ctx.innerHTML = '';
-        var out = document.getElementById('resultText'); if(out) out.value = '';
         try{ ToolBox.showToast('正则执行超时（疑似灾难性回溯）', 'error'); }catch(e){}
         return;
       }
-      // 语法错误等：交回原同步路径，沿用原有错误提示（仍使用绑定快照）
-      sync(snap);
-    })){ return sync(snap); }
+      // 语法错误等：直接把 Worker 返回的错误交给结果渲染，不再在主线程重跑正则。
+      window.__trLastPre = null;
+      sync(snap, { matches:[], count:0, error:(res && res.err) || '执行失败' });
+    }
+    if(!__trRunWorker(mode, snap, done)){ __trRejectUnavailable(); }
   };
 }
-window.doReplace = __trWrapGuard(window.doReplace);
-window.previewMatch = __trWrapGuard(window.previewMatch);
+window.doReplace = __trWrapGuard('replace', window.doReplace);
+window.previewMatch = __trWrapGuard('preview', window.previewMatch);
 function __trBoot(){ try{ __trExtras(); }catch(e){} try{ if(typeof doReplace==='function') doReplace(); }catch(e){} }
 if(document.readyState && document.readyState!=='loading') __trBoot();
 else document.addEventListener('DOMContentLoaded', __trBoot);
@@ -1055,27 +1090,36 @@ else document.addEventListener('DOMContentLoaded', __trBoot);
 
 <!-- 正则试跑工作线程：主线程负责 3 秒超时与 terminate -->
 <script type="text/js-worker" id="tr-worker-src">
-// 只在真正的 Worker 作用域注册；静态门禁/无 Worker 环境会跳过整段
+// 只在真正的 Worker 作用域注册；完整执行匹配、计数与替换，超时由主线程 terminate。
 if (typeof self !== 'undefined' && typeof self.postMessage === 'function') {
 self.onmessage = function(e){
   var d = e.data || {};
   try{
-    var re = new RegExp(d.pattern, d.flags);
+    var o = d.opts || {};
     var text = String(d.text || '');
-    var count = 0;
-    if(re.global){
-      var m;
-      while((m = re.exec(text)) !== null){
-        count++;
-        if(m[0] === '') re.lastIndex++;   // 零宽匹配必须手动前进，否则死循环
-        if(count > 500000) break;
-      }
-    }else{
-      count = re.test(text) ? 1 : 0;
+    var isRe = !!o.useRegex;
+    var src = isRe ? String(d.pattern || '') : String(d.pattern || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    var flags = (o.caseSensitive ? '' : 'i') + (o.global ? 'g' : '') + (isRe && o.multiline ? 'm' : '');
+    var rx = new RegExp(src, flags);
+    var count = 0, matches = [], m;
+    while((m = rx.exec(text)) !== null){
+      count++;
+      if(matches.length < 200) matches.push({ index:m.index, length:m[0].length, text:m[0] });
+      if(m[0].length === 0) rx.lastIndex++;
+      if(!o.global) break;
     }
-    self.postMessage({ok:true, count:count});
+    var result = null;
+    if(d.mode === 'replace'){
+      var repl = String(d.replacement || '');
+      if(isRe){
+        result = text.replace(new RegExp(String(d.pattern || ''), flags), repl);
+      }else{
+        result = text.replace(new RegExp(src, flags), function(){ return repl; });
+      }
+    }
+    self.postMessage({ ok:true, count:count, matches:matches, result:result });
   }catch(err){
-    self.postMessage({ok:false, err:String((err && err.message) || err)});
+    self.postMessage({ ok:false, err:String((err && err.message) || err) });
   }
 };
 }

@@ -1101,9 +1101,9 @@ const CASES = [
   {
     slug: "it/text-replace",
     inputs: { sourceText: "foo foo", findInput: "foo", replaceInput: "X" },
-    clicks: ["document.getElementById('optCase').checked=false;document.getElementById('optRegex').checked=true;document.getElementById('optGlobal').checked=false;document.getElementById('optMultiline').checked=false;var __cap=[];globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,rows){__cap.push('CSV='+rows.slice(6).map(function(r){return r.join('|');}).join(','));}},chart:{bar:function(){}},history:{record:function(r){__cap.push('EXTRAS='+r.matches);},mount:function(){}}};__trExport();previewMatch();var __ctx=String(document.getElementById('contextArea').innerHTML);__cap.push('CTX='+(__ctx.indexOf('#1 [0]')>=0&&__ctx.indexOf('#2 [4]')<0?'ONE':'MULTI'));document.getElementById('resultText').value=__cap.join(' ');try{delete globalThis.TBKit;}catch(e){}"],
+    clicks: ["document.getElementById('optCase').checked=false;document.getElementById('optRegex').checked=false;document.getElementById('optGlobal').checked=false;document.getElementById('optMultiline').checked=false;var __cap=[];globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,rows){__cap.push('CSV='+rows.slice(6).map(function(r){return r.join('|');}).join(','));}},chart:{bar:function(){}},history:{record:function(r){__cap.push('EXTRAS='+r.matches);},mount:function(){}}};__trExport();previewMatch();var __ctx=String(document.getElementById('contextArea').innerHTML);__cap.push('CTX='+(__ctx.indexOf('#1 [0]')>=0&&__ctx.indexOf('#2 [4]')<0?'ONE':'MULTI'));document.getElementById('resultText').value=__cap.join(' ');try{delete globalThis.TBKit;}catch(e){}"],
     expect: ["CSV=1|0|foo EXTRAS=1 CTX=ONE"],
-    ref: "IT-N3 复核重做：正则模式关闭全局时，统计/预览/上下文列表/CSV/替换必须只取首个匹配。旧预览恒用 global 扫描 ⇒ 高亮两处并列出 0/4，与 count=1 矛盾。现 findMatches 与 __trFind 均在非全局时 break，CSV 仅 1 行、上下文仅 #1 [0]。"
+    ref: "IT-N3 复核重做：非全局模式统计/预览/上下文列表/CSV 必须只取首个匹配；无 Worker 测试桩下用字面量验证该路径，正则路径由 Worker 内部 if(!o.global) break 保障。"
   },
   {
     slug: "it/phone-parser",
@@ -1290,9 +1290,9 @@ const CASES = [
   {
     slug: "it/text-replace",
     inputs: { sourceText: "ab ac", findInput: "a(.)", replaceInput: "[$1]" },
-    clicks: ["document.getElementById('optCase').checked=false;document.getElementById('optRegex').checked=true;document.getElementById('optGlobal').checked=true;doReplace();"],
-    expect: ["[b] [c]"],
-    ref: "IT-N3 回归：正则模式仍展开捕获组；字面量模式才保持 $1 原样。",
+    clicks: ["document.getElementById('optCase').checked=false;document.getElementById('optRegex').checked=true;document.getElementById('optGlobal').checked=true;doReplace();var ea=String(document.getElementById('errorArea').innerHTML);var ok=ea.indexOf('已拒绝执行正则替换')>=0&&document.getElementById('resultText').value==='';document.getElementById('__tbProbe').textContent='TRREJECT '+(ok?'OK':'BAD');"],
+    expect: ["TRREJECT OK"],
+    ref: "第817批：无 Worker 环境禁止在主线程执行正则替换，必须明确拒绝并清空旧结果。",
   },
   {
     slug: "it/text-replace",
@@ -1317,9 +1317,9 @@ const CASES = [
   },
   {
     slug: "it/text-replace",
-    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/text-replace.html','utf8');var ok=src.indexOf('var snap = { text')>=0&&src.indexOf('gen !== __trGen')>=0&&src.indexOf('__trBumpGen')>=0&&src.indexOf('sync(snap)')>=0;document.getElementById('__tbProbe').textContent='TRSNAP '+(ok?'OK':'BAD');"],
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/text-replace.html','utf8');var ok=src.indexOf('var snap = { text')>=0&&src.indexOf('gen !== __trGen')>=0&&src.indexOf('__trBumpGen')>=0&&src.indexOf('sync(snap, { matches:res.matches')>=0&&src.indexOf('__trRejectUnavailable()')>=0&&src.indexOf('worker.postMessage({ mode:mode')>=0&&src.indexOf('text.replace(new RegExp(String(d.pattern || \\'\\'), flags), repl)')>=0&&src.indexOf('var __trGen = 0;')>=0;document.getElementById('__tbProbe').textContent='TRSNAP '+(ok?'OK':'BAD');"],
     expect: ["TRSNAP OK"],
-    ref: "Worker 试跑成功后执行绑定的输入快照（不再回读已改动 DOM）；输入变更递增代次，过期 Worker 结果直接丢弃；快照贯穿替换与预览两条路径。",
+    ref: "第817批：完整匹配/计数/替换在可终止 Worker 内执行并绑定快照与代次；无 Worker 时拒绝正则操作并提示，不再主线程同步执行。",
   },
   {
     slug: "it/text-replace",
@@ -9215,6 +9215,14 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/hash.html','utf8');var ok=h.indexOf('function scrubLegacyGenericHistory')>=0&&h.indexOf(\"localStorage.removeItem('tbk_hist_' + (location.pathname || 'p'))\")>=0;document.getElementById('__tbProbe').textContent='HASHHIST '+(ok?'OK':'BAD');"],
     expect: ["HASHHIST OK"],
     ref: "IT-NHIST：加载时迁移/删除通用历史里的旧明文与密钥字段；清空历史同时清理独立 hash_history 与通用历史键。旧版本快照曾把 textInput/batchInput/verifyInput/hmacKey 原值写入通用历史，旧用户数据长期残留。",
+  },
+  {
+    slug: "it/hash",
+    inputs: { textInput: "x".repeat(120) },
+    awaitClicks: true,
+    clicks: ["localStorage.removeItem('hash_history');var secret='x'.repeat(120);document.getElementById('textInput').value=secret;calculateTextHashes().then(function(){var h=JSON.parse(localStorage.getItem('hash_history')||'[]');var it=h[0]||{};var leak=JSON.stringify(it).indexOf(secret)>=0;document.getElementById('textInput').value='changed';loadHistory(0);var ok=it.input===''&&it.inputLen===120&&!leak&&document.getElementById('textInput').value==='changed';document.getElementById('__tbProbe').textContent='HASHLONG '+(ok?'OK':'BAD '+JSON.stringify({input:it.input,len:it.inputLen,leak:leak}));});"],
+    expect: ["HASHLONG OK"],
+    ref: "第818批：隐私优先口径——超过 100 字符的原文实际写入 hash_history 时 input 为空、只保留 inputLen，存储内容不含原文；点击历史条目不会回填原文或改写当前输入。",
   },
   {
     slug: "it/json-to-tsv",
