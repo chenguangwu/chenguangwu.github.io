@@ -628,6 +628,11 @@ const CASES = [
   expect:["MDA830 OK"],
   ref:"第830批：MDA5 未检测或 ILD 状态未评估时不得判低风险；完整信息下评分仅输出未验证提示，全文无激素/免疫抑制剂/剂量固定方案。" },
 
+{ slug:"rheumatology/ssa-ssb",
+  clicks:["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/ssa-ssb.html','utf8');var bad=['1-2周','1–2周','16周','16-26周','16–26周','1-2%','羟氯喹','环磷酰胺','霉酚酸酯','ssScore','阳性预测值','高度可能'].filter(function(w){return src.indexOf(w)>=0;});document.getElementById('ssa').value='both';document.getElementById('ssb').value='pos';document.getElementById('ana').value='high';document.getElementById('rf').value='pos';document.getElementById('comp').value='low';document.getElementById('pregnancy').value='yes';document.getElementById('nlHistory').value='unknown';calc();var h1=document.getElementById('result').innerHTML;if(h1.indexOf('妊娠评估信息不完整')<0||h1.indexOf('既往新生儿狼疮')<0||h1.indexOf('个人风险概率')<0) throw new Error('SSA831_UNKNOWN_BAD '+h1.slice(0,180));document.getElementById('nlHistory').value='no';calc();var h2=document.getElementById('result').innerHTML;if(h2.indexOf('已妊娠提示')<0||h2.indexOf('胎儿超声心动图监测的起始孕周、频率')<0||h2.indexOf('个人概率')<0) throw new Error('SSA831_PREG_BAD '+h2.slice(0,180));document.getElementById('pregnancy').value='planning';document.getElementById('nlHistory').value='yes';calc();var h3=document.getElementById('result').innerHTML;if(h3.indexOf('备孕期提示')<0||h3.indexOf('有')<0||h3.indexOf('不提供药名、剂量或预测概率')<0) throw new Error('SSA831_PLAN_BAD '+h3.slice(0,180));document.getElementById('__tbProbe').textContent=(bad.length?'SSA831 BAD '+bad.join(','):'SSA831 OK');"],
+  expect:["SSA831 OK"],
+  ref:"第831批：SSA/SSB 妊娠状态区分备孕/已妊娠/未知并采集既往新生儿狼疮/CHB史；未提供史时不出完整分层，删除固定监测频率/群体概率断言/药物名，移除自定义加权分与概率式结论。" },
+
 ]
 
 
