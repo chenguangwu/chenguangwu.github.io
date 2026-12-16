@@ -823,6 +823,41 @@
       })
       .catch(function () { EN_PREFIX = {}; EN_PREFIX_KEYS = []; EN_PREFIX_LOADING = false; return EN_PREFIX; });
   }
+  // 正则模板层：i18n/tools/en/_patterns.json —— 收「固定中文模板 + 动态变量值（数字/等级等）」的
+  // 结果串。运行时在精确/前缀匹配失败后，对原始串或前缀半译后的串做整串正则替换（锚定 ^…$），
+  // 并仅在替换后不再含汉字时采用，避免中英混排。
+  var EN_PATTERNS = null;
+  var EN_PATTERNS_LOADING = false;
+  function loadEnPatterns() {
+    if (EN_PATTERNS || EN_PATTERNS_LOADING || !window.fetch) return Promise.resolve(EN_PATTERNS);
+    EN_PATTERNS_LOADING = true;
+    return fetch(sharedI18nUrl('en/_patterns.json'))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var out = [];
+        if (d && d.length) {
+          for (var i = 0; i < d.length; i++) {
+            try { out.push({ re: new RegExp(d[i].r), e: d[i].e }); } catch (e) {}
+          }
+        }
+        EN_PATTERNS = out;
+        EN_PATTERNS_LOADING = false;
+        if (isEnglish()) applyEnDict(false);
+        return EN_PATTERNS;
+      })
+      .catch(function () { EN_PATTERNS = []; EN_PATTERNS_LOADING = false; return EN_PATTERNS; });
+  }
+  function applyEnPatterns(text) {
+    if (!EN_PATTERNS || !EN_PATTERNS.length || !text) return null;
+    for (var i = 0; i < EN_PATTERNS.length; i++) {
+      var p = EN_PATTERNS[i];
+      if (!p.re.test(text)) continue;
+      var out = text.replace(p.re, p.e);
+      if (out !== text && !HAS_CJK_RE.test(out)) return out;
+    }
+    return null;
+  }
+
   // 边界守卫用：汉字判定（局部声明，不依赖文件后段 HAS_CJK_RE 的声明顺序）
   var PREFIX_CJK_RE = /[\u4e00-\u9fff]/;
   // 返回文本最长的、可作为前缀命中的键（文本以该键开头，含"文本节点恰等于该键"的孤立标签形态）；无则 null
@@ -882,6 +917,7 @@
   function loadEnDict(ind, slug) {
     loadEnCommon();       // 全局通用层随之加载（独立于本工具是否已有字典）
     loadEnPrefix();       // 前缀标签层随之加载（覆盖"标签+变量"动态结果串）
+    loadEnPatterns();     // 正则模板层随之加载（覆盖"固定模板+动态数值"结果串）
     if (!ind || !slug || !window.fetch) return;
     var key = ind + '/' + slug;
     if (EN_KEY === key) return;      // 已加载 / 加载中，避免重复请求
@@ -1112,6 +1148,14 @@
           if (pf) { matchedKey = pf; en = EN_PREFIX[pf]; }
         }
       }
+      if (en && HAS_CJK_RE.test(en)) {
+        var en2 = pickEn(en);
+        if (en2) { en = en2; matchedKey = k; }
+      }
+      if (!en || HAS_CJK_RE.test(en)) {
+        var apat = applyEnPatterns(en || k);
+        if (apat) { en = apat; matchedKey = k; }
+      }
       if (!en) en = convertPunct(k, parent);
       // ③ 「数字 + 单位/量词」：静态首屏就渲染好的结果值（如 <strong>30,000.00 元</strong>）
       //    此前只有动态节点的增量翻译会走这条规则，首次全量扫描漏掉 ⇒ 英文态数值恒带中文单位。
@@ -1153,6 +1197,14 @@
             var apf = longestPrefixKey(aValT);
             if (apf) aTr = EN_PREFIX[apf];
           }
+        }
+        if (aTr && HAS_CJK_RE.test(aTr)) {
+          var aTr2 = pickEn(aTr);
+          if (aTr2) aTr = aTr2;
+        }
+        if (!aTr || HAS_CJK_RE.test(aTr)) {
+          var apat2 = applyEnPatterns(aTr || aValT);
+          if (apat2) aTr = apat2;
         }
         if (!aTr || aTr === aVal) continue;
         EN_ORIG.push({ el: ae, attr: aName, orig: aVal });
@@ -1363,6 +1415,14 @@
           if (dctr) out = (dsp.prefix ? dsp.prefix + ' ' : '') + dctr;
         }
       }
+      if (out && HAS_CJK_RE.test(out)) {
+        var out2 = pickEn(out);
+        if (out2) { out = out2; matchedKey = key; }
+      }
+      if (!out || HAS_CJK_RE.test(out)) {
+        var dpat = applyEnPatterns(out || key);
+        if (dpat) { out = dpat; matchedKey = key; }
+      }
       if (!out) out = translateNumUnits(key);
       if (!out) out = patternPhraseTr(key);
       if (!out) out = convertPunct(key, parent);
@@ -1403,6 +1463,14 @@
           var avpf = longestPrefixKey(avT);
           if (avpf) tv = EN_PREFIX[avpf];
         }
+      }
+      if (tv && HAS_CJK_RE.test(tv)) {
+        var tv2 = pickEn(tv);
+        if (tv2) tv = tv2;
+      }
+      if (!tv || HAS_CJK_RE.test(tv)) {
+        var avpat = applyEnPatterns(tv || avT);
+        if (avpat) tv = avpat;
       }
       if (!tv || tv === av) continue;
       EN_ORIG.push({ el: node, attr: an, orig: av });
