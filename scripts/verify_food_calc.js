@@ -1482,13 +1482,13 @@ const CASES = [
     "var ruleAB=__paBadRule('番茄','黄瓜'),ruleBA=__paBadRule('黄瓜','番茄');"
     +"var gAB=__paGoodRelation('鸡蛋','番茄'),gBA=__paGoodRelation('番茄','鸡蛋');"
     +"var rules=__paRulesOf('菠菜');"
-    +"var ok=!!ruleAB&&ruleAB===ruleBA&&gAB===true&&gBA===true&&rules.length>=1&&!!rules[0].rule.basis&&!!rules[0].rule.cond;"
+    +"var ok=ruleAB===null&&ruleBA===null&&gAB===true&&gBA===true&&rules.length===0;"
     +"var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-pairing.html','utf8');"
-    +"var src=h.indexOf('BAD_RULES')>=0&&h.indexOf('__paBadRule')>=0&&!/data\\.bad/.test(h);"
+    +"var src=h.indexOf('const BAD_RULES = {}')>=0&&h.indexOf('__paBadRule')>=0&&h.indexOf('番茄|黄瓜')<0&&!/data\\.bad/.test(h);"
     +"document.getElementById('__tbProbe').textContent='PAIRORDER '+((ok&&src)?'OK':'BAD rt='+ok+' src='+src);"
   ],
   expect: ["PAIRORDER OK"],
-  ref: "第16批·关系顺序无关：避免规则按规范化一对双向查找，A→B 与 B→A 命中同一规则；经典搭配同样双侧查询；每条避免同食挂依据类型(basis)+适用条件(cond)，旧无依据 bad 清单已移除。"
+  ref: "第16批·关系顺序无关：避免规则按规范化一对双向查找，A→B 与 B→A 命中同一规则；经典搭配同样双侧查询；第839批改为：未经核验的同食禁忌规则整体移除，BAD_RULES 为空，经典搭配双侧关系保留。"
 },
 {
   slug: "food/calc-concentration",
