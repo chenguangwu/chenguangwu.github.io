@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { JSDOM } from 'jsdom';
 
+process.on('unhandledRejection', () => {}); // 页面异步事件（如 crypto.subtle）在 jsdom 缺失时不得拖垮整批扫描
 const ROOT = process.cwd();
 const BASE = process.env.TB_BASE || 'http://127.0.0.1:8137';
 const CJK = /[\u4e00-\u9fff\u3002\uFF0C\u3001\uFF1B\uFF1A\uFF01\uFF1F\u300C\u300D\uFF08\uFF09]/;
