@@ -22,9 +22,10 @@ const CASES = [
     "feeds": "6"
   },
   "expect": [
-    "1010"
+    "800 ml + 辅食",
+    "月龄每日奶量参考范围"
   ],
-  "ref": "auto-restore"
+  "ref": "第828批：改为月龄段参考范围口径，7 月龄输出 7–12 月通用参考，不再按体重×150 与 refMap 均值计算 1010 ml 个体奶量。"
 },
 {
   "slug": "parenting/feeding-schedule",
@@ -235,7 +236,9 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+,{slug:"parenting/feeding-amount-baby",inputs:{month:"4",weight:"6.8",feeds:"6"},clicks:["var r=document.getElementById('result').textContent;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/parenting/feeding-amount-baby.html','utf8');var ok=r.indexOf('800–1000 ml')>=0&&r.indexOf('120–180 ml')>=0&&r.indexOf('月龄段每日参考范围')>=0&&r.indexOf('1010')<0&&h.indexOf('weight*150')<0&&h.indexOf('refMap')<0&&h.indexOf('(byWeight+ref)/2')<0;document.getElementById('__tbProbe').textContent='FEED828 '+(ok?'OK':'BAD');"],expect:["FEED828 OK","800–1000 ml","120–180 ml"],ref:"第828批：移除未经核验的体重×150 ml/kg 系数与 refMap 均值计算，仅按 4–6 月龄段输出通用参考范围；体重与餐次仅用于校验/历史。" }
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
