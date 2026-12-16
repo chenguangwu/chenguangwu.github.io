@@ -371,7 +371,7 @@ const CASES = [
     "expect": [
       "始ADD = 2.38 − 3.93 = -1.55"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"age\":\"42\",\"workDist\":\"42\",\"rx\":\"42\",\"ampMeasured\":\"42\",\"nearPhoria\":\"42\",\"nra\":\"42\",\"pra\":\"42\",\"workDistA\":\"42\"}，输出区含「始ADD = 2.38 − 3.93 = -1.55」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"age\":\"42\",\"workDist\":\"42\",\"ampMeasured\":\"42\",\"nearPhoria\":\"42\",\"nra\":\"42\",\"pra\":\"42\",\"workDistA\":\"42\"}，输出区含「始ADD = 2.38 − 3.93 = -1.55」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "optical/blue-light-filter",
@@ -1090,7 +1090,7 @@ const CASES = [
 },
 {
   "slug": "optical/anti-fatigue-design",
-  "inputs": {"age": "50", "workDist": "20", "rx": "0"},
+  "inputs": {"age": "50", "workDist": "20"},
   "expect": ["原始ADD需求超过1.00D", "1.00D"],
   "ref": "50 岁平均调节幅度 3.5D、保留 1/3 后可用 2.33D，20cm 需求 5D ⇒ 原始 ADD 2.5D，页面按 1.00D 上限显示，但必须提示改用渐进片；旧版把 1.00D 判为‘接近上限’。"
 },
