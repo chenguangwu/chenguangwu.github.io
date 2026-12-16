@@ -2108,6 +2108,24 @@ const CASES = [
   expect: ["SEEDLEG OK"],
   ref: "旧快照无 __seedVer、无完整空值：恢复 2 天记录时必须收缩到 2 行、清掉当前第 3–5 天与核心输入再回填，标记旧记录不可靠并提示；旧实现保留当前 5 行与 500 粒，结果被当前输入污染。"
 },
+  {
+    "slug":"agriculture/convert-content-1",
+    "inputs":{"val":"70","unit":"water","wb":"35"},
+    "expect":["超过干物质总量"],
+    "ref":"第862批：水分70%（干物质30%）时湿基组分35%超过干物质，必须拦截，不得输出116.7%干基。"
+  },
+  {
+    "slug":"agriculture/harvest-date-predictor",
+    "inputs":{"moisture":"10","dryRate":"0.5","gdd":"500"},
+    "expect":["非无条件立即收割指令","不构成单独的等待指令"],
+    "ref":"第862批：低水分且积温不足时不得同时输出绝对收割/等待指令，须给出条件化田间核查提示。"
+  },
+  {
+    "slug":"agriculture/crop-yield",
+    "clicks":["var h=globalThis.__tbFs.readFileSync('tools/agriculture/crop-yield.html','utf8');var ok=h.indexOf('targetMoisture:lastCalc.targetMoisture')>=0&&h.indexOf('moisture:sampleDry?null:moisture')>=0&&h.indexOf('13%(示例)')>=0;document.getElementById('__tbProbe').textContent='SAMPLEHIST '+(ok?'OK':'BAD');"],
+    "expect":["SAMPLEHIST OK"],
+    "ref":"第862批：样方法历史明确目标水分与不保存隐藏实测水分，CSV/历史沿用同一字段口径。"
+  }
 
 ];;
 

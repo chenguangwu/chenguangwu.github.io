@@ -297,7 +297,7 @@ if(!(yieldPerMu>0)||!(adjYield>0))return clearOutput('请检查测产参数，�
 var stdMoisture=13;
 var totalYield=adjYield*area;
 var cropName=$('crop').options[$('crop').selectedIndex].text;
-lastCalc={method:method,area:area,moisture:moisture,crop:cropName,yield:adjYield,fields:{spikes:$('spikes').value,grains:$('grains').value,weight:$('weight').value,sampleArea:$('sampleArea').value,sampleWeight:$('sampleWeight').value,dryFactor:$('dryFactor').value,harvestWeight:$('harvestWeight').value}};
+lastCalc={method:method,area:area,moisture:sampleDry?null:moisture,targetMoisture:stdMoisture,crop:cropName,yield:adjYield,fields:{spikes:$('spikes').value,grains:$('grains').value,weight:$('weight').value,sampleArea:$('sampleArea').value,sampleWeight:$('sampleWeight').value,dryFactor:$('dryFactor').value,harvestWeight:$('harvestWeight').value}};
 const __g3='<h3 style="text-align:center;margin-bottom:12px;">🌾 '+(__EN?(__cropEn[cropName]||cropName):cropName)+__T(' Yield Result',' 测产结果')+'</h3>'+
 '<div class="data-grid">'+
 '<div class="data-card"><div class="num">'+adjYield.toFixed(1)+'</div><div class="label">'+__T('Yield (kg/mu)','亩产量(kg)')+'</div></div>'+
@@ -306,7 +306,7 @@ const __g3='<h3 style="text-align:center;margin-bottom:12px;">🌾 '+(__EN?(__cr
 '<div class="data-card"><div class="num">'+(sampleDry?'13%':moisture+'%')+'</div><div class="label">'+(sampleDry?__T('Standard moisture (measured moisture not used)','折算标准水分（实测含水量不参与）'):__T('Measured moisture (%) -> 13% standard','实测含水量(%) → 已折标 13%'))+'</div></div>'+
 '</div>'+
 '<div class="tip-box tip-success" style="margin-top:12px;"><strong>'+__T('📊 Yield Grade','📊 产量等级')+'</strong>: '+getYieldGrade(cropName,adjYield,__EN,__T)+'</div>'+
-(sampleDry?'<div class="tip-box tip-info" style="margin-top:8px;">样方法：折干系数按干物质率处理，已直接折算到 13% 标准水分；上方“水分含量”不参与样方法，避免二次折算。</div>':'');$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+(sampleDry?'<div class="tip-box tip-info" style="margin-top:8px;">样方法：折干系数按干物质率处理，已直接折算到 13% 示例标准水分；上方“水分含量”不参与样方法，避免二次折算。</div>':'')+'<div class="tip-box tip-info" style="margin-top:8px;">13% 为示例折算目标水分；不同作物、地区与收购合同可能采用其他标准水分，请按实际验收标准核对。</div>';$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 $('chartWrap').style.display='block';drawChart(adjYield,CROPS[parseInt($('crop').value)].yield);
 return true;
 }
@@ -321,7 +321,7 @@ function saveHistory(){
   if(!lastCalc)return;
   var r={
     time:new Date().toLocaleString('zh-CN'),
-    crop:lastCalc.crop, method:lastCalc.method, area:lastCalc.area, moisture:lastCalc.moisture,
+    crop:lastCalc.crop, method:lastCalc.method, area:lastCalc.area, moisture:lastCalc.moisture, targetMoisture:lastCalc.targetMoisture,
     spikes:lastCalc.fields.spikes, grains:lastCalc.fields.grains, weight:lastCalc.fields.weight,
     sampleArea:lastCalc.fields.sampleArea, sampleWeight:lastCalc.fields.sampleWeight, dryFactor:lastCalc.fields.dryFactor,
     harvestWeight:lastCalc.fields.harvestWeight,
@@ -348,7 +348,7 @@ function loadHistory(i){
   if(r.manualYield!==undefined&&$('manualYield'))$('manualYield').value=r.manualYield;
   if(r.harvestWeight!==undefined&&$('harvestWeight'))$('harvestWeight').value=r.harvestWeight;
   if(r.area!==undefined)$('area').value=r.area;
-  if(r.moisture!==undefined)$('moisture').value=r.moisture;
+  if(r.moisture!==undefined)$('moisture').value=(r.moisture===null?'':r.moisture);
   calc();
   var focusEl=$('crop')||$('area');if(focusEl){try{focusEl.focus();if(focusEl.scrollIntoView)focusEl.scrollIntoView({block:'center'});}catch(e){}}try{ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'History restored':'已恢复历史记录'));}catch(e){}
 }
@@ -457,6 +457,7 @@ function __crop_yieldSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    if((document.getElementById('method')||{}).value==='sample'){delete out.moisture;out.targetMoisture='13%(示例)';}
     return out;
 }
 function __crop_yieldResText(){

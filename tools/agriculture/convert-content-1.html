@@ -149,10 +149,10 @@
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
 <li>干物质 = 鲜重 × (1 − 含水率)；含水率 = 1 − 干物质/鲜重。</li>
-<li>按标准含水率折算贸易与仓储计量。</li>
-<li>用于粮食、饲草的公平计价与贮藏设计。</li>
+<li>干物质/水分百分比互算，以及同一组分的湿基含量折算干基含量。</li>
+<li>仅用于配方、实验与记录复核；本页不提供目标含水率折算重量或贸易、仓储计量结算。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">玉米籽粒折干</div><div class="dd-ex-body">收购鲜重 1000 kg、实测含水率 20%，则干物质 = 1000 × (1 − 0.20) = 800 kg『标准 14% 基』需再折算：标准干基不变，标准湿重 = 800/(1−0.14) ≈ 930 kg，即按 14% 标准含水计约 930 kg。</div></div>
+<div class="dd-example"><div class="dd-ex-title">玉米籽粒折干</div><div class="dd-ex-body">鲜重 1000 kg、实测含水率 20%，则干物质 = 1000 × (1 − 0.20) = 800 kg、水分 200 kg。若需折算到某一目标含水率后的重量，本页不支持，请另用明确支持目标水分折算的工具并核对验收标准。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>为什么粮食按标准含水率结算？</dt><dd>含水率直接影响重量与贮藏安全。同一堆粮，20% 水和 14% 水『干物质』一样但称出来差很多，标准含水率保证买卖公平。</dd>
@@ -213,17 +213,20 @@ function calc(){
   var initRaw=document.getElementById("initW").value.trim(), initW=parseFloat(initRaw);
   var valBad=raw===""||isNaN(v)||v<0||v>100;
   var wbBad=wbRaw!==""&&(isNaN(wb)||wb<0||wb>100);
+  var wbExceed=false;
   var initBad=initRaw!==""&&(isNaN(initW)||initW<=0);
   setInvalid(document.getElementById("val"),valBad);
-  setInvalid(document.getElementById("wb"),wbBad);
+  setInvalid(document.getElementById("wb"),wbBad||wbExceed);
   setInvalid(document.getElementById("initW"),initBad);
   if(valBad){document.getElementById("res").innerHTML='<p style="color:var(--danger);">请输入 0–100 之间的干物质或水分含量</p>';return;}
   var dry,water;
   if(u==="dry"){dry=v;water=100-v;}else{water=v;dry=100-v;}
   var mc=water/100;
+  if(wbRaw!==""&&!wbBad&&wb>dry+1e-9)wbExceed=true;
   var db=(wbRaw!==""&&!wbBad&&(1-mc)>0)?wb/(1-mc):null;
   var dryKg=null,waterKg=null;
   if(initRaw!==""&&!initBad){dryKg=initW*dry/100;waterKg=initW*water/100;}
+  if(wbExceed){document.getElementById("res").innerHTML='<p style="color:var(--danger);">湿基组分占比 '+wb.toFixed(2)+'% 超过干物质总量 '+dry.toFixed(2)+'%：组分需属于同一份干物质，湿基占比不可能高于干物质；请核对组分基准或含水率输入。</p>';return;}
   var wbRow;
   if(wbRaw==="") wbRow="未填写湿基含量（可选），不做干基折算";
   else if(wbBad) wbRow="湿基含量须为 0–100，暂不折算";
@@ -298,10 +301,9 @@ function initKgText(initRaw,initBad,dryKg,waterKg){
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes">
-      <li>种植面积与产量计算</li>
-      <li>肥料用量估算</li>
-      <li>农药配比计算</li>
-      <li>农业生产规划</li>
+      <li>农产品干物质与水分含量互算</li>
+      <li>同一组分湿基含量折算干基含量</li>
+      <li>实验记录与配方复核</li>
     </ul>
     </div>
 </div>
@@ -433,7 +435,7 @@ function __convert_content_1Presets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#convert_content_1Presets',[{label:'默认参数',labelEn:'Default',values:{'val':'86', 'unit':'dry', 'wb':'12'}},
   {"label":"稻谷 干物质 88%","labelEn":"Paddy dry matter 88%","values":{"val":88,"unit":"dry","wb":13}},
-  {"label":"鲜玉米 水分 70%","labelEn":"Fresh corn water 70%","values":{"val":70,"unit":"water","wb":35}},
+  {"label":"鲜玉米 水分 70%（组分湿基 8%）","labelEn":"Fresh corn water 70% (component wet basis 8%)","values":{"val":70,"unit":"water","wb":8}},
   {"label":"大豆 干物质 90%","labelEn":"Soybean dry matter 90%","values":{"val":90,"unit":"dry","wb":10}}],function(){ calc(); });
 }
 var __convert_content_1_f0=(typeof calc==='function')?calc:null;
