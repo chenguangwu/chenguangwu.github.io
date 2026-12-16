@@ -1080,7 +1080,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/fall-emergency-flow",
-    clicks: ["var cap='';var old=ToolBox.copyText;ToolBox.copyText=function(t){cap=t;};copyFlow();ToolBox.copyText=old;document.getElementById('result').innerHTML+='<div>FALLCP '+((cap.indexOf('无资质者不得单人拖拽')>=0&&cap.indexOf('原位制动')>=0)?'OK':'BAD')+'</div>';"],
+    clicks: ["var cap='';var old=ToolBox.copyText;ToolBox.copyText=function(t){cap=t;};copyFlow();ToolBox.copyText=old;document.getElementById('result').innerHTML+='<div>FALLCP '+((cap.indexOf('本页不提供固定方法、搬运手法或观察时限')>=0&&cap.indexOf('由受训急救人员')>=0&&cap.indexOf('夹板固定后搬动')<0)?'OK':'BAD')+'</div>';"],
     expect: ["FALLCP OK"],
     ref: "损伤转移前置条件：复制流程必须明确疑似脊柱/髋部损伤先原位制动、呼叫受训人员、按机构流程固定与平移；旧文案把脊柱损伤平移写成无条件统一动作。"
   },
