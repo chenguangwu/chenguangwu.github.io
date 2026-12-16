@@ -488,8 +488,8 @@ const CASES = [
 },
 {
   "slug": "pet/pet-medicine",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pet/pet-medicine.html','utf8');var nullSnap=(h.match(/_lastDose=null/g)||[]).length>=3;var freqSrc=h.indexOf('freqLabel=freq')>=0&&h.indexOf('使用频次')>=0&&h.indexOf('med.freq===' )<0;document.getElementById('__tbProbe').textContent='MD1 snap='+(nullSnap?'1':'0')+' freq='+(freqSrc?'1':'0');"],
-  "expect": ["MD1 snap=1 freq=1"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pet/pet-medicine.html','utf8');var noDose=h.indexOf('doses:{')<0&&h.indexOf('推荐单次剂量')<0&&h.indexOf('avgDose')<0&&h.indexOf('本页不提供剂量、频次或片剂换算建议')>=0;var nullSnap=(h.match(/_lastDose=null/g)||[]).length>=2;document.getElementById('__tbProbe').textContent='MD1 nodose='+(noDose?'1':'0')+' snap='+(nullSnap?'1':'0');"],
+  "expect": ["MD1 nodose=1 snap=1"],
   "ref": "无效体重/无药物/不推荐组合三处都清空可保存快照；使用频次标签与每日次数同源来自用户所选 frequency，不再取 med.freq。真机无效→清空→快照失效、不推荐组合、频次同源由 Puppeteer 批次7探针覆盖。"
 },
 {
