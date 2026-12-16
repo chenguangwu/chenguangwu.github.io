@@ -51,7 +51,7 @@ window.INDUSTRY_INFO = {
   'fire-rescue'          : { name: '消防救援', icon: '🚒', hot: 393519 },
   'aerospace'            : { name: '航空航天', icon: '🚀', hot: 378739 },
   'fluid'                : { name: '流体力学', icon: '💧', hot: 375091 },
-  'acoustics'            : { name: '声学', icon: '🔊', hot: 373439 },
+  'acoustics'            : { name: '声学', icon: '🔊', hot: 373442 },
   'encode'               : { name: '编码转换', icon: '🔐', hot: 359431 },
   'banking'              : { name: '银行学', icon: '🏦', hot: 359404 },
   'dynamics'             : { name: '动力学', icon: '🌀', hot: 358044 },
