@@ -2461,6 +2461,20 @@ const CASES = [
     ref: "深度硬上限 20、文本上限 5000 码点；加解密改行桶线性空间，预览矩阵格数超阈值省略，避免 depth×length 二维矩阵在超大输入下耗尽内存。",
   },
   {
+    slug: "it/rail-fence-cipher",
+    inputs: { input: "e\u0301👨‍👩‍👧‍👦abc", depth: "3", keepSpace: false },
+    clicks: ["enc();var orig=document.getElementById('input').value;var cipher=document.getElementById('output').value;document.getElementById('input').value=cipher;dec();var ok=document.getElementById('output').value===orig;document.getElementById('__tbProbe').textContent='RAILCP '+(ok?'OK':'BAD '+JSON.stringify(document.getElementById('output').value));"],
+    expect: ["RAILCP OK"],
+    ref: "第819批：按 Unicode 码点置换时组合重音（e+U+0301）与 ZWJ 家庭 Emoji 也会按码点拆分，enc/dec 使用同一拆分口径，往返必须逐码点还原原字符串。",
+  },
+  {
+    slug: "it/rail-fence-cipher",
+    inputs: { input: "HELLO", depth: "3", keepSpace: false },
+    clicks: ["var cap='';var old=globalThis.TBKit;globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,rows){cap=n+'|'+rows[1].join('|');}},history:{record:function(){},mount:function(){},last:function(){return null;}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};enc();__rail_fence_cipherExportCurrent();var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/rail-fence-cipher.html','utf8');var ok=cap==='rail-fence-cipher-result.csv|加密|3|否|HELLO|HOELL'&&src.indexOf('__rail_fence_cipherExportCurrent')>=0&&src.indexOf('last.__railOp')>=0&&src.indexOf('__railOp')>=0&&src.indexOf('Unicode 码点')>=0;document.getElementById('__tbProbe').textContent='RAILEXP '+(ok?'OK':'BAD '+cap);"],
+    expect: ["RAILEXP OK"],
+    ref: "第819批：新增导出当前结果 CSV（含操作/深度/保留空格/完整输入输出），历史去重区分加密与解密并移除 1 秒节流，页面说明 Unicode 码点处理单位与拆字风险。",
+  },
+  {
     slug: "it/triangle-calculator",
     // 三边 5/6/7 的最大角为 arccos(12/60)=78.46° < 90° ⇒ 锐角三角形；
     // 海伦面积 √(9·4·3·2)=√216≈14.697。默认态默认边 3/4/5 是直角三角形，不命中。

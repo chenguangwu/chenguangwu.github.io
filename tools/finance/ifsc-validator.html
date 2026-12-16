@@ -251,35 +251,44 @@ function __ifscBankName(entry, en){ return entry ? (en ? entry.en : entry.zh + '
 function validate(){
   const raw = document.getElementById('input').value.trim().toUpperCase();
   const out = document.getElementById('output');
-  if(!raw){ out.innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Waiting for input...":"等待输入..."); return; }
+  const en = __ifscIsEn();
+  const L = en
+    ? { input:'Input: ', len:'Length: ', chars:' characters (expected 11)', errLen:'❌ Length must be 11 characters',
+        errBank:'❌ First 4 characters must be uppercase letters (bank code)', errZero:'❌ 5th character must be 0 (reserved)',
+        errBranch:'❌ Last 6 characters must be letters or digits (branch code)', bank:'Bank code: ',
+        reserved:'Reserved digit: ', zero:'0', branch:'Branch code: ' }
+    : { input:'输入：', len:'长度：', chars:' 字符（应为 11）', errLen:'❌ 长度必须为 11 字符',
+        errBank:'❌ 前 4 位必须为大写字母（银行代码）', errZero:'❌ 第 5 位必须为 0（保留字符）',
+        errBranch:'❌ 后 6 位必须为字母或数字（分支代码）', bank:'银行代码：',
+        reserved:'保留位：', zero:'0', branch:'分支代码：' };
+  if(!raw){ out.innerHTML=(en?"Waiting for input...":"等待输入..."); return; }
   // IFSC: 4 letters + 0 + 6 alphanumeric = 11 chars
   const re = /^[A-Z]{4}0[A-Z0-9]{6}$/;
-  let html = `<p><strong>输入：</strong>${esc(raw)}</p>`;
-  html += `<p><strong>长度：</strong>${raw.length} 字符（应为 11）</p>`;
+  let html = `<p><strong>${L.input}</strong>${esc(raw)}</p>`;
+  html += `<p><strong>${L.len}</strong>${raw.length}${L.chars}</p>`;
   if(!re.test(raw)){
     if(raw.length !== 11){
-      html += `<p style="color:var(--danger);">❌ 长度必须为 11 字符</p>`;
+      html += `<p style="color:var(--danger);">${L.errLen}</p>`;
     } else if(!/^[A-Z]{4}/.test(raw)){
-      html += `<p style="color:var(--danger);">❌ 前 4 位必须为大写字母（银行代码）</p>`;
+      html += `<p style="color:var(--danger);">${L.errBank}</p>`;
     } else if(raw[4] !== '0'){
-      html += `<p style="color:var(--danger);">❌ 第 5 位必须为 0（保留字符）</p>`;
+      html += `<p style="color:var(--danger);">${L.errZero}</p>`;
     } else {
-      html += `<p style="color:var(--danger);">❌ 后 6 位必须为字母或数字（分支代码）</p>`;
+      html += `<p style="color:var(--danger);">${L.errBranch}</p>`;
     }
     out.innerHTML=html;
     return;
   }
-  const __en = __ifscIsEn();
   const bankCode = raw.substring(0,4);
   const branchCode = raw.substring(5,11);
   const bank = BANK_DB[bankCode] || null;
-  html += `<p><strong>银行代码：</strong>${esc(bankCode)} - ${esc(__ifscBankName(bank, __en))}</p>`;
-  html += `<p><strong>保留位：</strong>0</p>`;
-  html += `<p><strong>分支代码：</strong>${esc(branchCode)}</p>`;
+  html += `<p><strong>${L.bank}</strong>${esc(bankCode)} - ${esc(__ifscBankName(bank, en))}</p>`;
+  html += `<p><strong>${L.reserved}</strong>${L.zero}</p>`;
+  html += `<p><strong>${L.branch}</strong>${esc(branchCode)}</p>`;
   if(!bank){
-    html += `<p style="color:var(--warning,#b45309);">⚠ ${__en ? 'Bank prefix not in offline table; branch existence cannot be verified.' : '银行前缀未在离线表收录，未核实分支是否存在；离线表覆盖有限，不代表 IFSC 无效。'}</p>`;
+    html += `<p style="color:var(--warning,#b45309);">⚠ ${en ? 'Bank prefix not in offline table; branch existence cannot be verified.' : '银行前缀未在离线表收录，未核实分支是否存在；离线表覆盖有限，不代表 IFSC 无效。'}</p>`;
   }
-  html += `<p style="color:var(--success);">${__en
+  html += `<p style="color:var(--success);">${en
     ? '✅ Format and structure passed (offline check only; branch existence and registration status are not confirmed; prefix table is an excerpt from RBI IFSC public prefixes, checked 2026-11).'
     : '✅ 格式与结构检查通过（离线格式校验，不验证分支存在或注册状态；前缀表为 RBI IFSC 公开前缀节选，2026-11 核对）'}</p>`;
   out.innerHTML=html;
@@ -524,17 +533,17 @@ else document.addEventListener('DOMContentLoaded', __ifsc_validatorBoot);
     <p>印度 IFSC 代码验证。印度 IFSC 代码验证器。输入 11 位银行支行代码，校验格式与结构，用于印度网银与转账场景的支行标识格式检查（不验证真实性）。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
-      <li>采用标准金融计算公式</li>
-      <li>支持多种参数灵活配置</li>
-      <li>实时计算，结果即时显示</li>
-      <li>财务数据不上传，安全可靠</li>
+      <li>按 RBI 公开结构规则校验 11 位 IFSC 格式</li>
+      <li>中英文结果即时显示，并记录校验历史</li>
+      <li>离线运行，输入与结果不上传服务器</li>
+      <li>可导出历史摘要 CSV，便于核对记录</li>
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes">
-      <li>个人理财与投资规划</li>
-      <li>贷款还款方案计算</li>
-      <li>投资收益分析</li>
-      <li>学习金融知识</li>
+      <li>印度 NEFT/RTGS 转账前核对支行代码格式</li>
+      <li>录入客户提供的 IFSC 时做初步格式检查</li>
+      <li>排查长度、字符集或第 5 位等常见录入错误</li>
+      <li>学习 IFSC 编码结构（不验证分支真实性）</li>
     </ul>
     </div>
 </div>

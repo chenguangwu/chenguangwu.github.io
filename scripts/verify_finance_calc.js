@@ -5399,6 +5399,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     ref: "第113批 IFSC 状态链合法→非法→恢复：三类注入输入分别得 1/0/1，结论随输入变化、非法态不与合法态同值，恢复后不残留旧结论（覆盖历史/趋势复用同一 Score 的语义）。",
   },
   {
+    slug: "finance/ifsc-validator",
+    inputs: { input: "NAN" },
+    clicks: ["validate();var h=String(document.getElementById('output').innerHTML);var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/ifsc-validator.html','utf8');var ok=h.indexOf('长度必须为 11 字符')>=0&&h.indexOf('无效值')<0&&src.indexOf('Length must be 11 characters')>=0&&src.indexOf('采用标准金融计算公式')<0&&src.indexOf('按 RBI 公开结构规则校验 11 位 IFSC 格式')>=0;document.getElementById('__tbProbe').textContent='IFSC819 '+(ok?'OK':'BAD '+h.slice(0,120));"],
+    expect: ["IFSC819 OK"],
+    ref: "第819批：输入 NAN 按长度错误提示而非误报计算结果无效；校验结果与错误信息完整中英双语；简介不再宣称金融计算公式/投资理财场景。",
+  },
+  {
     slug: "finance/bic-validator",
     inputs: { input: "INVALIDE" },
     clicks: ["validate();var __v=String(document.getElementById('input').value);document.getElementById('__tbProbe').textContent='C157BIC '+(__bic_validatorScore('结论 '+__v)===1&&__v.indexOf('INVALID')>=0?'OK':'BAD');"],
