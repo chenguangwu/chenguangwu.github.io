@@ -633,6 +633,11 @@ const CASES = [
   expect:["SSA831 OK"],
   ref:"第831批：SSA/SSB 妊娠状态区分备孕/已妊娠/未知并采集既往新生儿狼疮/CHB史；未提供史时不出完整分层，删除固定监测频率/群体概率断言/药物名，移除自定义加权分与概率式结论。" },
 
+{ slug:"rheumatology/das28",
+  clicks:["function setDas(t,s,e,g){document.getElementById('marker').value='esr';document.getElementById('tjc').value=String(t);document.getElementById('sjc').value=String(s);document.getElementById('markerVal').value=String(e);document.getElementById('gh').value=String(g);calc();return document.getElementById('result').innerHTML;}var a=setDas(0,0,13,100);if(a.indexOf('低活动度')<0||a.indexOf('3.2')<0||typeof window.__das28Cur.raw!=='number') throw new Error('DAS832_B32 '+a.slice(0,220));var b=setDas(0,10,58,98);if(b.indexOf('中等活动度')<0||b.indexOf('5.1')<0) throw new Error('DAS832_B51 '+b.slice(0,220));var c=setDas(0,0,6,96);if(c.indexOf('临床缓解')<0||c.indexOf('2.6')<0) throw new Error('DAS832_B26 '+c.slice(0,220));var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/das28.html','utf8');var ok=src.indexOf('rawDAS28<=3.2')>=0&&src.indexOf('rawDAS28<=5.1')>=0&&src.indexOf('原始值判级')>=0;document.getElementById('__tbProbe').textContent=ok?'DAS832 OK':'DAS832 BAD';"],
+  expect:["DAS832 OK"],
+  ref:"第832批：DAS28 按未舍入原始值判级（<2.6 缓解、2.6–≤3.2 低、>3.2–≤5.1 中、>5.1 高），显示值两位小数；构造原始 3.19546/5.09975/2.59823 四舍五入至 3.2/5.1/2.6 仍按原始值正确分档。" },
+
 ]
 
 
