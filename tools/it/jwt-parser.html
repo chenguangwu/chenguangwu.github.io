@@ -159,15 +159,16 @@
       <div class="jwt-section" style="margin-top:16px;border-top:1px solid var(--border);padding-top:14px;">
         <h3>🔐 签名验证（浏览器本地验签，密钥不上传）</h3>
         <div class="input-row" style="align-items:center;gap:10px;flex-wrap:wrap;">
-          <select id="verifyAlg" style="flex:0 0 120px;" onchange="invalidateVerify()" aria-label="验签算法">
+          <select id="verifyAlg" style="flex:0 0 120px;" onchange="invalidateVerify();updateJwtKeyHints()" aria-label="验签算法">
             <option value="HS256">HS256</option>
             <option value="HS384">HS384</option>
             <option value="HS512">HS512</option>
           </select>
-          <input type="text" id="secret" placeholder="输入签名密钥 secret（HS 系列）" style="flex:1;min-width:170px;" oninput="invalidateVerify()" onkeydown="if(event.key==='Enter')verifySignature()" aria-label="输入签名密钥 secret（HS 系列）">
+          <input type="text" id="secret" placeholder="输入签名密钥 secret（HS 系列）" style="flex:1;min-width:170px;" oninput="invalidateVerify();updateJwtKeyHints()" onkeydown="if(event.key==='Enter')verifySignature()" aria-label="输入签名密钥 secret（HS 系列）">
           <button type="button" class="btn primary" onclick="verifySignature()">验证签名</button>
         </div>
         <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;" data-zh="密钥强度提示：按 RFC 7518，HMAC 密钥长度应不短于对应哈希输出（HS256≥32 字节、HS384≥48 字节、HS512≥64 字节）；短口令式密钥可能被离线猜测，文本字符数与 UTF-8 字节数不一定相同。">Key strength: per RFC 7518 an HMAC key should be at least as long as the hash output (HS256 ≥32 bytes, HS384 ≥48, HS512 ≥64); short password-like keys are vulnerable to offline guessing. Character count and UTF-8 byte count may differ.</p>
+        <p id="verifyKeyHint" style="font-size:12px;color:var(--text-muted);margin:4px 0 0;" aria-live="polite"></p>
         <div id="verifyResult" class="result-box" style="display:none;"></div>
       </div>
 
@@ -183,7 +184,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="填写 Payload 与密钥，浏览器本地用 WebCrypto 计算 HMAC 签名并生成完整 Token，可直接用于接口联调与本地测试。">Fill in the payload and secret - HMAC is computed locally in the browser with WebCrypto to produce the full token, ready for API debugging and local testing.</p>
     <div class="input-row" style="align-items:center;gap:10px;flex-wrap:wrap;">
       <span style="font-size:13px;">算法</span>
-      <select id="genAlg" style="flex:0 0 110px;" onchange="invalidateGen()" aria-label="生成算法">
+      <select id="genAlg" style="flex:0 0 110px;" onchange="invalidateGen();updateJwtKeyHints()" aria-label="生成算法">
         <option value="HS256">HS256</option>
         <option value="HS384">HS384</option>
         <option value="HS512">HS512</option>
@@ -204,7 +205,8 @@
     </div>
     <div class="input-row">
       <label for="genSecret">密钥 Secret</label>
-      <input type="text" id="genSecret" placeholder="your-256-bit-secret" oninput="invalidateGen()">
+      <input type="text" id="genSecret" placeholder="your-256-bit-secret" oninput="invalidateGen();updateJwtKeyHints()">
+      <p id="genKeyHint" style="font-size:12px;color:var(--text-muted);margin:4px 0 0;" aria-live="polite"></p>
     </div>
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="generateJwt()">生成 Token</button>
@@ -422,6 +424,24 @@ function invalidateVerify(){
   var box=document.getElementById('verifyResult');
   if(box){ box.style.display='none'; box.innerHTML=''; }
 }
+var JWT_HMAC_MIN={HS256:32,HS384:48,HS512:64};
+function jwtKeyBytes(secret){ try{ return new TextEncoder().encode(String(secret||'')); }catch(e){ return {length:String(secret||'').length}; } }
+function jwtKeyInfo(secret,alg){
+  var bytes=jwtKeyBytes(secret), n=bytes.length, min=JWT_HMAC_MIN[alg]||32;
+  return {bytes:n, min:min, ok:n>=min, secret:!!String(secret||'')};
+}
+function jwtKeyHintHtml(secret,alg,en){
+  var k=jwtKeyInfo(secret,alg);
+  if(!k.secret) return en?'Enter a local test key to see its UTF-8 byte length and the minimum for '+alg:'输入本地测试密钥后显示其 UTF-8 字节数与 '+alg+' 最低要求';
+  if(k.ok) return en?'Current key: '+k.bytes+' UTF-8 bytes; minimum for '+alg+': '+k.min+' bytes. Length alone does not prove randomness: use a cryptographically secure random key in production. Local demo only; the key is never uploaded or recorded.':'当前密钥：'+k.bytes+' 字节（UTF-8）；'+alg+' 最低要求：'+k.min+' 字节。长度达标不等于随机性充分，生产环境请使用密码学安全随机密钥。仅本地演示，密钥不上传、不记录。';
+  return en?'Current key: '+k.bytes+' UTF-8 bytes; minimum for '+alg+': '+k.min+' bytes — too short by '+(k.min-k.bytes)+' bytes. A short password-like key can be guessed offline; use a cryptographically secure random key in production. Local demo only; the key is never uploaded or recorded.':'当前密钥：'+k.bytes+' 字节（UTF-8）；'+alg+' 最低要求：'+k.min+' 字节，尚缺 '+(k.min-k.bytes)+' 字节。短口令式密钥可能被离线猜测；生产环境请使用密码学安全随机密钥。仅本地演示，密钥不上传、不记录。';
+}
+function updateJwtKeyHints(){
+  var en=jwtIsEn();
+  var vh=document.getElementById('verifyKeyHint'), gh=document.getElementById('genKeyHint');
+  if(vh) vh.textContent=jwtKeyHintHtml(document.getElementById('secret').value,document.getElementById('verifyAlg').value,en);
+  if(gh) gh.textContent=jwtKeyHintHtml(document.getElementById('genSecret').value,document.getElementById('genAlg').value,en);
+}
 function verifySignature(){
   var token = document.getElementById('jwtInput').value.trim();
   var secret = document.getElementById('secret').value;
@@ -442,6 +462,8 @@ function verifySignature(){
     box.innerHTML = en?'<p>❌ Header must be a JSON object</p>':'<p>❌ 头部必须是 JSON 对象（不能是数组、null 或字符串）</p>'; return;
   }
   if(!secret){ box.innerHTML = en?'<p>⚠️ Enter the key (HS series needs a key to verify)</p>':'<p>⚠️ 请输入密钥（HS 系列需要密钥才能验签）</p>'; return; }
+  var __kstrength = jwtKeyInfo(secret, alg);
+  var __kwarn = __kstrength.ok ? '' : (en?'<p style="font-size:12px;color:var(--tb-danger,#dc2626);">⚠️ Key length warning: '+__kstrength.bytes+' UTF-8 bytes is below the '+__kstrength.min+'-byte minimum for '+alg+'; short keys can be guessed offline. Use a cryptographically secure random key in production (local demo only; key not uploaded or recorded).</p>':'<p style="font-size:12px;color:var(--tb-danger,#dc2626);">⚠️ 密钥长度不足：当前 '+__kstrength.bytes+' 字节（UTF-8），低于 '+alg+' 最低 '+__kstrength.min+' 字节，短密钥可能被离线猜测；生产环境请使用密码学安全随机密钥（仅本地演示，密钥不上传、不记录）。</p>');
   var payloadObj = null;
   try { payloadObj = JSON.parse(base64UrlDecode(parts[1])); } catch(e){}
   var payloadOk = payloadObj && typeof payloadObj === 'object' && !Array.isArray(payloadObj);
@@ -472,11 +494,11 @@ function verifySignature(){
       : (en
         ? '<p>⚠️ <strong>Signature bytes match</strong>: the HMAC computed with ' + alg + ' and the entered key matches, but the Payload is not a parseable JSON object, so claims cannot be checked. A matching signature alone does not make this a valid JWT.</p>'
         : '<p>⚠️ <strong>签名字节匹配</strong>：使用 ' + alg + ' 与所填密钥算出的签名一致，但 Payload 不是可解析的 JSON 对象，无法进行声明检查；仅凭签名匹配不能认定这是有效 JWT。</p>');
-    box.innerHTML = ok
+    box.innerHTML = __kwarn + (ok
       ? msgOk
       : (en
         ? '<p>❌ <strong>Signature invalid</strong>: the key does not match, or the content has been modified.<br><span style="font-size:12px;color:var(--text-muted);">Expected signature: <code>' + escH(expect.slice(0,40)) + '…</code></span></p>'
-        : '<p>❌ <strong>签名无效</strong>：密钥不匹配，或内容已被修改。<br><span style="font-size:12px;color:var(--text-muted);">期望签名：<code>' + escH(expect.slice(0,40)) + '…</code></span></p>');
+        : '<p>❌ <strong>签名无效</strong>：密钥不匹配，或内容已被修改。<br><span style="font-size:12px;color:var(--text-muted);">期望签名：<code>' + escH(expect.slice(0,40)) + '…</code></span></p>'));
   }).catch(function(e){
     if(req !== __verifyRequest) return;
     box.innerHTML = (en?'<p>❌ Verification failed: ':'<p>❌ 验签失败：') + escH(e.message) + '</p>';
@@ -583,6 +605,8 @@ function generateJwt(){
     if(window.ToolBox && ToolBox.showToast) ToolBox.showToast(en?'Fill in the Secret key':'请填写密钥 Secret');
     return;
   }
+  var __gk = jwtKeyInfo(secret, alg);
+  if(!__gk.ok && window.ToolBox && ToolBox.showToast) ToolBox.showToast(en?'Key too short ('+__gk.bytes+'/'+__gk.min+' bytes for '+alg+'): use a random key in production':'密钥不足（当前 '+__gk.bytes+' / 最低 '+__gk.min+' 字节，'+alg+'）：生产环境请使用随机密钥');
   var payload;
   if(!rawPayload){ payload = {}; }
   else {
@@ -631,6 +655,7 @@ function useGen(){
   invalidateVerify();
   parseJwt();
 }
+try{ updateJwtKeyHints(); }catch(e){}
 parseJwt();
 </script><script>
 // tool-intro折叠交互

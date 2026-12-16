@@ -85,6 +85,11 @@ const CASES = [
     expect: ["100.00", "0.00", "T=0 极限"],
     ref: "T=0 按极限 argmax：唯一最大 logit 类别 100%，其余 0%；主结果与附加明细同一口径。",
   },
+  { slug: "ai/softmax",
+    inputs: { z1: "4", z2: "1", z3: "0.5", z4: "0.2", temp: "6" },
+    expect: ["37.10", "22.50", "温度 T=6.00"],
+    ref: "第804批：T=6 超出初始滑块 max=5 时由 __smSyncRange 动态扩展滑块上限并保持同值；主结果与附加明细/导出共用 __smState。",
+  },
   {
     slug: "ai/softmax",
     inputs: { z1: "1", z2: "1", z3: "", z4: "", temp: "-1" },
