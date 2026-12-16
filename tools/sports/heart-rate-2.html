@@ -276,15 +276,9 @@ function calc(){
   var meanHR=meanNN>0?(60000/meanNN):0;
   var cvrr=meanNN>0?(sdnn/meanNN*100):0;
   var missNote=P.missing>0?'<p style="font-size:12px;color:var(--warning);margin-top:6px;">⚠ 已跳过 '+P.missing+' 个空段/缺失间期（分隔位置：第 '+posStr+' 段）；缺失会改变相邻间期的邻接关系，以下指标基于剩余 '+n+' 个间期，仅供参考，建议补全数据后重算。</p>':'';
-  // 评级基于 RMSSD（短时记录，成年人粗略参考）；样本过少（<5 个间期）只出数学计算，不给恢复结论与训练强度建议
-  var enough=n>=5;
-  var grade,gradeCls,advise;
-  if(enough){
-    if(rmssd>=60){grade='优秀';gradeCls='grade-excellent';advise='副交感张力高，恢复良好，可承受高强度训练。';}
-    else if(rmssd>=40){grade='良好';gradeCls='grade-good';advise='恢复状态较好，可正常训练。';}
-    else if(rmssd>=20){grade='一般';gradeCls='grade-pass';advise='恢复一般，建议以中低强度为主并保证睡眠。';}
-    else{grade='偏低';gradeCls='grade-fail';advise='HRV 偏低，可能疲劳或压力过大，建议休息或主动恢复。';}
-  }
+  // 仅输出数学统计量：不按固定 RMSSD 阈值给恢复评级或训练强度处方
+  var grade='仅描述统计',gradeCls='grade-pass';
+  var prefix='本页不提供自主神经恢复评级或训练强度建议——固定 RMSSD 阈值未结合个人基线、采集时长（短时/长时记录标准不同）、呼吸、体位、伪差与异常搏动，不能据此判断恢复状态或诊断。';
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+meanNN.toFixed(0)+'</div><div class="label">平均NN (ms)</div></div>'+
     '<div class="data-card"><div class="num">'+meanHR.toFixed(1)+'</div><div class="label">平均心率 (bpm)</div></div>'+
@@ -297,10 +291,11 @@ function calc(){
     '<div class="data-card"><div class="num">'+sdDiffTxt+'</div><div class="label">SDSD (ms)</div></div>'+
     '<div class="data-card"><div class="num">'+cvrr.toFixed(1)+'%</div><div class="label">CVRR</div></div>'+
     '</div>'+
-    (enough?'<div style="margin-top:10px;"><span class="grade-tag '+gradeCls+'">自主神经恢复：'+grade+'</span> <span style="font-size:12px;color:var(--text-muted);">（基于RMSSD，共'+n+'个间期）</span></div>':'<div style="margin-top:10px;"><span class="grade-tag grade-pass">样本不足</span> <span style="font-size:12px;color:var(--text-muted);">仅 '+n+' 个间期，不足以给出恢复结论或训练强度建议；请补足至少 5 个（建议 10 个以上）有效间期后再评估。</span></div>')+
+    '<div style="margin-top:10px;"><span class="grade-tag grade-pass">仅描述统计（不评级）</span> <span style="font-size:12px;color:var(--text-muted);">共 '+n+' 个间期；不代表稳定状态，需结合个人基线与规范采集。</span></div>'+
+    (n<50?'<p style="font-size:12px;color:var(--warning);margin-top:6px;">⚠ 当前仅 '+n+' 个间期，记录时间较短（约 '+Math.round((n-1)*meanNN/1000)+' 秒）；短记录波动大，请勿据此判断训练恢复或调整训练强度。</p>':'')+
     '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">数据质量提示：指标仅基于本次连续输入的 '+n+' 个间期；伪差、漏搏、异位搏动、呼吸与记录长度都会影响 RMSSD/SDNN，结果不能用于医疗诊断。</p>'+
     sdNote+missNote+
-    (enough?'<div class="info-box" style="margin-top:10px;">📌 '+advise+'</div>':'');try{ if(enough&&typeof rmssd==='number'&&isFinite(rmssd)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:rmssd,unit:'',bands:[{"lo":60,"hi":null,"label":{"zh":"优秀","en":"Excellent"},"color":"#065F46"},{"lo":40,"hi":60,"label":{"zh":"良好","en":"Good"},"color":"#84CC16"},{"lo":20,"hi":40,"label":{"zh":"一般","en":"Fair"},"color":"#92400E"},{"lo":null,"hi":20,"label":{"zh":"偏低","en":"Low"},"color":"#F97316"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+    '<div class="info-box" style="margin-top:10px;">📌 '+prefix+'</div>';
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory(n,meanHR,sdnn,rmssd,pnn50);
 }
