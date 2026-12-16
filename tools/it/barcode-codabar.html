@@ -150,10 +150,10 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
     <input type="text" id="data" value="A12345B" style="margin-bottom:12px;" oninput="generate()">
     <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;" data-zh="首尾须为起止符 A/B/C/D；数据位支持 0-9 与 - $ : / . +">Start and stop characters must be A/B/C/D; data characters may be 0-9 and - $ : / . +.</div>
     <div class="toolbar">
-      <div id="barcode_codabarPresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="downloadBarcodePNG()">下载 PNG</button><button class="btn" type="button" onclick="__barcode_codabarExport()">导出明细 CSV</button>
+      <div id="barcode_codabarPresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="downloadBarcodePNG()">下载 PNG</button><button class="btn" type="button" onclick="__barcode_codabarExport()">导出当前条码 CSV</button><button class="btn" type="button" onclick="__barcode_codabarExportHistory()">导出历史 CSV</button>
       <button type="button" class="btn success" onclick="copyResult()">复制</button>
     </div>
-    <div class="result-box" id="output"></div> <div id="barcode_codabarTable"></div> <div id="barcode_codabarDiff"></div> <div id="barcode_codabarChart"></div> <div id="barcode_codabarHist"></div>
+    <div class="result-box" id="output"></div><div style="display:none"><table id="barcodeCurrentHidden"><tbody></tbody></table></div> <div id="barcode_codabarTable"></div> <div id="barcode_codabarDiff"></div> <div id="barcode_codabarChart"></div> <div id="barcode_codabarHist"></div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -284,6 +284,7 @@ function buildCodabar(text){
   // N492：表外字符不再静默 continue（原实现丢弃后仍按原串打标签，扫码值与标签不一致）
   text=String(text||'').toUpperCase();
   if(!text) return {error:__cbEn()?'Please enter Codabar content.':'请输入 Codabar 内容'};
+  if(text.length>64) return {error:__cbEn()?'Codabar content is too long: at most 64 characters including start/stop codes (to keep canvas size within browser limits).':'Codabar 内容过长：最多 64 个字符（含起止符），以免画布超出浏览器渲染能力'};
   for(let i=0;i<text.length;i++){
     if(!CODABAR[text[i]]){
       return {error:(__cbEn()?'Invalid character "':'第 '+(i+1)+' 位含非法字符「')+text[i]+(__cbEn()?'" at position '+(i+1)+' (allowed: 0-9 - $ : / . + and A/B/C/D)':'」（仅支持 0-9 - $ : / . + 与起止符 A/B/C/D）')};
@@ -319,8 +320,10 @@ function downloadBarcodePNG(){
   a.click();
   if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast('PNG 已下载','success');
 }
+window.__codabarValid=false;window.__codabarState=null;
 function generate(){
   const raw=(document.getElementById('data').value||'').trim().toUpperCase();
+  window.__codabarValid=false;window.__codabarState=null;
   if(!raw){const __h0='<p style="color:var(--danger)" data-zh="请输入 Codabar 内容">Please enter Codabar content.</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;return;}
   const built=buildCodabar(raw);
   if(built.error){
@@ -330,38 +333,48 @@ function generate(){
   }
   const bits=built.bits;
   const __label=built.text;
-  const narrow=2,wide=6,h=100;
-  let total=0;
-  for(let i=0;i<bits.length;i++){total+=(bits[i]==='W'?wide:narrow);}
-  // AIM USS-Codabar 要求左右静区至少 10 个窄模块；预览与下载共用同一画布，避免导出贴边。
-  const quiet=10*narrow;
-  const canvas=document.createElement('canvas');
-  canvas.width=total+quiet*2;canvas.height=h;canvas.style.maxWidth='100%';canvas.style.height='auto';
-  const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,h);
-  ctx.fillStyle='#000';
-  let x=quiet;
-  window.__codabarGeometry={narrow:narrow,wide:wide,quiet:quiet,barsWidth:total,width:canvas.width,height:h};
-  for(let i=0;i<bits.length;i++){
-    const w=(bits[i]==='W'?wide:narrow);
-    if(i%2===0){ctx.fillRect(x,0,w,h);}   // 偶数位为条，奇数位为空
-    x+=w;
+  try{
+    const narrow=2,wide=6,h=100;
+    let total=0;
+    for(let i=0;i<bits.length;i++){total+=(bits[i]==='W'?wide:narrow);}
+    const quiet=10*narrow;
+    const canvas=document.createElement('canvas');
+    canvas.width=total+quiet*2;canvas.height=h;canvas.style.maxWidth='100%';canvas.style.height='auto';
+    if(!isFinite(canvas.width)||canvas.width<=0||canvas.width>16000){
+      throw new Error(__cbEn()?'Rendered width '+canvas.width+' px exceeds the safe canvas limit; shorten the content.':'渲染宽度 '+canvas.width+' px 超出安全画布上限，请缩短内容。');
+    }
+    const ctx=canvas.getContext('2d');
+    if(!ctx) throw new Error(__cbEn()?'Canvas 2D context unavailable; barcode not rendered.':'浏览器未提供画布 2D 上下文，无法渲染条码。');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,h);
+    ctx.fillStyle='#000';
+    let x=quiet;
+    window.__codabarGeometry={narrow:narrow,wide:wide,quiet:quiet,barsWidth:total,width:canvas.width,height:h};
+    for(let i=0;i<bits.length;i++){
+      const w=(bits[i]==='W'?wide:narrow);
+      if(i%2===0){ctx.fillRect(x,0,w,h);}
+      x+=w;
+    }
+    const out=document.getElementById('output');
+    out.innerHTML='';
+    out.appendChild(canvas);
+    const label=document.createElement('div');
+    label.className='bar-text';
+    label.textContent=__label;
+    out.appendChild(label);
+    window.__codabarState={text:__label,bits:bits.length,barsWidth:total,quiet:quiet,width:canvas.width,height:h};
+    window.__codabarValid=true;
+  }catch(err){
+    window.__codabarValid=false;window.__codabarState=null;window.__codabarGeometry=null;
+    document.getElementById('output').innerHTML='<p style="color:var(--danger)">'+String((err&&err.message)||err).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</p>';
+    return;
   }
-  const out=document.getElementById('output');
-  const __h2='';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
-  out.appendChild(canvas);
-  const label=document.createElement('div');
-  label.className='bar-text';
-  label.textContent=__label;
-  out.appendChild(label);
 }
 function copyResult(){
-  const label=document.querySelector('#output .bar-text');
-  const text=label?label.textContent:'';
-  if(!text){return;}
+  if(!window.__codabarValid||!window.__codabarState){if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(__cbEn()?'No valid barcode to copy; fix the error first.':'当前无有效条码可复制，请先修正输入错误。','warning');return;}
+  var text=window.__codabarState.text;
   if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(function(){alert(((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Copied":"已复制"));});
-  }else{alert('复制失败：'+text);}
+    navigator.clipboard.writeText(text).then(function(){if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(__cbEn()?'Copied':'已复制');}).catch(function(){if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(__cbEn()?'Copy failed (clipboard permission denied or unavailable).':'复制失败（剪贴板权限被拒绝或不可用）。','error');});
+  }else{if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(__cbEn()?'Clipboard API unavailable. Select the label manually if needed.':'当前浏览器不支持剪贴板 API，请手动选择标签复制。','warning');}
 }
 // tool-intro 折叠交互
 document.addEventListener('DOMContentLoaded',function(){
@@ -386,13 +399,8 @@ function __barcode_codabarSnap(){
     return out;
 }
 function __barcode_codabarResText(){
-    var r=document.getElementById('output');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    if(/⚠|❌|✗|无效|失败|错误|必须|仅支持|首字符|末字符|不得|Invalid|Failed|must be|may only|start\/stop|Please enter|Waiting/i.test(t)) return '';
-    return t.slice(0, 2000);
+    if(!window.__codabarValid||!window.__codabarState) return '';
+    return String(window.__codabarState.text||'').slice(0,2000);
 }
 function __barcode_codabarScore(t){
     var s=String(t||'');
@@ -407,12 +415,10 @@ function __barcode_codabarTime(t){
 function __barcode_codabarRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__barcode_codabarTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -422,7 +428,7 @@ function __barcode_codabarRender(keys,rk,en){
             __barcode_codabar_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbState') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -433,14 +439,7 @@ function __barcode_codabarRender(keys,rk,en){
             }catch(e2){}
             __barcode_codabar_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__barcode_codabarTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#barcode_codabarChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
+        var cv=document.getElementById('barcode_codabarChart'); if(cv) cv.innerHTML='';
     }catch(e3){}
 }
 function __barcode_codabarExtras(){
@@ -450,29 +449,33 @@ function __barcode_codabarExtras(){
     var keys=Object.keys(snap);
     if(!keys.length) return;
     var res=__barcode_codabarResText();
-    if(!res) return;
+    if(!res||!window.__codabarValid) return;
     var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__barcode_codabar_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
         var same=true;
-        for(var i=0;i<keys.length;i++){
-            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
-        }
+        for(var i=0;i<keys.length;i++){ if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;} }
         if(same&&String(last[rk])===String(res)) return;
     }
-    __barcode_codabar_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__barcode_codabarScore(res);
+    rec.__tbState='success';
     TBKit.history.record(rec);
     __barcode_codabarRender(keys,rk,en);
 }
 function __barcode_codabarExport(){
+    if (typeof TBKit === 'undefined') return;
+    if(!window.__codabarValid||!window.__codabarState){if(ToolBox.showToast)ToolBox.showToast(__cbEn()?'No valid current barcode; fix the error before exporting.':'当前条码无效，已禁用导出；请先修正输入。','warning');return;}
+    var en=__cbEn(), st=window.__codabarState;
+    var rows=[[en?'Field':'字段',en?'Value':'值'],[en?'Content':'条码内容',st.text],[en?'Encoded units':'编码单元数',String(st.bits)],[en?'Bar width (px)':'条码宽(px)',String(st.barsWidth)],[en?'Quiet zone each side (px)':'左右静区(px)',String(st.quiet)],[en?'Canvas size (px)':'画布尺寸(px)',st.width+' x '+st.height],[en?'State':'状态','success']];
+    var tb=document.querySelector('#barcodeCurrentHidden tbody');
+    if(tb) tb.innerHTML=rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+String(r[1]).replace(/</g,'&lt;')+'</td></tr>';}).join('');
+    try{ TBKit.util.exportTable('#barcodeCurrentHidden', en?'barcode-codabar-current.csv':'Codabar-当前条码.csv'); }catch(e){}
+}
+function __barcode_codabarExportHistory(){
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#barcode_codabarTable');
@@ -482,7 +485,7 @@ function __barcode_codabarExport(){
             __barcode_codabarRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#barcode_codabarTable','barcode-codabar.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#barcode_codabarTable','barcode-codabar-history.csv'); } catch(e){}
 }
 function __barcode_codabarPresets(){
     if (typeof TBKit === 'undefined') return;

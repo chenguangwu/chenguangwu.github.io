@@ -143,11 +143,11 @@
       </div>
     </div>
     <div class="toolbar">
-      <div id="gst_calculatorPresets"></div><button class="btn primary" onclick="calcTool()">计算</button><button class="btn" type="button" onclick="__gst_calculatorExport()">导出明细 CSV</button>
+      <div id="gst_calculatorPresets"></div><button class="btn primary" onclick="calcTool()">计算</button><button class="btn" type="button" onclick="__gst_calculatorExport()">导出当前计算 CSV</button><button class="btn" type="button" onclick="__gst_calculatorExportHistory()">导出历史 CSV</button>
       <button class="btn" onclick="resetForm()">重置</button>
     </div>
     <div style="margin:12px 0 0;padding:9px 12px;border:1px solid var(--border,#e5e7eb);border-left:4px solid #92400E;border-radius:8px;font-size:12px;line-height:1.7;color:var(--text-muted,#666);background:var(--card-bg,#fff);" data-zh="📅 税率口径：本页税率与速算扣除数截至 2026-10（中国现行税制快照）；税制调整后请以最新政策与税务机关公告为准。">📅 Tax rules snapshot as of Oct 2026 (current PRC tax rules); after any reform, defer to the latest official announcements.</div>
-    <div class="result-box" id="result"></div> <div id="gst_calculatorTable"></div> <div id="gst_calculatorDiff"></div> <div id="gst_calculatorChart"></div> <div id="gst_calculatorHist"></div>
+    <div class="result-box" id="result"></div><div style="display:none"><table id="gstCurrentHidden"><tbody></tbody></table></div> <div id="gst_calculatorTable"></div> <div id="gst_calculatorDiff"></div> <div id="gst_calculatorChart"></div> <div id="gst_calculatorHist"></div>
   </div>
 <div class="tool-notes" style="--tool-accent:#DB2777;">
 <div class="card" id="constRefBox">
@@ -236,27 +236,29 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function escH(s){var d=document.createElement('div');const __g1=s==null?'':String(s);d.textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));return d.innerHTML;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
+  window.__gstValid=false;window.__gstState=null;
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
-var __raw=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():'';};
-if(__raw('amt')===''||__raw('rate')===''){document.getElementById('result').innerHTML='<p style="color:#B91C1C;">⚠️ 请填写金额与税率后再计算。</p>';return;}
-var amt=Number(__raw('amt')), r=Number(__raw('rate')), html='<div class="result-title">'+(en?'Result':'计算结果')+'</div>';
-if(!Number.isFinite(amt)||!Number.isFinite(r)||amt<0||r<0){document.getElementById('result').innerHTML='<p style="color:#B91C1C;">'+(en?'⚠️ Amount and rate must be numbers no less than 0.':'⚠️ 金额与税率须为不小于 0 的数值。')+'</p>';return;}
-if(document.getElementById('mode').value==='incl'){
-  var base=amt/(1+r/100), tax=amt-base;
+  var __raw=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():'';};
+  if(__raw('amt')===''||__raw('rate')===''){document.getElementById('result').innerHTML='<p style="color:#B91C1C;">⚠️ '+(en?'Please enter amount and tax rate before calculating.':'请填写金额与税率后再计算。')+'</p>';return;}
+  var amt=Number(__raw('amt')), r=Number(__raw('rate')), mode=document.getElementById('mode').value;
+  if(!Number.isFinite(amt)||!Number.isFinite(r)||amt<0||r<0||(mode!=='incl'&&mode!=='excl')){document.getElementById('result').innerHTML='<p style="color:#B91C1C;">'+(en?'⚠️ Amount and rate must be numbers no less than 0.':'⚠️ 金额与税率须为不小于 0 的数值。')+'</p>';return;}
+  var base,tax,total;
+  if(mode==='incl'){
+    base=amt/(1+r/100); tax=amt-base; total=amt;
+  }else{
+    base=amt; tax=amt*r/100; total=amt+tax;
+  }
+  if(!Number.isFinite(base)||!Number.isFinite(tax)||!Number.isFinite(total)){document.getElementById('result').innerHTML='<p style="color:#B91C1C;">⚠️ '+(en?'Result is not finite; check inputs.':'计算结果不是有限值，请检查输入。')+'</p>';return;}
+  window.__gstState={amt:amt,rate:r,mode:mode,base:base,tax:tax,total:total,en:en};
+  window.__gstValid=true;
+  var html='<div class="result-title">'+(en?'Result':'计算结果')+'</div>';
   html+='<div class="data-grid">';
   html+='<div class="data-card"><div class="num">'+base.toFixed(2)+'</div><div class="label">'+(en?'Pre-tax price':'税前价')+'</div></div>';
   html+='<div class="data-card"><div class="num">'+tax.toFixed(2)+'</div><div class="label">'+(en?'Tax amount':'税额')+'</div></div>';
-  html+='<div class="data-card"><div class="num">'+amt.toFixed(2)+'</div><div class="label">'+(en?'Tax-inclusive price':'含税价')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+total.toFixed(2)+'</div><div class="label">'+(en?'Tax-inclusive price':'含税价')+'</div></div>';
   html+='</div>';
-}else{
-  var tax2=amt*r/100, incl=amt+tax2;
-  html+='<div class="data-grid">';
-  html+='<div class="data-card"><div class="num">'+amt.toFixed(2)+'</div><div class="label">'+(en?'Pre-tax price':'税前价')+'</div></div>';
-  html+='<div class="data-card"><div class="num">'+tax2.toFixed(2)+'</div><div class="label">'+(en?'Tax amount':'税额')+'</div></div>';
-  html+='<div class="data-card"><div class="num">'+incl.toFixed(2)+'</div><div class="label">'+(en?'Tax-inclusive price':'含税价')+'</div></div>';
-  html+='</div>';
+  const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
-const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));}
 function resetForm(){document.getElementById('amt').value='110';
       document.getElementById('rate').value='10';
       document.getElementById('mode').selectedIndex=0;
@@ -277,18 +279,11 @@ function __gst_calculatorSnap(){
     return out;
 }
 function __gst_calculatorResText(){
-    var r=document.getElementById('result');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0, 2000);
+    if(!window.__gstValid||!window.__gstState) return '';
+    var st=window.__gstState;
+    return (st.mode==='incl'?(st.en?'Tax-inclusive input':'含税输入'):(st.en?'Tax-exclusive input':'不含税输入'))+' | amount='+st.amt+' rate='+st.rate+'% | pre-tax='+st.base.toFixed(2)+' tax='+st.tax.toFixed(2)+' total='+st.total.toFixed(2);
 }
-function __gst_calculatorScore(t){
-    var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
-}
+
 function __gst_calculatorTime(t){
     var d=new Date(t);
     function q(x){return (x<10?'0':'')+x;}
@@ -297,13 +292,15 @@ function __gst_calculatorTime(t){
 function __gst_calculatorRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Mode':'模式',en?'Pre-tax':'税前价',en?'Tax':'税额',en?'Total':'含税价']);
         var rows=arr.map(function(it){
             var row=[__gst_calculatorTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
+            if(it.d.__gstMode==='incl') row.push(en?'Incl.':'含税');
+            else row.push(en?'Excl.':'不含税');
+            row.push(it.d.__gstBase==null?'':it.d.__gstBase);
+            row.push(it.d.__gstTax==null?'':it.d.__gstTax);
+            row.push(it.d.__gstTotal==null?'':it.d.__gstTotal);
             return row;
         });
         TBKit.matrix.table('#gst_calculatorTable',{head:head,rows:rows});
@@ -312,7 +309,7 @@ function __gst_calculatorRender(keys,rk,en){
             __gst_calculator_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbState'||k==='__gstMode'||k==='__gstBase'||k==='__gstTax'||k==='__gstTotal') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -323,46 +320,49 @@ function __gst_calculatorRender(keys,rk,en){
             }catch(e2){}
             __gst_calculator_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__gst_calculatorTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#gst_calculatorChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
+        var cv=document.getElementById('gst_calculatorChart'); if(cv) cv.innerHTML='';
     }catch(e3){}
 }
 function __gst_calculatorExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__gst_calculator_skip) return;
+    if(!window.__gstValid||!window.__gstState) return;
     var snap=__gst_calculatorSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
     var res=__gst_calculatorResText();
     if(!res) return;
+    var st=window.__gstState;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__gst_calculator_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
         var same=true;
-        for(var i=0;i<keys.length;i++){
-            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
-        }
+        for(var i=0;i<keys.length;i++){ if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;} }
         if(same&&String(last[rk])===String(res)) return;
     }
-    __gst_calculator_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__gst_calculatorScore(res);
+    rec.__tbState='success';
+    rec.__gstMode=st.mode;
+    rec.__gstBase=st.base.toFixed(2);
+    rec.__gstTax=st.tax.toFixed(2);
+    rec.__gstTotal=st.total.toFixed(2);
     TBKit.history.record(rec);
     __gst_calculatorRender(keys,rk,en);
 }
 function __gst_calculatorExport(){
+    if (typeof TBKit === 'undefined') return;
+    if(!window.__gstValid||!window.__gstState){if(ToolBox.showToast)ToolBox.showToast((TBKit.util.isEn&&TBKit.util.isEn())?'No valid calculation; fix inputs before exporting.':'当前结果无效，已禁用导出；请先修正输入。','warning');return;}
+    var st=window.__gstState, en=!!(TBKit.util.isEn&&TBKit.util.isEn());
+    var rows=[[en?'Field':'字段',en?'Value':'值'],[en?'Mode':'计税模式',st.mode==='incl'?(en?'Tax-inclusive input':'含税输入'):(en?'Tax-exclusive input':'不含税输入')],[en?'Input amount':'输入金额',st.amt.toFixed(2)],[en?'Tax rate (%)':'税率(%)',String(st.rate)],[en?'Pre-tax price':'税前价',st.base.toFixed(2)],[en?'Tax amount':'税额',st.tax.toFixed(2)],[en?'Tax-inclusive price':'含税价',st.total.toFixed(2)],[en?'State':'状态','success']];
+    var tb=document.querySelector('#gstCurrentHidden tbody');
+    if(tb) tb.innerHTML=rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+String(r[1]).replace(/</g,'&lt;')+'</td></tr>';}).join('');
+    try{ TBKit.util.exportTable('#gstCurrentHidden', en?'gst-current.csv':'GST-当前计算.csv'); }catch(e){}
+}
+function __gst_calculatorExportHistory(){
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#gst_calculatorTable');
@@ -372,7 +372,7 @@ function __gst_calculatorExport(){
             __gst_calculatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#gst_calculatorTable','gst-calculator.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#gst_calculatorTable','gst-history.csv'); } catch(e){}
 }
 function __gst_calculatorPresets(){
     if (typeof TBKit === 'undefined') return;

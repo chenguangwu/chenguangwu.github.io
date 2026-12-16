@@ -24057,6 +24057,23 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/bcrypt.html','utf8');var ok=h.indexOf('new Worker(__bcryptWorkerUrl)')>=0&&h.indexOf('w.terminate()')>=0&&h.indexOf('bcryptExportBtn')>=0&&h.indexOf('disabled title=')>=0&&h.indexOf('blen>72')>=0&&h.indexOf('__bcryptCancel')>=0;document.getElementById('__tbProbe').textContent='BCB813 '+((ok)?'OK':'BAD');"],
     expect: ["BCB813 OK"],
     ref: "第813批：计算移入可终止 Worker、超时终止、输入变更取消并清空旧哈希、72 字节拦截、禁用 CSV 导出。"
+  }  ,{
+    slug: "it/barcode-codabar",
+    inputs: { data: "AB" },
+    clicks: ["document.getElementById('data').value='AB';generate();var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/barcode-codabar.html','utf8');var ok=window.__codabarValid===false&&window.__codabarState===null&&src.indexOf('__tbScore')<0&&src.indexOf('有效性趋势')<0&&src.indexOf('if(!window.__codabarValid||!window.__codabarState) return')>=0;document.getElementById('__tbProbe').textContent='CB816A '+(ok?'OK':'BAD v='+window.__codabarValid);"],
+    expect: ["CB816A OK"],
+    ref: "第816批：AB 等错误态不得写入历史/显示通过，以显式 __codabarValid 控制。"
+  },{
+    slug: "it/barcode-codabar",
+    inputs: { data: "B12345A" },
+    clicks: ["document.getElementById('data').value='B12345A';generate();var txt=__barcode_codabarResText();var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/barcode-codabar.html','utf8');var ok=window.__codabarValid===true&&window.__codabarState&&window.__codabarState.text==='B12345A'&&txt==='B12345A'&&document.getElementById('barcode_codabarChart').innerHTML===''&&src.indexOf('__tbScore')<0;document.getElementById('__tbProbe').textContent='CB816B '+(ok?'OK':'BAD rec='+txt+' v='+window.__codabarValid);"],
+    expect: ["CB816B OK"],
+    ref: "第816批：有效生成记录显式成功态，删除二值 __tbScore 有效性趋势；最终操作即时入史。"
+  },{
+    slug: "it/barcode-codabar",
+    inputs: { data: "A"+"1".repeat(65)+"B" },
+    expect: ["最多 64 个字符"],
+    ref: "第816批：超长输入在编码前拒绝，避免画布资源超限。"
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
