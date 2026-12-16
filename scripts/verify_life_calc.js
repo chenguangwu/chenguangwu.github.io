@@ -5714,6 +5714,17 @@ async function main() {
   ],
   "ref": "卡「草坪养护周期-跨休眠季排期未处理」：修剪/施肥未来到期日落入休眠季时顺延至休眠结束次日（北 12 月→次年 3/1、1–2 月→当年 3/1；南 6–8 月→9/1），休眠季前边界 11/30 保持，热带不调整，浇水不暂停；12 月起始顺延至次年 3/1。"
 }
+,
+{
+  "slug": "life/countdown",
+  "clicks": [
+    "var oldTZ=process.env.TZ; process.env.TZ='America/New_York';\nvar c=__cdCandidates(2027,10,7,1,30);\nvar d1=__cdCandidateOffsets?['':'']; var offs=c.map(function(t){return new Date(t).getTimezoneOffset();});\nvar ok1=c.length===2&&offs[0]===240&&offs[1]===300&&(c[1]-c[0])===3600000;\nvar ne=__cdCandidates(2027,2,14,2,30);\nprocess.env.TZ=oldTZ;\ndocument.getElementById('__tbProbe').textContent='CDDST '+(ok1&&ne.length===0?'OK':'BAD '+c.length+':'+offs.join(',')+':'+ne.length);"
+  ],
+  "expect": [
+    "CDDST OK"
+  ],
+  "ref": "卡「倒计时-重复时刻和明细图表快照口径未说明」：America/New_York 2027-11-07 01:30 回拨重复时刻识别出两个候选（UTC-4 / UTC-5，相差 1 小时），不存在时刻 2027-03-14 02:30 返回空候选。"
+}
 ];
   for (const c of cases) {
     try {
