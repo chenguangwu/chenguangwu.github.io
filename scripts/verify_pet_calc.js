@@ -350,6 +350,12 @@ const CASES = [
   ],
   "ref": "433 复核：猫 1 岁取年龄表首项 15（修复前取 CAT_AGES[1]=24，历史页为 15）；6 岁默认态不含该串"
 },
+{
+  "slug": "pet/pet-age",
+  "inputs": { "petAge": "1" },
+  "expect": ["青少年期"],
+  "ref": "第806批：生命阶段按宠物实际年龄判定（1 岁猫=青少年期）；旧实现把人类等效年龄 15 岁传入阶段函数，误判为老年期。"
+},
   {
     "slug": "pet/checker-diagnosis",
     "inputs": {"species": "dog", "age": "-1", "temp": "38.5", "weight": "10", "duration": "2"},

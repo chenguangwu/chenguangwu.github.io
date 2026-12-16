@@ -681,6 +681,7 @@ const CASES = [
     expect: ["3.75 COP / 能效比", "600.0 kWh", "958.6 kg CO₂"],
     ref: "注入非默认(默认 output=10/input=3/hours=100/price=0.6)：输入为功率 kW，COP = 15/4 = 3.75（效率 375%）；总能耗 = 输入功率 4 kW×150 h = 600.0 kWh ⇒ ¥480.00；相比 100% 效率基准（15 kW×150 h = 2,250 kWh）节电 1,650.0 kWh ⇒ 折合节碳 958.6 kg CO₂。默认态 3.33/300.0/… 均不命中。"
   },
+  { slug: "energy/energy-efficiency", inputs: { output: "15", input: "4", hours: "150", price: "0.8", co2Factor: "0.5" }, expect: ["825.0 kg CO₂"], ref: "第806批：排放因子改为可编辑输入（默认示例 0.581），1650 kWh×0.5=825.0 kg CO₂；0.581 不再写死。" },
   {
     slug: "energy/energy-efficiency",
     inputs: { output: "10", input: "3", hours: "0", price: "0.6" },
@@ -981,7 +982,7 @@ const CASES = [
       "price": "42"
     },
     "expect": [
-      "机 效率 91%\n42\n42\n42\n42\n🧮 能效结果 1.00"
+      "机 效率 91%\n42\n42\n42\n42\n0.581\n🧮 能效结果 1.00"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"output\":\"42\",\"input\":\"42\",\"hours\":\"42\",\"price\":\"42\"}，输出区含「机 效率 91%\n42\n42\n42\n42\n🧮 能效结果 1.00」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
