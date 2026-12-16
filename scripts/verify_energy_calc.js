@@ -1773,7 +1773,22 @@ const CASES = [
 { slug:"energy/stats-energy", inputs:{series:"\n1\n2\n"}, clicks:["calc();var h=document.getElementById('forecast').innerHTML;document.getElementById('__tbProbe').textContent='ENTRIM '+((h.indexOf('数据点：')>=0&&h.indexOf('缺测期')<0)?'OK':'BAD');"], expect:["ENTRIM OK"], ref:"第496批：仅首尾空白行可忽略，1、2 两期应正常预测。" },
 { slug:"energy/stats-energy", inputs:{series:"0\n1\n2"}, clicks:["calc();var h=document.getElementById('forecast').innerHTML;document.getElementById('__tbProbe').textContent='ENZERO '+((h.indexOf('数据点：')>=0&&h.indexOf('缺测期')<0)?'OK':'BAD');"], expect:["ENZERO OK"], ref:"第496批：真实 0 是合法观测值，不得与空行缺测混为一谈。" },
   { slug: "energy/carbon-footprint", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/energy/carbon-footprint.html','utf8');var ok=h.indexOf('id=\"treeAbs\" value=\"\"')>=0&&h.indexOf('未给出有效的年吸收参数，不提供株数结论')>=0&&h.indexOf('value=\"21\"')<0;document.getElementById('__tbProbe').textContent='TREE583 '+(ok?'OK':'BAD');"], expect: ["TREE583 OK"], ref: "第583批：种树吸收量不再预填 21，未填时不给株数结论；填写后才按该值估算。" }
-
+,
+{
+  "slug": "energy/standby-power-calculator",
+  "inputs": {
+    "elecPrice": "0.58",
+    "standbyHours": "20",
+    "offRatio": "100"
+  },
+  "clicks": [
+    "appliances.forEach(function(a){document.getElementById('chk-'+a.id).checked=true;document.getElementById('qty-'+a.id).value='1';});document.getElementById('hrs-tv').value='10';document.getElementById('off-tv').value='0';calc();var items=__spLastDetails&&__spLastDetails.items;var tv=items&&items.filter(function(x){return x.name==='电视机';})[0];var stb=items&&items.filter(function(x){return x.name==='机顶盒';})[0];var ok=!!tv&&!!stb&&tv.hours===10&&tv.ratio===0&&tv.ykSave===0&&stb.hours===20&&stb.ratio===1&&Math.abs(tv.dayKwh-0.03)<1e-9&&Math.abs(tv.ykFull-6.351)<1e-6;document.getElementById('__tbProbe').textContent='SPPER '+(ok?'OK':'BAD '+JSON.stringify({tv:tv,stbHours:stb&&stb.hours}));"
+  ],
+  "expect": [
+    "SPPER OK"
+  ],
+  "ref": "卡「待机耗电-逐设备时长与断电比例」：全局 20h/100%，仅电视改 10h 与断电 0%：电视日耗 3W×10h=0.03kWh，年全额 0.03×365×0.58=6.351 元、可省 0 元；机顶盒留空沿用 20h/100%。"
+}
 ];
 
 async function main() {
