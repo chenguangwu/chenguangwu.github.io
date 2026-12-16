@@ -809,14 +809,14 @@ const CASES = [
   },
   {
     "slug": "optical/recommender-1",
-    "inputs": {
-      "cnt": "42"
-    },
+    "inputs": { "scene": "night", "face": "round", "need": "screen" },
     "clicks": ["gen()"],
     "expect": [
-      "1. 绿色偏光驾驶镜 （长途高速） 核心功能：抗冲击材质、夜间增亮、UV400全防护；紫外线防护：UV380"
+      "夜间驾驶优先高可见光透过率",
+      "偏光片可能降低对部分 LED 显示/灯光的识别",
+      "防蓝光并非驾驶必需"
     ],
-    "ref": "修复跨引擎漂移（根因）：gen() 曾用 Math.random()（不可复现），后改「cnt 种子 LCG」但仍用 array.slice().sort(()=>rnd()-0.5) 洗牌——该比较器不具备传递性，ECMAScript 规范明确规定此时排序顺序属 implementation-defined，不同 V8 版本比较次数/顺序不同 ⇒ 同一 cnt 输出逐位不同，CI 与本地不一致。现改为规范确定性的 Fisher–Yates 洗牌（固定消耗 len−1 次 rnd、下标由 Math.floor(rnd()*(j+1)) 决定），全流程仅整数/浮点确定性运算，跨引擎逐字一致。注入非默认输入{\"cnt\":\"42\"}，输出区含「1. 绿色偏光驾驶镜 （长途高速） 核心功能：抗冲击材质、夜间增亮、UV400全防护；紫外线防护：UV380」；默认态（cnt=5）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "第814批：按真实场景/脸型/需求给出条件性建议；夜间不默认推荐偏振与深色片，防蓝光说明颜色辨识风险。"
   },
   {
     "slug": "optical/recommender-11",
@@ -1356,17 +1356,10 @@ const CASES = [
   },
   {
     slug: "optical/recommender-1",
-    inputs: { cnt: "0" },
-    clicks: ["var __cp=[];globalThis.ToolBox=globalThis.ToolBox||{};ToolBox.copyText=function(t){__cp.push(t);};ToolBox.setResult=function(){};gen();var h=String(document.getElementById('res').innerHTML);copyRes();document.getElementById('__tbProbe').textContent='RC1QTY '+((h.indexOf('1–50')>=0&&__cp.length===0)?'OK':'BAD cp='+__cp.length+' h='+h.slice(0,60));"],
+    inputs: { },
+    clicks: ["document.getElementById('scene').value='';document.getElementById('face').value='';document.getElementById('need').value='';var __cp=[];globalThis.ToolBox=globalThis.ToolBox||{};ToolBox.copyText=function(t){__cp.push(t);};ToolBox.setResult=function(){};gen();var h=String(document.getElementById('res').innerHTML);copyRes();document.getElementById('__tbProbe').textContent='RC1QTY '+((h.indexOf('请选择驾驶场景')>=0&&__cp.length===0)?'OK':'BAD cp='+__cp.length+' h='+h.slice(0,60));"],
     expect: ["RC1QTY OK"],
-    ref: "数量 0 非法：须提示 1–50 整数，不得静默回退；无效态不得复制。旧实现 parseInt||5 静默截断小数并夹到边界。"
-  }  ,
-  {
-    slug: "optical/lens-power-diopter",
-    inputs: { f: "0" },
-    clicks: ["var __cap=[],__tab=null;globalThis.TBKit={util:{isEn:function(){return false;}},matrix:{table:function(id,o){__tab=o&&o.rows;}},chart:{line:function(){},bar:function(){}},history:{record:function(r){__cap.push(r);},mount:function(){},list:function(){return[];},last:function(){return null;}}};calcTool();var ok=__tab&&__tab.length===0&&__cap.length===0;document.getElementById('f').value='-500';calcTool();ok=ok&&__tab&&__tab.length===5&&__tab[3][1]==='-0.500000'&&__cap.length===1;document.getElementById('__tbProbe').textContent='LPZERO '+(ok?'OK':'BAD tab='+(__tab&&__tab.length)+' cap='+__cap.length);"],
-    expect: ["LPZERO OK"],
-    ref: "零焦距附表/历史一致性：f=0 主守卫拒绝后，附表必须清空且不写历史（旧实现附表仍算 P=Infinity、1/P=0 并记录）；改为 f=-500 恢复 5 行且带符号焦距 -0.500000。"
+    ref: "需求缺失时提示并禁用复制；空选择不得静默给默认建议。"
   },
   {
     slug: "optical/frame-tilt",

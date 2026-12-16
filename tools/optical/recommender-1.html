@@ -136,9 +136,13 @@
 <div class="formula-box">
   
   
-<div class="formula-eq">驾驶镜推荐：按用车场景（日间/夜间/雨雾/强光）匹配偏振与 UV400 防护等级、透光率 VLT 与染色，兼顾脸型适配；夜间驾驶应选高透光率镜片。</div></div>
+<div class="formula-eq">驾驶镜选购要点：按真实场景（日间/夜间/雨雾/强光/雪地）给出条件性建议，不提供具体透光率数值或确定搭配；夜间驾驶优先高可见光透过率并避免深色/镜面，是否选偏振请咨询验光师；脸型仅用于镜架贴合提示。</div></div>
 
-<div class="input-row"><div><label for="cnt">生成数量</label><input type="number" id="cnt" value="5" min="1" max="50" oninput="gen()" placeholder="如 5（1–50）"></div></div>
+<div class="input-row">
+  <div><label for="scene">主要驾驶场景</label><select id="scene" onchange="gen()"><option value="city_day">日间城市通勤</option><option value="highway_day">日间高速/强光</option><option value="night">夜间驾驶</option><option value="rain_fog">雨雾/低能见度</option><option value="snow">雪地/强反光</option></select></div>
+  <div><label for="face">脸型（仅用于镜架贴合提示）</label><select id="face" onchange="gen()"><option value="oval">椭圆脸</option><option value="round">圆脸</option><option value="square">方脸</option><option value="long">长脸</option><option value="other">不确定/其他</option></select></div>
+  <div><label for="need">额外需求</label><select id="need" onchange="gen()"><option value="clarity">清晰视野优先</option><option value="glare">减轻眩光</option><option value="uv">紫外线防护</option><option value="screen">防蓝光/屏幕需求</option></select></div>
+</div>
 <div class="toolbar"><div id="recommender_1Presets"></div><button type="button" class="btn primary" onclick="gen()">生成</button><button class="btn" type="button" onclick="__recommender_1Export()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
 <div class="result-box" id="res"></div> <div id="recommender_1Table"></div> <div id="recommender_1Diff"></div> <div id="recommender_1Chart"></div> <div id="recommender_1Hist"></div>
   </div>
@@ -216,32 +220,45 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-const scenarios = ['日常通勤','长途高速','强光雪地','逆光傍晚','阴雨天气','城市拥堵','夜间增亮','高海拔自驾'];
-const tints = ['灰色','茶色','绿色','黄色','琥珀色','蓝色镜面'];
-const features = ['偏光滤除眩光','UV400全防护','防油污镀膜','抗冲击材质','渐进变色','高清偏光','防雾涂层','夜间增亮'];
 var __rc1Valid=false;
+function __rc1IsEn(){try{return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en-US/.test(location.search||'');}catch(e){return false;}}
 function gen() {
-  var raw=String(document.getElementById('cnt').value==null?'':document.getElementById('cnt').value).trim();
   var resBox=document.getElementById('res');
-  if(raw===''){__rc1Valid=false;if(resBox)resBox.innerHTML='<p style="color:var(--danger)">⚠ 请填写生成数量（1–50 的整数）。</p>';return;}
-  var n=Number(raw);
-  if(!isFinite(n)||!Number.isInteger(n)||n<1||n>50){__rc1Valid=false;if(resBox)resBox.innerHTML='<p style="color:var(--danger)">⚠ 生成数量须为 1–50 的整数，不接受小数、0 或越界值。</p>';return;}
+  var scene=(document.getElementById('scene')||{}).value||'';
+  var face=(document.getElementById('face')||{}).value||'';
+  var need=(document.getElementById('need')||{}).value||'';
+  if(!scene||!face||!need){__rc1Valid=false;if(resBox)resBox.innerHTML='<p style="color:var(--danger)">⚠ 请选择驾驶场景、脸型与额外需求后再查看建议。</p>';return;}
   __rc1Valid=true;
-  // 确定性随机：以 cnt 为种子，保证相同输入得到相同推荐（可复现、可回归，消除门禁随机漂移）
-  let _seed = (Math.imul(n, 2654435761)) >>> 0;
-  const rnd = function () { _seed = (Math.imul(_seed, 1664525) + 1013904223) >>> 0; return _seed / 4294967296; };
-  let h = '<p style="margin-bottom:8px;">驾驶镜（偏振+UV）推荐方案：</p>';
-  for (let i = 1; i <= n; i++) {
-    const sc = scenarios[Math.floor(rnd() * scenarios.length)];
-    const ti = tints[Math.floor(rnd() * tints.length)];
-    const fe = (function(){var a=features.slice();for(var _j=a.length-1;_j>0;_j--){var _k=Math.floor(rnd()*(_j+1));var _t=a[_j];a[_j]=a[_k];a[_k]=_t;}return a.slice(0,2+Math.floor(rnd()*2)).join('、');})();
-    const uv = ['UV380', 'UV400', 'UV400+防蓝光'][Math.floor(rnd() * 3)];
-    h += `<p style="padding:6px 0;border-bottom:1px dashed var(--border-color);">${i}. <strong>${ti}偏光驾驶镜</strong>（${sc}）<br><span style="color:var(--text-muted);font-size:13px;">核心功能：${fe}；紫外线防护：${uv}</span></p>`;
-  }
-  const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h0;
+  var en=__rc1IsEn();
+  var sceneText={
+    city_day:['日间城市通勤','以清晰、舒适和颜色辨识为先：优先无色或浅色镜片，确认产品标示可见光透射比与 UV400/符合标准的紫外线防护；避免过深染色和大面积镜面影响观察仪表与行人。'],
+    highway_day:['日间高速/强光','日间强光下可考虑偏光镜片（查看标签的偏振效率与透光比）与符合 GB 10810.3 的紫外线防护；灰色/茶色通常较少色偏，仍需以实际透光与试戴清晰度为准。'],
+    night:['夜间驾驶','夜间驾驶优先高可见光透过率、无色或极浅色镜片与良好抗反射镀膜；避免深色染色、镜面和高色偏。偏光片可能降低对部分 LED 显示/灯光的识别，不应默认作为夜驾推荐。若需屈光矫正，请由验光师确认夜间透光与镀膜。'],
+    rain_fog:['雨雾/低能见度','雨雾时优先浅色高透光与抗反射镀膜，避免深色染色和镜面；偏振可能减轻部分反射眩光，但不能替代降速、保持车距与除雾。'],
+    snow:['雪地/强反光','雪地强反光可考虑偏光与包覆式镜架减少侧面漏光，并核对 UV400/标准紫外线防护；深色镜片在光线骤变（隧道/傍晚）可能影响辨识，需谨慎。']
+  }[scene]||['驾驶场景','请根据实际光线与验光师建议选择。'];
+  var faceText={
+    oval:'椭圆脸：多数镜架宽度与形状较易适配，试戴时确认镜片不接触睫毛、视野不遮挡。',
+    round:'圆脸：可试方形或矩形等有棱角的镜架以增加线条感；以实际瞳距、镜架宽度与贴合为先，不以美观替代光学适配。',
+    square:'方脸：可试圆形或椭圆镜架柔化线条；仍需核对镜架宽度、鼻托与视野。',
+    long:'长脸：可试较高镜框或大框以平衡纵向比例；避免镜框过重影响驾驶舒适。',
+    other:'脸型不确定：请现场试戴并让验光师按瞳距、镜架宽度、面弯与镜眼距确认贴合，不凭标签直接下单。'
+  }[face]||'';
+  var needText={
+    clarity:'清晰视野优先：不额外叠加染色或防蓝光，先确保驾驶所需透光与抗反射。',
+    glare:'减轻眩光：日间可考虑偏光；夜间对偏光与深色片需谨慎，先保证可见光透过率。',
+    uv:'紫外线防护：核对 UV400 或符合 GB 10810.3 的标示，不要只看颜色深浅。',
+    screen:'防蓝光/屏幕需求：防蓝光并非驾驶必需，部分染色可能改变红绿灯颜色辨识；驾驶用镜不得以牺牲透光与颜色辨识为代价，是否叠加请咨询验光师。'
+  }[need]||'';
+  var h='<p style="margin-bottom:8px;"><strong>驾驶镜（偏振+UV）选购要点</strong></p>';
+  h+='<p style="padding:6px 0;border-bottom:1px dashed var(--border-color);"><strong>场景：'+sceneText[0]+'</strong><br>'+sceneText[1]+'</p>';
+  h+='<p style="padding:6px 0;border-bottom:1px dashed var(--border-color);"><strong>额外需求：</strong>'+needText+'</p>';
+  h+='<p style="padding:6px 0;border-bottom:1px dashed var(--border-color);"><strong>脸型与贴合：</strong>'+faceText+'</p>';
+  h+='<p style="padding:6px 0;"><span style="color:var(--text-muted);font-size:13px;">说明：本工具按场景给出条件性选购要点，不提供具体透光率数值、不替代验光/视光专业检查，也不替代当地驾驶镜法规；购买前请核对产品标示（可见光透射比、UV 防护、偏振效率）并实际试戴。夜间、雨雾及色彩辨识需求务必以清晰与安全为先。</span></p>';
+  resBox.innerHTML=h;
 }
 gen();
-function copyRes() { if(!__rc1Valid){ToolBox.setResult('res','<p style="color:var(--danger)">⚠ 当前结果无效，请先填写有效的生成数量。</p>');return;} ToolBox.copyText(document.getElementById('res').innerText); }
+function copyRes() { if(!__rc1Valid){ToolBox.setResult('res','<p style="color:var(--danger)">⚠ 当前结果无效，请先选择场景、脸型与需求。</p>');return;} ToolBox.copyText(document.getElementById('res').innerText); }
 </script>
 
 <!-- SEO 介绍区块 -->
@@ -428,10 +445,10 @@ function __recommender_1Export(){
 }
 function __recommender_1Presets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#recommender_1Presets',[{label:'默认参数',labelEn:'Default',values:{'cnt':'5'}},
-  {"label":"推荐 3 副方案","labelEn":"3 frame options","values":{"cnt":3}},
-  {"label":"推荐 8 副方案","labelEn":"8 frame options","values":{"cnt":8}},
-  {"label":"推荐 5 副方案","labelEn":"5 frame options","values":{"cnt":5}}],function(){ gen(); });
+    TBKit.preset.bar('#recommender_1Presets',[{label:'日间通勤',labelEn:'Daytime commute',values:{'scene':'city_day','face':'oval','need':'clarity'}},
+  {"label":"夜间驾驶","labelEn":"Night driving","values":{"scene":"night","face":"oval","need":"clarity"}},
+  {"label":"雨雾","labelEn":"Rain/fog","values":{"scene":"rain_fog","face":"round","need":"glare"}},
+  {"label":"雪地强反光","labelEn":"Snow glare","values":{"scene":"snow","face":"square","need":"uv"}}],function(){ gen(); });
 }
 var __recommender_1_f0=(typeof gen==='function')?gen:null;
 if(__recommender_1_f0){
