@@ -232,13 +232,12 @@ const CASES = [
   "expect": [ "按需", "亲喂无法直接计量" ],
   "ref": "亲喂不计量：母乳模式旧实现仍算每次 120ml/每日 720ml；现亲喂只给按需节奏，不出固定 ml 总量。"
 }
+,{slug:"parenting/feeding-amount-baby",inputs:{month:"4",weight:"6.8",feeds:"6"},clicks:["var r=document.getElementById('result').textContent;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/parenting/feeding-amount-baby.html','utf8');var ok=r.indexOf('800–1000 ml')>=0&&r.indexOf('120–180 ml')>=0&&r.indexOf('月龄段每日参考范围')>=0&&r.indexOf('1010')<0&&h.indexOf('weight*150')<0&&h.indexOf('refMap')<0&&h.indexOf('(byWeight+ref)/2')<0;document.getElementById('__tbProbe').textContent='FEED828 '+(ok?'OK':'BAD');"],expect:["FEED828 OK","800–1000 ml","120–180 ml"],ref:"第828批：移除未经核验的体重×150 ml/kg 系数与 refMap 均值计算，仅按 4–6 月龄段输出通用参考范围；体重与餐次仅用于校验/历史。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
-,{slug:"parenting/feeding-amount-baby",inputs:{month:"4",weight:"6.8",feeds:"6"},clicks:["var r=document.getElementById('result').textContent;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/parenting/feeding-amount-baby.html','utf8');var ok=r.indexOf('800–1000 ml')>=0&&r.indexOf('120–180 ml')>=0&&r.indexOf('月龄段每日参考范围')>=0&&r.indexOf('1010')<0&&h.indexOf('weight*150')<0&&h.indexOf('refMap')<0&&h.indexOf('(byWeight+ref)/2')<0;document.getElementById('__tbProbe').textContent='FEED828 '+(ok?'OK':'BAD');"],expect:["FEED828 OK","800–1000 ml","120–180 ml"],ref:"第828批：移除未经核验的体重×150 ml/kg 系数与 refMap 均值计算，仅按 4–6 月龄段输出通用参考范围；体重与餐次仅用于校验/历史。" }
-];
+  let pass = 0; const fails = [];
   for (const c of cases) {
     try {
       const r = await runCase(c);

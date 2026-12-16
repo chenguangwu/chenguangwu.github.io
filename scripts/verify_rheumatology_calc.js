@@ -646,23 +646,21 @@ const CASES = [
   expect:["COMP833 OK"],
   ref:"第833批：SLE 未确认症状核对时不出自定义条目分/活动度；核对后仅展示未验证条目加权分，不输出活动度分级、治疗建议或固定复查频率。" },
 
+{slug:"rheumatology/essdai",inputs:{},clicks:["for(var i=1;i<=12;i++){var e=document.getElementById('d'+i);if(e)e.value='0';}document.getElementById('d8').value='2';calc();var r=document.getElementById('result').textContent;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/essdai.html','utf8');var ok=r.indexOf('中等活动度')>=0&&r.indexOf('不提供处方或剂量')>=0&&r.indexOf('泼尼松')<0&&r.indexOf('环磷酰胺')<0&&r.indexOf('甲氨蝶呤')<0&&r.indexOf('mg/kg')<0&&h.indexOf('泼尼松')<0&&h.indexOf('羟氯喹')<0&&h.indexOf('环磷酰胺')<0&&h.indexOf('甲氨蝶呤')<0&&h.indexOf('mg/kg')<0&&h.indexOf('需积极免疫抑制治疗')<0&&h.indexOf('中等剂量激素+免疫抑制剂')<0;document.getElementById('__tbProbe').textContent='ESS826 '+(ok?'OK':'BAD');"],expect:["ESS826 OK","12","中等活动度"],ref:"第826批：ESSDAI 仅按总分评活动度分层，不按分数直接指定激素/免疫抑制剂或剂量；动态中等活动度(肌域中2×6=12)仅提示由风湿免疫科个体化决定，全文无泼尼松、mg/kg、羟氯喹、环磷酰胺、甲氨蝶呤等处方文字。" }
+
+,{slug:"rheumatology/essdai",inputs:{},clicks:["var r0=document.getElementById('result').innerHTML;var ok0=r0.indexOf('尚未完成评估')>=0&&r0.indexOf('总分')<0;document.getElementById('d4').value='2';calc();var r1=document.getElementById('result').innerHTML;var ok1=r1.indexOf('尚未完成评估')>=0&&r1.indexOf('11 个为「未评估」')>=0&&r1.indexOf('低活动度')<0&&r1.indexOf('总分')<0;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/essdai.html','utf8');var ok2=h.indexOf('滑膜炎(1–5 关节')>=0&&h.indexOf('滑膜炎(≥6 关节')>=0&&h.indexOf('当前恶性 B 细胞增殖性疾病')>=0&&h.indexOf('滑膜炎(1-4关节)')<0&&h.indexOf('多关节炎(≥5关节)')<0&&h.indexOf('高 — 全身淋巴结肿大')<0;document.getElementById('__tbProbe').textContent='ESS827 '+((ok0&&ok1&&ok2)?'OK':'BAD');"],expect:["ESS827 OK"],ref:"第827批：初始及各域未评估时仅提示未完成且不输出总分/分层；关节域按原量表 1–5 中/≥6 高、淋巴结高活动为当前恶性 B 细胞增殖性疾病并排除其他原因。" }  ,{
+    "slug": "rheumatology/essdai",
+    "clicks": ["document.getElementById('noneConfirmed').checked=true;document.getElementById('d1').value='1';calc();"],
+    "expect": ["确认与阳性域冲突"],
+    "ref": "第861批：勾选全无活动但同时选择阳性域时必须拦截，不得把未评估域当无活动输出分级。"
+  }
 ]
 
 
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
-,{slug:"rheumatology/essdai",inputs:{},clicks:["for(var i=1;i<=12;i++){var e=document.getElementById('d'+i);if(e)e.value='0';}document.getElementById('d8').value='2';calc();var r=document.getElementById('result').textContent;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/essdai.html','utf8');var ok=r.indexOf('中等活动度')>=0&&r.indexOf('不提供处方或剂量')>=0&&r.indexOf('泼尼松')<0&&r.indexOf('环磷酰胺')<0&&r.indexOf('甲氨蝶呤')<0&&r.indexOf('mg/kg')<0&&h.indexOf('泼尼松')<0&&h.indexOf('羟氯喹')<0&&h.indexOf('环磷酰胺')<0&&h.indexOf('甲氨蝶呤')<0&&h.indexOf('mg/kg')<0&&h.indexOf('需积极免疫抑制治疗')<0&&h.indexOf('中等剂量激素+免疫抑制剂')<0;document.getElementById('__tbProbe').textContent='ESS826 '+(ok?'OK':'BAD');"],expect:["ESS826 OK","12","中等活动度"],ref:"第826批：ESSDAI 仅按总分评活动度分层，不按分数直接指定激素/免疫抑制剂或剂量；动态中等活动度(肌域中2×6=12)仅提示由风湿免疫科个体化决定，全文无泼尼松、mg/kg、羟氯喹、环磷酰胺、甲氨蝶呤等处方文字。" }
-
-,{slug:"rheumatology/essdai",inputs:{},clicks:["var r0=document.getElementById('result').textContent;var ok0=r0.indexOf('尚未完成评估')>=0&&r0.indexOf('总分')<0;document.getElementById('d4').value='2';document.getElementById('d4').onchange();var r1=document.getElementById('result').textContent;var ok1=r1.indexOf('尚未完成评估')>=0&&r1.indexOf('11 个为「未评估」')>=0&&r1.indexOf('低活动度')<0&&r1.indexOf('总分')<0;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/essdai.html','utf8');var ok2=h.indexOf('滑膜炎(1–5 关节')>=0&&h.indexOf('滑膜炎(≥6 关节')>=0&&h.indexOf('当前恶性 B 细胞增殖性疾病')>=0&&h.indexOf('滑膜炎(1-4关节)')<0&&h.indexOf('多关节炎(≥5关节)')<0&&h.indexOf('高 — 全身淋巴结肿大')<0;document.getElementById('__tbProbe').textContent='ESS827 '+((ok0&&ok1&&ok2)?'OK':'BAD');"],expect:["ESS827 OK"],ref:"第827批：初始及各域未评估时仅提示未完成且不输出总分/分层；关节域按原量表 1–5 中/≥6 高、淋巴结高活动为当前恶性 B 细胞增殖性疾病并排除其他原因。" }  ,{
-    "slug": "rheumatology/essdai",
-    "clicks": ["document.getElementById('noneConfirmed').checked=true;document.getElementById('d1').value='1';calc();"],
-    "expect": ["确认与阳性域冲突"],
-    "ref": "第861批：勾选全无活动但同时选择阳性域时必须拦截，不得把未评估域当无活动输出分级。"
-  }
-
-];
+  let pass = 0; const fails = [];
   for (const c of cases) {
     try {
       const r = await runCase(c);

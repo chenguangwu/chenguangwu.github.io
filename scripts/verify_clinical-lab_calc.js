@@ -1850,11 +1850,7 @@ const CASES = [
   "ref": "第590批：旧历史缺测点时序时仅恢复标量参数并提示，不再用当前 points 冒充旧记录重算。"
 }
 ,{"slug":"clinical-lab/cardiac-marker-curve","clicks":["document.getElementById('markerType').value='ctni';document.getElementById('upper').value='0.014';analyze([{t:0,v:0.01399},{t:1,v:0.01401}]);var h=document.getElementById('result').innerHTML;var ok=h.indexOf('0.013990')>=0&&h.indexOf('0.014010')>=0;document.getElementById('__tbProbe').textContent='CMCPREC '+(ok?'OK':'BAD '+h.slice(0,160));"],"expect":["CMCPREC OK"],"ref":"第592批：参考上限 0.014 时显示 6 位小数，0.01399 与 0.01401 不得同显为 0.0140。" }
-];
-async function main() {
-  const only = process.argv.slice(2);
-  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [  ,{
+,{
     slug: "clinical-lab/blood-gas-analysis",
     inputs: { ph: "7.40", paco2: "40", hco3: "24", pao2: "55", na: "140", cl: "100", sampleType: "venous", o2Status: "room_air", fio2: "21" },
     clicks: ["analyze();"],
@@ -1874,14 +1870,17 @@ async function main() {
     ref: "第811批：Henderson–Hasselbalch 反推 pH 差 >0.08 时先提示核对，不输出确定性分型/代偿结论。"
   },{
     slug: "clinical-lab/blood-gas-analysis",
-    inputs: { ph: "7.40", paco2: "55", hco3: "18", pao2: "90", na: "140", cl: "100", sampleType: "arterial", o2Status: "room_air", fio2: "21" },
+    inputs: { ph: "7.40", paco2: "55", hco3: "34", pao2: "90", na: "140", cl: "100", sampleType: "arterial", o2Status: "room_air", fio2: "21" },
     clicks: ["analyze();"],
-    expect: ["呼酸与代酸均为酸化方向（方向一致，并非互相抵消）"],
-    ref: "第811批：pH 正常时高 PaCO2 + 低 HCO3 两者方向一致，不得描述为方向相反/互相抵消。"
+    expect: ["呼吸性酸中毒+代偿（需排除合并代碱）"],
+    ref: "第873批：原用例 HCO3 18 与实测 pH 7.40 不符合 Henderson–Hasselbalch，已被一致性检查拦截；改为一致组合 HCO3 34 验证代偿性呼酸分支。"
   },
 { slug:"clinical-lab/tumor-marker-doubling", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/clinical-lab/tumor-marker-doubling.html','utf8');var ok=h.indexOf('清除加快(治疗有效)')<0&&h.indexOf('建议尽快影像学评估')<0&&h.indexOf('极快(高度侵袭)')<0&&h.indexOf('不判断侵袭性、进展、疗效')>=0;document.getElementById('__tbProbe').textContent='TUMBOUND '+(ok?'OK':'BAD');"], expect:["TUMBOUND OK"], ref:"第866批：删除 DT 分段侵袭/进展、治疗有效与尽快就诊等越界解读，仅保留数值计算与专科解释边界。" }
-
 ];
+async function main() {
+  const only = process.argv.slice(2);
+  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  let pass = 0; const fails = [];
   for (const c of cases) {
     try {
       const r = await runCase(c);
