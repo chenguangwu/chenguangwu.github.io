@@ -334,9 +334,9 @@ const CASES = [
     "dpAlb": "0.03"
   },
   "expect": [
-    "短时多次交换(每次留腹1-2h)"
+    "需综合评估的临床因素（非处方）"
   ],
-  "ref": "auto-restore"
+  "ref": "第809批：删除按分型直接推荐的APD留腹/艾考糊精/转血透指令，改为非处方综合评估因素（默认高转运）。"
 },
   {
     "slug": "nephrology/proteinuria-24h",
