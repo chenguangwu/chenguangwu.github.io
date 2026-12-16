@@ -268,11 +268,11 @@ const CASES = [
     "crp": "15",
     "ldh": "300"
   },
-  "checkIds": [
-    "rpild"
+  "clicks": [
+    "document.getElementById('ildStatus').value='rpild';calc();"
   ],
   "expect": [
-    "极高风险"
+    "极高风险提示（未验证评分）"
   ],
   "ref": "rpild（快速进展型ILD）→ 直接命中「极高风险」分支（rpild || riskScore ≥ 8）；默认不勾选 = 6 分 → 高风险"
 },
@@ -619,9 +619,14 @@ const CASES = [
   { slug:"rheumatology/detector-8", inputs:{screen:"42",confirm:"33",normal:"35",normalConfirm:"34",mixing:"uncorrected",aptt:"38",apttNormal:"32",screenCutoff:"110",cutoff:"1.2",anticoag:"warfarin"}, clicks:["calc()"], expect:["抗凝药干扰——结果不可靠，不作出 LA 判读","请勿自行停药"], ref:"第754批：存在华法林干扰时不出 LA 阳性/阴性结论，提示由医生与实验室评估且不自行停药。" },
   { slug:"rheumatology/detector-8", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/detector-8.html','utf8');var ok=h.indexOf('id=\"normalConfirm\"')>=0&&h.indexOf('id=\"cutoff\"')>=0&&h.indexOf('id=\"screenCutoff\"')>=0&&h.indexOf('id=\"anticoag\"')>=0&&h.indexOf('三步法 3/3 阳性')<0&&h.indexOf('必要时停药后复查')<0&&h.indexOf('暂不需抗凝')<0&&h.indexOf('抗凝治疗（华法林/肝素）')<0&&h.indexOf('比值>1.2提示LA阳性')<0;document.getElementById('__tbProbe').textContent='D8754 '+(ok?'OK':'BAD');"], expect:["D8754 OK"], ref:"第754批：detector-8 增加独立确认对照/可编辑实验室截断值/抗凝药干扰，删除固定 1.2 通用阈值与停药/抗凝处方措辞。" },
 { slug:"rheumatology/il6-inflammation",
-  clicks:["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/il6-inflammation.html','utf8');var bad=/mg\/kg|Tocilizumab is recommended|First-line|糖皮质激素冲击及 IL-6 抑制剂/.test(src);if(bad) throw new Error('IL6_829_STATIC_BAD');document.getElementById('il6').value='1200';document.getElementById('crp').value='120';document.getElementById('esr').value='60';document.getElementById('ferritin').value='2000';document.getElementById('plt').value='500';document.getElementById('fib').value='6';calc();var t=document.getElementById('result').textContent;if(t.indexOf('未验证评分')<0||/mg\/kg|冲击/.test(t)) throw new Error('IL6_829_DYNAMIC_BAD '+t.slice(0,160));"],
+  clicks:["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/il6-inflammation.html','utf8');var bad=/mg\/kg|Tocilizumab is recommended|First-line|糖皮质激素冲击及 IL-6 抑制剂/.test(src);if(bad) throw new Error('IL6_829_STATIC_BAD');document.getElementById('il6').value='1200';document.getElementById('crp').value='120';document.getElementById('esr').value='60';document.getElementById('ferritin').value='2000';document.getElementById('plt').value='500';document.getElementById('fib').value='6';calc();var t=document.getElementById('result').innerHTML;if(t.indexOf('未验证评分')<0||/mg\/kg|冲击/.test(t)) throw new Error('IL6_829_DYNAMIC_BAD '+t.slice(0,160));"],
   expect:["高炎症负荷（未验证评分）"],
   ref:"第829批：自定义炎症负荷评分不得触发统一免疫抑制/激素冲击或固定药物剂量；高分仅输出未验证评分提示并交由专科评估。" },
+
+{ slug:"rheumatology/mda5-antibody",
+  clicks:["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/mda5-antibody.html','utf8');var ok=src.indexOf('ildStatus')>=0&&['甲泼尼龙','环磷酰胺','他克莫司','托珠单抗','JAK抑制剂','泼尼松','mg/kg','羟氯喹','甲氨蝶呤'].every(function(w){return src.indexOf(w)<0;})&&src.indexOf('评估不完整（不能判为低风险）')>=0;document.getElementById('mda5').value='unknown';document.getElementById('ildStatus').value='none';document.getElementById('ferritin').value='300';calc();var t=document.getElementById('result').innerHTML;if(t.indexOf('评估不完整')<0||t.indexOf('MDA5 抗体未检测')<0||t.indexOf('较低风险提示')>=0) throw new Error('MDA5_830_UNKNOWN_BAD '+t.slice(0,160));document.getElementById('mda5').value='pos';document.getElementById('ildStatus').value='unknown';calc();var t2=document.getElementById('result').innerHTML;if(t2.indexOf('评估不完整')<0||t2.indexOf('ILD/RP-ILD 状态未评估')<0||t2.indexOf('较低风险提示')>=0) throw new Error('MDA5_830_UNASSESSED_BAD '+t2.slice(0,160));document.getElementById('mda5').value='neg';document.getElementById('ildStatus').value='none';document.getElementById('ck').value='300';document.getElementById('subtype').value='dm';calc();var t3=document.getElementById('result').innerHTML;if(t3.indexOf('较低风险提示（未验证评分）')<0||['糖皮质激素','羟氯喹','甲氨蝶呤','mg/kg','每3-6月'].some(function(w){return (src+t3).indexOf(w)>=0;})) throw new Error('MDA5_830_LOW_BAD '+t3.slice(0,160));document.getElementById('__tbProbe').textContent=ok?'MDA830 OK':'MDA830 BAD';"],
+  expect:["MDA830 OK"],
+  ref:"第830批：MDA5 未检测或 ILD 状态未评估时不得判低风险；完整信息下评分仅输出未验证提示，全文无激素/免疫抑制剂/剂量固定方案。" },
 
 ]
 
