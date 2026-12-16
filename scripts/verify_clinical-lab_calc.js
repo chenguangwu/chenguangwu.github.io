@@ -563,9 +563,9 @@ const CASES = [
     "days": "50"
   },
   "expect": [
-    "专科就诊"
+    "请由专科医生结合影像"
   ],
-  "ref": "DT=50×ln2/ln2=50天<90；v1=10>上限5 → 触发「已超参考上限且倍增迅速…专科就诊」分支"
+  "ref": "DT=50×ln2/ln2=50天<90；v1=10>上限5 → 改为仅给数值结果与专业解释边界，不再输出进展或尽快就诊指令"
 },
   // 注：clinical-lab/analysis-8 已于 2026-09-19 改为 TOOLBOX-REDIRECT 存根（重定向到同义真工具），不再是工具页，用例移除。
   // 注：clinical-lab/analysis-9 已于 2026-09-19 改为 TOOLBOX-REDIRECT 存根（重定向到同义真工具），不再是工具页，用例移除。
@@ -1878,7 +1878,9 @@ async function main() {
     clicks: ["analyze();"],
     expect: ["呼酸与代酸均为酸化方向（方向一致，并非互相抵消）"],
     ref: "第811批：pH 正常时高 PaCO2 + 低 HCO3 两者方向一致，不得描述为方向相反/互相抵消。"
-  }
+  },
+{ slug:"clinical-lab/tumor-marker-doubling", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/clinical-lab/tumor-marker-doubling.html','utf8');var ok=h.indexOf('清除加快(治疗有效)')<0&&h.indexOf('建议尽快影像学评估')<0&&h.indexOf('极快(高度侵袭)')<0&&h.indexOf('不判断侵袭性、进展、疗效')>=0;document.getElementById('__tbProbe').textContent='TUMBOUND '+(ok?'OK':'BAD');"], expect:["TUMBOUND OK"], ref:"第866批：删除 DT 分段侵袭/进展、治疗有效与尽快就诊等越界解读，仅保留数值计算与专科解释边界。" }
+
 ];
   for (const c of cases) {
     try {

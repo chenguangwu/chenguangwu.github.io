@@ -452,7 +452,7 @@ const CASES = [
     "currentMethod='formula';calc()"
   ],
   "expect": [
-    "超出成人常规 45–55 cm"
+    "超出本页示例提示区间 45–55 cm"
   ],
   "ref": "D-N26 越界提示：身高 200 cm ⇒ 200×0.25+10 = 60 cm，超出成人常规 45–55 cm，须提示复核并用 X 线/抽吸确认。默认 53 cm 不命中。"
 },
@@ -1335,7 +1335,7 @@ const CASES = [
     slug: "clinical-nursing/gastric-tube-depth",
     inputs: { noseEar: "30", earXiphoid: "25", extraDepth: "10" },
     clicks: ["location.search='?lang=en-US';globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentMethod='measure';calc();"],
-    expect: ["Estimated depth 65 cm is outside the usual adult 45–55 cm range", "recheck measurements and confirm position"],
+    expect: ["Estimated depth 65 cm is outside this page example 45–55 cm range", "follow institutional protocol for position confirmation"],
     copyCheck: { fn: "copyResult", expect: "Gastric tube insertion depth" },
     ref: "英文动态告警与复制：超出 45–55 cm 时英文提示复核并用 X 线/抽吸确认；复制摘要全英文含方法与输入。"
   },
@@ -2485,8 +2485,8 @@ const CASES = [
 
 ,
   { slug:"clinical-nursing/reminder-time-1", clicks:["try{state.plan={rest:30};state.phase=PHASE.COLD;state.running=true;state.paused=false;state.totalSec=600;state.remainSec=10;state.lastTickTs=Date.now()-30000;togglePause();var a=document.getElementById('alertMsg').innerHTML;var ok=state.phase===PHASE.REST&&state.remainSec===1780&&state.paused===false&&a.indexOf('冷敷完成')>=0&&a.indexOf('已暂停')<0;document.getElementById('__tbProbe').textContent='REMPAUSE '+(ok?'OK':'BAD phase='+state.phase+' remain='+state.remainSec+' paused='+state.paused+' alert='+a.slice(0,60));}catch(e){document.getElementById('__tbProbe').textContent='REMPAUSE EX '+e.message;}"], expect:["REMPAUSE OK"], ref:"第357批：后台 30 秒后暂停、冷敷只剩 10 秒时，多出的 20 秒须扣入休息阶段（1800−20=1780），且保留冷敷完成提示、不被已暂停覆盖。" }
-  ,{ slug: "clinical-nursing/pain-nrs", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/clinical-nursing/pain-nrs.html','utf8');var ok=h.indexOf('sleep:__sleepEl')>=0&&h.indexOf('activity:__actEl')>=0&&h.indexOf('site:__siteEl')>=0&&h.indexOf(\"__sl.value=(__d0.sleep!=null\")>=0&&h.indexOf(\"__st.value=(__d0.site!=null\")>=0;document.getElementById('__tbProbe').textContent='NRSREPLAY582 '+(ok?'OK':'BAD');"], expect: ["NRSREPLAY582 OK"], ref: "第582批：历史保存睡眠/活动/部位原始值，回放按记录恢复，旧记录缺字段清空而非沿用当前表单。" }
-
+  ,{ slug: "clinical-nursing/pain-nrs", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/clinical-nursing/pain-nrs.html','utf8');var ok=h.indexOf('sleep:__sleepEl')>=0&&h.indexOf('activity:__actEl')>=0&&h.indexOf('site:__siteEl')>=0&&h.indexOf(\"__sl.value=(__d0.sleep!=null\")>=0&&h.indexOf(\"__st.value=(__d0.site!=null\")>=0;document.getElementById('__tbProbe').textContent='NRSREPLAY582 '+(ok?'OK':'BAD');"], expect: ["NRSREPLAY582 OK"], ref: "第582批：历史保存睡眠/活动/部位原始值，回放按记录恢复，旧记录缺字段清空而非沿用当前表单。" },
+{ slug:"clinical-nursing/gastric-tube-depth", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/clinical-nursing/gastric-tube-depth.html','utf8');var ok=h.indexOf('延长至 55–60')<0&&h.indexOf('成人常规')<0&&h.indexOf('本页示例提示区间 45–55 cm')>=0&&h.indexOf('按本院现行规范确认位置')>=0;document.getElementById('__tbProbe').textContent='GTBOUND '+(ok?'OK':'BAD');"], expect:["GTBOUND OK"], ref:"第866批：删除常规范围与延长深度降误吸主张，明确示例区间、机构规范与 pH 阈值条件。" }
 
 ];
   for (const c of cases) {

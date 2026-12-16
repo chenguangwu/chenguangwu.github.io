@@ -589,7 +589,9 @@ async function main() {
   "clicks": ["setStyle('modern');calc()"],
   "expect": ["植物总数50","¥1870","覆盖材料费¥38","0.32 t","覆盖面积4.0 m²","覆盖材料（非植物）"],
   "ref": "卡「花园布局-碎石被当植物按株计算」：现代极简砾石/卵石从植物数组拆出为 covers，植物占比归一为 100%；20m² 全光照植物 50 株、苗费 1870，覆盖面积 4m²×0.05m×1.6t/m³=0.32t、¥38，不计入株数；结果显式区分覆盖材料。"
-}
+},
+{ slug:"gardening/plant-calendar", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/gardening/plant-calendar.html','utf8');var ok=h.indexOf('长江流域为基准')<0&&h.indexOf('本表为未按地区、品种与气候核验的示例参考')>=0&&h.indexOf('不代表当地适播期')>=0;document.getElementById('__tbProbe').textContent='PLANTREF '+(ok?'OK':'BAD');"], expect:["PLANTREF OK"], ref:"第866批：删除长江流域基准与统一提前延后周数，标注未核验示例非农事建议。" }
+
 ];
   for (const c of cases) {
     try {
