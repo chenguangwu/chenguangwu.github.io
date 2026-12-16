@@ -569,7 +569,15 @@ const CASES = [
   },
 { slug:"optics/thin-lens-equation", inputs:{f:"1",do:"2"}, clicks:["var s=__tleSweep();var ok=!!(s&&s.dI.length===9&&s.dI[2]!==null&&s.dI[3]===null&&s.dI[4]!==null&&s.pole&&s.min<0&&s.max>0);document.getElementById('__tbProbe').textContent='TLEPOLE '+(ok?'OK':'BAD');"], expect:["TLEPOLE OK"], ref:"第362批：f=1、dₒ=2 时焦点在 0.95f 与 1.05f 之间，1.05f 必须插 null 断线，不得把 −19 与 21 直接连成跨极点直线；纵轴须覆盖负像距。" },
 { slug:"optics/combined-lens-focal", inputs:{f1:"1",f2:"2"}, clicks:["var s=__clfSweep();var ok=!!(s&&s.dF.length===11&&s.dF[3]!==null&&s.dF[4]===null&&s.dF[5]!==null&&s.pole&&s.min<0&&s.max>0);document.getElementById('__tbProbe').textContent='CLFPOLE '+(ok?'OK':'BAD');"], expect:["CLFPOLE OK"], ref:"第362批：f₁=1 时无焦极点在 −1.5f₁ 与 −0.8f₁ 之间，−0.8f₁ 必须插 null 断线，不得把 F=3 与 F=−4 连成连续线；纵轴须覆盖负焦距。" },
-{ slug:"optics/prism-deviation", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/optics/prism-deviation.html','utf8');var ok=h.indexOf(\"value 0.75\")<0&&h.indexOf(\"n:'0.75'\")<0&&h.indexOf('空气-重火石玻璃')>=0&&h.indexOf('空气-氟冕玻璃')>=0&&h.indexOf('feasible:(exact===null?0:1)')>=0&&h.indexOf(\"diffBox('#prism_deviationDiff',['delta','exact'])\")>=0;document.getElementById('__tbProbe').textContent='PRISMH '+((ok)?'OK':'BAD');"], expect:["PRISMH OK"], ref:"第510批：预设改为有明确介质/材料/顶角的场景，删除 n=0.75；历史同时记录精确值、近似值与可行状态并参与差异对比。旧实现无 feasible/exact 且 n=0.75。" }
+{ slug:"optics/prism-deviation", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/optics/prism-deviation.html','utf8');var ok=h.indexOf(\"value 0.75\")<0&&h.indexOf(\"n:'0.75'\")<0&&h.indexOf('空气-重火石玻璃')>=0&&h.indexOf('空气-氟冕玻璃')>=0&&h.indexOf('feasible:(exact===null?0:1)')>=0&&h.indexOf(\"diffBox('#prism_deviationDiff',['delta','exact'])\")>=0;document.getElementById('__tbProbe').textContent='PRISMH '+((ok)?'OK':'BAD');"], expect:["PRISMH OK"], ref:"第510批：预设改为有明确介质/材料/顶角的场景，删除 n=0.75；历史同时记录精确值、近似值与可行状态并参与差异对比。旧实现无 feasible/exact 且 n=0.75。" },
+{
+    "slug": "optics/single-slit-diffraction",
+    "clicks": [
+      "var Rhtml=function(){return String(document.getElementById('result').innerHTML||document.getElementById('result').textContent||'');}; var Lel=document.getElementById('L'); Lel.value='2'; calcTool(); var B2=Rhtml(); var ok1=B2.indexOf('暗纹角宽度')>=0&&B2.indexOf('10.0001 mm')>=0&&B2.indexOf('20.0003 mm')>=0; Lel.value=''; calcTool(); var B3=Rhtml(); var ok3=B3.indexOf('中央亮纹宽度')<0; Lel.value='-1'; calcTool(); var B4=Rhtml(); var ok4=B4.indexOf('屏距')>=0&&B4.indexOf('大于 0')>=0; document.getElementById('__tbProbe').textContent='SSDSCREEN '+((ok1&&ok3&&ok4)?'OK':'BAD '+[ok1,ok3,ok4].join(','));"
+    ],
+    "expect": ["SSDSCREEN OK"],
+    "ref": "卡「单缝衍射-屏幕距离和光强分布缺失」：a=0.1mm λ=500nm m=1 时 θ₁=0.2865°、2θ₁ 角宽度 0.5730°；L=2m 时 x=2·tan(0.2865°)=10.0001 mm、中央亮纹宽度 20.0003 mm；L 留空不输出屏上长度；L=-1 报错。"
+  }
 ];
 
 async function main() {
