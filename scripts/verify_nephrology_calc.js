@@ -878,6 +878,24 @@ const CASES = [
   "clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/ca-p-product.html','utf8');var bad=['2-9倍正常上限','G5/透析','目标值<55','目标值&lt;55','需积极降磷治疗','透析患者 Ca×P&lt;55','血管钙化风险较低','充分透析（增加透析频率或时间）'].filter(function(x){return h.indexOf(x)>=0});var ok=h.indexOf('非透析 CKD G3a–G5')>=0&&h.indexOf('透析 CKD G5D')>=0&&h.indexOf('KDIGO 2017 不建议用 Ca×P 指导临床决策')>=0&&h.indexOf('pthULN')>=0&&bad.length===0;document.getElementById('__tbProbe').textContent='CP752e '+(ok?'OK':'BAD '+bad.join(','));"],
   "expect":["CP752e OK"],
   "ref":"第752批：静态表分列非透析与透析、不再把 Ca×P<4.4 标为 KDIGO 目标；深解/提示/旧药物透析处方清除并新增 PTH 参考上限输入。"
+},
+{
+  "slug":"nephrology/manager-1",
+  "clicks":["var a=calcEGFRCrCys(1.2,1.2,60,false);var b=calcEGFRCys(1.2,60,false);var c=calcEGFRCrCys(1.2,1.2,60,true);var ok=Math.abs(a-66.6108)<0.01&&Math.abs(b-61.0327)<0.01&&Math.abs(c-55.9495)<0.05;document.getElementById('__tbProbe').textContent='CKD816F '+(ok?'OK':'BAD '+a.toFixed(3)+'/'+b.toFixed(3)+'/'+c.toFixed(3));"],
+  "expect":["CKD816F OK"],
+  "ref":"第815批：按 NIDDK CKD-EPI 2021 常数复算：男60岁 Scr1.2/Cys1.2 联合 66.61、单胱抑素 61.03；女性联合约 64.15。旧 -0.601/0.932/0.996/-1.312 必红。"
+},{
+  "slug":"nephrology/manager-1",
+  "inputs":{"patientAge":"60","patientSex":"male","scr":"120","scys":"1.2","acr":"30","acrUnit":"mgg"},
+  "clicks":["var __o=globalThis.TBKit||{};__o.util=__o.util||{};__o.util.isEn=function(){return true;};__o.chart=__o.chart||{bar:function(){},line:function(){}};__o.matrix=__o.matrix||{table:function(){}};__o.history=__o.history||{record:function(){},mount:function(){},list:function(){return[]}};__o.util.exportTable=__o.util.exportTable||function(){};globalThis.TBKit=__o;calculate();document.getElementById('__tbProbe').textContent='CKD816EN done';"],
+  "expect":["CKD assessment result","Formula: CKD-EPI 2021 (creatinine + cystatin C)","CGA classification","Follow-up recommendations","CKD816EN done"],
+  "ref":"第815批：英文态动态结果（标题/公式/分期/建议）随语言切换使用英文。"
+},{
+  "slug":"nephrology/manager-1",
+  "inputs":{"patientAge":"60","patientSex":"male","scr":"800","acr":"30","acrUnit":"mgg"},
+  "clicks":["var __o=globalThis.TBKit||{};__o.util=__o.util||{};__o.util.isEn=function(){return false;};__o.chart=__o.chart||{bar:function(){},line:function(){}};__o.matrix=__o.matrix||{table:function(){}};__o.history=__o.history||{record:function(){},mount:function(){},list:function(){return[]}};__o.util.exportTable=__o.util.exportTable||function(){};globalThis.TBKit=__o;calculate();document.getElementById('__tbProbe').textContent='CKD816G5 done';"],
+  "expect":["单次估算值不能决定是否启动透析","本工具不自动要求启动","肾内科专科综合评估","CKD816G5 done"],
+  "ref":"第815批：G5 不再凭单次数值直接要求启动透析或假定高钾酸中毒，改为尽快肾科综合评估与共享决策。"
 }];
 async function main() {
   const only = process.argv.slice(2);
