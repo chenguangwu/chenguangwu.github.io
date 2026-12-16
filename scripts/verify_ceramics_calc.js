@@ -61,16 +61,16 @@ const CASES = [
     "coneTargetTemp": "1150"
   },
   "expect": [
-    "最接近测温锥：4 · 1142°C · 中温"
+    "最接近测温锥：3 · 1152°C · 中温"
   ],
   "ref": "改用页面真实计算输入：#coneTargetTemp（默认 1200，oninput=__coneLookup）。注入 1150 ⇒ 与 CONES 最近的锥 4（1142°C，中温），差值 +8°C（「高于锥号 4（1142°C）8°C」）、华氏 ≈2102.0 °F。原断言「1060°C」是默认全量表 CONES 的常量行（锥 01），与输入无关 ⇒ 零判别力，且该页本就有可注入的计算器，无需以 no_inputs 兜底。"
 },
 {
   "slug": "ceramics/glaze-temp",
   "inputs": {"coneTargetTemp": "1200"},
-  "clicks": ["__coneLookup();var r=document.getElementById('coneLookupResult').innerHTML;document.getElementById('__tbProbe').textContent='GTCALC '+((r.indexOf('锥号 6')>=0&&r.indexOf('1196')>=0&&r.indexOf('2192.0')>=0)?'OK':'BAD');"],
+  "clicks": ["__coneLookup();var r=document.getElementById('coneLookupResult').innerHTML;document.getElementById('__tbProbe').textContent='GTCALC '+((r.indexOf('锥号 5½')>=0&&r.indexOf('1203')>=0&&r.indexOf('2192.0')>=0)?'OK':'BAD');"],
   "expect": ["GTCALC OK"],
-  "ref": "1200℃ 反查最近锥号 6（1196℃，高 4℃），华氏 2192.0°F；锁定页面真实反查口径，修复前演练文案虚构 1220–1260 釉方区间与过烧/欠烧阈值。"
+  "ref": "1200℃ 反查（Orton SSB 60°C/h 表）最近锥号 5½（1203℃，低 3℃），华氏 2192.0°F；锁定页面真实反查口径与官方表值。"
 },
 {
   "slug": "ceramics/glaze-temp",
@@ -219,7 +219,7 @@ const CASES = [
 },
 {
   "slug": "ceramics/glaze-temp",
-  "clicks": ["document.getElementById('search').value='低温';renderTable();var n1=__coneFilterList().length;var h1=document.getElementById('refTable').innerHTML;document.getElementById('search').value='low';renderTable();var n2=__coneFilterList().length;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/ceramics/glaze-temp.html','utf8');var seg=src.slice(src.indexOf('window.__coneExport'),src.indexOf('renderTable();'));document.getElementById('__tbProbe').textContent='GTSCOPE '+((n1===22&&n2===22&&h1.indexOf('低温')>=0&&seg.indexOf('var list=__coneFilterList()')>=0)?'OK':'BAD '+n1+' '+n2);"],
+  "clicks": ["document.getElementById('search').value='低温';renderTable();var n1=__coneFilterList().length;var h1=document.getElementById('refTable').innerHTML;document.getElementById('search').value='low';renderTable();var n2=__coneFilterList().length;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/ceramics/glaze-temp.html','utf8');var seg=src.slice(src.indexOf('window.__coneExport'),src.indexOf('renderTable();'));document.getElementById('__tbProbe').textContent='GTSCOPE '+((n1===23&&n2===23&&h1.indexOf('低温')>=0&&seg.indexOf('var list=__coneFilterList()')>=0)?'OK':'BAD '+n1+' '+n2);"],
   "expect": ["GTSCOPE OK"],
   "ref": "搜索低温/英文 low 都命中 22 个低温锥；导出与表格共用 __coneFilterList()，不再只匹配锥号+温度。"
 },
@@ -303,7 +303,14 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/ceramics/kiln-firing.html','utf8');var bad=/11–13|透明釉|8–10h|totalDesc/.test(h);document.getElementById('__tbProbe').textContent='KFEXAMPLE '+(bad?'BAD':'OK');"],
   "expect": ["KFEXAMPLE OK"],
   "ref": "页面不得残留虚构釉料输入、11–13h/8–10h 陈旧总时长与未使用的 totalDesc 字段；修复前示例与陈旧字段均在 ⇒ BAD。"
+},
+{
+  "slug": "ceramics/glaze-temp",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/ceramics/glaze-temp.html','utf8');var ok=h.indexOf(`['06',998,'低温']`)>=0&&h.indexOf(`['04',1063,'低温']`)>=0&&h.indexOf(`['6',1222,'中温']`)>=0&&h.indexOf(`['14',1365,'高温']`)>=0&&h.indexOf('Orton 温度对照表（2025）')>=0&&h.indexOf('Self-Supporting Regular')>=0&&h.indexOf('未逐项核对特定品牌')<0&&h.indexOf(`['06',952`)<0;document.getElementById('__tbProbe').textContent='ORTON2025 '+(ok?'OK':'BAD');"],
+  "expect": ["ORTON2025 OK"],
+  "ref": "卡「测温锥-零六锥温度与Orton资料不符」：全表按 Orton 官方 2025 温度对照表 Self-Supporting Regular（SSB）、末段 100°C 60°C/h、空气气氛 °C 列校正（06=998、04=1063、6=1222、14=1365 等），并注明锥型/升温速率/气氛与 90°弯倒判据；删除旧的通用未核对免责与 06=952 错值。"
 }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

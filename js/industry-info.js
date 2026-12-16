@@ -3,7 +3,7 @@
 window.INDUSTRY_INFO = {
   'it'                   : { name: 'IT 开发', icon: '💻', hot: 30289287 },
   'life'                 : { name: '日常生活', icon: '🏠', hot: 11659144 },
-  'finance'              : { name: '金融财务', icon: '💰', hot: 9163368 },
+  'finance'              : { name: '金融财务', icon: '💰', hot: 9163373 },
   'design'               : { name: '设计创意', icon: '🎨', hot: 7127107 },
   'image'                : { name: '图像处理', icon: '🖼️', hot: 6073178 },
   'office'               : { name: '办公文档', icon: '📄', hot: 5005141 },
@@ -168,7 +168,7 @@ window.INDUSTRY_INFO = {
   'procurement'          : { name: '采购供应', icon: '🛒', hot: 57585 },
   'stage'                : { name: '舞台演出', icon: '🎭', hot: 57233 },
   'plastic'              : { name: '塑料橡胶', icon: '🧴', hot: 56223 },
-  'ceramics'             : { name: '陶瓷工艺', icon: '🏺', hot: 55261 },
+  'ceramics'             : { name: '陶瓷工艺', icon: '🏺', hot: 55264 },
   'woodworking'          : { name: '木作工艺', icon: '🪚', hot: 53718 },
   'archaeology'          : { name: '考古文博', icon: '🏺', hot: 52976 },
   'shipping'             : { name: '船舶海运', icon: '🚢', hot: 52878 },
