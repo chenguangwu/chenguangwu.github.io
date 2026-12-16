@@ -157,11 +157,14 @@ const CASES = [
     "fatigue",
     "rash"
   ],
+  "clicks": [
+    "document.getElementById('symptomsAssessed').value='assessed';calc();"
+  ],
   "expect": [
-    "高活动度",
+    "自定义条目加权分 = 12",
     "尿检异常 (+2)"
   ],
-  "ref": "activityScore：尿检异常 +2、神经精神症状 +2、发热 +1、疲劳 +1、皮疹 +1 = +7，叠加补体降低（c3=0.5/c4=0.08）→ ≥7 → 高活动度"
+  "ref": "第833批：症状核对后仅展示自定义条目加权分（未验证），不再输出高/中/低活动度或治疗建议；尿检异常 +2、神经精神症状 +2、发热 +1、疲劳 +1、皮疹 +1 = +7，叠加补体降低（c3=0.5 +2/c4=0.08 +1）与 dsDNA 强阳 +2 → 12"
 },
 {
   // 原为 all_default 弱用例（注入值全等于页面默认），expect「抑制剂」是建议文本词（逃生项）。
@@ -637,6 +640,11 @@ const CASES = [
   clicks:["function setDas(t,s,e,g){document.getElementById('marker').value='esr';document.getElementById('tjc').value=String(t);document.getElementById('sjc').value=String(s);document.getElementById('markerVal').value=String(e);document.getElementById('gh').value=String(g);calc();return document.getElementById('result').innerHTML;}var a=setDas(0,0,13,100);if(a.indexOf('低活动度')<0||a.indexOf('3.2')<0||typeof window.__das28Cur.raw!=='number') throw new Error('DAS832_B32 '+a.slice(0,220));var b=setDas(0,10,58,98);if(b.indexOf('中等活动度')<0||b.indexOf('5.1')<0) throw new Error('DAS832_B51 '+b.slice(0,220));var c=setDas(0,0,6,96);if(c.indexOf('临床缓解')<0||c.indexOf('2.6')<0) throw new Error('DAS832_B26 '+c.slice(0,220));var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/das28.html','utf8');var ok=src.indexOf('rawDAS28<=3.2')>=0&&src.indexOf('rawDAS28<=5.1')>=0&&src.indexOf('原始值判级')>=0;document.getElementById('__tbProbe').textContent=ok?'DAS832 OK':'DAS832 BAD';"],
   expect:["DAS832 OK"],
   ref:"第832批：DAS28 按未舍入原始值判级（<2.6 缓解、2.6–≤3.2 低、>3.2–≤5.1 中、>5.1 高），显示值两位小数；构造原始 3.19546/5.09975/2.59823 四舍五入至 3.2/5.1/2.6 仍按原始值正确分档。" },
+
+{ slug:"rheumatology/complement-level",
+  clicks:["document.getElementById('disease').value='sle';document.getElementById('c3').value='0.5';document.getElementById('c4').value='0.05';document.getElementById('dsdna').value='high';document.getElementById('symptomsAssessed').value='unknown';calc();var h1=document.getElementById('result').innerHTML;if(h1.indexOf('SLE 活动度评估不完整（症状未评估）')<0||h1.indexOf('自定义条目加权分')>=0) throw new Error('COMP833_UNKNOWN_BAD '+h1.slice(0,180));document.getElementById('symptomsAssessed').value='assessed';document.getElementById('renal').checked=true;calc();var h2=document.getElementById('result').innerHTML;var bad=['高活动度','中度活动','低活动度','疾病活动评估','每 2–4 周','每1-3月','每 3 月','免疫抑制'].filter(function(w){return h2.indexOf(w)>=0;});if(h2.indexOf('自定义条目加权分 =')<0||h2.indexOf('不作为治疗依据')<0||bad.length) throw new Error('COMP833_ASSESSED_BAD '+bad.join(',')+' '+h2.slice(0,180));document.getElementById('__tbProbe').textContent='COMP833 OK';"],
+  expect:["COMP833 OK"],
+  ref:"第833批：SLE 未确认症状核对时不出自定义条目分/活动度；核对后仅展示未验证条目加权分，不输出活动度分级、治疗建议或固定复查频率。" },
 
 ]
 
