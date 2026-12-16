@@ -624,7 +624,9 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+,{slug:"rheumatology/essdai",inputs:{},clicks:["for(var i=1;i<=12;i++){var e=document.getElementById('d'+i);if(e)e.value='0';}document.getElementById('d8').value='2';calc();var r=document.getElementById('result').textContent;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/essdai.html','utf8');var ok=r.indexOf('中等活动度')>=0&&r.indexOf('不提供处方或剂量')>=0&&r.indexOf('泼尼松')<0&&r.indexOf('环磷酰胺')<0&&r.indexOf('甲氨蝶呤')<0&&r.indexOf('mg/kg')<0&&h.indexOf('泼尼松')<0&&h.indexOf('羟氯喹')<0&&h.indexOf('环磷酰胺')<0&&h.indexOf('甲氨蝶呤')<0&&h.indexOf('mg/kg')<0&&h.indexOf('需积极免疫抑制治疗')<0&&h.indexOf('中等剂量激素+免疫抑制剂')<0;document.getElementById('__tbProbe').textContent='ESS826 '+(ok?'OK':'BAD');"],expect:["ESS826 OK","12","中等活动度"],ref:"第826批：ESSDAI 仅按总分评活动度分层，不按分数直接指定激素/免疫抑制剂或剂量；动态中等活动度(肌域中2×6=12)仅提示由风湿免疫科个体化决定，全文无泼尼松、mg/kg、羟氯喹、环磷酰胺、甲氨蝶呤等处方文字。" }
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
