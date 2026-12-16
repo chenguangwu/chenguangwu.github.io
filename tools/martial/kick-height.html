@@ -149,10 +149,10 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#EC4899;">
     <h2 data-zh="📏 踢腿高度换算">Kick Height Converter</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算踢腿高度与身高比例，按输入高度分组并给出参考角度；分级不代表柔韧或技术实测。">Kick Height</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算踢腿离地高度与身高、腿长比例；仅作高度换算与记录，不输出关节角度、动作系数或评级。">Kick Height</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">踢腿高度评估<br>腿长缺省 = 身高 × 0.45<br>高度比（身高）= 踢腿高度 ÷ 身高 × 100%<br>高度比（腿长）= 踢腿高度 ÷ 腿长 × 100%<br>踢腿角度 = asin(min(1, 踢高 ÷ (腿长 + 0.5×身高)))（度）<br>类型修正因子：前踢 1.0｜侧踢 0.95｜旋踢 0.92<br>　后踢 0.88｜高踢/朝天蹬 1.05<br>修正比 = 高度比 ÷ 类型因子<br>高级基准门槛：≥100% 优秀｜≥85% 良好｜≥70% 及格｜≥50% 一般｜其他 较弱<br>训练水平门槛调整：初学降低 5、中级降低 3、高级不变、专业提高 3 个百分点<br>角度受髋关节灵活度影响，防拉伤</div>
-      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：Math.asin(min(1,kh÷(ll+h×0.5)))×180÷π；kh÷ll×100；kh÷h×100">Key formulas: Math.asin(min(1,kh÷(ll+h×0.5)))×180÷π; kh÷ll×100; kh÷h×100</p>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">踢腿高度记录与比例换算<br>腿长缺省 = 身高 × 0.45（仅用于比例参考，不用于关节角度）<br>高度比（身高）= 踢腿高度 ÷ 身高 × 100%<br>高度比（腿长）= 踢腿高度 ÷ 腿长 × 100%<br>本页不输出关节角度、动作系数或评级<br>类型修正因子：前踢 1.0｜侧踢 0.95｜旋踢 0.92<br>　后踢 0.88｜高踢/朝天蹬 1.05<br>修正比 = 高度比 ÷ 类型因子<br>高级基准门槛：≥100% 优秀｜≥85% 良好｜≥70% 及格｜≥50% 一般｜其他 较弱<br>训练水平门槛调整：初学降低 5、中级降低 3、高级不变、专业提高 3 个百分点<br>角度受髋关节灵活度影响，防拉伤</div>
+      <p class="formula-desc" data-zh="核心计算公式：kh÷h×100；kh÷ll×100（不计算角度或评级）">Key formulas: Math.asin(min(1,kh÷(ll+h×0.5)))×180÷π; kh÷ll×100; kh÷h×100</p>
     </div>
 
     <div class="input-row">
@@ -317,40 +317,23 @@ function calc(){
   else{
     ll=req('legLen','腿长',0,120,false);if(ll===null)return;
   }
-  var kt=$('kickType').value;
-  var lvl=parseInt($('level').value);
-var levelNames=['初学','中级','高级','专业'];
   var ratio=kh/h*100;
   var legRatio=kh/ll*100;
-  var angle=Math.asin(Math.min(1,kh/(ll+h*0.5)))*180/Math.PI;
-  var kickFactors={front:1.0,side:0.95,round:0.92,back:0.88,high:1.05};
-  var adjustedRatio=ratio/kickFactors[kt];
-  var grade,gradeCls,advice;
-  var lvlEase=[5,3,0,-3]; var ease=lvlEase[lvl]||0;
-  if(adjustedRatio>=100-ease){grade='优秀';gradeCls='grade-excellent';}
-  else if(adjustedRatio>=85-ease){grade='良好';gradeCls='grade-good';}
-  else if(adjustedRatio>=70-ease){grade='及格';gradeCls='grade-pass';}
-  else if(adjustedRatio>=50-ease){grade='一般';gradeCls='grade-pass';}
-  else{grade='较弱';gradeCls='grade-fail';}
-  advice=kh>h?'踢腿高度超过身高，建议循序渐进训练，避免拉伤。':kh===h?'踢腿高度达到身高，建议循序渐进训练，避免拉伤。':'踢腿高度低于身高，建议循序渐进训练，避免拉伤。';
   var kickNames={front:'前踢',side:'侧踢',round:'旋踢',back:'后踢',high:'高踢/朝天蹬'};
+  var kt=$('kickType').value;
   const __g1='<div class="data-card"><div class="num">'+ratio.toFixed(0)+'%</div><div class="label">高度比(身高)</div></div>'+
     '<div class="data-card"><div class="num">'+legRatio.toFixed(0)+'%</div><div class="label">高度比(腿长)</div></div>'+
-    '<div class="data-card"><div class="num">'+angle.toFixed(0)+'</div><div class="label">踢腿角度(°)</div></div>'+
     '<div class="data-card"><div class="num">'+kh.toFixed(0)+'</div><div class="label">离地高度(cm)</div></div>';$('dataGrid').innerHTML=__maTr(__g1);
   renderKickVis(h,kh);
-  var html='<p>踢腿类型：<strong>'+kickNames[kt]+'</strong> | 训练水平：<strong>'+levelNames[lvl]+'</strong></p>'+
+  var cmp=kh>h?'踢腿高度记录值高于身高':(kh===h?'踢腿高度记录值等于身高':'踢腿高度记录值低于身高');
+  var html='<p>动作记录：<strong>'+kickNames[kt]+'</strong></p>'+
     '<p>腿长使用值：<strong>'+ll.toFixed(1)+' cm</strong>'+(legEstimated?'（按身高 45% 估算；如填具体腿长可改）':'（按输入值）')+'</p>'+
-    '<p>高度比（身高）：<strong>'+ratio.toFixed(1)+'%</strong> <span class="grade-tag '+gradeCls+'">'+grade+'</span></p>'+
+    '<p>高度比（身高）：<strong>'+ratio.toFixed(1)+'%</strong></p>'+
     '<p>高度比（腿长）：<strong>'+legRatio.toFixed(1)+'%</strong></p>'+
-    '<p>估算踢腿角度：<strong>'+angle.toFixed(1)+'°</strong></p>'+
-    '<div class="tip-box tip-info" style="margin-top:8px;">'+advice+'</div>';
-  if(ratio>100 && grade==='优秀'){html+='<div class="tip-box tip-success"><strong>✓ 高度超过身高</strong>：请循序渐进，避免拉伤。</div>';}
-  html+='<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">* 角度估算基于腿长与身高比例，实际踢腿角度受髋关节灵活度影响；等级只是输入高度的分组，不代表柔韧或技术实测。切勿盲目追求高度以免拉伤。</p>';
+    '<p>'+cmp+'（仅数值比较）</p>'+
+    '<div class="tip-box tip-info" style="margin-top:8px;">本页仅做踢腿离地高度的比例换算与记录，不输出关节角度、动作系数、训练水平等级或柔韧度评分；图示为示意，不代表实测关节角度或以身高为上限的比例图。</div>';
   $('result').innerHTML=__maTr(html);
-try{ if(typeof adjustedRatio==='number'&&isFinite(adjustedRatio)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:adjustedRatio,unit:'',bands:[{"lo":100-ease,"hi":Number.MAX_VALUE,"label":{"zh":"优秀","en":"Excellent"},"color":"#065F46"},{"lo":85-ease,"hi":100-ease,"label":{"zh":"良好","en":"Good"},"color":"#84CC16"},{"lo":70-ease,"hi":85-ease,"label":{"zh":"及格","en":"Pass"},"color":"#92400E"},{"lo":50-ease,"hi":70-ease,"label":{"zh":"一般","en":"Fair"},"color":"#F97316"},{"lo":-Number.MAX_VALUE,"hi":50-ease,"label":{"zh":"较弱","en":"Weak"},"color":"#B91C1C"}],min:0,max:Math.max(120,adjustedRatio),title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   window.__KICK_HEIGHT_VALID=true;
-  try{var okEls=document.querySelectorAll('#height,#kickHeight,#legLen');for(var oi=0;oi<okEls.length;oi++){okEls[oi].classList.remove('input-error');}}catch(e1){}
 }
 function renderKickVis(h,kh){
   var vis=$('kickVis');
