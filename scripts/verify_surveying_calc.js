@@ -1572,7 +1572,62 @@ const CASES = [
     expect: ["C1STALE2 OK"],
     ref: "第571批：平差后修改起终点/方式/测段或新增测段，旧判定与高程表仍可导出；现静态控件绑定 input/change、#sections 事件委托 input，变更即 __c1MarkStale 清结果并置 __c1Valid=false，__c1Export 拦截。旧源码无 __c1MarkStale/导出守卫 ⇒ 红。" }
 ,{"slug":"surveying/convert-33","inputs":{"slope":"100","angle":"90"},"expect":["平距 D = 0.0000","坡度 = 未定义","高差 h = 100.0000"],"ref":"第593批：竖直角 90° 时平距归零、坡度未定义，不得输出约 1.6e18% 的有限坡度或分级。"},
-{"slug":"surveying/convert-33","inputs":{"slope":"","angle":"30"},"expect":["请填写斜距 S（米）"],"ref":"第593批：单独清空斜距不得按 0 计算，须逐字段提示。" }
+{"slug":"surveying/convert-33","inputs":{"slope":"","angle":"30"},"expect":["请填写斜距 S（米）"],"ref":"第593批：单独清空斜距不得按 0 计算，须逐字段提示。" },
+{
+  "slug": "surveying/calc-angle-2",
+  "inputs": {
+    "repMode": "accum",
+    "repStart": "10",
+    "repN": "3",
+    "repWrap": "1",
+    "fmtRep": "dec",
+    "repData": "190\n190.06\n189.96"
+  },
+  "clicks": [
+    "calcRep()"
+  ],
+  "expect": [
+    "累积读数模式",
+    "180°00′00″",
+    "有效轮数 = 3"
+  ],
+  "ref": "卡「角度测量-复测累积读数仍按单次角平均」：复测法累积读数模式按每轮 角度=(终读数−起始读数+360×k)÷n 换算。start=10°, n=3, k=1，三行终读数 190/190.06/189.96 → 三个轮角 180/180.02/179.98，均值 180°；不再把 190 等终读数直接当角度平均。"
+},
+{
+  "slug": "surveying/calc-angle-2",
+  "inputs": {
+    "repMode": "accum",
+    "repStart": "",
+    "repN": "3",
+    "repWrap": "0",
+    "fmtRep": "dec",
+    "repData": "90"
+  },
+  "clicks": [
+    "calcRep()"
+  ],
+  "expect": [
+    "请输入与所选读数格式一致的起始读数"
+  ],
+  "ref": "累积读数缺少起始读数时明确报错，不得静默把终读数当角度平均。"
+},
+{
+  "slug": "surveying/calc-angle-2",
+  "inputs": {
+    "repMode": "single",
+    "fmtRep": "dec",
+    "repData": "90\n180\n270",
+    "repN": "1"
+  },
+  "clicks": [
+    "calcRep()"
+  ],
+  "expect": [
+    "180°00′00″",
+    "各次观测残差"
+  ],
+  "ref": "单次角度模式继续保持每行一个独立角值的均值口径（90/180/270 → 180°），不被累积模式混淆。"
+}
 ];
 
 async function main() {
