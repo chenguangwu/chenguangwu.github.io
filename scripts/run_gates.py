@@ -37,7 +37,7 @@ GATES = (
         "expect anti-pattern",
         ("python3", "scripts/check_expect_antipattern.py"),
     ),
-    ("build", ("python3", "_build.py")),
+    ("build", ("python3", "scripts/gate_build_idempotent.py")),
     ("service worker kill switch", ("node", "scripts/verify_sw_kill.cjs")),
     ("clarity privacy integration", ("node", "scripts/verify_clarity_privacy.cjs")),
     ("static tests", ("python3", "_test_static.py")),
