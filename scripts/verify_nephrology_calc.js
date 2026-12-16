@@ -895,8 +895,11 @@ const CASES = [
   "inputs":{"patientAge":"60","patientSex":"male","scr":"800","acr":"30","acrUnit":"mgg"},
   "clicks":["var __o=globalThis.TBKit||{};__o.util=__o.util||{};__o.util.isEn=function(){return false;};__o.chart=__o.chart||{bar:function(){},line:function(){}};__o.matrix=__o.matrix||{table:function(){}};__o.history=__o.history||{record:function(){},mount:function(){},list:function(){return[]}};__o.util.exportTable=__o.util.exportTable||function(){};globalThis.TBKit=__o;calculate();document.getElementById('__tbProbe').textContent='CKD816G5 done';"],
   "expect":["单次估算值不能决定是否启动透析","本工具不自动要求启动","肾内科专科综合评估","CKD816G5 done"],
-  "ref":"第815批：G5 不再凭单次数值直接要求启动透析或假定高钾酸中毒，改为尽快肾科综合评估与共享决策。"
-}];
+  "ref":"第815批：G5 不再凭单次数值直接要求启动透析或假定高钾酸中毒，改为尽快肾科综合评估与共享决策。"}
+,{ slug:"nephrology/hematuria-source", inputs:{"rbcCount":"50","dysmorphic":"80","g1":"8","protein":"1.2"}, expect:["伴随表现未确认已核对","暂不输出来源倾向"], ref:"第834批：未确认伴随表现已核对时不出倾向、不出确定来源诊断；自定义评分未验证。" }
+,{ slug:"nephrology/hematuria-source", inputs:{"rbcCount":"50","dysmorphic":"80","g1":"8","protein":"1.2","featuresAssessed":"assessed"}, expect:["倾向提示：肾小球来源相关特征较多（自定义未验证评分）","自定义未验证条目分：肾小球相关","不能用于确诊肾小球源性血尿"], ref:"第834批：已核对后仅给自定义未验证倾向提示，无确诊/固定检查或治疗建议。" }
+,{ slug:"nephrology/hematuria-source", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/hematuria-source.html','utf8');var bad=['高度提示肾小球源性血尿','高度警惕泌尿系肿瘤','常见于IgA肾病','必要时肾穿刺活检','建议肾内科就诊','需排查：泌尿系感染','糖皮质激素'].filter(function(x){return h.indexOf(x)>=0;});var ok=bad.length===0&&h.indexOf('无痛性肉眼血尿需专科评估')>=0;document.getElementById('__tbProbe').textContent='HEM834 '+((ok)?'OK':'BAD '+bad.join('|'));"], expect:["HEM834 OK"], ref:"第834批：删除确定性肾小球/非肾小球来源分类与固定检查治疗建议。" }
+];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
@@ -921,6 +924,7 @@ async function main() {
     expect: ["KTV812 OK"],
     ref: "第812批：监听语言切换保留输入重绘；非3次不设固定阈值；eKt/V 负值拦截。"
   }
+
 ];
   for (const c of cases) {
     try {
