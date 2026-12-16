@@ -1778,11 +1778,11 @@ const CASES = [
   "slug": "energy/standby-power-calculator",
   "inputs": {
     "elecPrice": "0.58",
-    "standbyHours": "20",
+    "standbyHours": "19",
     "offRatio": "100"
   },
   "clicks": [
-    "appliances.forEach(function(a){document.getElementById('chk-'+a.id).checked=true;document.getElementById('qty-'+a.id).value='1';});document.getElementById('hrs-tv').value='10';document.getElementById('off-tv').value='0';calc();var items=__spLastDetails&&__spLastDetails.items;var tv=items&&items.filter(function(x){return x.name==='电视机';})[0];var stb=items&&items.filter(function(x){return x.name==='机顶盒';})[0];var ok=!!tv&&!!stb&&tv.hours===10&&tv.ratio===0&&tv.ykSave===0&&stb.hours===20&&stb.ratio===1&&Math.abs(tv.dayKwh-0.03)<1e-9&&Math.abs(tv.ykFull-6.351)<1e-6;document.getElementById('__tbProbe').textContent='SPPER '+(ok?'OK':'BAD '+JSON.stringify({tv:tv,stbHours:stb&&stb.hours}));"
+    "appliances.forEach(function(a){document.getElementById('chk-'+a.id).checked=true;document.getElementById('qty-'+a.id).value='1';});document.getElementById('hrs-tv').value='10';document.getElementById('off-tv').value='0';calc();var items=__spLastDetails&&__spLastDetails.items;var tv=items&&items.filter(function(x){return x.name==='电视机';})[0];var stb=items&&items.filter(function(x){return x.name==='机顶盒';})[0];var ok=!!tv&&!!stb&&tv.hours===10&&tv.ratio===0&&tv.ykSave===0&&stb.hours===19&&stb.ratio===1&&Math.abs(tv.dayKwh-0.03)<1e-9&&Math.abs(tv.ykFull-6.351)<1e-6;document.getElementById('__tbProbe').textContent='SPPER '+(ok?'OK':'BAD '+JSON.stringify({tv:tv,stbHours:stb&&stb.hours}));"
   ],
   "expect": [
     "SPPER OK"

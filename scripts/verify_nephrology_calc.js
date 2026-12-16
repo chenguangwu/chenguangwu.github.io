@@ -728,23 +728,23 @@ const CASES = [
 ,
 {
   "slug":"nephrology/nephrotic-syndrome",
-  "clicks":["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/nephrotic-syndrome.html','utf8'); var bad=['Prednisone 60 mg','泼尼松60mg','1 mg/kg/d','1mg/kg/d','甲泼尼龙冲击','血浆置换(I型)','高危者(白蛋白<25g/L)抗凝',' prophylactic antibiotics when necessary']; var hits=bad.filter(function(b){return src.indexOf(b)>=0;}); document.getElementById('__tbProbe').textContent=hits.length?'BAD:'+hits.join(','):'OK';"],
-  "expect":["OK"]
+  "clicks":["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/nephrotic-syndrome.html','utf8'); var bad=['Prednisone 60 mg','泼尼松60mg','1 mg/kg/d','1mg/kg/d','甲泼尼龙冲击','血浆置换(I型)','高危者(白蛋白<25g/L)抗凝',' prophylactic antibiotics when necessary']; var hits=bad.filter(function(b){return src.indexOf(b)>=0;}); document.getElementById('__tbProbe').textContent=hits.length?'NSBADLIST BAD:'+hits.join(','):'NSBADLIST OK';"],
+  "expect":["NSBADLIST OK"]
 },
 {
   "slug":"nephrology/nephrotic-syndrome",
-  "clicks":["document.getElementById('age').value='young';document.getElementById('lm').value='crescent';document.getElementById('em').value='foot_fusion';document.getElementById('onset').value='rapid'; document.getElementById('if').value='negative'; var o=document.getElementById('nsComplete'); if(o) o.checked=true; calc(); var h=document.getElementById('result').innerHTML; var bad=h.indexOf('肾新月体>50%')>=0||h.indexOf('新月体超过半数')>=0; var good=h.indexOf('新月体比例（是否 >50%）本页未采集')>=0; document.getElementById('__tbProbe').textContent=(!bad&&good)?'OK':'BAD:'+(bad?'50':'')+(good?'':'nomsg');"],
-  "expect":["OK"]
+  "clicks":["document.getElementById('age').value='young';document.getElementById('lm').value='crescent';document.getElementById('em').value='foot_fusion';document.getElementById('onset').value='rapid'; document.getElementById('if').value='negative'; var o=document.getElementById('nsComplete'); if(o) o.checked=true; calc(); var h=document.getElementById('result').innerHTML; var bad=h.indexOf('肾新月体>50%')>=0||h.indexOf('新月体超过半数')>=0; var good=h.indexOf('新月体比例（是否 >50%）本页未采集')>=0; document.getElementById('__tbProbe').textContent=(!bad&&good)?'NSNEWC OK':'NSNEWC BAD:'+(bad?'50':'')+(good?'':'nomsg');"],
+  "expect":["NSNEWC OK"]
 },
 {
   "slug":"nephrology/nephrotic-syndrome",
-  "clicks":["document.getElementById('age').value='adult';document.getElementById('if').value='negative';document.getElementById('em').value='foot_fusion';document.getElementById('onset').value='rapid';document.getElementById('lm').value='normal';calc(); var h=document.getElementById('result').innerHTML; document.getElementById('__tbProbe').textContent=(h.indexOf('急进性起病是临床警示而非病理结论')>=0&&h.indexOf('>50%')<0)?'OK':'BAD';"],
-  "expect":["OK"]
+  "clicks":["document.getElementById('age').value='adult';document.getElementById('if').value='negative';document.getElementById('em').value='foot_fusion';document.getElementById('onset').value='rapid';document.getElementById('lm').value='normal';calc(); var h=document.getElementById('result').innerHTML; document.getElementById('__tbProbe').textContent=(h.indexOf('急进性起病是临床警示而非病理结论')>=0&&h.indexOf('>50%')<0)?'NSRPGN OK':'NSRPGN BAD';"],
+  "expect":["NSRPGN OK"]
 },
 {
   "slug":"nephrology/nephrotic-syndrome",
-  "clicks":["document.getElementById('age').value='adult';document.getElementById('lm').value='normal';document.getElementById('em').value='unknown';document.getElementById('onset').value='insidious'; document.getElementById('if').value='negative'; calc(); var h=document.getElementById('result').innerHTML; var n=(h.match(/不是本例的观察结果/g)||[]).length; document.getElementById('__tbProbe').textContent=n>=1?'OK':'BAD:'+n;"],
-  "expect":["OK"]
+  "clicks":["document.getElementById('age').value='adult';document.getElementById('lm').value='normal';document.getElementById('em').value='unknown';document.getElementById('onset').value='insidious'; document.getElementById('if').value='negative'; calc(); var h=document.getElementById('result').innerHTML; var n=(h.match(/不是本例的观察结果/g)||[]).length; document.getElementById('__tbProbe').textContent=n>=1?'NSOBS OK':'NSOBS BAD:'+n;"],
+  "expect":["NSOBS OK"]
 },
 {
   "slug": "nephrology/renal-anemia-epo",
