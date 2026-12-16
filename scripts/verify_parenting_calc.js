@@ -46,7 +46,7 @@ const CASES = [
     "target": "270",
     "ratio": "30"
   },
-  "expect": [ "9 勺奶粉" ],
+  "expect": [ "9 勺 所需奶粉勺数", "不提供温度阈值、杀菌或储存建议" ],
   "ref": "auto-restore"
 },
 {
