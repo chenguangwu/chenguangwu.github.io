@@ -169,8 +169,8 @@ window.__tbIsEnNow = window.__tbIsEnNow || function () {
 
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 说明</div>
-      <div class="formula-eq">所需资金池 ≈ 年支出 / 4%（即约 25 倍年支出）；缺口 = 目标资金池 − 现有资产按收益复利增长后的值</div>
-      <div class="formula-desc">基于 4% 提取法则：退休资金池约为年支出的 25 倍。每月投入按月末计入并按月复利，退休后按年末等额实际购买力支取；月支取为年支取额除以 12，并非逐月支取模拟。</div>
+      <div class="formula-eq">提取率情景目标 = 退休首年支出 ÷ 可调整提取率（默认 4% 经验假设，约 25 倍年支出）；现金流需求 = 按退休年限、通胀与实际收益率贴现的退休首年支出年金现值；两类缺口分别与退休时资产比较</div>
+      <div class="formula-desc">提取率默认 4% 仅为可调整的经验假设（非保证）；页面同时按预期寿命、通胀和退休后收益率估算现金流需求与缺口，两种口径假设不同，结论仅为条件性教育估算。每月投入按月末计入并按月复利，退休后按年末等额实际购买力支取；月支取为年支取额除以 12，并非逐月支取模拟。</div>
     </div>
 <div class="input-row">
       <div>
@@ -213,6 +213,13 @@ window.__tbIsEnNow = window.__tbIsEnNow || function () {
       <div>
         <label for="monthlyExpense">退休后月支出（现值元）</label>
         <input type="number" id="monthlyExpense" value="5000" oninput="calc()" step="any" placeholder="如 5000">
+      </div>
+    </div>
+
+    <div class="input-row">
+      <div>
+        <label for="withdrawRate">提取率情景（年支出 %，经验值可调）</label>
+        <input type="number" id="withdrawRate" value="4" oninput="calc()" step="0.1" min="0.1" max="20" placeholder="如 4">
       </div>
     </div>
 
@@ -423,7 +430,7 @@ function annualWithdrawal(fund, realRate, years) {
 }
 
 function calc() {
-    var __ig=__tbInputGuard(['age', 'retireAge', 'lifeAge', 'currentSavings', 'monthlyContribution', 'returnRate', 'inflation', 'monthlyExpense'],["当前年龄", "退休年龄", "预期寿命", "当前已有储蓄（元）", "每月投入（元）", "年化收益率（%）", "通胀率（%）", "退休后月支出（现值元）"]);if(__ig){clearYearlyOutput(); const __g1=__ig;ToolBox.setResult("resultBox",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+    var __ig=__tbInputGuard(['age', 'retireAge', 'lifeAge', 'currentSavings', 'monthlyContribution', 'returnRate', 'inflation', 'monthlyExpense', 'withdrawRate'],["当前年龄", "退休年龄", "预期寿命", "当前已有储蓄（元）", "每月投入（元）", "年化收益率（%）", "通胀率（%）", "退休后月支出（现值元）", "提取率情景（%）"]);if(__ig){clearYearlyOutput(); const __g1=__ig;ToolBox.setResult("resultBox",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 var age = parseFloat(document.getElementById('age').value) || 0;
   var retireAge = parseFloat(document.getElementById('retireAge').value) || 0;
   var lifeAge = parseFloat(document.getElementById('lifeAge').value) || 0;
@@ -432,6 +439,7 @@ var age = parseFloat(document.getElementById('age').value) || 0;
   var returnRate = parseFloat(document.getElementById('returnRate').value) || 0;
   var inflation = parseFloat(document.getElementById('inflation').value) || 0;
   var monthlyExpense = parseFloat(document.getElementById('monthlyExpense').value) || 0;
+  var withdrawRate = parseFloat(document.getElementById('withdrawRate') && document.getElementById('withdrawRate').value) || 0;
 
   // 先判年龄顺序（基础关系），再做范围与精度校验；全 42 的自动用例仍命中年龄顺序提示。
   if (age >= retireAge || retireAge >= lifeAge) {
@@ -451,6 +459,7 @@ var age = parseFloat(document.getElementById('age').value) || 0;
   else if (!Number.isFinite(monthlyExpense) || monthlyExpense < 0) __rvMsg = '退休后月支出须为非负数（当前 ' + document.getElementById('monthlyExpense').value + '）。';
   else if (!Number.isFinite(returnRate) || returnRate <= -100 || returnRate > 100) __rvMsg = '年化收益率须大于 -100% 且不超过 100%（当前 ' + document.getElementById('returnRate').value + '%）。';
   else if (!Number.isFinite(inflation) || inflation <= -100 || inflation > 30) __rvMsg = '通胀率须大于 -100% 且不超过 30%（当前 ' + document.getElementById('inflation').value + '%）。';
+  else if (!Number.isFinite(withdrawRate) || withdrawRate <= 0 || withdrawRate > 20) __rvMsg = '提取率情景须大于 0% 且不超过 20%（当前 ' + document.getElementById('withdrawRate').value + '%）。';
   if (__rvMsg) {
     clearYearlyOutput();
     document.getElementById('resultBox').innerHTML = '<p style="color:var(--danger);">' + __rvMsg + '</p><p style="font-size:13px;color:var(--text-muted);">⚠ 输入无效，年度明细与导出数据已清空，请修正后再计算。</p>';
@@ -468,7 +477,14 @@ var age = parseFloat(document.getElementById('age').value) || 0;
   var totalRetirementFund = fvCurrent + fvContributions;
 
   var annualExpenseRetire = monthlyExpense * 12 * Math.pow(1 + inf, workYears);
-  var neededFund = annualExpenseRetire / 0.04;
+  var rateScenario = withdrawRate / 100;
+  var neededFund = annualExpenseRetire / rateScenario;
+  // 按寿命、通胀与收益率贴现的等额实际购买力支取所需资金（与提取率经验情景分开呈现）
+  var neededCashflowFund = (function(){
+    if (Math.abs(realReturn) < 1e-12) return annualExpenseRetire * retireYears;
+    return annualExpenseRetire * (1 - Math.pow(1 + realReturn, -retireYears)) / realReturn;
+  })();
+  var cashflowGap = totalRetirementFund - neededCashflowFund;
 
   var realRetirementFund = totalRetirementFund / Math.pow(1 + inf, workYears);
   var monthlyWithdrawal = annualWithdrawal(realRetirementFund, realReturn, retireYears) / 12;
@@ -477,23 +493,26 @@ var age = parseFloat(document.getElementById('age').value) || 0;
   var statusText = '';
   var statusColor = '';
   if (sufficiency >= 100) {
-    statusText = '✅ 资金充足，可以按计划退休';
+    statusText = '📊 提取率情景下目标覆盖率 ≥100%（经验假设估算，不构成退休可行性保证）';
     statusColor = 'var(--success)';
   } else if (sufficiency >= 70) {
-    statusText = '⚠️ 接近目标，建议增加投入或延迟退休';
+    statusText = '⚠️ 接近提取率情景目标（仅为估算，请结合下方现金流缺口判断）';
     statusColor = '#92400E';
   } else {
-    statusText = '❌ 资金不足，需要大幅增加储蓄或调整预期';
+    statusText = '❌ 低于提取率情景目标（仅为估算，需结合现金流缺口与专业顾问评估）';
     statusColor = 'var(--danger)';
   }
 
   var html = '';
   html += '<div class="stat-grid">';
   html += '<div class="stat-card"><div class="val">' + fmtW(totalRetirementFund) + '</div><div class="lbl">退休时资产（名义）</div></div>';
-  html += '<div class="stat-card"><div class="val">' + fmtW(neededFund) + '</div><div class="lbl">所需退休资金（4%法则）</div></div>';
+  html += '<div class="stat-card"><div class="val">' + fmtW(neededFund) + '</div><div class="lbl">提取率情景目标（' + withdrawRate + '% 经验假设）</div></div>';
   html += '<div class="stat-card"><div class="val" style="color:' + statusColor + ';">' + sufficiency.toFixed(1) + '%</div><div class="lbl">资金充足度</div></div>';
+  html += '<div class="stat-card"><div class="val">' + fmtW(neededCashflowFund) + '</div><div class="lbl">现金流需求（按寿命/通胀/收益率）</div></div>';
   html += '<div class="stat-card"><div class="val">' + fmtW(monthlyWithdrawal) + '</div><div class="lbl">退休后月支取（实际）</div></div>';
   html += '</div>';
+  html += '<div class="stat-card" style="margin-top:8px;"><div class="val">' + (cashflowGap >= 0 ? '+' : '') + fmtW(cashflowGap) + '</div><div class="lbl">现金流缺口（退休时资产 − 现金流需求）</div></div>';
+  html += '<p style="font-size:12px;color:var(--text-muted);">提取率情景为可调整的经验假设（如 4% 法则），不是保证；现金流需求按退休年限、通胀与收益率贴现，两者假设不同可能给出不同信号。本页仅为教育估算，不构成财务、投资或退休决策建议。</p>';
 
   html += '<p style="color:' + statusColor + ';margin-top:12px;"><strong>' + statusText + '</strong></p>';
 
@@ -508,7 +527,7 @@ var age = parseFloat(document.getElementById('age').value) || 0;
 
   generateYearlyData(age, retireAge, lifeAge, currentSavings, monthlyContribution, returnRate, inflation);
   drawAssetChart(age, retireAge, lifeAge);
-  renderSensitivity(age, retireAge, lifeAge, currentSavings, monthlyContribution, inflation, monthlyExpense);
+  renderSensitivity(age, retireAge, lifeAge, currentSavings, monthlyContribution, inflation, monthlyExpense, withdrawRate);
   renderYearlyTable();
 }
 
@@ -660,15 +679,15 @@ function drawAssetChart(age, retireAge, lifeAge) {
   }
 }
 
-function renderSensitivity(age, retireAge, lifeAge, currentSavings, monthlyContribution, inflation, monthlyExpense) {
+function renderSensitivity(age, retireAge, lifeAge, currentSavings, monthlyContribution, inflation, monthlyExpense, withdrawRate) {
   var rates = [2, 4, 6, 8, 10];
-  var html = '<table><thead><tr><th>年化收益率</th><th>退休时资产</th><th>资金充足度</th><th>退休后月支取</th><th>状态</th></tr></thead><tbody>';
+  var html = '<table><thead><tr><th>年化收益率</th><th>退休时资产</th><th>资金充足度</th><th>现金流覆盖率</th><th>退休后月支取</th><th>状态</th></tr></thead><tbody>';
 
   var workYears = retireAge - age;
   var retireYears = lifeAge - retireAge;
   var inf = inflation / 100;
   var annualExpenseRetire = monthlyExpense * 12 * Math.pow(1 + inf, workYears);
-  var neededFund = annualExpenseRetire / 0.04;
+  var neededFund = annualExpenseRetire / ((withdrawRate || 4) / 100);
 
   for (var i = 0; i < rates.length; i++) {
     var rate = rates[i];
@@ -680,12 +699,15 @@ function renderSensitivity(age, retireAge, lifeAge, currentSavings, monthlyContr
     var realReturn = (1 + r) / (1 + inf) - 1;
     var monthlyWd = annualWithdrawal(realTotal, realReturn, retireYears) / 12;
     var suff = total / neededFund * 100;
-    var status = suff >= 100 ? '<span style="color:var(--success);">充足</span>' : suff >= 70 ? '<span style="color:var(--warning);">接近</span>' : '<span style="color:var(--danger);">不足</span>';
+    var neededCf = Math.abs(realReturn) < 1e-12 ? annualExpenseRetire * retireYears : annualExpenseRetire * (1 - Math.pow(1 + realReturn, -retireYears)) / realReturn;
+    var cfRatio = neededCf > 0 ? total / neededCf * 100 : 0;
+    var status = suff >= 100 ? '<span style="color:var(--success);">情景达标</span>' : suff >= 70 ? '<span style="color:var(--warning);">情景接近</span>' : '<span style="color:var(--danger);">情景不足</span>';
 
     html += '<tr>';
     html += '<td><strong>' + rate + '%</strong></td>';
     html += '<td>' + fmtW(total) + '</td>';
     html += '<td>' + suff.toFixed(1) + '%</td>';
+    html += '<td>' + cfRatio.toFixed(1) + '%</td>';
     html += '<td>' + fmtW(monthlyWd) + '</td>';
     html += '<td>' + status + '</td>';
     html += '</tr>';

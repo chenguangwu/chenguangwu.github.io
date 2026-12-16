@@ -7490,6 +7490,24 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     expect: ["费用后总成本最低： B 方案","费用后总成本：111309.50 元","费用合计：5000.00 元（一次性 5000.00 + 每月 0.00 × 36）","费用合计：720.00 元（一次性 0.00 + 每月 20.00 × 36）"],
     ref: "卡「贷款对比-不同本金仍直接推荐最低总利息」：同本金同期数按费用后总成本排名。A 4% 36 期利息约 6309.50 + 一次性 5000 = 额外成本 11309.50；B 4.8% 利息约 7538.9 无费用；C 4% 利息约 6309.50 + 20×36=720 元。B 费用后总成本最低，且并列展示一次性/每月费用与费用合计。"
   }
+  ,{
+    slug: "finance/retirement-calculator",
+    inputs: { currentSavings: "100000", monthlyContribution: "5000", returnRate: "5", inflation: "3", retireAge: "60", lifeAge: "90", monthlyExpense: "8000", withdrawRate: "5" },
+    clicks: ["calc();"],
+    expect: ["提取率情景目标（5% 经验假设）","现金流需求（按寿命/通胀/收益率）","现金流缺口（退休时资产 − 现金流需求）","不构成财务、投资或退休决策建议"],
+    ref: "第836批：提取率改为可调整经验情景，并与按寿命/通胀/收益率贴现的现金流需求/缺口分开呈现；不再输出「可以按计划退休」确定性结论。"
+  },{
+    slug: "finance/retirement-calculator",
+    inputs: { withdrawRate: "25" },
+    clicks: ["calc();"],
+    expect: ["提取率情景须大于 0% 且不超过 20%"],
+    ref: "第836批：提取率情景范围校验，超出 0–20% 拒绝计算并清空明细。"
+  },{
+    slug: "finance/retirement-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/retirement-calculator.html','utf8');var ok=h.indexOf('可以按计划退休')<0&&h.indexOf('neededCashflowFund')>=0&&h.indexOf('withdrawRate')>=0&&h.indexOf('不构成财务、投资或退休决策建议')>=0;document.getElementById('__tbProbe').textContent='RET836 '+((ok)?'OK':'BAD');"],
+    expect: ["RET836 OK"],
+    ref: "第836批：源码守卫——删除确定性退休可行性结论，保留可调提取率与现金流缺口双口径。"
+  }
 ];
 
 // ---------------------------------------------------------------- main
