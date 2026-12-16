@@ -814,7 +814,7 @@ const CASES = [
   slug: "food/stats-ingredient",
   inputs: {"data": "黑麦面包,80,6.5"},
   expect: ["5.20", "20.80", "自定义标签值"],
-  ref: "第三列自定义每百克纤维：80 g × 6.5/100 = 5.20 g；占 25 g 推荐 = 20.80%；口径列标「自定义标签值」。库值不含黑麦面包，旧实现会跳过并列未收录。"
+  ref: "第三列自定义每百克纤维：80 g × 6.5/100 = 5.20 g；占 25 g 推荐 = 20.80%；口径列标「自定义标签值」。内置参考不含黑麦面包，旧实现会跳过并列未收录。"
 },
 {
   slug: "food/stats-ingredient",
@@ -885,10 +885,10 @@ const CASES = [
 {
   slug: "food/food-calculator",
   clicks: [
-    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var seg=h.slice(h.indexOf('var calorieData'),h.indexOf('function addCalorieRow'));var dataOk=/state:/.test(seg)&&calorieData.length===12&&calorieData.every(function(x){return x.state&&typeof x.kcal==='number';});var opt=buildCalorieOptions(0);var optOk=opt.indexOf('熟米饭')>=0&&opt.indexOf('自定义（包装营养表）')>=0&&(opt.match(/<option/g)||[]).length===13;var srcOk=h.indexOf('库值')>=0&&h.indexOf('自填')>=0&&h.indexOf('状态/口径')>=0&&h.indexOf('>来源<')>=0;document.getElementById('__tbProbe').textContent='CALSTATE '+(dataOk&&optOk&&srcOk?'OK':'BAD data='+dataOk+' opt='+optOk+' src='+srcOk);"
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var seg=h.slice(h.indexOf('var calorieData'),h.indexOf('function addCalorieRow'));var dataOk=/state:/.test(seg)&&calorieData.length===12&&calorieData.every(function(x){return x.state&&typeof x.kcal==='number';});var opt=buildCalorieOptions(0);var optOk=opt.indexOf('熟米饭')>=0&&opt.indexOf('自定义（包装营养表）')>=0&&(opt.match(/<option/g)||[]).length===13;var srcOk=h.indexOf('内置参考')>=0&&h.indexOf('自填')>=0&&h.indexOf('状态/口径')>=0&&h.indexOf('>来源<')>=0;document.getElementById('__tbProbe').textContent='CALSTATE '+(dataOk&&optOk&&srcOk?'OK':'BAD data='+dataOk+' opt='+optOk+' src='+srcOk);"
   ],
   expect: ["CALSTATE OK"],
-  ref: "第6批·食材状态/来源标注：calorieData 12 项库值每项带 state（生熟干湿口径）与数值；buildCalorieOptions 产出 12 库值 + 1 自定义共 13 个 option，首项标注熟米饭，末项为自定义（包装营养表）；源码断言结果表含「状态/口径」「来源」列并区分库值/自填。桩 DOM 不解析动态食材行，自定义行录入包装值的真实计算由 Puppeteer 真机覆盖。"
+  ref: "第6批·食材状态/来源标注：calorieData 12 项内置参考每项带 state（生熟干湿口径）与数值；buildCalorieOptions 产出 12 内置参考 + 1 自定义共 13 个 option，首项标注熟米饭，末项为自定义（包装营养表）；源码断言结果表含「状态/口径」「来源」列并区分内置参考/自填。桩 DOM 不解析动态食材行，自定义行录入包装值的真实计算由 Puppeteer 真机覆盖。"
 },
 {
   slug: "food/nutrition-calculator",
