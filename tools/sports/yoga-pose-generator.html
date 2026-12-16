@@ -202,7 +202,28 @@
         <label style="display:flex;align-items:center;gap:8px;font-weight:500;"><input type="checkbox" id="allowRelax" onchange="generate()" style="width:auto;"> 重点体式不足 5 个时允许放宽重点</label>
       </div>
     </div>
-    <div class="info-box" style="margin-top:8px;font-size:12px;">ℹ️ 难度与重点筛选仅作用于主体序列：热身固定为猫牛式、山式（活动脊柱、建立站姿根基），放松固定为婴儿式、摊尸式（放松背部、整合练习），二者不受所选难度或重点约束；如其中某个体式对你不适合，可自行替换为熟悉的同类热身/放松体式。</div>
+    <div class="input-row">
+      <div>
+        <label for="warmupMode">热身编排 (可选)</label>
+        <select id="warmupMode" onchange="generate()">
+          <option value="default" selected>默认：猫牛式 + 山式</option>
+          <option value="catcow">仅猫牛式</option>
+          <option value="mountain">仅山式</option>
+          <option value="none">不安排固定热身</option>
+        </select>
+      </div>
+      <div>
+        <label for="cooldownMode">放松编排 (可选)</label>
+        <select id="cooldownMode" onchange="generate()">
+          <option value="default" selected>默认：婴儿式 + 摊尸式</option>
+          <option value="child">仅婴儿式</option>
+          <option value="savasana">仅摊尸式</option>
+          <option value="twist">仰卧扭转 + 摊尸式</option>
+          <option value="none">不安排固定放松</option>
+        </select>
+      </div>
+    </div>
+    <div class="info-box" style="margin-top:8px;font-size:12px;">ℹ️ 难度与重点筛选仅作用于主体序列；热身与放松编排可在上方单独选择（默认猫牛式+山式 / 婴儿式+摊尸式），也可选择单项或“不安排固定热身/放松”以避开不适合的体式，所选内容会同步反映在序列摘要与导出中。如仍有不适，请以熟悉且安全的同类体式替代，或咨询专业瑜伽老师。</div>
 
     <div class="toolbar">
       <div id="yoga_pose_generatorPresets"></div>
@@ -415,9 +436,13 @@ function generate() {
     return;
   }
 
-  // Always include warmup and cooldown
-  var warmup = POSES.filter(function(p) { return p.name === '猫牛式' || p.name === '山式'; });
-  var cooldown = POSES.filter(function(p) { return p.name === '婴儿式' || p.name === '摊尸式'; });
+  // Warmup and cooldown are selectable (defaults: cat-cow + mountain / child + savasana); 'none' skips the fixed block
+  var warmupMode=(document.getElementById('warmupMode')&&document.getElementById('warmupMode').value)||'default';
+  var cooldownMode=(document.getElementById('cooldownMode')&&document.getElementById('cooldownMode').value)||'default';
+  var warmNames=warmupMode==='catcow'?['猫牛式']:warmupMode==='mountain'?['山式']:warmupMode==='none'?[]:['猫牛式','山式'];
+  var coolNames=cooldownMode==='child'?['婴儿式']:cooldownMode==='savasana'?['摊尸式']:cooldownMode==='twist'?['仰卧扭转','摊尸式']:cooldownMode==='none'?[]:['婴儿式','摊尸式'];
+  var warmup = POSES.filter(function(p) { return warmNames.indexOf(p.name)>=0; });
+  var cooldown = POSES.filter(function(p) { return coolNames.indexOf(p.name)>=0; });
 
   // Build sequence
   var sequence = [];
@@ -501,7 +526,7 @@ function renderSequence(sequence, meta) {
   }
   var warmCount=sequence.filter(function(p){return p.phase==='热身';}).length;
   var coolCount=sequence.filter(function(p){return p.phase==='放松';}).length;
-  html += (en?'<div class="info-box" style="margin-bottom:10px;font-size:12px;">This sequence has three parts: warm-up ('+warmCount+' poses), main body, and cool-down ('+coolCount+' poses). The warm-up and cool-down are fixed and are not filtered by the difficulty/focus above; only the main poses are selected by your criteria.</div>':'<div class="info-box" style="margin-bottom:10px;font-size:12px;">本序列由热身（'+warmCount+' 式）、主体、放松（'+coolCount+' 式）三段组成；热身与放松为固定编排，不参与上方难度/重点筛选，主体体式才按所选条件抽取。</div>');
+  html += (en?'<div class="info-box" style="margin-bottom:10px;font-size:12px;">This sequence has three parts: warm-up ('+warmCount+' poses), main body, and cool-down ('+coolCount+' poses). The warm-up and cool-down follow the selectors above (including no fixed block) and are not filtered by difficulty/focus; only the main poses are selected by your criteria.</div>':'<div class="info-box" style="margin-bottom:10px;font-size:12px;">本序列由热身（'+warmCount+' 式）、主体、放松（'+coolCount+' 式）三段组成；热身与放松按上方下拉框选择编排（可选“不安排固定”），不参与难度/重点筛选，主体体式才按所选条件抽取。</div>');
 
   // Pose cards
   var num = 0;
