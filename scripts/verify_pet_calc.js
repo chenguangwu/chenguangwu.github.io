@@ -448,7 +448,7 @@ const CASES = [
 {
   "slug": "pet/pet-feeding-calc",
   "clicks": [
-    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pet/pet-feeding-calc.html','utf8');var ok=h.indexOf('gramTxt(dailyGrams)')>=0&&h.indexOf('gramTxt(perMeal)')>=0&&h.indexOf('Math.round(dailyGrams)')<0;document.getElementById('__tbProbe').textContent='FC1 gram='+(ok?'1':'0');"
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pet/pet-feeding-calc.html','utf8');var ok=h.indexOf('不提供生命阶段/活动量能量系数、DER、每日克数或餐次安排')>=0&&h.indexOf('dailyGrams')<0&&h.indexOf('s.factor')<0;document.getElementById('__tbProbe').textContent='FC1 gram='+(ok?'1':'0');"
   ],
   "expect": ["FC1 gram=1"],
   "ref": "极小非零需求不静默变 0 g：源码断言日总量与每餐量走 gramTxt（<1g 保留一位小数），不再用 Math.round 把正需求抹成 0 g；旧实现三处 Math.round(perMeal/dailyGrams)。"
@@ -456,7 +456,7 @@ const CASES = [
 {
   "slug": "pet/pet-feeding-calc",
   "clicks": [
-    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pet/pet-feeding-calc.html','utf8');var ok=h.indexOf('6月以下幼猫 2.5、6–12月 1.8')>=0&&h.indexOf('4–12月 1.8')<0;document.getElementById('__tbProbe').textContent='FC2 stage='+(ok?'1':'0');"
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pet/pet-feeding-calc.html','utf8');var ok=h.indexOf('不再套用未经兽医营养核验的阶段/活动系数')>=0&&h.indexOf('6月以下幼猫 2.5')<0&&h.indexOf('×')>=0;document.getElementById('__tbProbe').textContent='FC2 stage='+(ok?'1':'0');"
   ],
   "expect": ["FC2 stage=1"],
   "ref": "猫龄阶段说明与选项分段对齐：公式框改为「6月以下 2.5 / 6–12月 1.8」，与 CAT_STAGES 选项分段一致；旧说明写「4–12月 1.8」，与 6 月分界的选项不符。系数临床依据留待兽医营养复核。"
