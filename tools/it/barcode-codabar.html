@@ -321,9 +321,21 @@ function downloadBarcodePNG(){
   if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast('PNG 已下载','success');
 }
 window.__codabarValid=false;window.__codabarState=null;
+function clearCodabarChart(){var el=document.getElementById('barcode_codabarChart');if(el)el.innerHTML='';}
+function renderCodabarChart(en,bits){
+  try{
+    if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar||!bits) return;
+    var c={nb:0,wb:0,ns:0,ws:0};
+    for(var i=0;i<bits.length;i++){
+      var wide=bits[i]==='W', bar=(i%2===0);
+      if(bar){if(wide)c.wb++;else c.nb++;}else{if(wide)c.ws++;else c.ns++;}
+    }
+    TBKit.chart.bar('#barcode_codabarChart',{title:en?'Codabar module composition':'Codabar 编码单元构成',height:200,labels:[en?'Narrow bar':'窄条',en?'Wide bar':'宽条',en?'Narrow space':'窄空',en?'Wide space':'宽空'],series:[{name:en?'Count':'数量',data:[c.nb,c.wb,c.ns,c.ws]}]});
+  }catch(e){}
+}
 function generate(){
   const raw=(document.getElementById('data').value||'').trim().toUpperCase();
-  window.__codabarValid=false;window.__codabarState=null;
+  window.__codabarValid=false;window.__codabarState=null;clearCodabarChart();
   if(!raw){const __h0='<p style="color:var(--danger)" data-zh="请输入 Codabar 内容">Please enter Codabar content.</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;return;}
   const built=buildCodabar(raw);
   if(built.error){
@@ -361,8 +373,9 @@ function generate(){
     label.className='bar-text';
     label.textContent=__label;
     out.appendChild(label);
-    window.__codabarState={text:__label,bits:bits.length,barsWidth:total,quiet:quiet,width:canvas.width,height:h};
+    window.__codabarState={text:__label,bits:bits.length,bitsText:bits,barsWidth:total,quiet:quiet,width:canvas.width,height:h};
     window.__codabarValid=true;
+    renderCodabarChart(__cbEn(),bits);
   }catch(err){
     window.__codabarValid=false;window.__codabarState=null;window.__codabarGeometry=null;
     document.getElementById('output').innerHTML='<p style="color:var(--danger)">'+String((err&&err.message)||err).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</p>';
@@ -439,7 +452,7 @@ function __barcode_codabarRender(keys,rk,en){
             }catch(e2){}
             __barcode_codabar_skip=false;
         });
-        var cv=document.getElementById('barcode_codabarChart'); if(cv) cv.innerHTML='';
+        if(window.__codabarValid&&window.__codabarState)renderCodabarChart(en,window.__codabarState.bitsText);else clearCodabarChart();
     }catch(e3){}
 }
 function __barcode_codabarExtras(){
@@ -498,7 +511,7 @@ var __barcode_codabar_f0=(typeof generate==='function')?generate:null;
 if(__barcode_codabar_f0){
     generate=function(){ var __r=__barcode_codabar_f0.apply(null,arguments); try{ __barcode_codabarExtras(); }catch(e){} return __r; };
 }
-function __barcode_codabarBoot(){ try{ __barcode_codabarPresets(); }catch(e){} }
+function __barcode_codabarBoot(){ try{ __barcode_codabarPresets(); }catch(e){} if(window.__codabarValid&&window.__codabarState)renderCodabarChart(__cbEn(),window.__codabarState.bitsText); }
 if (document.readyState && document.readyState !== 'loading') __barcode_codabarBoot();
 else document.addEventListener('DOMContentLoaded', __barcode_codabarBoot);
 </script>

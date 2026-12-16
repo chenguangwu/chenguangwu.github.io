@@ -223,7 +223,16 @@
   </div>
 </div>
 <script>
+function clearBmrChart(){var el=document.getElementById('bmr_calculatorChart');if(el)el.innerHTML='';}
+function renderBmrChart(en,bmr){
+  try{
+    if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar) return;
+    var acts=[[en?'Sedentary':'久坐',1.2],[en?'Light activity':'轻度活动',1.375],[en?'Moderate activity':'中度活动',1.55],[en?'Very active':'高度活动',1.725],[en?'Extra active':'极高活动',1.9]];
+    TBKit.chart.bar('#bmr_calculatorChart',{title:en?'Daily calorie needs by activity level (TDEE)':'按活动水平估算的每日热量需求（TDEE）',height:220,labels:acts.map(function(a){return a[0];}),series:[{name:en?'kcal/day':'kcal/天',data:acts.map(function(a){return Math.round(bmr*a[1]);})}]});
+  }catch(e){}
+}
 function calc(){
+  clearBmrChart();
   var __hcEn = !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   const weight = +document.getElementById('weight').value || 0;
   const height = +document.getElementById('height').value || 0;
@@ -231,6 +240,7 @@ function calc(){
   const sex = +document.getElementById('sex').value || 0;
   // BMRCLR：四项必填 + 性别必选；旧实现空值直接算出 -161 kcal/天 这种荒谬结果
   if(!(weight>0)||!(height>0)||!(age>0)||!(sex===1||sex===2)){
+    window.__bmrLastValue=0;
     document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 体重、身高、年龄须为正数，性别须为 1（男）或 2（女）；请核对输入后再估算。</p>';
     if(typeof window!=='undefined'&&typeof window.__bmrOrganUpdate==='function') window.__bmrOrganUpdate();
     return;
@@ -238,6 +248,7 @@ function calc(){
   let html = '';
   const __v = (10*weight + 6.25*height - 5*age + (sex===1?5:-161));
   if(!isFinite(__v)||__v<=0){
+    window.__bmrLastValue=0;
     document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 该组正数输入的公式结果非正，超出 Mifflin-St Jeor 式的合理解释范围；不输出代谢或器官能耗估算，请核对身高、体重与年龄。</p>';
     if(typeof window.__bmrOrganUpdate==='function') window.__bmrOrganUpdate();
     return;
@@ -245,6 +256,8 @@ function calc(){
   html += '<p>BMR：<strong style="font-size:18px;color:var(--primary);">'+__v.toFixed(0)+'</strong> '+(__hcEn?'kcal/day':'kcal/天')+'</p>';
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   if(typeof window!=='undefined'&&typeof window.__bmrOrganUpdate==='function') window.__bmrOrganUpdate();
+  window.__bmrLastValue=__v;
+  renderBmrChart(__hcEn,__v);
 }
 function copyResult() {
   const txt = document.getElementById('result').innerText;
@@ -399,7 +412,7 @@ var __bmr_calculator_f0=(typeof calc==='function')?calc:null;
 if(__bmr_calculator_f0){
     calc=function(){ var __r=__bmr_calculator_f0.apply(null,arguments); try{ __bmr_calculatorExtras(); }catch(e){} return __r; };
 }
-function __bmr_calculatorBoot(){ try{ __bmr_calculatorPresets(); }catch(e){} }
+function __bmr_calculatorBoot(){ try{ __bmr_calculatorPresets(); }catch(e){} if(window.__bmrLastValue>0){var en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());renderBmrChart(en,window.__bmrLastValue);} }
 if (document.readyState && document.readyState !== 'loading') __bmr_calculatorBoot();
 else document.addEventListener('DOMContentLoaded', __bmr_calculatorBoot);
 </script>
