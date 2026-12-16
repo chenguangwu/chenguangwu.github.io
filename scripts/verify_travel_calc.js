@@ -1139,7 +1139,18 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = (only.length ? CASES.filter((c) => c && only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES).filter(Boolean);
-  let pass = 0; const fails = []; const __legacyCases = [];
+  let pass = 0; const fails = []; const __legacyCases = [,
+{
+  "slug": "travel/passport-validator",
+  "clicks": [
+    "var key='tbk_hist_'+location.pathname;\nlocalStorage.setItem(key,JSON.stringify([{t:123,d:{input:'E12345678','结果':'输入：E12345678 长度9 合格',__tbScore:1}},{t:456,d:{'结果':'证件号 G7654321X 格式正确',__tbScore:1}}]));\nvar n=__passport_validatorSanitizeHistory();\nvar raw=localStorage.getItem(key)||''; var a=JSON.parse(raw||'[]');\nvar ok=n===1&&a.length===2&&!('input' in a[0].d)&&raw.indexOf('E12345678')<0&&raw.indexOf('G7654321X')<0&&a[0].d['结果'].indexOf('已脱敏')>=0&&a[0].d.__tbPrivacyRedacted===1&&a[0].d.__tbScore===1&&a[1].d.__tbScore===1;\ndocument.getElementById('__tbProbe').textContent='PASSPORTMIGRATE '+(ok?'OK':'BAD '+raw);"
+  ],
+  "expect": [
+    "PASSPORTMIGRATE OK"
+  ],
+  "ref": "卡「护照格式检查-存量明文历史迁移」：旧版历史记录的 input 字段与结果摘要中的护照号在加载/渲染/导出前自动脱敏清除并回写本地存储，同时保留时间、非敏感结论与分数；源数组与容错旧记录均覆盖。"
+}
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
