@@ -5703,6 +5703,17 @@ async function main() {
     expect: ["ROSTER OK"],
     ref: "复核失败：含名单快照直接进入本地历史。现默认关闭保存，历史以“未保存名单”替代姓名；显式勾选才保存原始名单，另有清除本地历史按钮。" }
 
+,
+{
+  "slug": "life/cycle-pruning-lawn",
+  "clicks": [
+    "var mk=function(cl,start,freq){lawnClimate=cl;return {id:9,name:'t',type:'cool',start:start,cycles:{mow:freq,fertilize:freq}};};\nlawnClimate='north';var a=fmtDate(getNextDate(mk('north','2026-11-25',10),'mow'));\nvar b=fmtDate(getNextDate(mk('north','2026-11-20',10),'mow'));\nvar c=fmtDate(getNextDate(mk('south','2026-05-25',10),'mow'));\nvar d=fmtDate(getNextDate(mk('tropical','2026-05-25',10),'mow'));\nvar e=fmtDate(getNextDate(mk('north','2026-12-20',10),'fertilize'));\nvar water=fmtDate(getNextDate(mk('north','2026-11-25',10),'water'));\nlawnClimate='north';\nvar ok=a==='2027-03-01'&&b==='2026-11-30'&&c==='2026-09-01'&&d==='2026-06-04'&&e==='2027-03-01'&&water==='2026-12-05';\ndocument.getElementById('__tbProbe').textContent='LAWNDORM '+(ok?'OK':'BAD '+[a,b,c,d,e,water].join(','));"
+  ],
+  "expect": [
+    "LAWNDORM OK"
+  ],
+  "ref": "卡「草坪养护周期-跨休眠季排期未处理」：修剪/施肥未来到期日落入休眠季时顺延至休眠结束次日（北 12 月→次年 3/1、1–2 月→当年 3/1；南 6–8 月→9/1），休眠季前边界 11/30 保持，热带不调整，浇水不暂停；12 月起始顺延至次年 3/1。"
+}
 ];
   for (const c of cases) {
     try {
