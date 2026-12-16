@@ -167,7 +167,11 @@
     <div class="input-row">
       <div><label for="hco3">HCO3- (mmol/L, 22-26)</label><input type="number" id="hco3" value="24" step="0.1" oninput="analyze()" placeholder="如 24"></div>
       <div><label for="pao2">PaO2 (mmHg, 80-100)</label><input type="number" id="pao2" value="90" step="0.1" oninput="analyze()" placeholder="如 90"></div>
-      <div><label for="fio2">吸入氧浓度 FiO2 (%)</label><input type="number" id="fio2" value="21" min="15" max="100" step="1" oninput="analyze()" placeholder="air = 21"></div>
+      <div><label for="fio2">吸入氧浓度 FiO2 (%)</label><input type="number" id="fio2" value="21" min="21" max="100" step="1" oninput="analyze()" placeholder="air = 21"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="sampleType">样本类型</label><select id="sampleType" onchange="analyze()"><option value="arterial">动脉血</option><option value="venous">静脉血</option><option value="capillary">毛细血管血</option><option value="unknown">未知</option></select></div>
+      <div><label for="o2Status">吸氧状态</label><select id="o2Status" onchange="analyze()"><option value="room_air">吸空气（未吸氧，FiO2 21%）</option><option value="supplemental">补充氧（FiO2 > 21%）</option><option value="unknown">未知</option></select></div>
     </div>
     <div class="input-row">
       <div><label for="na">Na+ (mmol/L)</label><input type="number" id="na" value="140" step="0.1" oninput="analyze()" placeholder="如 140"></div>
@@ -270,7 +274,7 @@
 <script>
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 
-var BGA_INVALID_MSG='请填写有效范围：pH 6.5–8.0、PaCO2 5–120 mmHg、HCO3 1–60 mmol/L、FiO2 15–100%。';
+var BGA_INVALID_MSG='请填写有效范围：pH 6.5–8.0、PaCO2 5–120 mmHg、HCO3 1–60 mmol/L、FiO2 21–100%。';
 var __bgaValid=true;
 
 function loadExample(type){
@@ -282,7 +286,7 @@ function loadExample(type){
 
 function analyze(){
   var ph=num('ph'), paco2=num('paco2'), hco3=num('hco3'), pao2=num('pao2'), na=num('na'), cl=num('cl'), fio2=num('fio2');
-  if(!(ph>=6.5&&ph<=8.0)||!(paco2>=5&&paco2<=120)||!(hco3>=1&&hco3<=60)||!(fio2>=15&&fio2<=100)){
+  if(!(ph>=6.5&&ph<=8.0)||!(paco2>=5&&paco2<=120)||!(hco3>=1&&hco3<=60)||!(fio2>=21&&fio2<=100)){
     __bgaValid=false;
     var __r=document.getElementById('result');
     if(__r) __r.innerHTML='<p style="color:var(--danger)">'+BGA_INVALID_MSG+'</p>';
@@ -308,10 +312,10 @@ function analyze(){
     else if(hco3>26){ primary='代谢性碱中毒'; primaryDesc='HCO3升高导致pH升高，原发为代谢性碱中毒。'; }
     else { primary='混合性碱中毒'; primaryDesc='pH高但需进一步判断。'; }
   } else {
-    if(paco2>45 && hco3<22){ primary='混合性酸碱失衡（方向待定）'; primaryDesc='pH正常但PaCO2升高、HCO3降低，呼酸与代酸方向相反、可能互相抵消；不能判为正常，需结合 AG、代偿公式与病史。'; }
+    if(paco2>45 && hco3<22){ primary='混合性酸碱失衡（方向待定）'; primaryDesc='pH正常但PaCO2升高、HCO3降低，呼酸与代酸均为酸化方向（方向一致，并非互相抵消）；pH 仍正常提示可能存在其他碱化过程或混合失衡，不能判为正常，需结合 AG、代偿公式与病史。'; }
     else if(paco2<35 && hco3<22){ primary='混合/代偿方向待定'; primaryDesc='pH正常但PaCO2与HCO3均降低：可能是代酸经呼吸代偿，也可能是呼碱经肾代偿；需结合 AG 与病史，不能直接判为呼碱。'; }
     else if(paco2>45 && hco3>26){ primary='呼吸性酸中毒+代偿（需排除合并代碱）'; primaryDesc='pH正常但PaCO2和HCO3均升高，符合完全代偿性呼酸；若HCO3升高超出代偿预期，需考虑合并代谢性碱中毒。'; }
-    else if(paco2<35 && hco3>26){ primary='混合性酸碱失衡（方向待定）'; primaryDesc='pH正常但PaCO2降低、HCO3升高，呼碱与代碱方向相反、可能互相抵消；需结合病史与 AG。'; }
+    else if(paco2<35 && hco3>26){ primary='混合性酸碱失衡（方向待定）'; primaryDesc='pH正常但PaCO2降低、HCO3升高，呼碱与代碱均为碱化方向（方向一致，并非互相抵消）；pH 仍正常提示可能存在其他酸化过程或混合失衡，需结合病史与 AG。'; }
     else if(paco2>45){ primary='呼吸性酸中毒（pH 正常，代偿或急性）'; primaryDesc='pH正常但PaCO2升高，HCO3尚在参考范围；可能为急性呼酸或代偿尚不充分，需结合病程。'; }
     else if(paco2<35){ primary='呼吸性碱中毒（pH 正常，代偿或急性）'; primaryDesc='pH正常但PaCO2降低，HCO3尚在参考范围；可能为急性呼碱或代偿尚不充分，需结合病程。'; }
     else if(hco3<22){ primary='代谢性酸中毒（pH 正常，完全代偿可能）'; primaryDesc='pH正常但HCO3降低；如 PaCO2 相应降低，提示呼吸代偿，需结合 AG 判断。'; }
@@ -321,13 +325,21 @@ function analyze(){
 
   var expPh=6.1+Math.log10(hco3/(0.03*paco2));
   var phGap=Math.abs(ph-expPh);
+  var inconsistent = phGap>0.08;
+  if(inconsistent){
+    primary='输入数据不一致，暂不输出酸碱分型';
+    primaryDesc='按 Henderson–Hasselbalch 由 HCO3/PaCO2 反推 pH 约 '+expPh.toFixed(2)+'，与实测 pH '+ph+' 相差 '+phGap.toFixed(2)+'（>0.08）。请先核对标本类型、采样、送检与仪器；不一致时不下确定性分型或代偿结论。';
+    phColor='#92400E';
+  }
   html += '<div class="diag-box" style="background:var(--result-bg);border-color:'+phColor+';">';
   html += '<div class="diag-title" style="color:'+phColor+';">'+primary+'</div>';
   html += '<div class="diag-detail">'+primaryDesc+'</div></div>';
-  if(phGap>0.08){html += '<div class="tip-box tip-error" style="margin-top:8px;">⚠ 输入一致性提示：按 Henderson–Hasselbalch 由 HCO3/PaCO2 反推 pH 约 '+expPh.toFixed(2)+'，与实测 pH '+ph+' 相差 '+phGap.toFixed(2)+'。请核对标本类型、采样与仪器，差值较大时不宜直接按本页分型下结论。</div>';}
+  if(inconsistent){html += '<div class="tip-box tip-error" style="margin-top:8px;">⚠ 输入一致性提示：请核对标本类型、采样与仪器，差值较大时不宜直接按本页分型下结论。</div>';}
 
   // Step 3: compensation analysis
-  var compHtml = '<h3 style="font-size:14px;margin:16px 0 8px;">代偿评估</h3>';
+  var compHtml = '';
+  if(!inconsistent){
+  compHtml = '<h3 style="font-size:14px;margin:16px 0 8px;">代偿评估</h3>';
   if(primary.indexOf('代谢性酸中毒')<0 && na>0 && cl>0){
     var ag0 = na - cl - hco3;
     compHtml += '<div class="result-box"><p><strong>阴离子间隙 AG</strong> = '+na+' - '+cl+' - '+hco3+' = <strong>'+ag0.toFixed(1)+'</strong> mmol/L'+((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'; AG >12 suggests high-anion-gap metabolic acidosis, which can explain a normal pH with low HCO3.':'；AG>12 提示 AG 增高型代酸，可解释 pH 正常但 HCO3 降低的情况。')+'</p></div>';
@@ -385,13 +397,28 @@ function analyze(){
     else compHtml += '<p style="color:var(--success);">实测HCO3符合慢性呼碱代偿（预期 '+chronicHco3b.toFixed(1)+' ±3）。</p>';
     compHtml += '</div>';
   }
+  }
   html += compHtml;
 
   // Oxygenation
+  var sampleType='arterial', o2StatusSel='room_air';
+  try{ sampleType=document.getElementById('sampleType').value||'unknown'; o2StatusSel=document.getElementById('o2Status').value||'unknown'; }catch(e){ sampleType='unknown'; o2StatusSel='unknown'; }
   if(pao2>0){
     var o2Status,o2Color,o2Detail;
     var pf=pao2/(fio2/100);
-    if(fio2>21){
+    if(sampleType!=='arterial'){
+      o2Status='氧合结论不适用（非动脉血或样本类型未知）'; o2Color='#92400E';
+      o2Detail='当前样本类型：'+(sampleType==='venous'?'静脉血':sampleType==='capillary'?'毛细血管血':'未知')+'。PaO2<60 的呼吸衰竭阈值仅适用于动脉血；非动脉血或样本类型未知时仅显示 P/F 计算值 '+pf.toFixed(0)+' mmHg，不下氧合诊断。';
+    } else if(o2StatusSel==='unknown'){
+      o2Status='吸氧状态未知，暂不判断氧合是否达呼衰阈值'; o2Color='#92400E';
+      o2Detail='PaO2/FiO2 = '+pf.toFixed(0)+' mmHg。未确认实际吸氧状态时不能套用吸空气 PaO2<60 阈值；请先核实吸氧状态与样本。';
+    } else if(o2StatusSel==='room_air' && fio2>21){
+      o2Status='吸氧状态与 FiO2 不一致，请核对'; o2Color='#92400E';
+      o2Detail='已选吸空气但 FiO2 = '+fio2+'%（>21%），无法判定实际吸氧状态；请统一选择后重算。';
+    } else if(o2StatusSel==='supplemental' && fio2<=21){
+      o2Status='补充氧状态与 FiO2 不一致，请核对'; o2Color='#92400E';
+      o2Detail='已选补充氧但 FiO2 ≤21%，无法计算 P/F 及呼衰阈值；补充氧时请填写实际 FiO2（>21%）。';
+    } else if(fio2>21){
       o2Status='补充氧下氧合（PaO2 阈值不直接适用）'; o2Color=pf<300?'#B91C1C':'#92400E';
       o2Detail='FiO2 '+fio2+'%，PaO2/FiO2 = '+pf.toFixed(0)+' mmHg。PaO2<60 的呼衰阈值仅适用于吸空气（FiO2 21%）；补充氧时需结合 P/F 比值、ARDS 柏林标准与临床。';
     } else {

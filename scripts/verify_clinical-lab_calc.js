@@ -1132,7 +1132,7 @@ const CASES = [
   },
   {
     slug: "clinical-lab/blood-gas-analysis",
-    inputs: { ph: "7.20", paco2: "50", hco3: "10", pao2: "90", na: "140", cl: "100" },
+    inputs: { ph: "7.15", paco2: "60", hco3: "20", pao2: "90", na: "140", cl: "100" },
     expect: ["HCO3低于预期，合并代谢性酸中毒。"],
     ref: '独立复算：pH7.20/PaCO2 50→呼酸，ΔPaCO2=10，慢性预期HCO3=27.5，实测10远低于→合并代酸。锚取混合失衡结论串，默认态无。'
   },
@@ -1145,13 +1145,13 @@ const CASES = [
   {
     slug: "clinical-lab/blood-gas-analysis",
     inputs: { ph: "", paco2: "60", hco3: "30", pao2: "90", na: "140", cl: "100" },
-    expect: ["请填写有效范围：pH 6.5–8.0、PaCO2 5–120 mmHg、HCO3 1–60 mmol/L、FiO2 15–100%。"],
+    expect: ["请填写有效范围：pH 6.5–8.0、PaCO2 5–120 mmHg、HCO3 1–60 mmol/L、FiO2 21–100%。"],
     ref: 'L-N3 缺项清空：pH 空值 ⇒ num() 归零 ⇒ analyze 走无效分支，清空 #result 后输出缺项提示；修复前直接 return，首屏/上次判读（正常酸碱平衡）滞留。默认 pH=7.40 全项有效 ⇒ 提示串零交集，判别器把 ph 换回 7.40 即失配。'
   },
   {
     slug: "clinical-lab/blood-gas-analysis",
     clicks: ["document.getElementById('ph').value='7.25';document.getElementById('paco2').value='28';document.getElementById('hco3').value='12';analyze();document.getElementById('hco3').value='0';analyze();"],
-    expect: ["请填写有效范围：pH 6.5–8.0、PaCO2 5–120 mmHg、HCO3 1–60 mmol/L、FiO2 15–100%。"],
+    expect: ["请填写有效范围：pH 6.5–8.0、PaCO2 5–120 mmHg、HCO3 1–60 mmol/L、FiO2 21–100%。"],
     ref: 'L-N3 旧结论清空：先按 7.25/28/12 渲染代酸结果，再把 HCO3 置 0 重算 ⇒ 无效分支覆盖 #result 为缺项提示（复制/导出入口也随 __bgaValid 拦截），不残留上次判读。判别器清 clicks 后页面按默认有效值分析，不出现提示串。'
   },
   {
@@ -1854,7 +1854,32 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [  ,{
+    slug: "clinical-lab/blood-gas-analysis",
+    inputs: { ph: "7.40", paco2: "40", hco3: "24", pao2: "55", na: "140", cl: "100", sampleType: "venous", o2Status: "room_air", fio2: "21" },
+    clicks: ["analyze();"],
+    expect: ["氧合结论不适用（非动脉血或样本类型未知）"],
+    ref: "第811批：非动脉血/样本未知时不得套用吸空气 PaO2<60 呼衰阈值，仅显示计算值。"
+  },{
+    slug: "clinical-lab/blood-gas-analysis",
+    inputs: { ph: "7.40", paco2: "40", hco3: "24", pao2: "90", na: "140", cl: "100", sampleType: "arterial", o2Status: "unknown", fio2: "21" },
+    clicks: ["analyze();"],
+    expect: ["吸氧状态未知，暂不判断氧合是否达呼衰阈值"],
+    ref: "第811批：吸氧状态未知时避免确定性氧合诊断。"
+  },{
+    slug: "clinical-lab/blood-gas-analysis",
+    inputs: { ph: "7.20", paco2: "50", hco3: "10", pao2: "90", na: "140", cl: "100", sampleType: "arterial", o2Status: "room_air", fio2: "21" },
+    clicks: ["analyze();"],
+    expect: ["输入数据不一致，暂不输出酸碱分型"],
+    ref: "第811批：Henderson–Hasselbalch 反推 pH 差 >0.08 时先提示核对，不输出确定性分型/代偿结论。"
+  },{
+    slug: "clinical-lab/blood-gas-analysis",
+    inputs: { ph: "7.40", paco2: "55", hco3: "18", pao2: "90", na: "140", cl: "100", sampleType: "arterial", o2Status: "room_air", fio2: "21" },
+    clicks: ["analyze();"],
+    expect: ["呼酸与代酸均为酸化方向（方向一致，并非互相抵消）"],
+    ref: "第811批：pH 正常时高 PaCO2 + 低 HCO3 两者方向一致，不得描述为方向相反/互相抵消。"
+  }
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
