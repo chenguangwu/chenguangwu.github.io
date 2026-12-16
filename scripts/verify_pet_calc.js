@@ -218,15 +218,13 @@ const CASES = [
 },
 {
   "slug": "pet/reminder-vaccine-deworming",
-  "inputs": {
-    "petWeight": "0",
-    "recDate_'+p.id+'": "'+fmtDate(today())+'",
-    "petSpecies": "cat"
-  },
-  "expect": [
-    "本次填写的记录（仅信息整理）"
+  "clicks": [
+    "var d=new Date();var p2=function(n){return (n<10?'0':'')+n;};var todayStr=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());document.getElementById('petName').value='丁';document.getElementById('petSpecies').value='cat';document.getElementById('petBirth').value='2020-01-01';document.getElementById('petWeight').value='0';addPet();var h=String(document.getElementById('petList').innerHTML);var i=h.indexOf('recDate_');var pid=i>=0?h.slice(i+8).split(String.fromCharCode(34))[0]:'';if(pid){document.getElementById('recDate_'+pid).value=todayStr;document.getElementById('recType_'+pid).value='dewormIn';var n=document.getElementById('recNotes_'+pid);if(n)n.value='示例';addCustomRecord(pid);}var card=document.getElementById('logCard');document.getElementById('__tbProbe').textContent='RV0 pid='+(pid?'1':'0')+' log='+((card.style.display!=='none'&&String(document.getElementById('logBox').innerHTML).indexOf('体内驱虫')>=0)?'1':'0');"
   ],
-    "ref": "第853批产品缩减：页面改为症状记录与就医沟通清单，不再输出诊断/剂量；默认输入即可产出记录表，作为页面结构锚点。"
+  "expect": [
+    "RV0 pid=1 log=1"
+  ],
+    "ref": "第872批修复误挂到本页的旧第853批断言：本页不是症状记录页，改为验证正常补录路径——体重 0 合法、当天补录体内驱虫后日志卡显示且列出体内驱虫记录；旧用例期望不存在的文案且无输入驱动，已替换。"
 },
 {
   "slug": "pet/reminder-vaccine-deworming",
