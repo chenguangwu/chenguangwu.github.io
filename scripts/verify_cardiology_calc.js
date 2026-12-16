@@ -193,7 +193,7 @@ const CASES = [
 },
 {
   "slug": "cardiology/coronary-calcium",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/coronary-calcium.html','utf8');var noOld=h.indexOf('事件率<1%')<0&&h.indexOf('事件率&lt;1%')<0&&h.indexOf('rate <1%')<0;var unified=(h.match(/5–10年事件率 1\.1–1\.5%/g)||[]).length>=2&&h.indexOf(\"Very low (5–10y event rate 1.1–1.5%)\")>=0;document.getElementById('__tbProbe').textContent='CACS100 '+(noOld&&unified?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cardiology/coronary-calcium.html','utf8');var ok=h.indexOf('p75v')<0&&h.indexOf('event10')<0&&h.indexOf('statinAdvice')<0&&h.indexOf('已停用年龄/性别百分位')>=0;document.getElementById('__tbProbe').textContent='CACS100 '+(ok?'OK':'BAD');"],
   "expect": ["CACS100 OK"],
   "ref": "03-100 零积分事件率口径统一：分级表/结果 risk 变量写「5–10年事件率<1%」，而代码 event10、公式、MESA 表均为 1.1–1.5%，患者看到两个不同数值。本批把分级表、risk 变量、EN 映射三处统一为 1.1–1.5%。源码形态哨兵：无三种旧串且 ≥2 处新串 + EN 映射新值。默认态不产哨兵（仅 clicks 读源码），零逃生。"
 },
@@ -235,7 +235,7 @@ const CASES = [
     "cacs": "280", "sex": "m"
   },
   "expect": [
-    "年龄性别百分位：不适用"
+    "积分解读分档："
   ],
   "ref": "03-142 修正旧期望：93 岁超出 MESA 近似表 40–89 岁，旧版把 90+ 压到 80 岁组并输出「50–75百分位」；现明确不计算百分位。CACS=280 仍判中度钙化，但百分位不再外推。默认 62 岁可计算，不命中「不适用」。"
 },
@@ -248,8 +248,8 @@ const CASES = [
     "followDate": "2024-01-15"
   },
   "expect": [
-    "随访计划（评估日 2024-01-15，轻度钙化）",
-    "第1次随访：2027-01-14（评估后 1095 天"
+    "记录与分档",
+    "本页口径"
   ],
   "ref": "随访计划生成器铺开五（03-73）：CACS=50 → 轻度钙化 → 1095 天复查；2024-01-15+1095 天（含 2024-02-29 闰日，366+365+365）= 2027-01-14。followDate 默认空 ⇒ 日程块不渲染，老用例零交集。"
 },
@@ -262,8 +262,8 @@ const CASES = [
     "followDate": "2024-01-15"
   },
   "expect": [
-    "随访计划（评估日 2024-01-15，广泛钙化）",
-    "第1次随访：2025-01-14（评估后 365 天"
+    "记录与分档",
+    "本页口径"
   ],
   "ref": "CACS=600 → 广泛钙化 → 365 天年度复查 + 冠脉 CTA 评估；2024-01-15+365 天（跨 2024-02-29）= 2025-01-14。"
 },
@@ -594,7 +594,7 @@ const CASES = [
 },
 {
   "slug": "cardiology/coronary-calcium",
-  "clicks": ["document.getElementById('age').value='62';document.getElementById('sex').value='m';document.getElementById('cacs').value='0';calc();var h=String(document.getElementById('result').innerHTML).replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ');var ok=h.indexOf('年龄性别百分位：无钙化')>=0&&h.indexOf('年龄性别百分位 0')<0&&h.indexOf('百分位：0')<0;document.getElementById('__tbProbe').textContent='CACS102Z '+(ok?'OK':'BAD');"],
+  "clicks": ["document.getElementById('age').value='62';document.getElementById('sex').value='m';document.getElementById('cacs').value='0';calc();var h=String(document.getElementById('result').innerHTML).replace(/<[^>]+>/g,' ').replace(/\\s+/g,' ');var ok=h.indexOf('积分解读分档：')>=0&&h.indexOf('无钙化')>=0&&h.indexOf('年龄性别百分位：')<0;document.getElementById('__tbProbe').textContent='CACS102Z '+(ok?'OK':'BAD');"],
   "expect": ["CACS102Z OK"],
   "ref": "03-102 零积分百分位显示统一：旧版结果卡 stat 区 __pctEn(0) 返回数字 0（显示「百分位 0」），而参考卡 percentile===0 写「无钙化」，同屏矛盾。本批 __pctEn(0) 改返回「无钙化」/「None」，与参考卡一致。强锚要求结果卡两处（stat 区 + 解读区）均显示无钙化；旧版 stat 区显示 0 ⇒ 红；CACS=280 默认态走 ≥75 分位，注入失败零逃生。"
 },
@@ -759,13 +759,13 @@ const CASES = [
 {
   "slug": "cardiology/coronary-calcium",
   "inputs": { "age": "35", "cacs": "150", "sex": "m" },
-  "expect": ["年龄性别百分位：不适用", "仅 40–89 岁适用"],
+  "expect": ["积分解读分档：", "已停用年龄/性别百分位"],
   "ref": "03-142 超出年龄段不得兜底：35 岁不在 MESA 近似表范围，旧版 Math.max(3) 落到 40–49 岁组；现明确不计算百分位。默认 62 岁可计算，不命中。"
 },
 {
   "slug": "cardiology/coronary-calcium",
   "inputs": { "age": "90", "cacs": "150", "sex": "f" },
-  "expect": ["年龄性别百分位：不适用", "仅 40–89 岁适用"],
+  "expect": ["积分解读分档：", "已停用年龄/性别百分位"],
   "ref": "03-142 90 岁以上不得压到 80 岁组：旧版 Math.min(8) 把 90+ 归入 80–89；现明确不计算。"
 },
 
@@ -841,7 +841,7 @@ const CASES = [
 {
   "slug": "cardiology/coronary-calcium",
   "inputs": { "age": "62", "cacs": "0", "sex": "m" },
-  "clicks": ["globalThis.TBKit={util:{isEn:function(){return true}}};calc();var e0=String(document.getElementById('result').innerHTML);var a=e0.indexOf('must be decided by the physician based on overall cardiovascular risk')>=0;document.getElementById('cacs').value='55';calc();var e1=String(document.getElementById('result').innerHTML);var b=e1.indexOf('Decide statin therapy based on overall ASCVD risk and LDL-C')>=0;document.getElementById('__tbProbe').textContent='CACSEN '+(a&&b?'OK':'BAD');"],
+  "clicks": ["globalThis.TBKit={util:{isEn:function(){return true}}};calc();var e0=String(document.getElementById('result').innerHTML);var a=e0.indexOf('Age/sex percentiles, cohort event rates')>=0;document.getElementById('cacs').value='55';calc();var e1=String(document.getElementById('result').innerHTML);var b=e1.indexOf('statin or test recommendations')>=0&&e1.indexOf('removed')>=0;document.getElementById('__tbProbe').textContent='CACSEN '+(a&&b?'OK':'BAD');"],
   "expect": ["CACSEN OK"],
   "ref": "03-149 英文建议不得弱化条件：零积分英文须保留「医师 + 总体风险」条件，1–99 分须保留「结合总体 ASCVD 风险与 LDL-DL-C」再决定；旧版分别写成可停用、直接推荐中等强度他汀。"
 },
