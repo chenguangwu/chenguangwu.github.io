@@ -56,7 +56,15 @@ function findChrome() {
   if (process.env.PUPPETEER_EXECUTABLE_PATH) {
     return fs.existsSync(process.env.PUPPETEER_EXECUTABLE_PATH) ? process.env.PUPPETEER_EXECUTABLE_PATH : null;
   }
-  return ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find(p => fs.existsSync(p)) || null;
+  const home = process.env.HOME || process.env.USERPROFILE || "";
+  const cands = [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome", "/usr/bin/chromium",
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    home ? path.join(home, "AppData/Local/Google/Chrome/Application/chrome.exe") : "",
+  ].filter(Boolean);
+  return cands.find(p => fs.existsSync(p)) || null;
 }
 
 function loadPuppeteer() {

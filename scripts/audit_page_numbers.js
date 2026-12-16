@@ -17,10 +17,22 @@
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
-const puppeteer = require('/Users/cgw/node_modules/puppeteer-core');
+function loadPuppeteer(){ for (const mod of ['puppeteer-core', '/Users/cgw/node_modules/puppeteer-core']) { try { return require(mod); } catch (e) {} } return null; }
+const puppeteer = loadPuppeteer();
 
 const ROOT = path.resolve(__dirname, '..');
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+function findChrome(){
+  if (process.env.PUPPETEER_EXECUTABLE_PATH && fs.existsSync(process.env.PUPPETEER_EXECUTABLE_PATH)) return process.env.PUPPETEER_EXECUTABLE_PATH;
+  const home = process.env.HOME || process.env.USERPROFILE || '';
+  return [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome', '/usr/bin/chromium',
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    home ? path.join(home, 'AppData/Local/Google/Chrome/Application/chrome.exe') : '',
+  ].filter(Boolean).find(p => fs.existsSync(p)) || null;
+}
+const CHROME = findChrome();
 
 // 内置用例：示例段落使用了非默认输入，必须注入后实跑。
 // inputs 取自页面 / 深挖示例（.dd-example）声明的算例输入。
@@ -221,6 +233,7 @@ function checkClaims(slug, exampleText, outputText, inputVals, slugInputs) {
   const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
   const server = await serve();
   const base = 'http://127.0.0.1:' + server.address().port;
+  if (!puppeteer || !CHROME) { console.log('SKIP(no-browser): 需要 puppeteer-core + Chrome（可设 PUPPETEER_EXECUTABLE_PATH）'); process.exit(0); }
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] });
   const rows = [];
   let cases = CASES;
