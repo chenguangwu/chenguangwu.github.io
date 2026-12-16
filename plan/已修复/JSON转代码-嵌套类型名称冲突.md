@@ -29,3 +29,9 @@
 - 现状复核：`jcSubName(parent,k)=parent+jcIdent(k,'pascal')`，`jcSubs` 按名称去重；`a-b`/`a_b` 归一撞名 `RootAB` 时只保留首个结构，第二字段类型缺失。
 - 未改原因：要保证各语言 body 字段引用名与 subs 定义名一致，需给每个 (parent, rawKey) 分配唯一名并在 8 个生成器的类型引用处同步解析，属跨生成器重构；本轮未做，避免带回归红。
 - 下一轮方向：按完整路径分配唯一名（或仅合并兼容结构、冲突方加稳定后缀），引用与定义同源；补标点/大小写/深层碰撞用例。
+
+## 专业裁断（第781批，2026-12-16）
+
+- **按父类型 + 原始键预分配唯一子类型名**：新增 `jcPrecomputeNames(root, obj)` 遍历输入对象/数组，为每个 (父类型, 原始键) 用 `jcUniq` 分配唯一名称（如 `a-b` -> `RootAB`、`a_b` -> `RootAB_2`），存入 `__jcNameMap`；`jcSubName` 优先查该映射，字段引用与类型定义同源。
+- **八个生成器全部接入**：toTS / toGo / toCSharp / toJava / toKotlin / toRust / toPython / toProto 在 `var root` 后调用预分配，同一份映射保证各语言字段引用与定义一致；嵌套层级沿唯一父类型名递归，深层碰撞也不会再合并丢失结构。
+- **验证**：`verify_it_calc.js` 新增 JCOLLIDE 真机用例，`{"a-b":{"x":1},"a_b":{"y":"s"}}` 八种语言输出同时含 `RootAB` 与 `RootAB_2`；it/json-to-code 39/39、it/json-to-code + json-to-tsv 58/58 通过；EN 探针 0 残留（build 后复测）。

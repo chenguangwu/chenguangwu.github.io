@@ -379,7 +379,34 @@ function jcMergeArray(arr){
   });
   return merged;
 }
-function jcSubName(parent, k){ return parent + jcIdent(k, 'pascal'); }
+var __jcNameMap = Object.create(null);
+function jcSubName(parent, k){
+  var key = parent + '\u0000' + String(k);
+  return __jcNameMap[key] || (parent + jcIdent(k, 'pascal'));
+}
+/* 为每个 (父类型, 原始键) 预分配唯一子类型名：不同原始键经标点/大小写归一化撞名时按稳定后缀区分，
+   各语言生成器都通过 jcSubName 解析同一映射，保证引用与定义一致。 */
+function jcPrecomputeNames(root, obj){
+  __jcNameMap = Object.create(null);
+  var used = Object.create(null);
+  function walk(o, parent){
+    if(!jcObj(o)) return;
+    Object.keys(o).forEach(function(k){
+      var el = jcMergeArray(o[k]);
+      if(jcObj(el)){
+        var nm = jcUniq(parent + jcIdent(k, 'pascal'), used);
+        __jcNameMap[parent + '\u0000' + String(k)] = nm;
+        walk(el, nm);
+      }
+    });
+  }
+  if(Array.isArray(obj)){
+    var el = jcMergeArray(obj);
+    if(jcObj(el)){ var ri = root + 'Item'; used[ri] = 1; walk(el, ri); }
+  } else if(jcObj(obj)){
+    walk(obj, root);
+  }
+}
 function jcRoot(name){
   var t = String(name == null ? '' : name).trim().replace(/[^0-9A-Za-z_\u00c0-\uffff]/g, '');
   return t || 'Root';
@@ -497,6 +524,7 @@ function tsBody(obj, typeName, ro, ex){
 }
 function toTS(obj, name){
   var root = jcRoot(name);
+  jcPrecomputeNames(root, obj);
   var ro = document.getElementById('optReadonly').checked;
   var ex = document.getElementById('optExport').checked ? 'export ' : '';
   var subs = [], head;
@@ -568,6 +596,7 @@ function goBody(obj, typeName, path){
 }
 function toGo(obj, name){
   var root = capitalize(jcRoot(name)), subs = [], head;
+  jcPrecomputeNames(root, obj);
   if(obj === null) return jcNull();
   var unsupported = goUnsupportedKey(obj);
   if(unsupported !== null) return '// ' + jcT('Go JSON tag 无法映射键 ', 'Go JSON tags cannot map key ') + JSON.stringify(unsupported) + jcT('；请手写 MarshalJSON / UnmarshalJSON 或使用 map。', '; implement MarshalJSON / UnmarshalJSON or use a map.');
@@ -619,6 +648,7 @@ function csBody(obj, typeName, path){
 }
 function toCSharp(obj, name){
   var root = capitalize(jcRoot(name)), subs = [], head;
+  jcPrecomputeNames(root, obj);
   if(obj === null) return jcNull();
   if(Array.isArray(obj)){
     if(!obj.length) head = 'public class ' + root + ' : List<object> { }';
@@ -675,6 +705,7 @@ function javaBody(obj, typeName, indent, nested, topNonPublic, path){
 }
 function toJava(obj, name){
   var root = capitalize(jcRoot(name)), subs = [], head, rootArr = false;
+  jcPrecomputeNames(root, obj);
   if(obj === null) return jcNull();
   if(Array.isArray(obj)){
     if(!obj.length) head = 'public class ' + root + ' extends ArrayList<Object> { }';
@@ -732,6 +763,7 @@ function kotlinBody(obj, typeName, path){
 }
 function toKotlin(obj, name){
   var root = capitalize(jcRoot(name)), subs = [], head;
+  jcPrecomputeNames(root, obj);
   if(obj === null) return jcNull();
   if(Array.isArray(obj)){
     if(!obj.length) head = 'typealias ' + root + ' = List<Any>';
@@ -783,6 +815,7 @@ function rustBody(obj, typeName, path){
 }
 function toRust(obj, name){
   var root = capitalize(jcRoot(name)), subs = [], head;
+  jcPrecomputeNames(root, obj);
   if(obj === null) return jcNull();
   if(Array.isArray(obj)){
     if(!obj.length) head = 'pub type ' + root + ' = Vec<serde_json::Value>;';
@@ -831,6 +864,7 @@ function pyBody(obj, typeName, path){
 }
 function toPython(obj, name){
   var root = capitalize(jcRoot(name)), subs = [], head;
+  jcPrecomputeNames(root, obj);
   if(obj === null) return jcNull();
   if(Array.isArray(obj)){
     if(!obj.length) head = root + ' = List[Any]';
@@ -896,6 +930,7 @@ function protoNestedArray(v){
 }
 function toProto(obj, name){
   var root = capitalize(jcRoot(name)), subs = [], head;
+  jcPrecomputeNames(root, obj);
   if(obj === null) return jcNull();
   if(protoNestedArray(obj)) return '// ' + jcT('Protobuf 不支持直接嵌套 repeated 数组：请用包装 message 表示内层数组，或改用其他语言。', 'Protobuf does not support directly nested repeated arrays: wrap the inner array in a message or use another language.');
 

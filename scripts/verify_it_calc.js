@@ -24034,7 +24034,17 @@ const CASES = [
 { slug: "it/affine-cipher", inputs: { a: "5", b: "8", input: "IHHWVC" }, clicks: ["document.getElementById('a').value='5';document.getElementById('b').value='8';document.getElementById('input').value='IHHWVC';dec();document.getElementById('__tbProbe').textContent='AFDEC '+document.getElementById('output').value;"], expect: ["AFDEC AFFINE"], ref: "第361批：解密方向独立计算，a=5/b=8 下密文 IHHWVC 还原 AFFINE，不能被加密旧输出覆盖。" },
 { slug: "it/affine-cipher", inputs: {}, clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/it/affine-cipher.html','utf8');var ok=h.indexOf('rec.__tbOp=lastOp')>=0&&h.indexOf(\"if(rec.__tbOp==='dec') dec(); else enc();\")>=0&&h.indexOf(\"e.id==='output'\")>=0&&h.indexOf('var __affine_cipher_d0')>=0;document.getElementById('__tbProbe').textContent='AFHIST '+(ok?'OK':'BAD');"], expect: ["AFHIST OK"], ref: "第361批：历史须记录加/解密方向并按方向回填，快照排除只读输出框，解密也要包装历史。" },
 { slug: "it/password-generator", inputs: {}, clicks: ["var d=JSON.parse(__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/it/password-generator.json','utf8'));var v=d.map['随机、足够长且每个站点唯一的密码可降低被猜中风险；在线尝试还受服务端限速、账号锁定与多因素认证影响，离线破解则取决于存储方式与攻击者算力，长度本身不构成安全保证。建议使用密码管理器并启用多因素认证。']||'';var ok=v.indexOf('rate limiting')>=0&&v.indexOf('lockout')>=0&&v.indexOf('multi-factor')>=0&&v.indexOf('length alone is not a security guarantee')>=0&&v.indexOf('resists online brute force')<0;document.getElementById('__tbProbe').textContent='PWFAQ '+(ok?'OK':'BAD');"], expect: ["PWFAQ OK"], ref: "第513批：英文 FAQ 与中文条件对齐，含服务端限速/锁定/MFA/离线存储条件，删除固定 12 位即可抗在线爆破的绝对化译文。" },
-{ slug: "it/calc-subnet", inputs: { ip: "192.168.1.100", cidr: "24" }, clicks: ["calc();var before=document.getElementById('res').innerHTML;var ip=document.getElementById('ip');ip.value='10.0.0.5';invalidateCurrent();var cleared=document.getElementById('res').innerHTML==='';var h=__tbFs.readFileSync(process.cwd()+'/tools/it/calc-subnet.html','utf8');var ok=before.length>0&&cleared&&h.indexOf('尚未计算')>=0&&h.indexOf('calc-subnet-history.csv')<0;document.getElementById('__tbProbe').textContent='SUBNETINV '+(ok?'OK':'BAD');"], expect: ["SUBNETINV OK"], ref: "第514批：编辑 IP/掩码即清空旧结果并使 __subValid 失效；未重算时导出拒绝并提示，不再回退历史快照。" }
+{ slug: "it/calc-subnet", inputs: { ip: "192.168.1.100", cidr: "24" }, clicks: ["calc();var before=document.getElementById('res').innerHTML;var ip=document.getElementById('ip');ip.value='10.0.0.5';invalidateCurrent();var cleared=document.getElementById('res').innerHTML==='';var h=__tbFs.readFileSync(process.cwd()+'/tools/it/calc-subnet.html','utf8');var ok=before.length>0&&cleared&&h.indexOf('尚未计算')>=0&&h.indexOf('calc-subnet-history.csv')<0;document.getElementById('__tbProbe').textContent='SUBNETINV '+(ok?'OK':'BAD');"], expect: ["SUBNETINV OK"], ref: "第514批：编辑 IP/掩码即清空旧结果并使 __subValid 失效；未重算时导出拒绝并提示，不再回退历史快照。" },
+{
+  "slug": "it/json-to-code",
+  "clicks": [
+    "var j=JSON.parse(`{\"a-b\":{\"x\":1},\"a_b\":{\"y\":\"s\"}}`);\nvar t=[toTS(j,'Root'),toGo(j,'Root'),toCSharp(j,'Root'),toJava(j,'Root'),toKotlin(j,'Root'),toRust(j,'Root'),toPython(j,'Root'),toProto(j,'Root')];\nvar ok=t.every(function(x){return x.indexOf('RootAB')>=0&&x.indexOf('RootAB_2')>=0;});\ndocument.getElementById('__tbProbe').textContent='JCOLLIDE '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "JCOLLIDE OK"
+  ],
+  "ref": "卡「JSON转代码-嵌套类型名称冲突」：同父字段 a-b 与 a_b 都归一为 RootAB 时，按父类型+原始键预分配唯一子类型名（RootAB 与 RootAB_2），TS/Go/C#/Java/Kotlin/Rust/Python/Proto 八个生成器字段引用与类型定义一致，不丢第二个结构。"
+}
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(
