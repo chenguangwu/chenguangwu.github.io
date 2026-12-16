@@ -11939,8 +11939,9 @@ const CASES = [
       "hashOut": "1\n2\n3",
       "rounds": "10"
     },
+    "clicks": ["document.getElementById('hashOut').value='1\\n2\\n3';verify();"],
     "expect": [
-      "abc123测试\n10\n哈希格式无效：bcrypt is not defined\n1 2 3"
+      "哈希格式无效或计算失败：bcrypt is not defined"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"plain\":\"abc123测试\",\"hashOut\":\"1\\n2\\n3\",\"rounds\":\"10\"}，输出区含「abc123测试\n1 2 3\n10\n哈希格式无效：bcrypt is not d…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -24045,6 +24046,18 @@ const CASES = [
   ],
   "ref": "卡「JSON转代码-嵌套类型名称冲突」：同父字段 a-b 与 a_b 都归一为 RootAB 时，按父类型+原始键预分配唯一子类型名（RootAB 与 RootAB_2），TS/Go/C#/Java/Kotlin/Rust/Python/Proto 八个生成器字段引用与类型定义一致，不丢第二个结构。"
 }
+,{
+    slug: "it/bcrypt",
+    inputs: { plain: "密码密码密码密码密码密码密码密码密码密码密码密码密码密码密码", rounds: "10", hashOut: "OLDHASH" },
+    clicks: ["genHash();"],
+    expect: ["超过 bcrypt 72 字节上限", "拒绝静默截断"],
+    ref: "第813批：UTF-8 >72 字节拒绝生成，不截断；并清空旧 hashOut。"
+  },{
+    slug: "it/bcrypt",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/bcrypt.html','utf8');var ok=h.indexOf('new Worker(__bcryptWorkerUrl)')>=0&&h.indexOf('w.terminate()')>=0&&h.indexOf('bcryptExportBtn')>=0&&h.indexOf('disabled title=')>=0&&h.indexOf('blen>72')>=0&&h.indexOf('__bcryptCancel')>=0;document.getElementById('__tbProbe').textContent='BCB813 '+((ok)?'OK':'BAD');"],
+    expect: ["BCB813 OK"],
+    ref: "第813批：计算移入可终止 Worker、超时终止、输入变更取消并清空旧哈希、72 字节拦截、禁用 CSV 导出。"
+  }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(

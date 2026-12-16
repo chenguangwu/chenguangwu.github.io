@@ -165,8 +165,8 @@
     <h2 data-zh="#️⃣ Bcrypt 哈希/校验">#️⃣ Bcrypt Hash / Check - Bcrypt</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="Bcrypt 密码哈希生成与验证：选择成本因子（rounds），生成 60 位标准哈希，支持原文+哈希一键校验。全程浏览器本地计算，数据不上传。">Hash and verify Bcrypt password hashes entirely in your browser: choose a cost factor (rounds), generate a standard 60-character salted hash, and check plaintext against a stored hash. No data is uploaded.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">读取明文与轮数（非法时取 10），明文为空时提示请先输入要哈希的文本。为避免阻塞界面，延迟一小段时间后在浏览器本地同步计算 bcrypt 哈希：按指定轮数生成哈希值写入输出框，并提示已生成哈希及其轮数与长度（60 位）；生成失败时输出失败原因</div>
-  <p style="font-size:13px;line-height:1.8;">Bcrypt 哈希串结构：<code>$2b$10$salt_hash</code>，其中 <code>$2b$</code> 为算法版本、<code>10</code> 为成本因子（cost factor，指数级决定计算量，10≈150ms、12≈600ms）、其后 22 字符为随机盐、最后 31 字符为派生哈希。校验时无需单独保存盐，盐已内嵌在哈希串中随密文一同存储；口令比对采用恒定时间比较，防止时序侧信道攻击。</p>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">读取明文与轮数（非法时取 10），明文为空时提示请先输入要哈希的文本；UTF-8 编码超过 72 字节时拒绝生成/校验（不静默截断）。计算在可终止的本地 Web Worker 中执行 bcrypt 哈希或校验，不在主线程阻塞页面；输入、轮数或明文变更会立即作废旧任务并清空输出旧哈希；生成/校验失败或超时终止时清空旧哈希并输出原因。若当前环境不支持 Web Worker，则明确提示限制并按兼容同步路径执行。</div>
+  <p style="font-size:13px;line-height:1.8;">Bcrypt 哈希串结构：<code>$2b$10$salt_hash</code>，其中 <code>$2b$</code> 为算法版本、<code>10</code> 为成本因子（cost factor，指数级决定计算量，10≈150ms、12≈600ms）、其后 22 字符为随机盐、最后 31 字符为派生哈希。校验时无需单独保存盐，盐已内嵌在哈希串中随密文一同存储；校验由本地 bcryptjs 的 compareSync 完成，浏览器界面与本地计算不构成恒定时间或侧信道安全保证。bcrypt 仅使用口令的 UTF-8 前 72 字节，超过 72 字节本工具直接拒绝，不静默截断。</p>
 </div>
 
     <div class="input-row">
@@ -185,7 +185,7 @@
     <label for="hashInput" style="margin-top:8px;display:block;font-size:13px;">粘贴外部哈希校验（可选）</label>
     <input type="text" id="hashInput" placeholder="粘贴已有 Bcrypt 哈希（$2a$10$...），与上方明文比对" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--border,#E5E7EB);font-family:monospace;font-size:13px;">
     <div class="toolbar">
-      <div id="bcryptPresets"></div><button class="btn primary" onclick="genHash()">生成哈希</button><button class="btn" type="button" onclick="__bcryptExport()">导出明细 CSV</button>
+      <div id="bcryptPresets"></div><button class="btn primary" onclick="genHash()">生成哈希</button><button class="btn" type="button" id="bcryptExportBtn" onclick="__bcryptExport()" disabled title="本工具不保存口令或哈希历史，CSV 导出已禁用">导出明细 CSV（已禁用）</button>
       <button class="btn" onclick="verify()">校验哈希</button>
       <button class="btn" onclick="copyHash()">复制哈希</button>
     </div>
@@ -253,7 +253,7 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="长度限制">Length limit</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="仅前 72 字节参与运算，超长口令须先预哈希">only the first 72 bytes are used; pre-hash longer inputs</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="bcrypt 仅使用 UTF-8 前 72 字节；超过 72 字节本工具拒绝生成/校验，不静默截断">uses only the first 72 bytes; this tool rejects inputs over 72 UTF-8 bytes rather than truncating silently</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Provos & Mazieres (1999)">Provos & Mazieres (1999)</td>
         </tr>
       </tbody>
@@ -320,41 +320,121 @@
 <script>
 function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 var __bcryptSeq=0;
+var __bcryptWorker=null,__bcryptWorkerUrl=null,__bcryptTimer=null;
+function __bcryptIsEn(){try{return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'');}catch(e){return false;}}
+function __bcryptByteLen(t){try{return new TextEncoder().encode(t).length;}catch(e){try{return unescape(encodeURIComponent(t)).length;}catch(e2){return String(t).length;}}}
+function __bcryptClearOut(){var o=document.getElementById('hashOut');if(o)o.value='';}
+function __bcryptCancel(reason){
+  __bcryptSeq++;
+  if(__bcryptTimer){clearTimeout(__bcryptTimer);__bcryptTimer=null;}
+  if(__bcryptWorker){try{__bcryptWorker.terminate();}catch(e){}__bcryptWorker=null;}
+  __bcryptClearOut();
+  var out=document.getElementById('result');
+  if(out&&reason){var en=__bcryptIsEn();out.innerHTML='<p style="color:var(--warning)">'+(en?'Input changed; the previous hash/result has been invalidated. Please run again.':'输入已变更，之前的哈希/结果已失效，请重新生成或校验。')+'</p>';}
+}
+function __bcryptGetWorker(){
+  if(typeof Worker==='undefined'||typeof Blob==='undefined'||typeof URL==='undefined'||!URL.createObjectURL) return null;
+  if(__bcryptWorker) return __bcryptWorker;
+  var lib=location.origin+'/vendor/bcryptjs/2.4.3/bcrypt.min.js';
+  var src="importScripts('"+lib+"');self.onmessage=function(e){var d=e.data;try{if(d.op==='hash'){var h=bcrypt.hashSync(d.txt,d.rounds);self.postMessage({id:d.id,ok:true,val:h});}else{var r=bcrypt.compareSync(d.txt,d.hash);self.postMessage({id:d.id,ok:true,val:r});}}catch(err){self.postMessage({id:d.id,ok:false,err:String((err&&err.message)||err)});}};";
+  try{
+    __bcryptWorkerUrl=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+    __bcryptWorker=new Worker(__bcryptWorkerUrl);
+    return __bcryptWorker;
+  }catch(e){ try{if(__bcryptWorkerUrl)URL.revokeObjectURL(__bcryptWorkerUrl);}catch(e2){} __bcryptWorkerUrl=null; __bcryptWorker=null; return null; }
+}
+function __bcryptRun(op,payload,mySeq,done){
+  var w=__bcryptGetWorker();
+  if(!w) return false;
+  // 新任务开始前终止旧 Worker，避免旧高成本计算继续占用 CPU
+  try{ w.terminate(); }catch(e){}
+  try{if(__bcryptWorkerUrl){URL.revokeObjectURL(__bcryptWorkerUrl);__bcryptWorkerUrl=null;}}catch(e){}
+  w=__bcryptGetWorker();
+  if(!w) return false;
+  var finished=false;
+  function clean(){if(__bcryptTimer){clearTimeout(__bcryptTimer);__bcryptTimer=null;}}
+  w.onmessage=function(e){
+    if(finished) return; finished=true; clean();
+    if(mySeq!==__bcryptSeq) return; // 旧任务迟到结果不得覆盖当前输入/结果
+    var d=e.data||{};
+    if(d.ok) done(null,d.val); else done(d.err||'Worker error');
+  };
+  w.onerror=function(e){
+    if(finished) return; finished=true; clean();
+    if(mySeq!==__bcryptSeq) return;
+    try{w.terminate();}catch(e2){} __bcryptWorker=null;
+    done((e&&e.message)||'Web Worker unavailable');
+  };
+  __bcryptTimer=setTimeout(function(){
+    if(finished) return; finished=true;
+    if(mySeq!==__bcryptSeq) return;
+    try{w.terminate();}catch(e){}
+    __bcryptWorker=null;__bcryptClearOut();
+    var out=document.getElementById('result');var en=__bcryptIsEn();
+    if(out)out.innerHTML='<p style="color:var(--danger)">'+(en?'Bcrypt task timed out and was cancelled; no result was kept. Reduce the cost factor or retry.':'Bcrypt 计算超时已终止，未保留结果；请降低成本因子或重试。')+'</p>';
+  },30000);
+  try{w.postMessage({id:mySeq,op:op,txt:payload.txt,rounds:payload.rounds,hash:payload.hash});}
+  catch(e){clean();__bcryptWorker=null;done(String((e&&e.message)||e));return true;}
+  return true;
+}
 function genHash(){
   var txt=document.getElementById('plain').value;
   var rounds=parseInt(document.getElementById('rounds').value)||10;
   var out=document.getElementById('result');
   var mySeq=++__bcryptSeq;
-  if(!txt){const __h0='<p style="color:var(--warning)">请先输入要哈希的文本</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0;return;}
-  const __h1='<p>⏳ 计算中（'+rounds+((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?" rounds)... this runs locally in your browser, please wait</p>":" 轮）...此过程在浏览器本地进行，请稍候</p>");if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
-  setTimeout(function(){
-    if(mySeq!==__bcryptSeq) return; // 旧任务迟到结果不得覆盖当前输入/结果
-    try{
-      var t0=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
-      var hash=bcrypt.hashSync(txt,rounds);
-      var t1=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
-      document.getElementById('hashOut').value=hash;
-      const __h2='<p style="color:var(--success)">✅ 已生成 Bcrypt 哈希（rounds='+rounds+'，60 位，实测耗时 '+Math.max(1,Math.round(t1-t0))+' ms——成本因子每 +1 耗时约翻倍）</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
-    }catch(e){const __h3='<p style="color:var(--danger)">生成失败：'+escH((e&&e.message)||e)+'</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h3;}
-  },30);
+  if(__bcryptWorker){try{__bcryptWorker.terminate();}catch(e){}__bcryptWorker=null;}
+  __bcryptClearOut();
+  if(!txt){out.innerHTML='<p style="color:var(--warning)">请先输入要哈希的文本</p>';return;}
+  var blen=__bcryptByteLen(txt);
+  if(blen>72){out.innerHTML='<p style="color:var(--danger)">⚠ 口令 UTF-8 编码为 '+blen+' 字节，超过 bcrypt 72 字节上限。本工具拒绝静默截断；请缩短口令或按系统明确的口令策略处理后再试。</p>';return;}
+  out.innerHTML='<p>⏳ 计算中（'+rounds+(__bcryptIsEn()?' rounds)... this runs locally in a cancellable Web Worker, please wait</p>':' 轮）...此过程在可终止的本地 Web Worker 中进行，请稍候</p>');
+  var t0=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+  function finish(err,hash){
+    if(mySeq!==__bcryptSeq) return;
+    if(__bcryptTimer){clearTimeout(__bcryptTimer);__bcryptTimer=null;}
+    if(err){
+      __bcryptClearOut();
+      out.innerHTML='<p style="color:var(--danger)">'+(__bcryptIsEn()?'Generation failed: ':'生成失败：')+escH(err)+'</p>';return;
+    }
+    document.getElementById('hashOut').value=hash;
+    var t1=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+    out.innerHTML='<p style="color:var(--success)">✅ 已生成 Bcrypt 哈希（rounds='+rounds+'，60 位，实测耗时 '+Math.max(1,Math.round(t1-t0))+' ms——成本因子每 +1 耗时约翻倍）</p>';
+  }
+  if(__bcryptRun('hash',{txt:txt,rounds:rounds},mySeq,finish)) return;
+  // 无 Worker 能力的旧环境/测试桩：明确限制提示后执行兼容同步路径（真实浏览器走上方 Worker）
+  out.insertAdjacentHTML('beforeend','<p style="font-size:12px;color:var(--warning)">当前环境不支持 Web Worker，已回退兼容同步计算（可能短暂阻塞页面）。</p>');
+  try{var hash=bcrypt.hashSync(txt,rounds);finish(null,hash);}catch(e){finish((e&&e.message)||String(e));}
 }
 function verify(){
   var txt=document.getElementById('plain').value;
   var h=((document.getElementById('hashInput')||{}).value||'').trim()||document.getElementById('hashOut').value.trim();
   var out=document.getElementById('result');
   var mySeq=++__bcryptSeq;
-  if(!h){const __h4='<p style="color:var(--warning)">请先生成或粘贴要验证的哈希</p>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h4;return;}
-  if(!txt){const __h5='<p style="color:var(--warning)">请输入要校验的明文</p>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h5;return;}
-  setTimeout(function(){
-    if(mySeq!==__bcryptSeq) return; // 旧任务迟到结果不得覆盖当前输入/结果
-    try{
-      var t0=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
-      var ok=bcrypt.compareSync(txt,h);
-      var t1=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
-      const __h6=(ok?'<p style="color:var(--success)">✅ 匹配！明文与哈希一致</p>':'<p style="color:var(--danger)">❌ 不匹配（明文或哈希有误）</p>')+'<p style="font-size:12px;color:var(--text-muted,#666);">⏱ 校验实测耗时 '+Math.max(1,Math.round(t1-t0))+' ms（恒定时间比较，防时序侧信道）</p>';if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h6;
-    }catch(e){const __h7='<p style="color:var(--danger)">'+(/[?&]lang=en-US/.test(location.search||"")?'Invalid hash format: ':'哈希格式无效：')+escH((e&&e.message)||e)+'</p>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h7;}
-  },30);
+  if(__bcryptWorker){try{__bcryptWorker.terminate();}catch(e){}__bcryptWorker=null;}
+  if(!h){__bcryptClearOut();out.innerHTML='<p style="color:var(--warning)">请先生成或粘贴要验证的哈希</p>';return;}
+  if(!txt){__bcryptClearOut();out.innerHTML='<p style="color:var(--warning)">请输入要校验的明文</p>';return;}
+  var blen=__bcryptByteLen(txt);
+  if(blen>72){__bcryptClearOut();out.innerHTML='<p style="color:var(--danger)">⚠ 口令 UTF-8 编码为 '+blen+' 字节，超过 bcrypt 72 字节上限；拒绝静默截断后校验，请缩短口令或按系统明确口令策略处理。</p>';return;}
+  var t0=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+  function finish(err,ok){
+    if(mySeq!==__bcryptSeq) return;
+    if(__bcryptTimer){clearTimeout(__bcryptTimer);__bcryptTimer=null;}
+    if(err){out.innerHTML='<p style="color:var(--danger)">'+(__bcryptIsEn()?'Invalid hash format or worker failure: ':'哈希格式无效或计算失败：')+escH(err)+'</p>';return;}
+    var t1=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+    out.innerHTML=(ok?'<p style="color:var(--success)">✅ 匹配！明文与哈希一致</p>':'<p style="color:var(--danger)">❌ 不匹配（明文或哈希有误）</p>')+'<p style="font-size:12px;color:var(--text-muted,#666);">⏱ 校验实测耗时 '+Math.max(1,Math.round(t1-t0))+' ms（本地 bcryptjs 比较，不构成恒定时间/侧信道保证）</p>';
+  }
+  if(__bcryptRun('verify',{txt:txt,hash:h},mySeq,finish)) return;
+  out.innerHTML='<p style="font-size:12px;color:var(--warning)">当前环境不支持 Web Worker，已回退兼容同步校验（可能短暂阻塞页面）。</p>';
+  try{var ok=bcrypt.compareSync(txt,h);finish(null,ok);}catch(e){finish((e&&e.message)||String(e));}
 }
+// 输入/轮数/hash 变更立即作废旧结果与运行中的 Worker，清空旧哈希，避免复制或回退校验旧值
+(function(){
+  function bind(){
+    var ids=['plain','rounds','hashInput'];
+    for(var i=0;i<ids.length;i++){(function(id){var el=document.getElementById(id);if(!el)return;el.addEventListener('input',function(){__bcryptCancel(true);});el.addEventListener('change',function(){__bcryptCancel(true);});})(ids[i]);}
+  }
+  if(document.readyState&&document.readyState!=='loading')bind();else document.addEventListener('DOMContentLoaded',bind);
+})();
 function copyHash(){
   var h=document.getElementById('hashOut').value.trim();
   if(!h){if(ToolBox.showToast)ToolBox.showToast(i18nText());return;}
@@ -463,16 +543,8 @@ function __bcryptExtras(){
     __bcryptRender(keys,rk,en);
 }
 function __bcryptExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#bcryptTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__bcryptSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
-            __bcryptRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#bcryptTable','bcrypt.csv'); } catch(e){}
+    // 安全策略：不保存口令/哈希历史，禁用 CSV 导出，避免把口令材料写入文件。
+    try{if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(__bcryptIsEn()?'History and CSV export are disabled to avoid persisting passwords or hashes.':'本工具不保存口令/哈希历史，CSV 导出已禁用。');}catch(e){}
 }
 function __bcryptPresets(){
     if (typeof TBKit === 'undefined') return;
