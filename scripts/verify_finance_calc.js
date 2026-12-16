@@ -4548,7 +4548,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/loan-comparison",
     inputs: {"a-principal":"0","a-rate":"5","a-months":"12","b-principal":"50000","b-rate":"4.8","b-months":"24","c-principal":"80000","c-rate":"4.6","c-months":"36"},
-    expect: ["⚠ 无效方案：贷款金额须大于 0 且不超过 1 万亿元，已排除比较", "总利息不具可比性"],
+    expect: ["⚠ 无效方案：贷款金额须大于 0 且不超过 1 万亿元，已排除比较", "总利息与费用后总成本不具可比性"],
     ref: "F-N1：方案 A 本金 0 ⇒ 月供恒 0，必须标记无效并排除比较；仅 B、C 参与。本金/期数不同时不标注月供/总利息最低，仅并列金额并提示总利息不具可比性。默认三方案本金 100000、均有效 ⇒ 不命中无效提示。",
   },
   {
@@ -5588,13 +5588,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     "slug": "finance/loan-comparison",
     "inputs": { "a-principal": "100000", "a-rate": "4", "a-months": "60", "b-principal": "100000", "b-rate": "4", "b-months": "120" },
-    "expect": ["总利息不具可比性", "每万元利息"],
+    "expect": ["总利息与费用后总成本不具可比性", "每万元费用后额外成本"],
     "ref": "不同期数排名口径：本金相同但期限不同，旧实现分别标注月供最低与总利息最低易被当成最优；现改为仅并列各方案金额与每万元利息，明确总利息不具可比性、不做优劣推荐。"
   },
   {
     "slug": "finance/loan-comparison",
     "inputs": { "a-principal": "100000", "a-rate": "4", "a-months": "60", "b-principal": "100000", "b-rate": "5", "b-months": "60", "c-principal": "100000", "c-rate": "6", "c-months": "60" },
-    "expect": ["总利息最少： A 方案"],
+    "expect": ["费用后总成本最低： A 方案"],
     "ref": "同本金同期数：月供与总利息同序，直接以总利息最少作为结论；旧文案「月供最少」在相同条件下虽等价，但未点明比较维度。"
   },
 {
@@ -7476,6 +7476,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   ,{ slug:"finance/msisdn-validator", clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/finance/msisdn-validator.html','utf8');var m=__msisdn_validatorMaskText('E.164 格式：+8613800138000 国家代码：86 长度：13 位',['+8613800138000']);var ok=m.indexOf('86****8000')>=0&&m.indexOf('国家代码：86')<0&&m.indexOf('长度：13')<0;var snap=src.indexOf('本地格式/校验结果历史（非真实状态）')>=0&&src.indexOf('不对掩码值重新校验')>=0&&src.indexOf('离线节选')>=0&&src.indexOf('离线表未收录的国家码不等于号码错误')>=0;document.getElementById('__tbProbe').textContent='CMMS '+((ok&&snap)?'OK':'BAD '+m);"], expect:["CMMS OK"], ref:"第760批：MSISDN 历史摘要脱敏国家码/长度，页面明确离线国家码表为节选及未收录不等于错误。" }
 
   ,{ slug:"finance/ifsc-validator", inputs:{input:"SBIN0001234"}, clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/finance/ifsc-validator.html','utf8');var ok=src.indexOf('未逐条对照 RBI 全量目录及最新银行合并状态')>=0&&src.indexOf('https://www.rbi.org.in')>=0&&src.indexOf('未声明开放再分发许可')>=0&&src.indexOf('不验证分支存在或注册状态')>=0;document.getElementById('__tbProbe').textContent='IFSCSRC '+((ok)?'OK':'BAD');"], expect:["IFSCSRC OK"], ref:"第760批：IFSC 离线前缀表可见说明补充官方查询入口、核对日期、未逐条对照全量目录/合并状态及未声明开放再分发许可，明确仅作格式校验辅助。" }
+  ,  {
+    slug: "finance/loan-comparison",
+    inputs: {"a-principal":"100000","a-rate":"4","a-months":"36","a-fee":"5000","a-mfee":"0","b-principal":"100000","b-rate":"4.8","b-months":"36","b-fee":"0","b-mfee":"0","c-principal":"100000","c-rate":"4","c-months":"36","c-fee":"0","c-mfee":"20"},
+    clicks: ["calc()"],
+    expect: ["费用后总成本最低： B 方案","费用后总成本：111309.50 元","费用合计：5000.00 元（一次性 5000.00 + 每月 0.00 × 36）","费用合计：720.00 元（一次性 0.00 + 每月 20.00 × 36）"],
+    ref: "卡「贷款对比-不同本金仍直接推荐最低总利息」：同本金同期数按费用后总成本排名。A 4% 36 期利息约 6309.50 + 一次性 5000 = 额外成本 11309.50；B 4.8% 利息约 7538.9 无费用；C 4% 利息约 6309.50 + 20×36=720 元。B 费用后总成本最低，且并列展示一次性/每月费用与费用合计。"
+  }
 ];
 
 // ---------------------------------------------------------------- main
@@ -7485,7 +7492,7 @@ async function main() {
   let pass = 0; const fails = [];
   for (let ci=0; ci<cases.length; ci++) {
     const c = cases[ci];
-    if (!c) { console.log("⚠️ HOLE_AT "+ci+" prev="+((cases[ci-1]||{}).slug)+" next="+((cases[ci+1]||{}).slug)); continue; }
+        if (!c) { console.log("⚠️ HOLE_AT "+ci+" prev="+((cases[ci-1]||{}).slug)+" next="+((cases[ci+1]||{}).slug)); continue; }
     try {
       const r = await runCase(c);
       if (r.ok) { pass++; }
