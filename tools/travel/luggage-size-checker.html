@@ -148,15 +148,15 @@ button.history-item:focus-visible{outline:3px solid var(--primary);outline-offse
 
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="✅ 航空公司行李尺寸检查器">Airline Luggage Size Checker</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="检查您的行李是否符合各大航空公司的尺寸重量要求（仅供参考）">Luggage Size Checker</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="对照页面内置示例限额做尺寸重量算术比较（不作合规判定，以航司官网为准）">Luggage Size Checker</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">三边和 = 长 + 宽 + 高；按「三边和」限定的航司：三边和 ≤ 限值（严格判定，不另加容差）；按「逐边」限定的航司：行李三边可旋转，按从长到短排序后分别 ≤ 对应限值；超出限值 3cm 内提示「接近超限」；重量符合 = 航司不限重（限重 0）或 行李重 ≤ 限重。表内为公开通用规定的参考整理，未实时更新；不同航线、舱位、会员等级与促销行李额可能不同，出行前请以承运人官网最新规定为准。</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">三边和 = 长 + 宽 + 高；按「三边和」限定的航司：三边和 ≤ 限值（严格判定，不另加容差）；按「逐边」限定的航司：行李三边可旋转，按从长到短排序后分别 ≤ 对应限值；不再设置任何容差或接近超限豁免，超出即标「＞ 示例限额」；重量符合 = 航司不限重（限重 0）或 行李重 ≤ 限重。表内为未逐项核验来源的通用示例整理，未实时更新；不同航线、舱位、会员等级与促销行李额可能不同，出行前请以承运人官网最新规定为准。</div>
       <p class="formula-desc" data-zh="输入行李长宽高与重量，按各航空公司随身或托运的尺寸与重量限制逐项比对并标注超标项；规则会随航司更新，出行前请以承运人最新规定为准。">Enter luggage length, width, height and weight to compare against each airline's cabin or checked-bag size and weight limits, flagging exceeded items; rules change with airline updates, so confirm the carrier's latest policy before travel.</p>
     </div>
 
     <div class="tabs">
       <button type="button" class="tab-btn active" onclick="switchTab('check',this)">✓ 尺寸检查</button>
-      <button type="button" class="tab-btn" onclick="switchTab('airlines',this)">📋 航空公司表</button>
+      <button type="button" class="tab-btn" onclick="switchTab('airlines',this)">📋 示例限额表（未核验）</button>
       <button type="button" class="tab-btn" onclick="switchTab('history',this)">📜 历史记录</button>
       <button type="button" class="tab-btn" onclick="switchTab('tips',this)">💡 打包技巧</button>
     </div>
@@ -465,24 +465,23 @@ function check() {
     let sizeOk, nearOk;
     if (sumBased) {
       sizeOk = sum <= al;
-      nearOk = sum <= al + 3;
-      if (!sizeOk) over.push(`三边和 ${sum}cm ${nearOk ? '接近上限' : '超过上限'} ${al}cm`);
+      nearOk = false;
+      if (!sizeOk) over.push(`三边和 ${sum}cm 超过上限 ${al}cm`);
     } else {
       // 行李可旋转：三边与限值都按从长到短排序后逐一匹配，避免固定按输入长宽高顺序比较。
       const bag = [l, w, h].sort((x, y) => y - x);
       const lim = [al, aw, ah].sort((x, y) => y - x);
       const edgeNames = ['最长边', '次长边', '最短边'];
       sizeOk = bag[0] <= lim[0] && bag[1] <= lim[1] && bag[2] <= lim[2];
-      nearOk = bag[0] <= lim[0] + 3 && bag[1] <= lim[1] + 3 && bag[2] <= lim[2] + 3;
+      nearOk = false;
       for (let i = 0; i < 3; i++) {
-        if (bag[i] > lim[i]) over.push(`${edgeNames[i]} ${bag[i]}cm ${bag[i] <= lim[i] + 3 ? '接近上限' : '超过上限'} ${lim[i]}cm`);
+        if (bag[i] > lim[i]) over.push(`${edgeNames[i]} ${bag[i]}cm 超过上限 ${lim[i]}cm`);
       }
     }
     const weightOk = awt === 0 || wt <= awt;
     if (!weightOk) over.push(`重量 ${wt}kg 超过上限 ${awt}kg`);
-    let cls = 'fail', status = '❌ 不符合';
-    if (sizeOk && weightOk) { cls = 'pass'; status = '✅ 符合要求'; passCount++; }
-    else if (nearOk && weightOk) { cls = 'warn'; status = '⚠️ 接近超限'; warnCount++; }
+    let cls = 'fail', status = '＞ 示例限额';
+    if (sizeOk && weightOk) { cls = 'pass'; status = '≤ 示例限额'; passCount++; }
     else failCount++;
 
     const sizeText = sumBased
@@ -509,9 +508,9 @@ function check() {
   
   const __h1=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${passCount}</div><div class="lbl">✅ 符合</div></div>
+      <div class="stat-card"><div class="val">${passCount}</div><div class="lbl">≤ 示例限额</div></div>
       <div class="stat-card"><div class="val">${warnCount}</div><div class="lbl">⚠️ 接近</div></div>
-      <div class="stat-card"><div class="val">${failCount}</div><div class="lbl">❌ 不符合</div></div>
+      <div class="stat-card"><div class="val">${failCount}</div><div class="lbl">＞ 示例限额</div></div>
       <div class="stat-card"><div class="val">${sum}cm</div><div class="lbl">📐 三边和</div></div>
     </div>
   `;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('summary').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('summary').innerHTML=__h1;
@@ -758,7 +757,7 @@ function __luggage_size_checkerExport(){
     var typ={domestic:'国内航司',international:'国际航司',lcc:'廉价航空'};
     var typEn={domestic:'Domestic',international:'International',lcc:'Low-cost'};
     var statusEn={pass:'Pass',warn:'Near limit',fail:'Fail'};
-    var statusZh={pass:'符合要求',warn:'接近上限',fail:'不符合'};
+    var statusZh={pass:'≤示例限额',warn:'接近示例限额',fail:'＞示例限额'};
     var rows=[[en?'Airline':'航空公司',en?'IATA':'IATA',en?'Airline type':'航司类型',en?'Checked baggage type':'检查行李类型',en?'Airline limit':'航司限值',en?'Weight limit':'限重',en?'Your size (cm)':'输入尺寸(cm)',en?'Your weight (kg)':'输入重量(kg)',en?'Sum of dimensions (cm)':'三边和(cm)',en?'Longest edge (cm)':'最长边(cm)',en?'Verdict':'判定',en?'Over-limit items':'超限项',en?'Rule source':'规则来源',en?'Rule verified date':'规则核验日期']];
     __luggage_size_checkerRows.forEach(function(a){
         var s=snap;
