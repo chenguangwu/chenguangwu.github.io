@@ -880,7 +880,9 @@ const CASES = [
 { slug:"fitness/circuit-timer", inputs:{},
   clicks:["var src=__circuitExport.toString();var src2=__circuitChart.toString();var ok=src.indexOf('totalRounds-1')>=0&&src.indexOf('single*state.totalRounds')<0&&src2.indexOf('restSec * (i - 1)')>=0;document.getElementById('__tbProbe').textContent='CTTOT '+(ok?'OK':'BAD');"],
   expect:["CTTOT OK"],
-  ref:"卡4：状态机末轮训练结束即完成、不进末轮休息；导出/图表旧按 (work+rest)×rounds 多计一次休息。现总时长=work×rounds+rest×(rounds−1)，图表第 i 轮累计=work×i+rest×(i−1)。算术例：40/20×8 ⇒ 40×8+20×7=460 s（旧 480 s），含准备 470 s（旧 490 s）。" }
+  ref:"卡4：状态机末轮训练结束即完成、不进末轮休息；导出/图表旧按 (work+rest)×rounds 多计一次休息。现总时长=work×rounds+rest×(rounds−1)，图表第 i 轮累计=work×i+rest×(i−1)。算术例：40/20×8 ⇒ 40×8+20×7=460 s（旧 480 s），含准备 470 s（旧 490 s）。" },
+{ slug:"fitness/assessor-63", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync('tools/fitness/assessor-63.html','utf8');var ok=h.indexOf('有效性趋势')<0&&h.indexOf('rec.__tbScore')<0&&h.indexOf('Current result')>=0&&h.indexOf('_timer=setTimeout')>=0;document.getElementById('__tbProbe').textContent='PTAHIST '+(ok?'OK':'BAD');"], expect:["PTAHIST OK"], ref:"第865批：训练质量历史删除二值通过/未通过与有效性趋势，导出当前明细与历史，节流尾随补记。" }
+
 ];
 
 async function main() {

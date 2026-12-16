@@ -222,26 +222,30 @@
 </div>
 <script>
 
+var __dhlItemsState='';
 const stdItems=[{name:"硬度",unit:"HRC",id:"v1",op:"range",threshold:[58,65],stdDesc:"58~65HRC"},{name:"磨耗量",unit:"g",id:"v2",op:"<=",threshold:0.05,stdDesc:"≤0.05g"},{name:"使用寿命",unit:"h",id:"v3",op:">=",threshold:1000,stdDesc:"≥1000h"}];
 function calc(){
- var missing=0,invalid=0,allPass=true;
+ var missing=0,invalid=0,allPass=true,__dhlItems=[];
  var html='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px;">';
  html+='<tr style="background:var(--th-bg);"><th style="padding:8px;text-align:left;border:1px solid var(--border);">检测项目</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">实测值</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">本页示例阈值</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">判定</th></tr>';
  stdItems.forEach(function(item){
   var el=document.getElementById(item.id);var raw=el?String(el.value).trim():'';
   var known=raw!=='',val=known?parseFloat(raw):NaN,valid=known&&isFinite(val)&&val>=0;
-  var pass=false,pc='var(--text-muted)',pt='待填写';
+  var pass=false,pc='var(--text-muted)',pt='待填写',itemState='未填写';
   if(!known){missing++;}
-  else if(!valid){invalid++;pc='var(--danger)';pt='无效（须非负数值）';}
-  else if(item.op==='<='){pass=val<=item.threshold;pc=pass?'var(--success)':'var(--danger)';pt=pass?'在内':'超出';}
-  else if(item.op==='>='){pass=val>=item.threshold;pc=pass?'var(--success)':'var(--danger)';pt=pass?'在内':'超出';}
-  else if(item.op==='range'){pass=val>=item.threshold[0]&&val<=item.threshold[1];pc=pass?'var(--success)':'var(--danger)';pt=pass?'在内':'超出';}
+  else if(!valid){invalid++;pc='var(--danger)';pt='无效（须非负数值）';itemState='无效';}
+  else if(item.op==='<='){pass=val<=item.threshold;pc=pass?'var(--success)':'var(--danger)';pt=pass?'在内':'超出';itemState=pass?'示例范围内':'超出示例阈值';}
+  else if(item.op==='>='){pass=val>=item.threshold;pc=pass?'var(--success)':'var(--danger)';pt=pass?'在内':'超出';itemState=pass?'示例范围内':'超出示例阈值';}
+  else if(item.op==='range'){pass=val>=item.threshold[0]&&val<=item.threshold[1];pc=pass?'var(--success)':'var(--danger)';pt=pass?'在内':'超出';itemState=pass?'示例范围内':'超出示例阈值';}
   if(!pass)allPass=false;
+  __dhlItems.push(item.name+'：'+itemState);
   html+='<tr><td style="padding:8px;border:1px solid var(--border);">'+item.name+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+(known?(valid?val+' '+item.unit:'—'):'未填写')+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+item.stdDesc+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);color:'+pc+';font-weight:600;">'+pt+'</td></tr>';
  });
  html+='</table>';
  var complete=(missing===0&&invalid===0);
  var oc=(complete&&allPass)?'var(--success)':(missing>0||invalid>0)?'var(--warning)':'var(--danger)';
+ window.__dhlState=complete?(allPass?'示例范围内':'超出示例阈值'):'待补充';
+ __dhlItemsState=__dhlItems.join('；');
  __dhlLastPass=(complete&&allPass);
  var ot=complete?(allPass?'✅ 示例比对通过（非验收结论）':'❌ 至少一项超出本页示例阈值'):'⚠ 待补充：'+(missing?missing+' 项未填写':'')+(missing&&invalid?'，':'')+(invalid?invalid+' 项数值无效':'')+'，暂不作综合判定';
  html+='<p style="font-size:18px;font-weight:700;color:'+oc+';text-align:center;padding:12px;background:var(--result-bg);border-radius:8px;">'+ot+'</p>';
@@ -317,7 +321,7 @@ calc();
 <script>
 document.addEventListener('DOMContentLoaded',function(){var h=document.querySelectorAll('.tool-intro-header');h.forEach(function(x){x.addEventListener('click',function(){this.parentElement.classList.toggle('open');});});});
 
-var __detector_hardness_lifespan_1_last=0,__detector_hardness_lifespan_1_skip=false;
+var __detector_hardness_lifespan_1_last=0,__detector_hardness_lifespan_1_skip=false,__detector_hardness_lifespan_1_timer=null;
 function __detector_hardness_lifespan_1Snap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -352,13 +356,13 @@ function __detector_hardness_lifespan_1Time(t){
 function __detector_hardness_lifespan_1Render(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'State':'综合状态',en?'Item states':'逐项状态',en?'Result':'结果']);
         var rows=arr.map(function(it){
             var row=[__detector_hardness_lifespan_1Time(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
+            row.push(it.d['状态']==null?'':it.d['状态']);
+            row.push(it.d['逐项状态']==null?'':it.d['逐项状态']);
+            var r=it.d['结果']; if(r==null)r=it.d['Result']; if(r==null)r=it.d[rk]; row.push(r==null?'':r);
             return row;
         });
         TBKit.matrix.table('#detector_hardness_lifespan_1Table',{head:head,rows:rows});
@@ -367,9 +371,9 @@ function __detector_hardness_lifespan_1Render(keys,rk,en){
             __detector_hardness_lifespan_1_skip=true;
             try{
                 var __all=document.querySelectorAll('input[id],select[id],textarea[id]');
-                for(var __ai=0;__ai<__all.length;__ai++){var __ae=__all[__ai];var __at=(__ae.type||'').toLowerCase();if(__at==='button'||__at==='submit'||__at==='hidden')continue;if(Object.prototype.hasOwnProperty.call(rec,__ae.id))continue;if(__at==='checkbox'||__at==='radio')__ae.checked=false;else __ae.value='';}
+                for(var __ai=0;__ai<__all.length;__ai++){var __ae=__all[__ai];var __at=(__ae.type||'').toLowerCase();if(__at==='button'||__at==='submit'||__at==='hidden')continue;if(!Object.prototype.hasOwnProperty.call(rec,__ae.id)){if(__at==='checkbox'||__at==='radio')__ae.checked=false;else __ae.value='';}}
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='状态'||k==='逐项状态'||k==='结果'||k==='Result'||k==='__tbScore') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -380,14 +384,6 @@ function __detector_hardness_lifespan_1Render(keys,rk,en){
             }catch(e2){}
             __detector_hardness_lifespan_1_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__detector_hardness_lifespan_1Time(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#detector_hardness_lifespan_1Chart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
     }catch(e3){}
 }
 function __detector_hardness_lifespan_1Extras(){
@@ -401,7 +397,11 @@ function __detector_hardness_lifespan_1Extras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__detector_hardness_lifespan_1_last<1000) return;
+    if(now-__detector_hardness_lifespan_1_last<1000){
+        clearTimeout(__detector_hardness_lifespan_1_timer);
+        __detector_hardness_lifespan_1_timer=setTimeout(function(){ __detector_hardness_lifespan_1_last=0; try{ __detector_hardness_lifespan_1Extras(); }catch(e){} }, 1001-(now-__detector_hardness_lifespan_1_last));
+        return;
+    }
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -414,22 +414,39 @@ function __detector_hardness_lifespan_1Extras(){
     __detector_hardness_lifespan_1_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
-    rec.__tbScore=__detector_hardness_lifespan_1Score(res);
+    rec[rk]=res; rec['结果']=res; rec['Result']=res;
+    rec['状态']=window.__dhlState||'待补充';
+    rec['逐项状态']=__dhlItemsState||'';
     TBKit.history.record(rec);
     __detector_hardness_lifespan_1Render(keys,rk,en);
 }
 function __detector_hardness_lifespan_1Export(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#detector_hardness_lifespan_1Table');
-        if(!box||!box.querySelector('tr')){
-            var snap=__detector_hardness_lifespan_1Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __detector_hardness_lifespan_1Render(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#detector_hardness_lifespan_1Table','detector-hardness-lifespan-1.csv'); } catch(e){}
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var snap=__detector_hardness_lifespan_1Snap();
+    var keys=Object.keys(snap);
+    var res=__detector_hardness_lifespan_1ResText();
+    if(!keys.length||!res){ try{ ToolBox.showToast(en?'No valid current result to export.':'当前没有可导出的有效结果，请先完成输入。','warning'); }catch(e){} return; }
+    var rows=[[en?'Section':'分区',en?'Field':'项目',en?'Value':'值']];
+    rows.push([en?'Current result':'当前结果','','']);
+    keys.forEach(function(k){ rows.push([en?'Current result':'当前结果',k,String(snap[k])]); });
+    rows.push([en?'Current result':'当前结果',en?'State':'综合状态',window.__dhlState||'待补充']);
+    rows.push([en?'Current result':'当前结果',en?'Item states':'逐项状态',__dhlItemsState||'']);
+    rows.push([en?'Current result':'当前结果',en?'Result':'结果',res]);
+    rows.push(['','','']);
+    var arr=[]; try{ arr=TBKit.history.list()||[]; }catch(e){}
+    var head=[en?'Time':'时间'].concat(keys).concat([en?'State':'综合状态',en?'Item states':'逐项状态',en?'Result':'结果']);
+    rows.push([en?'History':'历史记录',head.join(' / '),'']);
+    arr.forEach(function(it){
+        var vals=[__detector_hardness_lifespan_1Time(it.t)];
+        keys.forEach(function(k){ vals.push(it.d[k]==null?'':String(it.d[k])); });
+        vals.push(it.d['状态']==null?'':String(it.d['状态']));
+        vals.push(it.d['逐项状态']==null?'':String(it.d['逐项状态']));
+        var r=it.d['结果']; if(r==null)r=it.d['Result']; vals.push(r==null?'':String(r));
+        rows.push([en?'History':'历史记录',vals.shift(),vals.join(' / ')]);
+    });
+    var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+    try{ ToolBox.downloadText('detector-hardness-lifespan-1.csv',csv,'text/csv;charset=utf-8'); }catch(e){}
 }
 function __detector_hardness_lifespan_1Presets(){
     if (typeof TBKit === 'undefined') return;

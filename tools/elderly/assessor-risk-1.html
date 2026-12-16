@@ -304,7 +304,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __assessor_risk_1_last=0,__assessor_risk_1_skip=false;
+var __assessor_risk_1_last=0,__assessor_risk_1_skip=false,__assessor_risk_1_timer=null;
 function __assessor_risk_1Snap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -338,22 +338,20 @@ function __assessor_risk_1Time(t){
 function __assessor_risk_1Render(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Result':'结果']);
         var rows=arr.map(function(it){
             var row=[__assessor_risk_1Time(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
+            var r=it.d['结果']; if(r==null)r=it.d['Result']; if(r==null)r=it.d[rk]; row.push(r==null?'':r);
             return row;
         });
         TBKit.matrix.table('#assessor_risk_1Table',{head:head,rows:rows});
         TBKit.util.diffBox('#assessor_risk_1Diff');
         TBKit.history.mount('#assessor_risk_1Hist',function(rec){
-            __assessor_risk_1_skip=true;
+            __assessor_risk_1Skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='结果'||k==='Result'||k==='__tbScore') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -362,16 +360,8 @@ function __assessor_risk_1Render(keys,rk,en){
                 }
                 calc();
             }catch(e2){}
-            __assessor_risk_1_skip=false;
+            __assessor_risk_1Skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__assessor_risk_1Time(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#assessor_risk_1Chart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
     }catch(e3){}
 }
 function __assessor_risk_1Extras(){
@@ -385,7 +375,11 @@ function __assessor_risk_1Extras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__assessor_risk_1_last<1000) return;
+    if(now-__assessor_risk_1_last<1000){
+        clearTimeout(__assessor_risk_1_timer);
+        __assessor_risk_1_timer=setTimeout(function(){ __assessor_risk_1_last=0; try{ __assessor_risk_1Extras(); }catch(e){} }, 1001-(now-__assessor_risk_1_last));
+        return;
+    }
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -393,27 +387,42 @@ function __assessor_risk_1Extras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same&&String(last['结果']!=null?last['结果']:last[rk]||'')===String(res)) return;
     }
     __assessor_risk_1_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__assessor_risk_1Score(res);
+    rec['结果']=res; rec['Result']=res;
     TBKit.history.record(rec);
     __assessor_risk_1Render(keys,rk,en);
 }
 function __assessor_risk_1Export(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#assessor_risk_1Table');
-        if(!box||!box.querySelector('tr')){
-            var snap=__assessor_risk_1Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __assessor_risk_1Render(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#assessor_risk_1Table','assessor-risk-1.csv'); } catch(e){}
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var snap=__assessor_risk_1Snap();
+    var keys=Object.keys(snap);
+    var res=__assessor_risk_1ResText();
+    if(!keys.length||!res){ try{ ToolBox.showToast(en?'No valid current result to export.':'当前没有可导出的有效结果，请先完成输入。','warning'); }catch(e){} return; }
+    var rows=[[en?'Section':'分区',en?'Field':'项目',en?'Value':'值']];
+    rows.push([en?'Current result':'当前结果','','']);
+    keys.forEach(function(k){
+        var lab=k; try{ var l=document.querySelector('label[for="'+k+'"]'); if(l&&l.textContent.trim()) lab=l.textContent.trim(); }catch(e){}
+        rows.push([en?'Current result':'当前结果',lab,String(snap[k])]);
+    });
+    rows.push([en?'Current result':'当前结果',en?'Result':'结果',res]);
+    rows.push(['','','']);
+    var arr=[]; try{ arr=TBKit.history.list()||[]; }catch(e){}
+    var head=[en?'Time':'时间'].concat(keys).concat([en?'Result':'结果']);
+    rows.push([en?'History':'历史记录',head.join(' / '),'']);
+    arr.forEach(function(it){
+        var vals=[__assessor_risk_1Time(it.t)];
+        keys.forEach(function(k){ vals.push(it.d[k]==null?'':String(it.d[k])); });
+        var r=it.d['结果']; if(r==null)r=it.d['Result']; vals.push(r==null?'':String(r));
+        rows.push([en?'History':'历史记录',vals.shift(),vals.join(' / ')]);
+    });
+    var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+    try{ ToolBox.downloadText('assessor-risk-1.csv',csv,'text/csv;charset=utf-8'); }catch(e){}
 }
 function __assessor_risk_1Presets(){
     if (typeof TBKit === 'undefined') return;

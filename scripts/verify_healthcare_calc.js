@@ -1187,7 +1187,7 @@ const CASES = [
     ref: "空态守卫：体重/活动系数/目标系数清空或为 0 时旧实现输出 0.0g（伪剂量）；改为范围提示。默认态 70/1.2/1.2 ⇒ 提示串不出现。" },
 {
   "slug": "healthcare/heart-rate-zones",
-  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/healthcare/heart-rate-zones.html','utf8');var i=h.indexOf('function calc(){');var seg=i>=0?h.slice(i,i+1200):'';var ok=seg.indexOf('__hrzClear')>=0&&seg.indexOf('isFinite(parseFloat(s))')>=0&&seg.indexOf('rhr>=maxHr')>=0&&seg.indexOf('lt<=rhr||lt>=maxHr')>=0&&seg.indexOf('|| 30')<0&&seg.indexOf('|| 65')<0&&seg.indexOf('|| 190')<0;document.getElementById('__tbProbe').textContent='HRZGUARD '+(ok?'OK':'BAD');})();"],
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync('tools/healthcare/heart-rate-zones.html','utf8');var i=h.indexOf('function calc(){');var seg=i>=0?h.slice(i,i+1200):'';var ok=seg.indexOf('__hrzClear')>=0&&seg.indexOf('isFinite(parseFloat(s))')>=0&&seg.indexOf('rhr>=maxHr')>=0&&seg.indexOf('lt<=rhr||lt>=maxHr')>=0&&seg.indexOf('|| 30')<0&&seg.indexOf('|| 65')<0&&seg.indexOf('|| 190')<0;document.getElementById('__tbProbe').textContent='HRZGUARD '+(ok?'OK':'BAD');})();"],
   "expect": ["HRZGUARD OK"],
   "ref": "第1307批·心率区间空值与倒置修复源码形态强锚：calc 须 rawNum 判空/isFinite、无 ||30/65/190 默认回退、rhr<maxHr、乳酸阈 lt 在(rhr,maxHr)之间，无效走 __hrzClear 清全部区间与评价。旧版四处 || 回退且无关系校验、lactate 法 maxHr190/lthr190 得 Z4 190-181 倒置 ⇒ BAD；真机交互由复核方覆盖。"
 }
@@ -1216,7 +1216,7 @@ const CASES = [
   "ref": "性别未选时不得静默按女性公式给理想体重（IWCLR）"
 },
 { slug:"healthcare/bmi-2", inputs:{"age":"10","bmi":"20","sex":"1"}, expect:["50.0 %"], ref:"10 岁男、BMI 20：z=(20−16.5−3.5)/2.2=0，正态 CDF=0.5 → 50.0%，验证 erf 近似回退可用" },
-{ slug:"healthcare/bmi-2", inputs:{"age":"10","bmi":"20","sex":"1"}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/healthcare/bmi-2.html','utf8');var ok=h.indexOf('浏览器会得 NaN')<0&&h.indexOf('Math.erf 缺失时自动补齐')>=0&&h.indexOf('typeof Math.erf')>=0;document.getElementById('__tbProbe').textContent='ERFGUARD '+(ok?'OK':'BAD');"], expect:["ERFGUARD OK"], ref:"旧说明称页面调用 Math.erf 会得 NaN，与内置近似回退实现矛盾；现静态守卫防旧文案回退并确认回退仍在位" },
+{ slug:"healthcare/bmi-2", inputs:{"age":"10","bmi":"20","sex":"1"}, clicks:["var h=__tbFs.readFileSync('tools/healthcare/bmi-2.html','utf8');var ok=h.indexOf('浏览器会得 NaN')<0&&h.indexOf('Math.erf 缺失时自动补齐')>=0&&h.indexOf('typeof Math.erf')>=0;document.getElementById('__tbProbe').textContent='ERFGUARD '+(ok?'OK':'BAD');"], expect:["ERFGUARD OK"], ref:"旧说明称页面调用 Math.erf 会得 NaN，与内置近似回退实现矛盾；现静态守卫防旧文案回退并确认回退仍在位" },
 { slug:"healthcare/due-date-calc", inputs:{"lmp":"","cycleLen":"","ovulationDay":""}, expect:["请填写末次月经距今天数"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）；lmp 必填正数，周期/排卵日缺省兜底" },
 { slug:"healthcare/water-intake", inputs:{"weight":"","activity":"","climate":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
   {
@@ -1234,7 +1234,7 @@ const CASES = [
 { slug:"healthcare/tdee-calculator", inputs:{age:"30",height:"175",weight:"80",bf:"",act:"1.55"}, expect:["未填写体脂率，使用 Mifflin-St Jeor"], ref:"体脂率留空时明确使用 Mifflin-St Jeor，不得让用户误以为按 0% 体脂走了 Katch。" },{
   slug: "healthcare/bmi-calculator",
   inputs: { height: "175", weight: "70" },
-  clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/healthcare/bmi-calculator.html','utf8'));var off=h.indexOf('bmi_auto_history_off')>=0;var clr=h.indexOf('TBKit.history.clear')>=0;var all=h.indexOf('clearAutoHistory()')>=0;var lim=h.indexOf('最近 50 条')>=0&&h.indexOf('最近 20 条')>=0;var toggle=h.indexOf('bmiAutoHistOff')>=0;var ok=off&&clr&&all&&lim&&toggle;document.getElementById('__tbProbe').textContent='BMIAUTO '+(ok?'OK':'BAD');"],
+  clicks: ["var h=String(globalThis.__tbFs.readFileSync('tools/healthcare/bmi-calculator.html','utf8'));var off=h.indexOf('bmi_auto_history_off')>=0;var clr=h.indexOf('TBKit.history.clear')>=0;var all=h.indexOf('clearAutoHistory()')>=0;var lim=h.indexOf('最近 50 条')>=0&&h.indexOf('最近 20 条')>=0;var toggle=h.indexOf('bmiAutoHistOff')>=0;var ok=off&&clr&&all&&lim&&toggle;document.getElementById('__tbProbe').textContent='BMIAUTO '+(ok?'OK':'BAD');"],
   expect: ["BMIAUTO OK"],
   ref: "BMI 自动历史开关：bmi_auto_history_off=1 时有效计算不得写 TBKit 历史（rec=0）；关闭开关后恢复写入；清空自动快照须调用 TBKit.history.clear 并清空快照表。旧版无开关、清空仅删 bmi_history ⇒ BAD。"
 }
@@ -1262,7 +1262,9 @@ const CASES = [
   ,{ slug:"healthcare/bmi-calculator", inputs:{height:"170",weight:"69.2155"}, expect:["正常","69.36"], ref:"第756批：BMI=69.2155/1.7²≈23.95 按未舍入值 <24 判正常；中国标准正常范围上限按开放边界 24×1.7²=69.36 kg 显示（需 <69.36），旧实现按 23.9 舍入得 69.1 与分类矛盾。" }
   ,{ slug:"healthcare/bmi-calculator", inputs:{height:"170",weight:"69.36"}, expect:["超重","69.36"], ref:"第756批：体重 69.36 kg 对应 BMI=24.0，按 24 ≤ BMI < 28 应判超重，不得因显示舍入误归正常。" }
   ,{ slug:"healthcare/bmi-calculator", inputs:{height:"175",weight:"70"}, expect:["76.56","73.5"], ref:"第756批：WHO 正常范围上限按 25×1.75²=76.56 kg 向下截断、中国标准按 24×1.75²=73.5 kg（开放上限），不再使用 24.9/23.9 系数。" }
-  ,{ slug:"healthcare/bmi-calculator", clicks:["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/healthcare/bmi-calculator.html','utf8'));var ok=h.indexOf('18 岁及以上成人')>=0&&h.indexOf('儿童、青少年、孕妇')>=0&&h.indexOf('chinaMax:Math.floor(24*hM*hM*100)/100')>=0&&h.indexOf('whoMax:Math.floor(25*hM*hM*100)/100')>=0&&h.indexOf('每日减少 500-750')<0&&h.indexOf('300-500 kcal')<0&&h.indexOf('2型糖尿病风险')<0&&h.indexOf('getRiskLevel')<0;document.getElementById('__tbProbe').textContent='BMI756 '+((ok)?'OK':'BAD');"], expect:["BMI756 OK"], ref:"第756批：页面明确成人适用范围与不适用人群，开放上限按 24/25 未舍入计算，并清理固定热量处方与个体疾病风险分级。" }
+  ,{ slug:"healthcare/bmi-calculator", clicks:["var h=String(globalThis.__tbFs.readFileSync('tools/healthcare/bmi-calculator.html','utf8'));var ok=h.indexOf('18 岁及以上成人')>=0&&h.indexOf('儿童、青少年、孕妇')>=0&&h.indexOf('chinaMax:Math.floor(24*hM*hM*100)/100')>=0&&h.indexOf('whoMax:Math.floor(25*hM*hM*100)/100')>=0&&h.indexOf('每日减少 500-750')<0&&h.indexOf('300-500 kcal')<0&&h.indexOf('2型糖尿病风险')<0&&h.indexOf('getRiskLevel')<0;document.getElementById('__tbProbe').textContent='BMI756 '+((ok)?'OK':'BAD');"], expect:["BMI756 OK"], ref:"第756批：页面明确成人适用范围与不适用人群，开放上限按 24/25 未舍入计算，并清理固定热量处方与个体疾病风险分级。" },
+{ slug:"healthcare/bmr-calculator", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync('tools/healthcare/bmr-calculator.html','utf8');var ok=h.indexOf('有效性趋势')<0&&h.indexOf('rec.__tbScore')<0&&h.indexOf('Current result')>=0&&h.indexOf('_timer=setTimeout')>=0;document.getElementById('__tbProbe').textContent='BMRHIST '+(ok?'OK':'BAD');"], expect:["BMRHIST OK"], ref:"第865批：BMR 历史删除通过/未通过及有效性趋势，导出当前 BMR 结果与历史，节流尾随补记。" }
+
 ];
 
 async function main() {
