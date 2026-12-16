@@ -135,9 +135,11 @@ const CASES = [
     "refRange": "1.5"
   },
   "expect": [
-    "TRAb阳性(8.2倍上限)"
+    "5.7",
+    "高于或等于参考上限",
+    "不诊断 Graves 病"
   ],
-  "ref": "auto-restore"
+  "ref": "8.5 ÷ 1.5 = 5.7 倍参考上限；仅数值换算，旧版诊断分级、疗效、停药与复发风险结论已移除"
 },
 {
   "slug": "endocrinology/insulin-adjustment",
