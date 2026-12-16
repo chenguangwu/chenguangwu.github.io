@@ -140,6 +140,7 @@
 </div>
 <div class="input-row" id="row1"><div><label id="l1" for="v1">整体</label><input type="number" id="v1" value="100" step="any" oninput="calc()" placeholder="如 100"></div><div><label id="l2" for="v2">百分比 (%)</label><input type="number" id="v2" value="20" step="any" oninput="calc()" placeholder="如 20"></div></div>
 <div class="input-row" id="row-brine" style="display:none;"><div><label for="brineSalt">盐用量 (g)</label><input type="number" id="brineSalt" value="10" min="0" step="0.1" oninput="calc()" placeholder="如 10"></div><div><label for="brineWater">水用量 (g)</label><input type="number" id="brineWater" value="90" min="0" step="0.1" oninput="calc()" placeholder="如 90"></div><div><label for="brineMeat">食材重量 (g，选填)</label><input type="number" id="brineMeat" min="0" step="any" oninput="calc()" placeholder="选填"></div></div>
+<div class="input-row" id="row-brine-rev" style="display:none;"><div><label for="brineTarget">目标浓度 (%)</label><input type="number" id="brineTarget" min="0" max="100" step="0.1" oninput="calc()" placeholder="如 10"></div><div><label for="brineBasis">反推基准</label><select id="brineBasis" onchange="calc()"><option value="total">按盐水总重（成品）反推</option><option value="water">按水量反推</option></select></div><div><label for="brineRevAmount">目标总量/水量 (g)</label><input type="number" id="brineRevAmount" min="0" step="0.1" oninput="calc()" placeholder="如 1000"></div></div>
 <div class="toolbar"><div id="calc_concentrationPresets"></div><button type="button" class="btn primary" onclick="calc()">🐟 计算</button><button class="btn" type="button" onclick="__calc_concentrationExport()">导出明细 CSV</button></div>
 <div class="result-box" id="res"></div> <div id="calc_concentrationTable"></div> <div id="calc_concentrationDiff"></div> <div id="calc_concentrationChart"></div> <div id="calc_concentrationHist"></div>
 
@@ -279,6 +280,7 @@ function switchMode(mode,el){
   var isBrine=mode==='brine';
   document.getElementById('row1').style.display=isBrine?'none':'';
   document.getElementById('row-brine').style.display=isBrine?'':'none';
+  document.getElementById('row-brine-rev').style.display=isBrine?'':'none';
   calc();
 }
 // 模式页签的方向键/Home/End 键盘导航、aria-selected 同步与 roving tabindex 由 js/tool-ux.js enhanceTabs 统一提供，
@@ -309,6 +311,26 @@ function calcBrine(){
       html+='<p style="margin-top:8px;">'+(en?'Meat salt rate (salt ÷ meat weight): ':'用盐率（按肉重，盐 ÷ 食材重）：')+'<strong>'+(S/M*100).toFixed(2)+'%</strong></p>';
     }else{
       html+='<p style="margin-top:8px;color:var(--warning);">'+(en?'Meat weight must be greater than 0; leave blank to skip the meat-based salt rate.':'食材重量须大于 0；留空则不计算按肉重的用盐率。')+'</p>';
+    }
+  }
+  // 反推：按盐水总重或按水量，需明确目标浓度与对应总量
+  const ctRaw=document.getElementById('brineTarget').value.trim();
+  const caRaw=document.getElementById('brineRevAmount').value.trim();
+  const cb=document.getElementById('brineBasis').value;
+  if(ctRaw!==''||caRaw!==''){
+    const ct=+ctRaw, ca=+caRaw;
+    if(ctRaw===''||caRaw===''||!isFinite(ct)||!isFinite(ca)||ct<0||ct>100||ca<0){
+      html+='<p style="margin-top:8px;color:var(--danger);">'+(en?'Reverse: fill target concentration 0–100% and a non-negative total/water amount.':'反推：请填写 0–100% 的目标浓度与非负的目标总量/水量。')+'</p>';
+    }else if(cb==='total'){
+      const rs=ca*ct/100, rw=ca-rs;
+      html+='<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'Reverse by total brine mass':'按盐水总重（成品）反推')+'</h4><p>'+(en?'Target total ':'目标总量 ')+ca+' g · '+(en?'target concentration ':'目标浓度 ')+ct+'% → '+(en?'salt ':'盐 ')+'<strong>'+rs.toFixed(2)+' g</strong>，'+(en?'water ':'水 ')+'<strong>'+rw.toFixed(2)+' g</strong></p><p style="font-size:12px;color:var(--text-muted);">'+(en?'Formula: salt = target concentration × total brine mass; water = total − salt.':'公式：盐 = 目标浓度 × 盐水总质量；水 = 总质量 − 盐。')+'</p></div>';
+    }else{
+      if(ct>=100){
+        html+='<p style="margin-top:8px;color:var(--danger);">'+(en?'Reverse by water mass: target concentration must be below 100% (otherwise water = 0 and the formula is undefined).':'按水量反推：目标浓度须小于 100%（100% 时水量为 0，公式无定义）。')+'</p>';
+      }else{
+        const rs=ct*ca/(100-ct), rt=ca+rs;
+        html+='<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'Reverse by water mass':'按水量反推')+'</h4><p>'+(en?'Target water ':'目标水量 ')+ca+' g · '+(en?'target concentration ':'目标浓度 ')+ct+'% → '+(en?'salt ':'盐 ')+'<strong>'+rs.toFixed(2)+' g</strong>，'+(en?'total brine ':'盐水总量 ')+'<strong>'+rt.toFixed(2)+' g</strong></p><p style="font-size:12px;color:var(--text-muted);">'+(en?'Formula: salt = target concentration × water mass ÷ (1 − target concentration).':'公式：盐 = 目标浓度 × 水量 ÷（1 − 目标浓度）。')+'</p></div>';
+      }
     }
   }
   html+='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+(en?'Reference ranges only: vegetable cure 3–5%, cured meat 6–8%, long brine storage ≥10%; not a food-safety certification.':'参考区间：蔬菜腌制 3%–5%、腊肉/香肠 6%–8%、长期盐水保存 ≥10%；区间仅为工艺参考，不构成食品安全认证。')+'</p>';

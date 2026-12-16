@@ -1892,6 +1892,20 @@ const CASES = [
   ],
   "ref": "源单位 Brix 的 FG=0 是已知零糖度，必须保留 0.0 显示，不得因 SG=1 被 sgToBrix 返回 null 覆盖为—。"
 }
+,
+{ slug: "food/calc-concentration",
+  clicks: ["switchMode('brine',document.querySelector('[data-mode=brine]'));document.getElementById('brineSalt').value='10';document.getElementById('brineWater').value='90';document.getElementById('brineTarget').value='10';document.getElementById('brineBasis').value='total';document.getElementById('brineRevAmount').value='1000';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerText;"],
+  expect: ["盐 100.00 g", "水 900.00 g", "10.00%"],
+  ref: "第808批：腌制反推按成品总重：目标10%、总量1000g → 盐100g、水900g；正推10g盐+90g水=10%。" },
+{ slug: "food/calc-concentration",
+  clicks: ["switchMode('brine',document.querySelector('[data-mode=brine]'));document.getElementById('brineSalt').value='10';document.getElementById('brineWater').value='90';document.getElementById('brineTarget').value='10';document.getElementById('brineBasis').value='water';document.getElementById('brineRevAmount').value='900';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerText;"],
+  expect: ["盐 100.00 g", "盐水总量 1000.00 g"],
+  ref: "第808批：按水量反推：目标10%、水量900g → 盐=0.1×900/0.9=100g、盐水总量1000g。" },
+{ slug: "food/calc-concentration",
+  clicks: ["switchMode('brine',document.querySelector('[data-mode=brine]'));document.getElementById('brineSalt').value='10';document.getElementById('brineWater').value='90';document.getElementById('brineTarget').value='100';document.getElementById('brineBasis').value='water';document.getElementById('brineRevAmount').value='900';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerText;"],
+  expect: ["目标浓度须小于 100%"],
+  ref: "第808批：按水量反推 100% 边界报错（分母 0 无定义）。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
