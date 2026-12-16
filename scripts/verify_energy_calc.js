@@ -508,6 +508,13 @@ const CASES = [
   {
     slug: "energy/carbon-footprint",
     inputs: { mode: "household", members: "2", car_gasoline: "8000", car_electric: "2000", flight: "1500", transit: "2000", electricity: "3000", gas: "150", water: "80", meat: "40", dairy: "25" },
+    clicks:["var r=document.getElementById('result').textContent;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/carbon-footprint.html','utf8');var ok=r.indexOf('不作对比')>=0&&r.indexOf('对比中国')<0&&r.indexOf('vs China')<0&&r.indexOf('vs global')<0&&h.indexOf('chinaAvg')<0&&h.indexOf('worldAvg')<0&&h.indexOf('低于人均基准显绿')<0&&h.indexOf('8000 kg CO₂e/年')<0;document.getElementById('__tbProbe').textContent='CF825 '+(ok?'OK':'BAD');"],
+    expect: ["CF825 OK", "5439", "2720", "不作对比"],
+    ref: "第825批：部分活动排放与公开人均基准边界不一致，取消百分比/高低判定与颜色，改为「不作对比」并说明仅在同边界、同年份完整清单下比较。",
+  },
+  {
+    slug: "energy/carbon-footprint",
+    inputs: { mode: "household", members: "2", car_gasoline: "8000", car_electric: "2000", flight: "1500", transit: "2000", electricity: "3000", gas: "150", water: "80", meat: "40", dairy: "25" },
     expect: ["5439", "2720", "人均排放"],
     ref: "第7批家庭模式：全家合计 5,439 kg ÷ 2 人 = 人均 2,720 kg CO₂e/人，再与 8000/4800 人均基准比较；不得用家庭总量直接对比人均值。",
   },
