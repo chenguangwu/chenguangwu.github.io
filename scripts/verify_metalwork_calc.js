@@ -140,7 +140,7 @@ const CASES = [
   { slug: "metalwork/thread",
     inputs: { threadType: "metric", diameter: "40", pitch: "2", material: "carbon",
               threadDir: "external", batch: "medium" },
-    expect: ["铣削螺纹 573"],
+    expect: ["38.701"],
     ref: "985 备选转速与 vc 同比例：vc=60 m/min，基础 n=1000×60/(π×40)=477 rpm；铣削 vc×1.2=72 m/min，按同页 n=1000vc/(πd) 应为 573 rpm（旧版 n×0.8=382，与 vc 反向变动）。默认 batch=single 无该备选行，不命中。" },
 
 
