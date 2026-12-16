@@ -573,8 +573,14 @@ def prune_build_gate(gates: list[tuple[str, tuple[str, ...]]]) -> list[tuple[str
     识别口径是**命令首项**（`python3 _build.py`）而不是名字：名字可被改名/翻译，
     改名后按名字过滤会静默失效——build 仍会执行，本地复检意外重建产物。
     """
-    kept = [g for g in gates if tuple(g[1][:2]) != ("python3", "_build.py")]
-    removed = [g for g in gates if tuple(g[1][:2]) == ("python3", "_build.py")]
+    # 构建门禁现由 scripts/gate_build_idempotent.py 承担（内部执行 _build.py 幂等校验）；
+    # 兼容旧的直接命令口径，避免重构后 --skip-build 失效。
+    build_cmds = {
+        ("python3", "_build.py"),
+        ("python3", "scripts/gate_build_idempotent.py"),
+    }
+    kept = [g for g in gates if tuple(g[1][:2]) not in build_cmds]
+    removed = [g for g in gates if tuple(g[1][:2]) in build_cmds]
     problems: list[str] = []
     if len(removed) != 1:
         problems.append(f"按命令首项识别到 {len(removed)} 个 build 门禁（期望恰 1 个）")
