@@ -201,7 +201,7 @@ const CASES = [
     "postWeight": "65"
   },
   "expect": [
-    "透析充分（理想）"
+    "spKt/V 高于目标（理想）"
   ],
   "ref": "spKt/V = -ln(8/38 - 0.008×4) + (4-3.5×0.2105)×2/65 ≈ 1.82 ≥ 目标1.2+0.2=1.4（freq 默认3次/周）→ 透析充分（理想）。原用例 expect 为派生公式片段「(4-3.5×0.2105)×2/65」，偏弱，改为充分性结论强串；默认参数算得不同 spKt/V，与「透析充分（理想）」零交集。S3 标尺 refBar(#ktvRefBar) 已加（bands: 不足/临界/达标/理想，max2.5）。"
 },
@@ -512,7 +512,7 @@ const CASES = [
     "preBUN": "30", "postBUN": "10", "duration": "240",
     "frequency": "2", "weightLoss": "2", "postWeight": "65"
   },
-  "expect": ["透析不充分", "目标spKt/V：1.8"],
+  "expect": ["非每周3次：不输出固定充分性判定", "该频次不套用固定单次阈值"],
   "ref": "node 实跑：R=10/30=0.3333，t=4h，spKt/V=-ln(0.3333-0.032)+(4-3.5×0.3333)×2/65≈1.29；每周2次目标 1.8，1.29<1.6（目标−0.2）⇒ 透析不充分。标尺分带与主结论共用 1.8 目标。默认 freq=3、预填 25/8 ⇒ spKt/V 1.33 判「充分」，两态零交集。"
 },
 {
@@ -891,6 +891,18 @@ async function main() {
 
 ,{ slug:"nephrology/urine-osmolality", inputs:{uOsm:"150",sOsm:"295",uVol:"60",scenario:"random"}, expect:["明显低渗（单次结果）","单次随机尿不能区分"], ref:"第517批：随机尿 150 不再直接称严重浓缩功能障碍/无法浓缩尿液，限定为单次稀释样本并需临床评估。" }
 
+  ,{
+    slug: "nephrology/dialysis-ktv",
+    inputs: { preBUN: "25", postBUN: "8", duration: "5", frequency: "3", weightLoss: "2", postWeight: "65" },
+    clicks: ["calc();"],
+    expect: ["仅适用于单次透析 60–600 分钟"],
+    ref: "第812批：极短时长不再输出负 eKt/V 或充分性判断，明确 60–600 分钟适用边界。"
+  },{
+    slug: "nephrology/dialysis-ktv",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/dialysis-ktv.html','utf8');var ok=h.indexOf('toolbox:langchange')>=0&&h.indexOf('targetKtV=freq===3?1.2:null')>=0&&h.indexOf('eKtV<0')>=0;document.getElementById('__tbProbe').textContent='KTV812 '+((ok)?'OK':'BAD');"],
+    expect: ["KTV812 OK"],
+    ref: "第812批：监听语言切换保留输入重绘；非3次不设固定阈值；eKt/V 负值拦截。"
+  }
 ];
   for (const c of cases) {
     try {
