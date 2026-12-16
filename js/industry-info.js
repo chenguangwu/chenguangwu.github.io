@@ -187,7 +187,7 @@ window.INDUSTRY_INFO = {
   'service'              : { name: '生活服务', icon: '🎧', hot: 41593 },
   'tunnel'               : { name: '隧道工程', icon: '🚇', hot: 40713 },
   'logistics2'           : { name: '仓储物流', icon: '📦', hot: 40376 },
-  'martial'              : { name: '武术运动', icon: '🥋', hot: 38682 },
+  'martial'              : { name: '武术运动', icon: '🥋', hot: 38684 },
   'audit'                : { name: '审计合规', icon: '📋', hot: 38679 },
   'kids'                 : { name: '儿童成长', icon: '🧸', hot: 38291 },
   'pet-training'         : { name: '宠物训练', icon: '🐾', hot: 38203 },

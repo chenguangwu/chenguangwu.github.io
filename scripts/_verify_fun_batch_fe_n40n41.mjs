@@ -1,6 +1,6 @@
-// FE-N40 + FE-N41 运行期两态锁（kick-height.html）
-// N40: level 下拉原先不参与任何计算 → 现在应影响评级（初学放宽/专业更严）
-// N41: 「✓ 出色」原用原始 ratio>=100 触发，与「良好」评级并存 → 改为仅当 grade==='优秀' 时显示
+// FE-N40 + FE-N41 contract check (kick-height.html)
+// Page contract: pure kick-height ratio conversion and numeric comparison;
+// no joint-angle model, kick-type factor, training-level grade, or flexibility score.
 import { JSDOM } from 'jsdom';
 import { execSync } from 'child_process';
 import process from 'process';
@@ -14,98 +14,76 @@ function load() {
   return new JSDOM(html, {
     runScripts: 'dangerously',
     beforeParse(w) {
-      w.TBKit = { util: { isEn: () => false }, chart: { refBar(_host, cfg) { w.lastBar = cfg; } } };
+      w.TBKit = { util: { isEn: () => false }, chart: { refBar() {} } };
+      w.ToolBox = { showToast() {}, copyText() {} };
     },
   });
 }
 
-function calcWith(dom, { h, kh, kt, lvl, ll = 0 }) {
+function calcWith(dom, { h, kh, kt = 'front', ll }) {
   const d = dom.window.document;
   d.getElementById('height').value = String(h);
   d.getElementById('kickHeight').value = String(kh);
   d.getElementById('kickType').value = kt;
-  d.getElementById('level').value = String(lvl);
-  if (ll) d.getElementById('legLen').value = String(ll);
+  if (ll !== undefined) d.getElementById('legLen').value = String(ll);
   dom.window.calc();
-  return d.getElementById('result').innerHTML;
+  return { html: d.getElementById('result').innerHTML, text: d.getElementById('result').textContent, valid: dom.window.__KICK_HEIGHT_VALID };
 }
-
-function gradeOf(s) { const m = s.match(/<span class="grade-tag[^"]*">([^<]+)<\/span>/); return m ? m[1] : '(none)'; }
 
 let pass = true;
 const notes = [];
-
-// ---- N40: level 影响评级 ----
-{
-  const cur = load();
-  const gL2 = gradeOf(calcWith(cur, { h: 170, kh: 170, kt: 'front', lvl: 2 })); // 高级
-  const gL3 = gradeOf(calcWith(cur, { h: 170, kh: 170, kt: 'front', lvl: 3 })); // 专业
-  const n40 = gL2 !== gL3; // 同一身高/踢高，仅切换训练水平 → 评级应改变
-  notes.push(`[N40] h=170 kh=170 front | 高级=${gL2} 专业=${gL3} → ${n40 ? 'PASS(水平参与评级)' : 'FAIL(水平无效)'}`);
-  pass = pass && n40;
+function chk(name, cond, detail = '') {
+  notes.push(`[${cond ? 'PASS' : 'FAIL'}] ${name}${cond ? '' : (detail ? ' — ' + detail : '')}`);
+  if (!cond) pass = false;
 }
 
-// ---- N41: 「✓ 出色」不再与「良好」并存 ----
 {
-  const cur = load();
-  const s = calcWith(cur, { h: 170, kh: 173, kt: 'high', lvl: 2 }); // ratio=101.8 但高踢修正比=96.9 → 良好
-  const hasExcellent = s.includes('✓ 出色');
-  const g = gradeOf(s);
-  const n41 = !hasExcellent && g === '良好';
-  notes.push(`[N41] h=170 kh=173 high | grade=${g} ✓出色=${hasExcellent} → ${n41 ? 'PASS(无矛盾)' : 'FAIL(出色与良好并存)'}`);
-  pass = pass && n41;
+  const dom = load();
+  const d = dom.window.document;
+  const base = calcWith(dom, { h: 170, kh: 170, kt: 'front' });
+  chk('身高/腿长比例换算', base.valid && /高度比（身高）：100\.0%/.test(base.text) && /高度比（腿长）：222\.2%/.test(base.text) && /腿长使用值：76\.5 cm（按身高 45% 估算/.test(base.text), base.text);
+  chk('等高如实说明且无评级/角度输出', /等于身高/.test(base.text) && !/优秀|良好|及格|一般|较弱|出色|修正比|grade-tag|估算角度|踢腿角度|角度：|估算踢腿角度/.test(base.text), base.text);
+
+  const below = calcWith(dom, { h: 170, kh: 165, kt: 'front' });
+  chk('低于身高及比例', /高度比（身高）：97\.1%/.test(below.text) && /高度比（腿长）：215\.7%/.test(below.text) && /低于身高/.test(below.text) && !/高于身高/.test(below.text), below.text);
+
+  const above = calcWith(dom, { h: 170, kh: 173, kt: 'high' });
+  chk('高于身高及比例', /高度比（身高）：101\.8%/.test(above.text) && /高度比（腿长）：226\.1%/.test(above.text) && /高于身高/.test(above.text), above.text);
+
+  const custom = calcWith(dom, { h: 170, kh: 170, kt: 'front', ll: 85 });
+  chk('自定义腿长按输入值计算', /腿长使用值：85\.0 cm（按输入值）/.test(custom.text) && /高度比（腿长）：200\.0%/.test(custom.text), custom.text);
+
+  const zero = calcWith(dom, { h: 170, kh: 0, kt: 'front' });
+  chk('踢高 0 合法且不报错', zero.valid && /高度比（身高）：0\.0%/.test(zero.text) && /高度比（腿长）：0\.0%/.test(zero.text) && /低于身高/.test(zero.text), zero.text);
+
+  const front = calcWith(dom, { h: 170, kh: 150, kt: 'front', ll: 0 });
+  const back = calcWith(dom, { h: 170, kh: 150, kt: 'back', ll: 0 });
+  chk('踢腿类型仅作记录标签、不参与系数', /前踢/.test(front.text) && /后踢/.test(back.text) && /高度比（身高）：88\.2%/.test(front.text) && /高度比（身高）：88\.2%/.test(back.text) && /高度比（腿长）：196\.1%/.test(back.text), front.text + ' | ' + back.text);
+
+  chk('已移除训练水平选择器及旧等级参考', !d.getElementById('level') && !/等级参考|修正比|训练水平门槛|五级高度分组|评估柔韧度等级/.test(d.body.textContent), 'stale level UI/content remains');
+
+  d.getElementById('height').value = '';
+  dom.window.calc();
+  const errText = d.getElementById('result').textContent;
+  chk('空身高给出错误且不出数值结论', dom.window.__KICK_HEIGHT_VALID === false && /不能为空/.test(errText) && !/高度比（身高）/.test(errText), errText);
+  dom.window.close();
 }
 
-// 评级和标尺必须使用同一阈值，精确覆盖每个级别的边界两侧。
 {
   const cur = load();
-  const levels = [5, 3, 0, -3];
-  const names = ['优秀', '良好', '及格', '一般', '较弱'];
-  let errors = [];
-  for (let lvl = 0; lvl < levels.length; lvl++) {
-    for (const factor of [['front', 1], ['side', 0.95], ['round', 0.92], ['back', 0.88], ['high', 1.05]]) {
-      for (const threshold of [50, 70, 85, 100]) {
-        for (const delta of [-0.01, 0, 0.01]) {
-          const target = threshold - levels[lvl] + delta;
-          const s = calcWith(cur, { h: 200, kh: target * 2 * factor[1], kt: factor[0], lvl });
-          const bar = cur.window.lastBar;
-          const adjusted = target;
-          const expected = names[[100, 85, 70, 50].findIndex(v => adjusted >= v - levels[lvl] - 1e-10)];
-          const expectedGrade = expected || '较弱';
-          const actual = gradeOf(s);
-          const band = bar?.bands.find(b => bar.value >= (b.lo ?? -Infinity) && bar.value < (b.hi ?? Infinity));
-          if (Math.abs(delta) > 0 && (actual !== expectedGrade || band?.label.zh !== actual)) errors.push(`${lvl}/${factor[0]}/${target}: ${actual}/${band?.label.zh} != ${expectedGrade}`);
-          if (Math.abs(delta) < 1e-10 && band?.label.zh !== actual) errors.push(`边界 ${lvl}/${factor[0]}/${target}: ${actual}/${band?.label.zh}`);
-        }
-      }
-    }
-  }
-  notes.push(`[阈值] ${errors.length ? 'FAIL ' + errors.slice(0, 5).join('; ') : 'PASS 各水平、类型及边界的标尺与评级一致'}`);
-  pass = pass && errors.length === 0;
-  cur.window.close();
-}
-{
-  const cur = load();
-  const below = calcWith(cur, { h: 170, kh: 165, kt: 'front', lvl: 0 });
-  const at = calcWith(cur, { h: 170, kh: 170, kt: 'front', lvl: 3 });
-  const ok = gradeOf(below) === '优秀' && !/过头顶|头顶以上/.test(below) && /低于身高/.test(below) && /达到身高/.test(at);
-  notes.push(`[实际高度] ${ok ? 'PASS' : 'FAIL 初学优秀不得误称超过头顶，等高应如实说明'}`);
-  pass = pass && ok;
-  cur.window.close();
-}
-{
+  const d = cur.window.document;
   const source = JSON.parse(fs.readFileSync('i18n/tools/content_deepdive.json', 'utf8'));
   const dict = JSON.parse(fs.readFileSync('i18n/tools/en/martial/kick-height.json', 'utf8')).map;
-  const dom = load();
-  const example = dom.window.document.querySelector('.dd-ex-body').textContent.trim();
+  const example = d.querySelector('.dd-ex-body').textContent.trim();
   const sourceText = JSON.stringify(source);
   const en = dict[example];
-  const table = dom.window.document.querySelector('.card table').textContent;
-  const formula = dom.window.document.querySelector('.formula-eq').textContent;
-  const ok = sourceText.includes(example.replaceAll('\n', '\\n')) && /初学/.test(example) && /优秀/.test(example) && /低于身高/.test(example) && en && /beginner/i.test(en) && /excellent/i.test(en) && /below.*height/i.test(en) && /修正比/.test(table) && /训练水平/.test(table) && /初学/.test(formula) && /专业/.test(formula);
-  notes.push(`[文案及英文] ${ok ? 'PASS' : 'FAIL 表格、公式或算例的源数据/翻译仍不一致'}`);
-  pass = pass && !!ok;
-  dom.window.close();
+  const body = d.body.textContent;
+  const ok = sourceText.includes(example.replaceAll('\n', '\\n')) &&
+    /97\.1%/.test(example) && /低于身高/.test(example) && !/估算角度|优秀/.test(example) &&
+    en && /97\.1%/.test(en) && /below/i.test(en) && !/angle/i.test(en) &&
+    /为什么结果里没有角度或等级/.test(body) && !/等级参考|修正比|训练水平门槛/.test(body);
+  chk('深析源数据/英文翻译与纯换算口径一致', ok, en || 'missing EN example');
+  cur.window.close();
 }
 console.log(notes.join('\n'));
 console.log(pass ? 'ALL PASS' : 'FAIL');
