@@ -404,6 +404,11 @@ def _clean_en(raw, name_en):
     raw = (raw or '').strip()
     if not raw:
         return ''
+    # 通用模板腔「X is a free online tool.」一律视为空描述（即使 X 与当前英文名
+    # 因括号空格差异未能精确匹配而剥不干净）；交由后续权威来源回退，避免卡片 ed
+    # 残留「... Recommend is a」这类截断残句。
+    if re.search(r'\bis a free online tool\b', raw, re.I):
+        return ''
     # 直接以 Input/Case/示例 开头的算例不是功能介绍，禁止进入 meta 回退。
     if _CASE_LIKE_RE.match(raw):
         return ''
