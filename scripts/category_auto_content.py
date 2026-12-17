@@ -93,12 +93,13 @@ def build_content(ind, ind_name, en_name, count, tool_names, tool_names_en=None)
     # ② %d 与 calculators 单复数不联动（"with 1 calculators"）。改写后用「(N tool(s))」明确数量，
     # 空 rep6 时省略 Includes 从句，避免中英混杂与语法错误。
     _n = 'tool' if count == 1 else 'tools'
-    _core = 'Free online %s tools collection (%d %s)' % (en_name, count, _n)
+    _ability_en = _CAPABILITY_EN.get(ind, 'calculations, conversions and lookups')
+    _core = '%d %s %s for %s' % (count, en_name, _n, _ability_en)
     if rep6:
-        desc_en = ('%s — including %s and more. '
-                   'All run client-side in your browser, no data uploaded.' % (_core, rep6))
+        desc_en = ('%s, including %s. All run locally in your browser; no data is uploaded.'
+                   % (_core, rep6))
     else:
-        desc_en = '%s. All run client-side in your browser, no data uploaded.' % _core
+        desc_en = '%s. All run locally in your browser; no data is uploaded.' % _core
     rep_txt = '、'.join(rep[:6]) if rep else ind_name
     rep_txt_en = ', '.join(rep_en[:6]) if rep_en else en_name
     faq = [
