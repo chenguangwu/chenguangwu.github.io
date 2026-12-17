@@ -447,6 +447,9 @@
         }
       }
       if (tr) {
+        // .tool-notes 容器禁止整节点 textContent 覆盖：会抹掉其 ul/li 结构，
+        // 把标题+多条说明压成一段纯文本；其子节点由词典/标点清理分别处理。
+        if (el.classList && el.classList.contains('tool-notes') && el.children && el.children.length) continue;
         BODY_CHANGED.push({ el: el, orig: txt });
         el.textContent = tr;
       }
@@ -1283,6 +1286,31 @@
         EN_ORIG.push({ el: ae, attr: aName, orig: aVal });
         ae.setAttribute(aName, aTr);
       }
+    }
+
+    // 静态说明/公式区残留全角标点清理：英文词典先把中文句译成英文，但模板/数字单位
+    // 规则可能保留句末「。」（如「... days。」）。此处仅处理无汉字节点，不动用户数据。
+    if (!isZh) {
+      try {
+        var __np = document.querySelectorAll('.tool-notes, .tool-notes li, .formula-eq');
+        for (var ni = 0; ni < __np.length; ni++) {
+          var __host = __np[ni];
+          var __walk = function (nd) {
+            if (!nd) return;
+            for (var ci = 0; ci < nd.childNodes.length; ci++) {
+              var ch = nd.childNodes[ci];
+              if (ch.nodeType === 3) {
+                var v0 = ch.nodeValue || '';
+                if (v0 && PUNCT_HAS_RE.test(v0) && !HAS_CJK_RE.test(v0)) {
+                  var cvn = convertPunct(v0, __host);
+                  if (cvn && cvn !== v0) { EN_ORIG.push({ node: ch, orig: v0 }); ch.nodeValue = cvn; }
+                }
+              } else if (ch.nodeType === 1) __walk(ch);
+            }
+          };
+          __walk(__host);
+        }
+      } catch (e) {}
     }
 
     // (d) 开启动态节点增量翻译：覆盖「本次全量扫描之后才插入」的内容
