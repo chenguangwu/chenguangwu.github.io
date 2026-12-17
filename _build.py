@@ -2945,10 +2945,18 @@ def compute_sw_build():
     if os.path.isfile(kill_switch):
         files.append(kill_switch)
     jdir = os.path.join(ROOT, 'json')
-    for name in ('tools.json', 'guides.json', 'channel.json'):
+    for name in ('tools.json', 'guides.json', 'channel.json',
+                 'hot-tools.json', 'nav-groups.json', 'industry-groups.json'):
         p = os.path.join(jdir, name)
         if os.path.isfile(p):
             files.append(p)
+    # 分类页懒加载的逐行业索引 /json/industry-<ind>.json（含 industry-groups.json）。
+    if os.path.isdir(jdir):
+        for fn in sorted(os.listdir(jdir)):
+            if fn.startswith('industry-') and fn.endswith('.json'):
+                p = os.path.join(jdir, fn)
+                if os.path.isfile(p):
+                    files.append(p)
     # 运行时 i18n 英文层（js/tool-i18n.js 第三层按需加载的 per-tool 字典与共享字典）：
     # 它不进页面 HTML，但同样受 SW/HTTP/CDN 缓存约束 —— 若不纳入版本戳，发布后 _swv 不变，
     # sw.js::busted() 生成的 URL 不变，CDN 会继续返回旧字典，客户端英文态停留在旧译文
@@ -2971,6 +2979,14 @@ def compute_sw_build():
                 p = os.path.join(i18n_root, fn)
                 if os.path.isfile(p):
                     files.append(p)
+    # 指南英文层字典（js/guide-i18n.js 运行时按 slug fetch /i18n/guides/<slug>.json 与 _common.json）。
+    guide_i18n_root = os.path.join(ROOT, 'i18n', 'guides')
+    if os.path.isdir(guide_i18n_root):
+        for dirpath, dirnames, filenames in os.walk(guide_i18n_root):
+            dirnames.sort()
+            for fn in sorted(filenames):
+                if fn.endswith('.json'):
+                    files.append(os.path.join(dirpath, fn))
     for p in files:
         try:
             with open(p, 'rb') as f:
