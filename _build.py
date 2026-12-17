@@ -2987,6 +2987,14 @@ def compute_sw_build():
             for fn in sorted(filenames):
                 if fn.endswith('.json'):
                     files.append(os.path.join(dirpath, fn))
+    # i18n 顶层语言包：js/i18n.js 运行时 fetch /i18n/locale-zh-TW.json，industry-en.json 供 EN 态行业名消费。
+    i18n_top = os.path.join(ROOT, 'i18n')
+    if os.path.isdir(i18n_top):
+        for fn in sorted(os.listdir(i18n_top)):
+            if fn.endswith('.json'):
+                p = os.path.join(i18n_top, fn)
+                if os.path.isfile(p):
+                    files.append(p)
     for p in files:
         try:
             with open(p, 'rb') as f:
