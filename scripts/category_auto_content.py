@@ -55,27 +55,24 @@ def _pick_repr(tool_names, n=18):
 
 
 def _make_desc_zh(ind, ind_name, count, tool_names):
-    # 基准串已含足够信息且 ≥100 字，覆盖绝大多数行业；极短行业名或单工具行业
-    # 若仍不足 100 字，再补充代表工具名兜底，整体控制在 150 字以内。
+    # 按行业能力与真实工具名生成差异化描述，避免 207 个分类页共用同一段模板文案。
     ability = _CAPABILITY_ZH.get(ind, '常见计算、换算、单位转换与查询')
-    base = ('本页收录%d个免费%s在线工具，覆盖%s场景下的%s需求，'
-            '帮助你快速完成相关日常任务。所有工具均为纯前端在线工具，无需安装软件、无需注册账号，'
-            '数据在浏览器本地计算，不上传服务器，手机与电脑打开网页即可直接使用。'
-            % (count, ind_name, ind_name, ability))
-    if 100 <= len(base) <= 150:
-        return base
-    if len(base) < 100:
-        extra = ''
-        for nm in tool_names[:24]:
-            cand = (extra + '、' + nm) if extra else ('包括' + nm)
-            if len(base) + len(cand) > 148:
-                break
-            extra = cand
-        if extra:
-            head = base[:base.rfind('。所有工具')]
-            return '%s，包括%s等。所有工具均为纯前端在线工具，数据不上传服务器，手机电脑打开即用。' % (head, extra)
-        return base + '无论你是相关领域从业者、学生还是普通用户，都能在这里找到即用即走的实用小工具。'
-    return base[:150]
+    head = '本页收录%d个%s相关在线工具，涵盖%s。' % (count, ind_name, ability)
+    tail = '所有工具均纯前端运行，无需安装或注册，数据不上传服务器。'
+    if len(head) + len(tail) > 150:
+        tail = '所有工具均本地运行，无需安装或注册，数据不上传服务器。'
+    reps = _pick_repr(tool_names, 8)
+    chosen = []
+    for nm in reps:
+        cand = chosen + [nm]
+        line = head + '代表工具包括' + '、'.join(cand) + '等。' + tail
+        if len(line) > 150:
+            break
+        chosen = cand
+    if chosen:
+        return head + '代表工具包括' + '、'.join(chosen) + '等。' + tail
+    line = head + tail
+    return line[:150]
 
 
 def build_content(ind, ind_name, en_name, count, tool_names, tool_names_en=None):
