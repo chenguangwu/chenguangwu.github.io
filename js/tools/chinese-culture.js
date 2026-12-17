@@ -736,8 +736,8 @@ function showPoem(poem) {
     <div class="poem-card">
       <div class="poem-title">${ToolBox.escHtml(poem.title)}</div>
       <div class="poem-meta">[${ToolBox.escHtml(poem.dynasty)}] ${ToolBox.escHtml(poem.author)} · ${ToolBox.escHtml(poem.type)}</div>
-      <div class="poem-content">${ToolBox.escHtml(poem.content).replace(/\n/g,'<br>')}</div>
-      <div class="poem-analysis"><strong>赏析：</strong>${ToolBox.escHtml(poem.analysis)}</div>
+      <div class="poem-content" data-i18n-ignore="1">${ToolBox.escHtml(poem.content).replace(/\n/g,'<br>')}</div>
+      <div class="poem-analysis" data-i18n-ignore="1"><strong>赏析：</strong>${ToolBox.escHtml(poem.analysis)}</div>
     </div>`;
 }
 
@@ -1014,9 +1014,9 @@ function showQuote(q) {
   currentQuote = q;
   const catNames = { life:'人生', learn:'学习', motivation:'励志', philosophy:'哲理', wisdom:'智慧', love:'情感' };
   document.getElementById('quoteDisplay').innerHTML = `
-    <div class="quote-card">
-      <div class="quote-text">${ToolBox.escHtml(q.text)}</div>
-      <div class="quote-author">—— ${ToolBox.escHtml(q.author)} · ${ToolBox.escHtml(q.source)} · ${ToolBox.escHtml(catNames[q.category]||q.category)}</div>
+    <div class="quote-card" data-i18n-ignore="1">
+      <div class="quote-text" data-i18n-ignore="1">${ToolBox.escHtml(q.text)}</div>
+      <div class="quote-author" data-i18n-ignore="1">—— ${ToolBox.escHtml(q.author)} · ${ToolBox.escHtml(q.source)} · ${ToolBox.escHtml(catNames[q.category]||q.category)}</div>
     </div>`;
 }
 
@@ -1051,7 +1051,7 @@ function searchQuotes() {
   list.innerHTML = filtered.length === 0 ? '<div class="empty-state">没有找到匹配的名言</div>' :
     filtered.map(item => `<div class="quote-card" style="cursor:pointer;padding:16px;margin-bottom:8px;" onclick="showQuote(quotes[${quotes.indexOf(item)}])">
       <div class="quote-text" style="font-size:14px;margin-bottom:6px;">${ToolBox.escHtml(item.text)}</div>
-      <div class="quote-author">—— ${ToolBox.escHtml(item.author)}</div>
+      <div class="quote-author" data-i18n-ignore="1">—— ${ToolBox.escHtml(item.author)}</div>
     </div>`).join('');
 }
 
