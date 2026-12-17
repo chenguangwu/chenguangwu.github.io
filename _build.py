@@ -2960,6 +2960,17 @@ def compute_sw_build():
             for fn in sorted(filenames):
                 if fn.endswith('.json'):
                     files.append(os.path.join(dirpath, fn))
+    # 顶层的运行时共享字典：slug-en.json（相关工具卡片）、<行业>.json / -body.json /
+    # *-phrases.json / common-phrases.json / phrases-index.json。它们由 js/tool-i18n.js
+    # 运行时 fetch，不进入页面 HTML，但同样受 SW/CDN 缓存约束；漏纳入会导致字典更新后
+    # _swv 不变、线上长期返回旧译文。下划线前缀的是构建期数据源（_en_override/_en_desc），跳过。
+    i18n_root = os.path.join(ROOT, 'i18n', 'tools')
+    if os.path.isdir(i18n_root):
+        for fn in sorted(os.listdir(i18n_root)):
+            if fn.endswith('.json') and not fn.startswith('_'):
+                p = os.path.join(i18n_root, fn)
+                if os.path.isfile(p):
+                    files.append(p)
     for p in files:
         try:
             with open(p, 'rb') as f:
