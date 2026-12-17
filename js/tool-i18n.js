@@ -828,6 +828,19 @@
   // 并仅在替换后不再含汉字时采用，避免中英混排。
   var EN_PATTERNS = null;
   var EN_PATTERNS_LOADING = false;
+  var EN_PAT_BY_CHAR = null;
+  var EN_PAT_GENERIC = [];
+  function patternNeedle(src) {
+    // 从正则源码中提取最长的一段连续汉字作为快速预筛 needle。
+    // 生成模板里的汉字都是字面量；文本不含该汉字串时必然不可能命中该模板，可跳过 RegExp.test。
+    var s = String(src || '');
+    var re = /[\u4e00-\u9fff]{2,}/g;
+    var m, best = '';
+    while ((m = re.exec(s))) {
+      if (m[0].length > best.length) best = m[0];
+    }
+    return best.length >= 2 ? best : '';
+  }
   function loadEnPatterns() {
     if (EN_PATTERNS || EN_PATTERNS_LOADING || !window.fetch) return Promise.resolve(EN_PATTERNS);
     EN_PATTERNS_LOADING = true;
@@ -837,28 +850,69 @@
         var out = [];
         if (d && d.length) {
           for (var i = 0; i < d.length; i++) {
-            try { out.push({ re: new RegExp(d[i].r), e: d[i].e }); } catch (e) {}
+            try { out.push({ id: i, re: new RegExp(d[i].r), e: d[i].e, n: patternNeedle(d[i].r) }); } catch (e) {}
           }
         }
         EN_PATTERNS = out;
+        var by = {}, gen = [];
+        for (var j = 0; j < out.length; j++) {
+          var pp = out[j];
+          if (pp.n) {
+            var ch = pp.n.charAt(0);
+            if (!by[ch]) by[ch] = [];
+            by[ch].push(pp);
+          } else gen.push(pp);
+        }
+        EN_PAT_BY_CHAR = by; EN_PAT_GENERIC = gen;
         EN_PATTERNS_LOADING = false;
         if (isEnglish()) applyEnDict(false);
         return EN_PATTERNS;
       })
-      .catch(function () { EN_PATTERNS = []; EN_PATTERNS_LOADING = false; return EN_PATTERNS; });
+      .catch(function () { EN_PATTERNS = []; EN_PAT_BY_CHAR = {}; EN_PAT_GENERIC = []; EN_PATTERNS_LOADING = false; return EN_PATTERNS; });
   }
   function applyEnPatterns(text) {
     if (!EN_PATTERNS || !EN_PATTERNS.length || !text) return null;
-    for (var i = 0; i < EN_PATTERNS.length; i++) {
-      var p = EN_PATTERNS[i];
-      if (!p.re.test(text)) continue;
-      var out = text.replace(p.re, p.e);
-      if (out !== text && !HAS_CJK_RE.test(out)) return out;
+    if (!HAS_CJK_RE.test(text)) return null;   // 英文串无需再跑中文模板，避免全站每节点空转
+    var tried = {};
+    function tryList(list) {
+      if (!list) return null;
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        if (tried[p.id]) continue;
+        tried[p.id] = 1;
+        if (p.n && text.indexOf(p.n) < 0) continue;
+        if (!p.re.test(text)) continue;
+        var out = text.replace(p.re, p.e);
+        if (out !== text && !HAS_CJK_RE.test(out)) return out;
+      }
+      return null;
+    }
+    var r0 = tryList(EN_PAT_GENERIC);
+    if (r0) return r0;
+    var seenCh = {};
+    for (var j = 0; j < text.length; j++) {
+      var ch = text.charAt(j);
+      if (seenCh[ch]) continue;
+      seenCh[ch] = 1;
+      var lst = EN_PAT_BY_CHAR && EN_PAT_BY_CHAR[ch];
+      if (lst) {
+        var r = tryList(lst);
+        if (r) return r;
+      }
     }
     return null;
   }
-
-  // 边界守卫用：汉字判定（局部声明，不依赖文件后段 HAS_CJK_RE 的声明顺序）
+  // 前缀替换后得到的「半译整串」（如 "Spacing 30.33m 单侧布灯"）再查一次精确字典/正则模板：
+  // 很多动态结果的完整形态只在半译后才出现，若只拿前缀片段去查模板会漏掉尾巴，残留中英混排。
+  function resolveEnFullCandidate(full) {
+    var t = String(full || '').trim();
+    if (!t || !HAS_CJK_RE.test(t)) return null;
+    var r = pickEn(t);
+    if (r && !HAS_CJK_RE.test(r)) return r;
+    var p = applyEnPatterns(t);
+    if (p) return p;
+    return null;
+  }
   var PREFIX_CJK_RE = /[\u4e00-\u9fff]/;
   // 返回文本最长的、可作为前缀命中的键（文本以该键开头，含"文本节点恰等于该键"的孤立标签形态）；无则 null
   // 边界守卫（2026-09-30）：命中键后若**紧跟汉字** ⇒ 该键只是更长中文词的开头（"质量分数"里的"质量"、
@@ -1148,6 +1202,14 @@
           if (pf) { matchedKey = pf; en = EN_PREFIX[pf]; }
         }
       }
+      if (en) {
+        var idx0 = raw.indexOf(matchedKey);
+        var fCand = idx0 >= 0 ? raw.slice(0, idx0) + en + raw.slice(idx0 + matchedKey.length) : null;
+        if (fCand && HAS_CJK_RE.test(fCand)) {
+          var fTr = resolveEnFullCandidate(fCand);
+          if (fTr) { en = fTr; matchedKey = k; }
+        }
+      }
       if (en && HAS_CJK_RE.test(en)) {
         var en2 = pickEn(en);
         if (en2) { en = en2; matchedKey = k; }
@@ -1187,6 +1249,7 @@
         var aVal = ae.getAttribute(aName);
         if (!aVal) continue;
         var aValT = aVal.trim();
+        var aMatched = aValT;
         var aTr = pickEn(aValT);
         if (!aTr) {
           // ① 全量替换「标签：」片段（title="五险一金: ¥4,500.00" 等「标签+值」），值原样保留
@@ -1195,8 +1258,17 @@
           else {
             // ② 非冒号前缀标签仅在串首命中
             var apf = longestPrefixKey(aValT);
-            if (apf) aTr = EN_PREFIX[apf];
+            if (apf) { aMatched = apf; aTr = EN_PREFIX[apf]; }
           }
+        }
+        if (aTr) {
+          var ai0 = aValT.indexOf(aMatched);
+          var aFull = ai0 >= 0 ? aValT.slice(0, ai0) + aTr + aValT.slice(ai0 + aMatched.length) : aTr;
+          if (HAS_CJK_RE.test(aFull)) {
+            var aFTr = resolveEnFullCandidate(aFull);
+            if (aFTr) { aTr = aFTr; aMatched = aValT; }
+            else aTr = aFull;
+          } else aTr = aFull;
         }
         if (aTr && HAS_CJK_RE.test(aTr)) {
           var aTr2 = pickEn(aTr);
@@ -1206,6 +1278,7 @@
           var apat2 = applyEnPatterns(aTr || aValT);
           if (apat2) aTr = apat2;
         }
+        if (aTr) { var __tbAttrP = convertPunct(aTr); if (__tbAttrP) aTr = __tbAttrP; }
         if (!aTr || aTr === aVal) continue;
         EN_ORIG.push({ el: ae, attr: aName, orig: aVal });
         ae.setAttribute(aName, aTr);
@@ -1415,6 +1488,14 @@
           if (dctr) out = (dsp.prefix ? dsp.prefix + ' ' : '') + dctr;
         }
       }
+      if (out) {
+        var di0 = key.indexOf(matchedKey);
+        var dfCand = di0 >= 0 ? key.slice(0, di0) + out + key.slice(di0 + matchedKey.length) : null;
+        if (dfCand && HAS_CJK_RE.test(dfCand)) {
+          var dfTr = resolveEnFullCandidate(dfCand);
+          if (dfTr) { out = dfTr; matchedKey = key; }
+        }
+      }
       if (out && HAS_CJK_RE.test(out)) {
         var out2 = pickEn(out);
         if (out2) { out = out2; matchedKey = key; }
@@ -1455,14 +1536,24 @@
       var av = node.getAttribute(an);
       if (!av) continue;
       var avT = av.trim();
+      var avMatched = avT;
       var tv = pickEn(avT);
       if (!tv) {
         var avAll = replaceColonLabelsAll(avT);
         if (avAll) tv = avAll;
         else {
           var avpf = longestPrefixKey(avT);
-          if (avpf) tv = EN_PREFIX[avpf];
+          if (avpf) { avMatched = avpf; tv = EN_PREFIX[avpf]; }
         }
+      }
+      if (tv) {
+        var avi0 = avT.indexOf(avMatched);
+        var avFull = avi0 >= 0 ? avT.slice(0, avi0) + tv + avT.slice(avi0 + avMatched.length) : tv;
+        if (HAS_CJK_RE.test(avFull)) {
+          var avFTr = resolveEnFullCandidate(avFull);
+          if (avFTr) tv = avFTr;
+          else tv = avFull;
+        } else tv = avFull;
       }
       if (tv && HAS_CJK_RE.test(tv)) {
         var tv2 = pickEn(tv);
@@ -1472,6 +1563,7 @@
         var avpat = applyEnPatterns(tv || avT);
         if (avpat) tv = avpat;
       }
+      if (tv) { var __tbDynAttrP = convertPunct(tv); if (__tbDynAttrP) tv = __tbDynAttrP; }
       if (!tv || tv === av) continue;
       EN_ORIG.push({ el: node, attr: an, orig: av });
       node.setAttribute(an, tv);

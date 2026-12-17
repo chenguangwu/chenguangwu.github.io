@@ -660,6 +660,12 @@
   var timeFormat = 24; // 24 or 12
   var clockTimer = null;
 
+  var TZ_CITY_EN = {'北京':'Beijing','东京':'Tokyo','首尔':'Seoul','新加坡':'Singapore','孟买':'Mumbai','迪拜':'Dubai','莫斯科':'Moscow','伦敦':'London','巴黎':'Paris','柏林':'Berlin','圣保罗':'São Paulo','纽约':'New York','芝加哥':'Chicago','洛杉矶':'Los Angeles','悉尼':'Sydney'};
+  var TZ_COUNTRY_EN = {'中国':'China','日本':'Japan','韩国':'South Korea','新加坡':'Singapore','印度':'India','阿联酋':'UAE','俄罗斯':'Russia','英国':'UK','法国':'France','德国':'Germany','巴西':'Brazil','美国':'USA','澳大利亚':'Australia'};
+  function __tzEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+  function __tzCity(tz){return __tzEn()?(TZ_CITY_EN[tz.city]||tz.city):tz.city;}
+  function __tzCountry(tz){return __tzEn()?(TZ_COUNTRY_EN[tz.country]||tz.country):tz.country;}
+
   // ====== 工具函数 ======
   function offsetToStr(minutes) {
     var sign = minutes >= 0 ? '+' : '-';
@@ -726,6 +732,10 @@
   }
 
   function formatDate(year, month, day, weekdayIndex) {
+    if (__tzEn()) {
+      var wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      return year + '-' + pad(month) + '-' + pad(day) + ' ' + wd[weekdayIndex];
+    }
     var weekdays = ['日', '一', '二', '三', '四', '五', '六'];
     return year + '年' + pad(month) + '月' + pad(day) + '日 星期' + weekdays[weekdayIndex];
   }
@@ -773,7 +783,7 @@
       TIMEZONES.forEach(function(tz, i) {
         var opt = document.createElement('option');
         opt.value = i;
-        opt.textContent = tz.city + '（' + tz.country + '）' + offsetToStr(zoneOffsetMinutes(tz.tz, Date.now()));
+        opt.textContent = __tzEn() ? __tzCity(tz) + ' (' + __tzCountry(tz) + ') ' + offsetToStr(zoneOffsetMinutes(tz.tz, Date.now())) : tz.city + '（' + tz.country + '）' + offsetToStr(zoneOffsetMinutes(tz.tz, Date.now()));
         sel.appendChild(opt);
       });
     });
@@ -829,7 +839,7 @@
       if (isDst && !badge) {
         badge = document.createElement('div');
         badge.className = 'dst-badge';
-        badge.innerHTML = '&#9728;&#65039; 夏令时生效';
+        badge.innerHTML = '&#9728;&#65039; ' + (__tzEn() ? 'DST active' : '夏令时生效');
         item.appendChild(badge);
       } else if (!isDst && badge) {
         badge.parentNode.removeChild(badge);
@@ -845,9 +855,9 @@
     TIMEZONES.forEach(function(tz, i) {
       var offset = zoneOffsetMinutes(tz.tz, nowMs);
       var dstNote = offset > stdOffsetMinutes(tz.tz, nowYear)
-        ? '<div class="dst-badge">&#9728;&#65039; 夏令时生效</div>' : '';
+        ? ('<div class="dst-badge">&#9728;&#65039; ' + (__tzEn() ? 'DST active' : '夏令时生效') + '</div>') : '';
       html += '<div class="world-clock-item" data-tz-index="' + i + '">'
-        + '<div class="city">' + tz.emoji + ' ' + tz.city + '</div>'
+        + '<div class="city">' + tz.emoji + ' ' + __tzCity(tz) + '</div>'
         + '<div class="offset">' + offsetToStr(offset) + '</div>'
         + '<div class="clock-time">--:--</div>'
         + '<div class="clock-date">--/--</div>'
@@ -864,8 +874,9 @@
     var srcTz = TIMEZONES[srcIdx];
     var dstTz = TIMEZONES[dstIdx];
 
-    var english = String(document.documentElement.lang||'').toLowerCase().indexOf('en') === 0;
+    var english = __tzEn();
     function fieldError(id, label, min, max) {
+      if (english) { label = ({'小时':'hour','分钟':'minute','秒':'second'})[label] || label; }
       var raw = String(document.getElementById(id).value == null ? '' : document.getElementById(id).value).trim();
       if (raw === '') return (english ? label + ' is required' : label + '不能为空');
       if (!/^\d+$/.test(raw)) return (english ? label + ' must be a whole number' : label + '须为整数');
@@ -910,32 +921,32 @@
     var diffMinutes = dstOffset - srcOffset;
 
     var dayDiffText = '';
-    if (result.dayDiff > 0) dayDiffText = ' +' + result.dayDiff + ' 天';
-    else if (result.dayDiff < 0) dayDiffText = ' ' + result.dayDiff + ' 天';
+    if (result.dayDiff > 0) dayDiffText = english ? ' +' + result.dayDiff + ' day' + (Math.abs(result.dayDiff)===1?'':'s') : ' +' + result.dayDiff + ' 天';
+    else if (result.dayDiff < 0) dayDiffText = english ? ' ' + result.dayDiff + ' day' + (Math.abs(result.dayDiff)===1?'':'s') : ' ' + result.dayDiff + ' 天';
 
     var dstNote = '';
     if (dstOffset > stdOffsetMinutes(dstTz.tz, result.year)) {
-      dstNote = '<div class="dst-note">&#9728;&#65039; 目标时区夏令时生效：' + offsetToStr(dstOffset) + '</div>';
+      dstNote = '<div class="dst-note">&#9728;&#65039; ' + (english ? 'DST active in destination time zone: ' : '目标时区夏令时生效：') + offsetToStr(dstOffset) + '</div>';
     }
     if (srcOffset > stdOffsetMinutes(srcTz.tz, result.year)) {
-      dstNote += '<div class="dst-note" style="margin-top:2px;">&#9728;&#65039; 源时区夏令时生效：' + offsetToStr(srcOffset) + '</div>';
+      dstNote += '<div class="dst-note" style="margin-top:2px;">&#9728;&#65039; ' + (english ? 'DST active in source time zone: ' : '源时区夏令时生效：') + offsetToStr(srcOffset) + '</div>';
     }
 
     var el = document.getElementById('convertResult');
     el.style.display = 'block';
     const __h2='<div class="convert-result-highlight">'
-      + '<div class="result-city">' + dstTz.city + '（' + dstTz.country + '）' + offsetToStr(dstOffset) + '</div>'
+      + '<div class="result-city">' + (english ? __tzCity(dstTz) + ' (' + __tzCountry(dstTz) + ') ' : dstTz.city + '（' + dstTz.country + '）') + offsetToStr(dstOffset) + '</div>'
       + '<div class="result-time">' + formatTime(result.hours, result.minutes, result.seconds, timeFormat === 12) + '</div>'
       + '<div class="result-date">' + formatDate(result.year, result.month, result.day, result.weekday) + dayDiffText + '</div>'
       + dstNote
       + '</div>'
       + '<p style="margin-top:12px;font-size:13px;color:var(--text-muted);">'
-      + srcTz.city + ' ' + pad(h) + ':' + pad(m) + ':' + pad(s)
+      + __tzCity(srcTz) + ' ' + pad(h) + ':' + pad(m) + ':' + pad(s)
       + ' (' + offsetToStr(srcOffset) + ') &rarr; '
-      + dstTz.city + ' ' + formatTime(result.hours, result.minutes, result.seconds, timeFormat === 12)
+      + __tzCity(dstTz) + ' ' + formatTime(result.hours, result.minutes, result.seconds, timeFormat === 12)
       + ' (' + offsetToStr(dstOffset) + ')'
       + '</p>'
-      + '<p style="font-size:13px;color:var(--text-secondary);">时差：' + formatDiffMinutes(diffMinutes) + '</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h2;
+      + '<p style="font-size:13px;color:var(--text-secondary);">' + (english ? 'Time difference: ' : '时差：') + formatDiffMinutes(diffMinutes) + '</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h2;
   };
 
   window.copyResult = function copyResult() {
@@ -1000,10 +1011,11 @@
     var h = Math.floor(abs / 60);
     var m = abs % 60;
     var sign = mins >= 0 ? '' : '-';
+    var en = __tzEn();
     var str = '';
-    if (h > 0) str += h + ' 小时';
-    if (m > 0) str += m + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" min":" 分钟");
-    if (!str) str = '0 分钟';
+    if (h > 0) str += h + (en ? ' h' : ' 小时');
+    if (m > 0) str += (str && en ? ' ' : '') + m + (en ? ' min' : ' 分钟');
+    if (!str) str = en ? '0 min' : '0 分钟';
     return sign + str;
   }
 
@@ -1019,10 +1031,12 @@
     var offsetB = zoneOffsetMinutes(tzB.tz, nowMs);
     var diff = offsetB - offsetA;
 
+    var en = __tzEn();
+    var ca = __tzCity(tzA), cb = __tzCity(tzB);
     var direction = '';
-    if (diff > 0) direction = tzB.city + ' 比 ' + tzA.city + ' 快';
-    else if (diff < 0) direction = tzB.city + ' 比 ' + tzA.city + ' 慢';
-    else direction = tzA.city + ' 与 ' + tzB.city + ' 时区相同';
+    if (diff > 0) direction = en ? (cb + ' is ahead of ' + ca) : (tzB.city + ' 比 ' + tzA.city + ' 快');
+    else if (diff < 0) direction = en ? (cb + ' is behind ' + ca) : (tzB.city + ' 比 ' + tzA.city + ' 慢');
+    else direction = en ? (ca + ' and ' + cb + ' are in the same time zone') : (tzA.city + ' 与 ' + tzB.city + ' 时区相同');
 
     var absDiff = Math.abs(diff);
     var diffH = Math.floor(absDiff / 60);
@@ -1036,7 +1050,7 @@
 
     var dstNote = '';
     if (offsetA > stdOffsetMinutes(tzA.tz, nowYear) || offsetB > stdOffsetMinutes(tzB.tz, nowYear)) {
-      dstNote = '<div class="dst-note" style="margin-top:8px;font-size:12px;color:var(--warning);">&#9728;&#65039; 已按当前日期自动应用夏令时</div>';
+      dstNote = '<div class="dst-note" style="margin-top:8px;font-size:12px;color:var(--warning);">&#9728;&#65039; ' + (en ? 'DST has been applied for the current date' : '已按当前日期自动应用夏令时') + '</div>';
     }
 
     var el = document.getElementById('diffResult');
@@ -1045,13 +1059,12 @@
       + '<div class="diff-value">' + (diff >= 0 ? '+' : '-') + diffH + 'h' + (diffM > 0 ? diffM + 'm' : '') + '</div>'
       + '<div class="diff-desc">' + direction + '</div>'
       + '<div class="diff-detail">'
-      + tzA.city + '（' + offsetToStr(offsetA) + '） &harr; ' + tzB.city + '（' + offsetToStr(offsetB) + '）'
+      + (en ? ca + ' (' + offsetToStr(offsetA) + ') &harr; ' + cb + ' (' + offsetToStr(offsetB) + ')' : tzA.city + '（' + offsetToStr(offsetA) + '） &harr; ' + tzB.city + '（' + offsetToStr(offsetB) + '）')
       + '</div>'
       + dstNote
       + '</div>'
       + '<div class="tip-box tip-info" style="margin-top:12px;">'
-      + '<strong>举例：</strong>当 ' + tzA.city + ' 为 12:00 时，' + tzB.city + ' 为 ' + sampleTimeStr
-      + '。即 ' + tzB.city + ' 比 ' + tzA.city + (diff > 0 ? '快 ' : (diff < 0 ? '慢 ' : '同时区')) + formatDiffMinutes(Math.abs(diff)) + '。'
+      + (en ? '<strong>Example:</strong> When ' + ca + ' is 12:00, ' + cb + ' is ' + sampleTimeStr + '. That is, ' + cb + ' is ' + (diff > 0 ? 'ahead by ' : (diff < 0 ? 'behind by ' : 'in the same time zone (')) + formatDiffMinutes(Math.abs(diff)) + (diff === 0 ? ')' : '') + '.' : '<strong>举例：</strong>当 ' + tzA.city + ' 为 12:00 时，' + tzB.city + ' 为 ' + sampleTimeStr + '。即 ' + tzB.city + ' 比 ' + tzA.city + (diff > 0 ? '快 ' : (diff < 0 ? '慢 ' : '同时区')) + formatDiffMinutes(Math.abs(diff)) + '。')
       + '</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h3;
   };
 
@@ -1066,19 +1079,20 @@
 
   // ====== 偏移对照表 ======
   function renderOffsetTable() {
-    var headers = ['城市', '国家', 'IANA 时区', '当前偏移', '标准偏移', '当前夏令时'];
+    var en = __tzEn();
+    var headers = en ? ['City', 'Country', 'IANA time zone', 'Current offset', 'Standard offset', 'Current DST'] : ['城市', '国家', 'IANA 时区', '当前偏移', '标准偏移', '当前夏令时'];
     var nowMs = Date.now();
     var nowYear = new Date(nowMs).getUTCFullYear();
     var rows = TIMEZONES.map(function(tz) {
       var off = zoneOffsetMinutes(tz.tz, nowMs);
       var std = stdOffsetMinutes(tz.tz, nowYear);
       return [
-        tz.city,
-        tz.country,
+        __tzCity(tz),
+        __tzCountry(tz),
         tz.tz,
         offsetToStr(off),
         offsetToStr(std),
-        off > std ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Yes":"是") : '否'
+        off > std ? (en ? 'Yes' : '是') : (en ? 'No' : '否')
       ];
     });
     const __h4=ToolBox.createTable(headers, rows);if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('offsetTable').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('offsetTable').innerHTML=__h4;

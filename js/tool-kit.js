@@ -449,7 +449,7 @@
         if (!p) return;
         var dot = s('circle', { cx: p[0], cy: p[1], r: 3, fill: color });
         var tt = s('title', {});
-        tt.appendChild(document.createTextNode((labels[i] != null ? labels[i] + '：' : '') + fmt(data[i])));
+        tt.appendChild(document.createTextNode((labels[i] != null ? labels[i] + (isEn() ? ': ' : '：') : '') + fmt(data[i])));
         dot.appendChild(tt);
         c.svg.appendChild(dot);
       });
@@ -498,7 +498,7 @@
         var y = c.pad.t + c.ih - hgt;
         var r = s('rect', { x: x, y: y, width: barW - 2, height: hgt, rx: 3, fill: color });
         var tt = s('title', {});
-        tt.appendChild(document.createTextNode((labels[i] != null ? labels[i] + '：' : '') + fmt(v)));
+        tt.appendChild(document.createTextNode((labels[i] != null ? labels[i] + (isEn() ? ': ' : '：') : '') + fmt(v)));
         r.appendChild(tt);
         c.svg.appendChild(r);
       });
