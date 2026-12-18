@@ -905,7 +905,23 @@ function renderCalendar() {
   document.querySelectorAll('#calGrid .cal-cell[data-tip]').forEach(function(cell){
     cell.setAttribute('tabindex','0');
     cell.setAttribute('role','button');
-    var label=(cell.innerText||'').replace(/\s+/g,' ').trim()+(en?': ':'：')+cell.getAttribute('data-tip');
+    var rawLabel=(cell.innerText||'').replace(/\s+/g,' ').trim();
+    var tipTxt=cell.getAttribute('data-tip');
+    var label;
+    if(en){
+      // 英文态：aria-label 走同一套运行时词典，未命中时剔除汉字，避免读屏念中文
+      var tr=(typeof window.__tbEnLookup==='function')?window.__tbEnLookup:function(){return null;};
+      var dayEl=cell.querySelector('.cal-day');
+      var lunarEl=cell.querySelector('.cal-lunar');
+      var dayTxt=dayEl?(dayEl.textContent||'').trim():'';
+      var lunarTxt=lunarEl?(lunarEl.textContent||'').trim():'';
+      var lunarEn=tr(lunarTxt)||lunarTxt;
+      var tipEn=tr(tipTxt)||tipTxt;
+      function __strip(s){return String(s||'').replace(/[\u4e00-\u9fff]+/g,' ').replace(/\s+/g,' ').replace(/\s*([,:;])\s*/g,'$1 ').trim();}
+      label=__strip((dayTxt+' '+lunarEn).trim()+': '+tipEn)||dayTxt;
+    }else{
+      label=rawLabel+'：'+tipTxt;
+    }
     cell.setAttribute('aria-label',label);
     function show(){
       if(!detail)return;

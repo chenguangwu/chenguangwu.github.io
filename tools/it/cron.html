@@ -1046,7 +1046,14 @@ function initPresets() {
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'preset-item';
-    item.setAttribute('aria-label', '应用预设 ' + p.name + ' ' + p.cron);
+    var __pName = p.name;
+    if (__cronEn()) {
+      var __tr = (typeof window.__tbEnLookup === 'function') ? window.__tbEnLookup : function () { return null; };
+      __pName = p.nameEn || __tr(p.name) || p.name;
+      if (/[\u4e00-\u9fff]/.test(__pName)) __pName = String(__pName).replace(/[\u4e00-\u9fff]+/g, ' ').replace(/\s+/g, ' ').trim() || p.cron;
+    }
+    item.setAttribute('data-pcron', p.cron);
+    item.setAttribute('aria-label', (__cronEn() ? 'Apply preset ' : '应用预设 ') + __pName + ' ' + p.cron);
     const __h1=`<div class="pname">${p.name}</div><div class="pcron">${p.cron}</div>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){item.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}item.innerHTML=__h1;
     item.onclick = () => {
       document.getElementById('manualInput').value = p.cron;
@@ -1062,6 +1069,29 @@ function initPresets() {
     grid.appendChild(item);
   });
 }
+
+// 解析期 TBKit 尚未就绪，aria-label 会先落中文；语言确定后按 data-pcron 重算一遍
+function __cronRelabelPresets(){
+  var grid=document.getElementById('presets');
+  if(!grid) return;
+  var en=__cronEn();
+  var tr=(typeof window.__tbEnLookup==='function')?window.__tbEnLookup:function(){return null;};
+  Array.prototype.forEach.call(grid.querySelectorAll('.preset-item'),function(item){
+    var cron=item.getAttribute('data-pcron')||'';
+    var p=null;
+    for(var i=0;i<presets.length;i++){ if(presets[i].cron===cron){ p=presets[i]; break; } }
+    var nm=p?p.name:'';
+    if(en){
+      nm=(p&&p.nameEn)||tr(nm)||nm;
+      if(/[\u4e00-\u9fff]/.test(nm)) nm=String(nm).replace(/[\u4e00-\u9fff]+/g,' ').replace(/\s+/g,' ').trim()||cron;
+    }
+    item.setAttribute('aria-label',(en?'Apply preset ':'应用预设 ')+nm+' '+cron);
+  });
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){try{__cronRelabelPresets();}catch(e){}});
+else {try{__cronRelabelPresets();}catch(e){}}
+document.addEventListener('toolbox:langchange',function(){setTimeout(function(){try{__cronRelabelPresets();}catch(e){}},0);});
+document.addEventListener('toolbox:dictready',function(){setTimeout(function(){try{__cronRelabelPresets();}catch(e){}},0);});
 
 function __cronFmtDate(d){
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
