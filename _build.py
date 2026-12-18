@@ -748,7 +748,7 @@ def _prerender_tool_body(content, entry):
                 # 为纯文本。首个 p 介绍段内嵌标签的视觉（粗体/等宽）丢失可接受。
                 attrs = attrs.rstrip('>') + ' data-zh="%s">' % esc_html_py(re.sub(r'<[^>]+>', '', html.unescape(orig)))
             return '%s%s%s%s' % (open_tag, attrs, esc_html_py(new_text), close)
-        _sub_first_html(_parts, re.compile(r'(<h2\b)([^>]*>)([\s\S]*?)(</h2>)'), _h2)
+        _sub_first_html(_parts, re.compile(r'(<h2\b)((?:"[^"]*"|\'[^\']*\'|[^>"\'])*>)([\s\S]*?)(</h2>)'), _h2)
 
     if en_intro:
         def _p(m):
@@ -762,7 +762,7 @@ def _prerender_tool_body(content, entry):
                 # 避免中文态 textContent 还原时把 <strong> 等标签当作字面量泄漏。
                 attrs = attrs.rstrip('>') + ' data-zh="%s">' % esc_html_py(re.sub(r'<[^>]+>', '', html.unescape(orig)))
             return '%s%s%s%s' % (open_tag, attrs, esc_html_py(new_text), close)
-        _sub_first_html(_parts, re.compile(r'(<p\b)([^>]*>)([\s\S]*?)(</p>)'), _p)
+        _sub_first_html(_parts, re.compile(r'(<p\b)((?:"[^"]*"|\'[^\']*\'|[^>"\'])*>)([\s\S]*?)(</p>)'), _p)
 
     out = []
     for _i, _seg in enumerate(_parts):
