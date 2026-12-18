@@ -5714,7 +5714,7 @@ def fix_tool_pages_seo(tools, target_tools=None, report=True, existing_html_path
                     return _a
                 _target = os.path.normpath(os.path.join(os.path.dirname(filepath), _hm.group(1)))
                 _a, _target = _rt_fix_redirect(_a, _target)
-                _rt_obj = _tools_by_path.get(os.path.relpath(_target, TOOLS_DIR))
+                _rt_obj = _tools_by_path.get(os.path.relpath(_target, TOOLS_DIR).replace(os.sep, '/'))
                 if not _rt_obj:
                     return _a
                 _cur_icon = _rt_obj.get('icon')
@@ -5746,7 +5746,7 @@ def fix_tool_pages_seo(tools, target_tools=None, report=True, existing_html_path
                     # 刷新 rt-icon 为当前语义图标（根治历史 🔧 / 行业图标残留；幂等）。
                     # _target 相对 ROOT（tools/<industry>/<file>.html），而 _tools_by_path 的 key
                     # 相对 TOOLS_DIR（<industry>/<file>.html），需去掉 tools/ 前缀再查。
-                    _rel_target = os.path.relpath(_target, TOOLS_DIR)
+                    _rel_target = os.path.relpath(_target, TOOLS_DIR).replace(os.sep, '/')
                     _rt_obj = _tools_by_path.get(_rel_target)
                     if _rt_obj:
                         _cur_icon = _rt_obj.get('icon')
