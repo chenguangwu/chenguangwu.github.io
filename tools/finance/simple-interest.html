@@ -326,27 +326,31 @@ function calc(){
   // 旧文案固定写「比单利多」并配负差额，属明显措辞错误。
   const compoundFV = P * Math.pow(1 + r / 100, t);
   const compoundDiff = compoundFV - fv;
-  const compoundRel = Math.abs(compoundDiff) < 0.005 ? '相同' : (compoundDiff > 0 ? '多' : '少');
+  const en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}})();
+  const U=en?' CNY':' 元';
+  const compoundRel = Math.abs(compoundDiff) < 0.005 ? (en?'the same':'相同') : (compoundDiff > 0 ? (en?'more':'多') : (en?'less':'少'));
   const compoundExplain = t < 1
-    ? '不足一年按 (1+年利率)^年数 比例折算，并非真实付息日复利'
-    : '按每年复利 1 次';
+    ? (en?'prorated by (1+rate)^years for periods under a year, not true daily compounding':'不足一年按 (1+年利率)^年数 比例折算，并非真实付息日复利')
+    : (en?'compounded once a year':'按每年复利 1 次');
   let html = `
-    <p>本金：<strong>${fmt(P)}</strong> 元</p>
-    <p>年利率：<strong>${r}%</strong></p>
-    <p>投资年限：<strong>${t} 年</strong></p>
+    <p>${en?'Principal: ':'本金：'}<strong>${fmt(P)}</strong>${U}</p>
+    <p>${en?'Annual rate: ':'年利率：'}<strong>${r}%</strong></p>
+    <p>${en?'Term: ':'投资年限：'}<strong>${t}${en?' years':' 年'}</strong></p>
     <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">
-    <p>每年利息：<strong>${fmt(annualInterest)}</strong> 元</p>
-    <p>累计利息：<strong style="color:var(--success);">${fmt(interest)}</strong> 元</p>
-    <p style="font-size:18px;color:var(--primary);margin-top:8px;">本利和：<strong>${fmt(fv)}</strong> 元</p>
-    <p><span>同条件复利本利和</span>：<strong>${fmt(compoundFV)}</strong> 元（<span>${compoundExplain}，比单利${compoundRel}</span> <strong>${fmt(Math.abs(compoundDiff))}</strong> 元；<span>本页采用单利</span>）</p>
+    <p>${en?'Interest per year: ':'每年利息：'}<strong>${fmt(annualInterest)}</strong>${U}</p>
+    <p>${en?'Total interest: ':'累计利息：'}<strong style="color:var(--success);">${fmt(interest)}</strong>${U}</p>
+    <p style="font-size:18px;color:var(--primary);margin-top:8px;">${en?'Amount at maturity: ':'本利和：'}<strong>${fmt(fv)}</strong>${U}</p>
+    <p><span>${en?'Compounded amount for the same inputs':'同条件复利本利和'}</span>${en?': ':': '}<strong>${fmt(compoundFV)}</strong>${U}${en?(' ('+compoundExplain+', '+compoundRel+' than simple interest) '):('（'+compoundExplain+'，比单利'+compoundRel+'）')}<strong>${fmt(Math.abs(compoundDiff))}</strong>${U}${en?'; this page uses simple interest':'；本页采用单利'}</p>
   `;
   // 计算各年利息明细
-  html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;"><p>各年明细：</p>';
+  html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;"><p>'+(en?'Year by year:':'各年明细：')+'</p>';
   for(let y = 1; y <= Math.min(t, 30); y++){
     const yInt = P * (r / 100) * y;
-    html += `<p>第 ${y} 年末：累计利息 ${fmt(yInt)} 元，本利和 ${fmt(P + yInt)} 元</p>`;
+    html += en
+      ? `<p>End of year ${y}: cumulative interest ${fmt(yInt)}${U}, amount ${fmt(P + yInt)}${U}</p>`
+      : `<p>第 ${y} 年末：累计利息 ${fmt(yInt)} 元，本利和 ${fmt(P + yInt)} 元</p>`;
   }
-  if(t > 30) html += '<p style="color:var(--text-muted);">仅显示前 30 年</p>';
+  if(t > 30) html += '<p style="color:var(--text-muted);">'+(en?'Only the first 30 years are shown':'仅显示前 30 年')+'</p>';
 
   // 「每年取息」：利息按年支付、本金到期归还。总利息与到期一次性完全相同，
   // 差别只在现金流时点（本页不涉及再投资收益，故不做折现）。
