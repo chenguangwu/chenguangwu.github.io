@@ -201,13 +201,24 @@ function addRow(data){
   div.className='input-row';
   div.id=id;
   div.style.alignItems='flex-end';
-  var wkOpts=WEEK.map(function(w,i){return '<option value="'+i+'"'+(data.wk===i?' selected':'')+'>'+w+'</option>';}).join('');
-  const __h0='<div style="flex:2"><label>会议名称</label><input type="text" placeholder="如：周例会" value="'+ToolBox.escHtml(data.name||'')+'" aria-label="会议名称"></div>'+
-    '<div style="flex:1"><label>日期或星期</label><select aria-label="日期或星期"><option value="date">按日期</option>'+wkOpts+'</select></div>'+
-    '<div style="flex:1"><label>日期</label><input type="date" value="'+(data.date||'')+'" aria-label="日期"></div>'+
-    '<div style="flex:1"><label>开始</label><input type="time" value="'+(data.start||'09:00')+'" aria-label="开始"></div>'+
-    '<div style="flex:1"><label>结束</label><input type="time" value="'+(data.end||'10:00')+'" aria-label="结束"></div>'+
-    '<div style="flex:0 0 auto"><label>&nbsp;</label><button type="button" class="btn danger" onclick="this.closest(\'.input-row\').remove();detect();">删除</button></div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){div.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}div.innerHTML=__h0;
+  var _en=dtEn();
+  var wkOpts=(_en?WEEK_EN:WEEK).map(function(w,i){return '<option value="'+i+'"'+(data.wk===i?' selected':'')+'>'+w+'</option>';}).join('');
+  var L={
+    name:_en?'Meeting name':'会议名称',
+    dw:_en?'Date or weekday':'日期或星期',
+    bydate:_en?'By date':'按日期',
+    date:_en?'Date':'日期',
+    start:_en?'Start':'开始',
+    end:_en?'End':'结束',
+    del:_en?'Delete':'删除',
+    ph:_en?'e.g. Weekly meeting':'如：周例会'
+  };
+  const __h0='<div style="flex:2"><label>'+L.name+'</label><input type="text" placeholder="'+L.ph+'" value="'+ToolBox.escHtml(data.name||'')+'" aria-label="'+L.name+'"></div>'+
+    '<div style="flex:1"><label>'+L.dw+'</label><select aria-label="'+L.dw+'"><option value="date">'+L.bydate+'</option>'+wkOpts+'</select></div>'+
+    '<div style="flex:1"><label>'+L.date+'</label><input type="date" value="'+(data.date||'')+'" aria-label="'+L.date+'"></div>'+
+    '<div style="flex:1"><label>'+L.start+'</label><input type="time" value="'+(data.start||'09:00')+'" aria-label="'+L.start+'"></div>'+
+    '<div style="flex:1"><label>'+L.end+'</label><input type="time" value="'+(data.end||'10:00')+'" aria-label="'+L.end+'"></div>'+
+    '<div style="flex:0 0 auto"><label>&nbsp;</label><button type="button" class="btn danger" onclick="this.closest(\'.input-row\').remove();detect();">'+L.del+'</button></div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){div.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}div.innerHTML=__h0;
   document.getElementById('rows').appendChild(div);
   div.querySelectorAll('input,select').forEach(function(el){ el.addEventListener('change',detect); el.addEventListener('input',detect); });
   detect();
@@ -255,22 +266,23 @@ function __dtRows(){
   var rows=Array.from(document.querySelectorAll('#rows .input-row'));
   var valid=[],invalid=[];
   rows.forEach(function(r,idx){
+    var isEn=dtEn();
     var inputs=Array.prototype.filter.call(r.querySelectorAll('input,select'),function(el){return !el.closest('.tb-time-picker');});
-    var name=inputs[0].value.trim()||'未命名会议';
+    var name=inputs[0].value.trim()||(isEn?'Untitled meeting':'未命名会议');
     var mode=inputs[1].value;
     var date=inputs[2].value;
     var wk=inputs[1].selectedIndex-1;
     var st=inputs[3].value, en=inputs[4].value;
-    var label='第 '+(idx+1)+' 行「'+name+'」';
-    var dateLabel=mode==='date'?(date||''):(wk>=0&&wk<=6?WEEK[wk]:'');
+    var label=isEn?('Row '+(idx+1)+' "'+name+'"'):('第 '+(idx+1)+' 行「'+name+'」');
+    var dateLabel=mode==='date'?(date||''):(wk>=0&&wk<=6?(isEn?WEEK_EN[wk]:WEEK[wk]):'');
     var timeLabel=(st||'')+'-'+(en||'');
-    if(!st||!en){ invalid.push({name:name,dateLabel:dateLabel,timeLabel:timeLabel,reason:label+'缺少开始或结束时间'}); return; }
+    if(!st||!en){ invalid.push({name:name,dateLabel:dateLabel,timeLabel:timeLabel,reason:isEn?label+' is missing a start or end time':label+'缺少开始或结束时间'}); return; }
     var sm=toMin(st), em=toMin(en);
-    if(em<=sm){ invalid.push({name:name,dateLabel:dateLabel,timeLabel:timeLabel,reason:label+'结束 '+en+' 不晚于开始 '+st+'（不支持跨日时段，请拆成两天）'}); return; }
+    if(em<=sm){ invalid.push({name:name,dateLabel:dateLabel,timeLabel:timeLabel,reason:isEn?label+' ends at '+en+', not later than the start '+st+' (overnight ranges are not supported; split them across two days)':label+'结束 '+en+' 不晚于开始 '+st+'（不支持跨日时段，请拆成两天）'}); return; }
     if(mode==='date'){
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ invalid.push({name:name,dateLabel:dateLabel,timeLabel:timeLabel,reason:label+'选择按日期但未填有效日期'}); return; }
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ invalid.push({name:name,dateLabel:dateLabel,timeLabel:timeLabel,reason:isEn?label+' is in date mode but has no valid date':label+'选择按日期但未填有效日期'}); return; }
     }else{
-      if(!(wk>=0&&wk<=6)){ invalid.push({name:name,dateLabel:dateLabel,timeLabel:timeLabel,reason:label+'未选择有效星期'}); return; }
+      if(!(wk>=0&&wk<=6)){ invalid.push({name:name,dateLabel:dateLabel,timeLabel:timeLabel,reason:isEn?label+' has no valid weekday selected':label+'未选择有效星期'}); return; }
     }
     valid.push({name:name,mode:mode,key:mode==='date'?('d:'+date):('w:'+wk),date:date,wk:wk,s:sm,e:em,st:st,en:en});
   });
@@ -288,24 +300,24 @@ function detect(){
   }
   var hasDate=evs.some(function(e){return e.mode==='date';});
   var hasWeek=evs.some(function(e){return e.mode!=='date';});
-  var html='<p>有效日程 '+evs.length+' 个，未检测 '+invalid.length+' 条</p>';
+  var html='<p>'+(dtEn()?('Valid schedules: '+evs.length+'; not checked: '+invalid.length):('有效日程 '+evs.length+' 个，未检测 '+invalid.length+' 条'))+'</p>';
   if(invalid.length){
-    html+='<div class="tip-box tip-warn"><strong>以下 '+invalid.length+' 条未纳入检测，不能据此判定全部安排可行：</strong><br>'+invalid.map(function(x){return '• '+x.reason;}).join('<br>')+'</div>';
+    html+='<div class="tip-box tip-warn"><strong>'+(dtEn()?('The following '+invalid.length+' row(s) were not checked, so a clean result cannot confirm the whole plan:'):('以下 '+invalid.length+' 条未纳入检测，不能据此判定全部安排可行：'))+'</strong><br>'+invalid.map(function(x){return '• '+x.reason;}).join('<br>')+'</div>';
   }
   if(conflicts.length){
     html+='<div class="tip-box tip-error"><strong>'+(dtEn()?'Found '+conflicts.length+' time conflict(s):':'检测到 '+conflicts.length+' 处时间冲突：')+'</strong><br>'+conflicts.map(function(c){return '• '+c;}).join('<br>')+'</div>';
   }else if(evs.length && invalid.length){
-    html+='<div class="tip-box tip-info"><strong>在已检查的 '+evs.length+' 条中未发现时间重叠</strong>；仍有 '+invalid.length+' 条未完成或无效，无法判定整体安排。</div>';
+    html+='<div class="tip-box tip-info"><strong>'+(dtEn()?('No overlap found among the '+evs.length+' checked row(s)'):('在已检查的 '+evs.length+' 条中未发现时间重叠'))+'</strong>'+(dtEn()?('; '+invalid.length+' row(s) are incomplete or invalid, so the whole plan cannot be judged.'):('；仍有 '+invalid.length+' 条未完成或无效，无法判定整体安排。'))+'</div>';
   }else if(evs.length){
-    html+='<div class="tip-box tip-success"><strong>已检查全部 '+evs.length+' 条有效日程，未发现时间重叠</strong>（端点相接不算冲突）。</div>';
+    html+='<div class="tip-box tip-success"><strong>'+(dtEn()?('Checked all '+evs.length+' valid schedules, no time overlap found'):('已检查全部 '+evs.length+' 条有效日程，未发现时间重叠'))+'</strong>'+(dtEn()?' (touching endpoints do not count as a conflict).':'（端点相接不算冲突）。')+'</div>';
   }else{
-    html+='<p style="color:var(--text-muted)">没有可检测的有效日程。请填写日期/星期、开始与结束时间，并确保结束晚于开始。</p>';
+    html+='<p style="color:var(--text-muted)">'+(dtEn()?'No valid schedule to check. Fill in the date or weekday, the start and end time, and make sure the end is later than the start.':'没有可检测的有效日程。请填写日期/星期、开始与结束时间，并确保结束晚于开始。')+'</p>';
   }
   if(hasDate&&hasWeek){
-    html+='<div class="tip-box tip-info" style="margin-top:8px;">按日期与按星期的日程<b>分组分别比较</b>，不跨类型判定；同一会议如需同时覆盖两种维度，请分别录入。</div>';
+    html+='<div class="tip-box tip-info" style="margin-top:8px;">'+(dtEn()?'Schedules by date and by weekday are grouped and compared separately, never across the two types. If one meeting must cover both dimensions, add it twice.':'按日期与按星期的日程<b>分组分别比较</b>，不跨类型判定；同一会议如需同时覆盖两种维度，请分别录入。')+'</div>';
   }
   if(evs.length){
-    html+='<table style="margin-top:8px;"><thead><tr><th>会议</th><th>日期/星期</th><th>时间</th></tr></thead><tbody>';
+    html+='<table style="margin-top:8px;"><thead><tr><th>'+(dtEn()?'Meeting':'会议')+'</th><th>'+(dtEn()?'Date / weekday':'日期/星期')+'</th><th>'+(dtEn()?'Time':'时间')+'</th></tr></thead><tbody>';
     evs.forEach(function(e){
       html+='<tr><td>'+ToolBox.escHtml(dtName(e.name))+'</td><td>'+(e.mode==='date'?e.date:dtWk(e.wk))+'</td><td>'+e.st+'-'+e.en+'</td></tr>';
     });
