@@ -157,14 +157,13 @@
 
     <div class="toolbar" style="margin-top:12px;">
       <button type="button" class="btn" onclick="window.__lhExport()">⬇️ 导出修剪高度 CSV</button>
-      <label for="growthState" style="margin-left:10px;font-size:13px;">当地生长状态
-        <select id="growthState" onchange="renderHeight()" style="width:auto;display:inline-block;margin-left:6px;">
+      <label for="growthState" style="margin-left:10px;font-size:13px;">当地生长状态</label>
+      <select id="growthState" aria-label="当地生长状态" onchange="renderHeight()" style="width:auto;display:inline-block;margin-left:6px;">
           <option value="auto">按季节默认</option>
           <option value="growing">正在生长</option>
           <option value="semi">半休眠/受胁迫</option>
           <option value="dormant">已休眠</option>
         </select>
-      </label>
     </div>
     <div class="grass-grid" id="grassGrid"></div>
 
@@ -306,16 +305,19 @@ function setSeason(season,btn){
   renderHeight();
 }
 
+function __lhIsEn(){ try{ if(window.__tbIsEnNow) return !!window.__tbIsEnNow(); }catch(e){} try{ if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function') return !!TBKit.util.isEn(); }catch(e){} try{ return /^en/i.test(document.documentElement.lang||''); }catch(e){ return false; } }
 function renderHeight(){
   var g=GRASSES[currentGrass];
   var info=g[currentSeason];
   var seasonNames={spring:'春季',summer:'夏季',autumn:'秋季',winter:'冬季'};
   var stateEl=document.getElementById('growthState');
   var state=(stateEl&&stateEl.value)||'auto';
+  var en=__lhIsEn();
+  function __lhEn(x){ try{ return (en&&window.__tbEnLookup&&__tbEnLookup(String(x)) )||x; }catch(e){ return x; } }
   var isDormant=(state==='dormant')||(state==='auto'&&info.freq.indexOf('停止')>=0);
   var isSemi=(state==='semi');
   const __h1='<div class="val">'+info.h+' cm</div>'+
-    '<div class="sub">'+g.name+' · '+seasonNames[currentSeason]+' · '+g.type+(isDormant?'（当前休眠）':(isSemi?'（半休眠/受胁迫）':''))+'</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('heightDisplay').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('heightDisplay').innerHTML=__h1;
+    '<div class="sub">'+__lhEn(g.name)+' · '+__lhEn(seasonNames[currentSeason])+' · '+__lhEn(g.type)+(isDormant?(en?' (currently dormant)':'（当前休眠）'):(isSemi?(en?' (semi-dormant / stressed)':'（半休眠/受胁迫）'):''))+'</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('heightDisplay').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('heightDisplay').innerHTML=__h1;
   var maxH=g.max;
   var pct=info.h/maxH*100;
   var freqText=isDormant?'当前已休眠：通常停止修剪；如仅局部徒长，只做轻度整理':(isSemi?'半休眠/受胁迫：适当留高、减少修剪频率，避免一次剪去过多':'修剪间隔：'+info.freq+'（按当地生长速度调整）');
@@ -432,6 +434,10 @@ document.addEventListener('DOMContentLoaded',function(){
     });
   });
 });
+
+/* 语言切换 / 词典就绪后重绘，避免副标题停在构建期中文 */
+document.addEventListener('toolbox:langchange', function(){ try{ renderHeight(); }catch(e){} });
+window.addEventListener('toolbox:dictready', function(){ try{ renderHeight(); }catch(e){} });
 </script>
 
 </body>
