@@ -411,7 +411,10 @@ function switchTab(tab){
 }
 
 function say(zh, en){
-  return ((typeof TBKit!=='undefined'&&TBKit.util.isEn()) ? en : zh);
+  // 优先沿用 TBKit.util.isEn（既有口径，桩测试也以此控制语言），再退回运行时判断与 lang 属性。
+  try{ if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function') return TBKit.util.isEn()?en:zh; }catch(e){}
+  try{ if(window.__tbIsEnNow) return window.__tbIsEnNow()?en:zh; }catch(e){}
+  try{ return /^en/i.test((document.documentElement&&document.documentElement.lang)||'')?en:zh; }catch(e){ return zh; }
 }
 
 // 结果（或差值）非有限时统一回退占位 + 超范围提示，并清除上一次的着色/旧说明。
@@ -560,11 +563,24 @@ function calcChange(){
   document.getElementById('chgDesc').textContent = desc;
 }
 
+function __pctQuickLabel(l){
+  try{
+    if(say('zh','en')==='en' && typeof window.__tbEnLookup==='function'){
+      var v=window.__tbEnLookup(l);
+      if(v) return v;
+    }
+  }catch(e){}
+  return l;
+}
 function initQuickGrid(){
   const grid = document.getElementById('quickGrid');
   const __h0=QUICK_CALCS.map((q, i) => 
-    `<button type="button" class="quick-item" onclick="applyQuick(${i})" aria-label="使用快捷案例：${q.label}">${q.label}</button>`
+    `<button type="button" class="quick-item" onclick="applyQuick(${i})" aria-label="${say('使用快捷案例：','Quick example: ')}${__pctQuickLabel(q.label)}">${q.label}</button>`
   ).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h0;
+  if(!window.__pctQuickRerenderBound){
+    window.__pctQuickRerenderBound=true;
+    window.addEventListener('toolbox:dictready',function(){ try{ initQuickGrid(); }catch(e){} });
+  }
 }
 
 function applyQuick(idx){
@@ -734,6 +750,7 @@ renderHistory();
 calcIsWhat();
 
 function refreshLanguageView(){
+  try{ initQuickGrid(); }catch(e){}
   renderHistory();
   ['calcIsWhat','calcOfWhat','calcIncrease','calcDecrease','calcChange'].forEach(function(fn){
     if(typeof window[fn] === 'function'){ try{ window[fn](); }catch(e){} }
