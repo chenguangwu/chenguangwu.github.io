@@ -291,6 +291,7 @@ function ppFitDetail(pw,ph,s,dpi){
   var nativeW=pw/dpi*2.54, nativeH=ph/dpi*2.54;
   return {cropLoss:cropLoss,effW:effW,effH:effH,rotate:rotate,enlarge:enlarge,printW:printW,printH:printH,marginX:marginX,marginY:marginY,actualDpi:actualDpi,paperW:paperW,paperH:paperH,paperLandscape:paperLandscape,nativeW:nativeW,nativeH:nativeH,dpi:dpi};
 }
+function __ppEn(){try{if(window.__tbIsEnNow)return !!window.__tbIsEnNow();}catch(e){}try{if(window.TBKit&&TBKit.util&&typeof TBKit.util.isEn==='function')return !!TBKit.util.isEn();}catch(e){}try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}}
 function ppAssess(pw,ph,reqW,reqH){
   // 页面卡片 / 数据表 / CSV 共用同一判定：正向放不下时允许旋转 90°。
   var direct = pw >= reqW && ph >= reqH;
@@ -327,21 +328,22 @@ function calc(){
   const hCm=(ph/dpi*2.54);
   const __g1=`${wCm.toFixed(1)} × ${hCm.toFixed(1)} cm`;document.getElementById('maxSize').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   let html='';
+  const __en=__ppEn();
   printSizes.forEach(s=>{
     const reqW=Math.ceil(s.w/2.54*dpi);
     const reqH=Math.ceil(s.h/2.54*dpi);
     const assess=ppAssess(pw,ph,reqW,reqH);
     let cls='low',status='⚠️ 像素不足';
-    if(assess.sufficient){cls='recommended';status=assess.rotated?'✅ 像素充足（旋转后）':'✅ 像素充足';}
+    if(assess.sufficient){cls='recommended';status=assess.rotated?(__en?'✅ Enough pixels (after rotation)':'✅ 像素充足（旋转后）'):(__en?'✅ Enough pixels':'✅ 像素充足');}
     else if(pw>=reqW*0.7&&ph>=reqH*0.7||pw>=reqH*0.7&&ph>=reqW*0.7){cls='ok';status='🆗 基本可用';}
     var fit=ppFitDetail(pw,ph,s,dpi);
     var cropPct=(fit.cropLoss*100);
     var cropText=cropPct>0.05?cropPct.toFixed(1)+'%':'0%';
-    var orient=fit.rotate?'（自动旋转照片）':'';
+    var orient=fit.rotate?(__en?' (photo auto-rotated)':'（自动旋转照片）'):'';
     html+=`<div class="size-card ${cls}">
       <div style="display:flex;justify-content:space-between;align-items:center;"><strong>${s.name}</strong><span>${status}</span></div>
       <div style="font-size:12px;color:var(--text-light);margin-top:4px;">尺寸: ${s.w}×${s.h}cm | 需要像素: ${reqW}×${reqH} (${(reqW*reqH/1000000).toFixed(1)}MP) | 画幅: ${ppRatio(pw,ph)} → ${ppRatio(fit.paperW,fit.paperH)}${fit.paperLandscape?'（相纸横放）':''}</div>
-      <div class="pp-fit"><b>🖼️ 铺满：</b>裁掉 ${cropText} 画面，有效 ${fit.effW}×${fit.effH}px。<br><b>⬜ 留白：</b>整幅按 ${dpi} DPI 为 ${fit.nativeW.toFixed(1)}×${fit.nativeH.toFixed(1)}cm${orient}；放入相纸需${fit.enlarge?'放大至':'缩至'} ${fit.printW.toFixed(1)}×${fit.printH.toFixed(1)}cm，左右各留 ${fit.marginX.toFixed(1)}cm、上下各留 ${fit.marginY.toFixed(1)}cm，实际 ${fit.actualDpi} DPI${fit.actualDpi>dpi*1.02?'（高于目标）':(fit.actualDpi<dpi*0.98?'（低于目标）':'')}。</div>
+      <div class="pp-fit"><b>🖼️ 铺满：</b>裁掉 ${cropText} 画面，有效 ${fit.effW}×${fit.effH}px。${__en?('<br><b>⬜ Margins:</b> the whole frame is '+fit.nativeW.toFixed(1)+'×'+fit.nativeH.toFixed(1)+'cm at '+dpi+' DPI'+orient+'; to place it on the paper '+(fit.enlarge?'scale up to ':'scale down to ')+fit.printW.toFixed(1)+'×'+fit.printH.toFixed(1)+'cm, leaving '+fit.marginX.toFixed(1)+'cm on the left and right and '+fit.marginY.toFixed(1)+'cm on the top and bottom, for '+fit.actualDpi+' DPI'+(fit.actualDpi>dpi*1.02?' (above target)':(fit.actualDpi<dpi*0.98?' (below target)':''))):('<br><b>⬜ 留白：</b>整幅按 '+dpi+' DPI 为 '+fit.nativeW.toFixed(1)+'×'+fit.nativeH.toFixed(1)+'cm'+orient+'；放入相纸需'+(fit.enlarge?'放大至':'缩至')+' '+fit.printW.toFixed(1)+'×'+fit.printH.toFixed(1)+'cm，左右各留 '+fit.marginX.toFixed(1)+'cm、上下各留 '+fit.marginY.toFixed(1)+'cm，实际 '+fit.actualDpi+' DPI'+(fit.actualDpi>dpi*1.02?'（高于目标）':(fit.actualDpi<dpi*0.98?'（低于目标）':''))+'。')}</div>
     </div>`;
   });
   const __g2=html;document.getElementById('sizes').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));

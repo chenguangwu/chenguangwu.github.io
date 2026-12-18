@@ -261,6 +261,11 @@
 </div>
 <script>function nf(n,d){if(!isFinite(n))return '—';return n.toFixed(d);}
 var DIMS=['价格竞争力','功能完整度','使用体验','品牌信任','服务支持'];
+var DIMS_EN=['Price competitiveness','Feature completeness','User experience','Brand trust','Service support'];
+var BIA_EN={even:'balanced',price:'price-heavy',ux:'experience-heavy',perf:'performance-heavy',brand:'brand-heavy',service:'service-heavy'};
+function __a64En(){try{if(window.__tbIsEnNow)return !!window.__tbIsEnNow();}catch(e){}try{if(window.TBKit&&TBKit.util&&typeof TBKit.util.isEn==='function')return !!TBKit.util.isEn();}catch(e){}try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}}
+function __a64VerdictEn(v){var m={'我方领先（绝对分差）':'we lead (absolute gap)','我方落后（绝对分差）':'we trail (absolute gap)','分差不足 8 分':'gap under 8 points','我方领先':'we lead','我方落后':'we trail','双方胶着':'a close call'};return m[v]||v;}
+function __a64Dim(k){var i=DIMS.indexOf(k);return (__a64En()&&i>=0)?DIMS_EN[i]:k;}
 var BIA={
   even:{w:[0.20,0.25,0.25,0.15,0.15],name:'均衡'},
   price:{w:[0.35,0.20,0.20,0.10,0.15],name:'重价格'},
@@ -319,8 +324,10 @@ function calc(){
     var c=r.gap>0?'var(--success)':(r.gap<0?'var(--danger)':'var(--text-muted)');
     tRows+='<tr><td>'+r.k+'</td><td>'+nf(r.w*100,0)+'%</td><td>'+nf(r.a,1)+'</td><td>'+nf(r.b,1)+'</td><td style="color:'+c+';">'+(r.gap>=0?'+':'')+nf(r.gap,1)+'</td><td>'+(r.d>=0?'+':'')+nf(r.d,1)+'</td></tr>';
   });
-  var top=adv.length? adv.slice(0,2).map(function(g){return g.k+'（贡献 +'+nf(g.con,1)+'）';}).join('、') : '无明显优势维度';
-  var weak=need.length? need.slice(0,2).map(function(g){return g.k+'（贡献 '+nf(g.con,1)+'）';}).join('、') : '无明显劣势维度';
+  var __en=__a64En();
+  var bk=document.getElementById('bias').value;if(!BIA[bk])bk='even';
+  var top=adv.length? adv.slice(0,2).map(function(g){return __a64Dim(g.k)+(__en?' (contribution +':'（贡献 +')+nf(g.con,1)+(__en?')':'）');}).join(__en?', ':'、') : (__en?'No clear advantage':"无明显优势维度");
+  var weak=need.length? need.slice(0,2).map(function(g){return __a64Dim(g.k)+(__en?' (contribution ':'（贡献 ')+nf(g.con,1)+(__en?')':'）');}).join(__en?', ':'、') : (__en?'No clear weakness':"无明显劣势维度");
   var dRows='';
   DEFN.forEach(function(d){dRows+='<tr><td>'+d[0]+'</td><td>'+d[1]+'</td></tr>';});
   var h='<div class="data-grid" style="margin-bottom:10px;">'
@@ -331,9 +338,11 @@ function calc(){
     +'</div>';
   h+='<h3>一、维度明细（权重 / 双方得分 / 差距 / 对总分贡献）</h3><table><thead><tr><th>维度</th><th>权重</th><th>我方</th><th>竞品</th><th>差距</th><th>贡献</th></tr></thead><tbody>'+tRows+'</tbody></table>';
   h+='<div class="tip-box '+(pct>=8?'tip-success':(pct<=-8?'tip-error':'tip-warn'))+'" style="margin-top:10px;">'
-    +'<strong>结论：</strong>在「'+bias.name+'」权重下，总分差 '+(diff>=0?'+':'')+nf(diff,1)+'（'+(zeroBase?'竞品总分为 0，相对差不可定义，按百分制绝对分差判定':nf(pct,1)+'%')+'），判定为 '+verdict+'。'
-    +'<br><strong>优势维度：</strong>'+top+'。'
-    +'<br><strong>优先补强：</strong>'+weak+' —— 高权重上的劣势对总分拖累最大，建议先投入这两项。'
+    +(__en?'<strong>Verdict:</strong> under the "'+(BIA_EN[bk]||bias.name)+'" weighting, the total-score gap is ':'<strong>结论：</strong>在「'+bias.name+'」权重下，总分差 ')
+    +(diff>=0?'+':'')+nf(diff,1)
+    +(__en?(' ('+(zeroBase?'competitor total is 0, so the relative gap is undefined and the absolute 100-point gap is used':nf(pct,1)+'%')+'), judged as '+__a64VerdictEn(verdict)+'.'):('（'+(zeroBase?'竞品总分为 0，相对差不可定义，按百分制绝对分差判定':nf(pct,1)+'%')+'），判定为 '+verdict+'。'))
+    +(__en?'<br><strong>Advantage dimensions:</strong>':'<br><strong>优势维度：</strong>')+top+(__en?'.':'。')
+    +(__en?'<br><strong>Priorities to fix:</strong>':'<br><strong>优先补强：</strong>')+weak+(__en?' — a weakness on a high-weight dimension drags the total the most, so fund these two first.':' —— 高权重上的劣势对总分拖累最大，建议先投入这两项。')
     +'</div>';
   // D-N161：对比方案不得指向当前已选；示例维度取当前权重最低者（而非固定 DIMS[0]）
   var bk=document.getElementById('bias').value;
