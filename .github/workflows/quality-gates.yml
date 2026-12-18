@@ -18,7 +18,7 @@ jobs:
   build:
     name: Build and test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     permissions:
       contents: read
       pages: read
@@ -51,6 +51,14 @@ jobs:
       - name: Exclude build dependencies from Pages artifact
         if: github.event_name != 'pull_request'
         run: mv node_modules "$RUNNER_TEMP/toolbox-node_modules"
+
+      # .nojekyll 需要随产物发布（include-hidden-files: true），但 .git（约 300 MiB）
+      # 和 .github 绝不能进产物：它们会把产物推过 Pages 1 GB 上限，导致部署失败。
+      - name: Exclude VCS and CI metadata from Pages artifact
+        if: github.event_name != 'pull_request'
+        run: |
+          mv .git "$RUNNER_TEMP/toolbox-dot-git"
+          mv .github "$RUNNER_TEMP/toolbox-dot-github"
 
       - name: Check GitHub Pages artifact size
         if: github.event_name != 'pull_request'
