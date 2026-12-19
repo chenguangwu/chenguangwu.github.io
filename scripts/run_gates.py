@@ -38,6 +38,9 @@ GATES = (
         ("python3", "scripts/check_expect_antipattern.py"),
     ),
     ("build", ("python3", "scripts/gate_build_idempotent.py")),
+    # 工作区文本文件必须为 LF（2026-12-19 第 1017 批 CI 实案）：Windows 本地脚本写成
+    # CRLF 时 git 因 clean 过滤器显示干净，但 CI 检出 LF → SW 版本戳/构建产物漂移。
+    ("line endings", ("python3", "scripts/audit_line_endings.py")),
     ("service worker kill switch", ("node", "scripts/verify_sw_kill.cjs")),
     ("clarity privacy integration", ("node", "scripts/verify_clarity_privacy.cjs")),
     ("static tests", ("python3", "_test_static.py")),

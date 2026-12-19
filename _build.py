@@ -2999,7 +2999,12 @@ def compute_sw_build():
         try:
             with open(p, 'rb') as f:
                 h.update(os.path.relpath(p, ROOT).encode('utf-8'))
-                h.update(f.read())
+                data = f.read()
+            # 行尾归一（2026-12-19）：Windows 工作区里被脚本写成 CRLF 的文本文件，
+            # 与 CI（LF 检出）按原始字节哈希会得到不同版本戳 → 本地 build 写出的
+            # sw.js 推到 CI 后 gate_build_idempotent 必红（第 1017 批实案）。
+            # 哈希前统一 CRLF→LF，使版本戳与工作区行尾无关（LF 文件字节不变）。
+            h.update(data.replace(b'\r\n', b'\n'))
         except OSError:
             pass
     return h.hexdigest()[:10]
