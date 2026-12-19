@@ -20,20 +20,20 @@ _CAPABILITY_ZH = {
 }
 _CAPABILITY_EN = {
     'research': 'statistical analysis, scenario comparison, data processing and lookups',
-    'library': 'document cataloguing, archive management and lookups',
+    'library': 'document cataloging, archive management and lookups',
     'cognition': 'cognitive assessment, brain training and lookups',
     'museum': 'exhibition planning, heritage conservation and lookups',
 }
 # 定制行业的完整英文短语（嵌入正文/FAQ 的固定句式）；fallback 为原模板整句，保证其他行业零变动。
 _BODY_EN = {
     'research': 'covering statistical analysis and data processing',
-    'library': 'covering document cataloguing and archive management',
+    'library': 'covering document cataloging and archive management',
     'cognition': 'covering cognitive assessment and brain training',
     'museum': 'covering exhibition planning and heritage conservation',
 }
 _FAQ_EN = {
     'research': 'Most tools here cover statistical analysis and data processing;',
-    'library': 'Most tools here cover document cataloguing and archive management;',
+    'library': 'Most tools here cover document cataloging and archive management;',
     'cognition': 'Most tools here cover cognitive assessment and brain training;',
     'museum': 'Most tools here cover exhibition planning and heritage conservation;',
 }
