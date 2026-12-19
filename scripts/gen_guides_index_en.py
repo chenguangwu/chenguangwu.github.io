@@ -17,7 +17,16 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CJK = re.compile(r"[\u4e00-\u9fff]")
+GENERIC_TITLE = re.compile(r"^\s*(user\s+guide|guide|tool\s+guide|toolbox\s+guide)\s*$", re.I)
 CARD = re.compile(r'<li><a href="https://chenguangwu\.github\.io/guides/([a-z0-9\-]+)\.html">(.*?)</a>')
+CLUSTER_TITLES = {
+    "cluster-dev": "Developer Tools Content Hub",
+    "cluster-encode": "Encoding & Encryption Content Hub",
+    "cluster-finance": "Finance & Investment Content Hub",
+    "cluster-health": "Health & Life Content Hub",
+    "cluster-image": "Image & Visual Content Hub",
+    "cluster-json": "JSON & Data Content Hub",
+}
 
 
 def load(p):
@@ -30,7 +39,7 @@ def read(p):
         return f.read()
 
 
-def dict_title(slug):
+def dict_title(slug, zh=""):
     p = "i18n/guides/%s.json" % slug
     if not os.path.exists(os.path.join(ROOT, p)):
         return None
@@ -38,10 +47,29 @@ def dict_title(slug):
         mp = load(p).get("map") or {}
     except Exception:
         return None
+    cands = []
     for k, v in mp.items():
-        if k.endswith("使用指南") and isinstance(v, str) and v.strip() and not CJK.search(v) and re.search(r"[A-Za-z]", v):
-            return v.strip()
-    return None
+        if not k.endswith("使用指南"):
+            continue
+        if not isinstance(v, str) or not v.strip() or CJK.search(v) or not re.search(r"[A-Za-z]", v):
+            continue
+        if k.strip() == "使用指南" or GENERIC_TITLE.match(v):
+            # 通用键 / 占位译文（如“使用指南”: “User guide”）不包含工具信息，
+            # 会让卡片标题退化成通用词，交给下一优先级处理。
+            continue
+        cands.append((k, v.strip()))
+    if not cands:
+        return None
+
+    def norm(s):
+        return re.sub(r"\s+", "", s.replace("使用指南", ""))
+
+    want = norm(zh)
+    exact = [v for k, v in cands if want and norm(k) == want]
+    if exact:
+        return exact[0]
+    # 同一字典可能有多个“…使用指南”键；取键名最具体（最长）的一条。
+    return max(cands, key=lambda kv: len(kv[0]))[1]
 
 
 def main():
@@ -58,7 +86,7 @@ def main():
 
     out, miss = {}, []
     for slug, zh in cards:
-        en = dict_title(slug) or pack.get(slug)
+        en = CLUSTER_TITLES.get(slug) or dict_title(slug, zh) or pack.get(slug)
         if not en:
             # 少数卡片标题不带「使用指南」后缀（如「图片转 ASCII 艺术」），此时标题本身就是
             # 该页字典的一级键，直接取同名键的英文值。

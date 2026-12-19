@@ -50,6 +50,9 @@ GATES = (
     # 可索引页面（含 3,450 个指南页）必须自带 <title> 与 meta description（≥40 字、全站不重复）；
     # 重定向存根 / noindex / 站点验证文件豁免。防新页漏写描述。
     ("site meta coverage", ("node", "scripts/audit_site_meta.mjs")),
+    # 入口页 guides/index.html 必须收录全部可索引指南页（含 6 个 cluster 内容集群页）；
+    # 死链门禁只看链接目标是否存在，发现不了「可索引页在磁盘上但入口漏链」。
+    ("guides index coverage", ("python3", "scripts/audit_guides_index_links.py", "--check")),
     ("asset audit", ("python3", "_audit_assets.py", "--check")),
     ("related tools dedupe", ("python3", "scripts/audit_related_tool_duplicates.py")),
     # AGENTS.md §4.6：重定向存根最长保留 1 个月，到期须物理删除且必须登记。
