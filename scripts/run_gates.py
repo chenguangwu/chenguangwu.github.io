@@ -460,6 +460,8 @@ GATES = (
     # 可访问名称回归锁：控件 label/aria-label/title、图片 alt、按钮/链接可访问文本。
     # 隐藏控件与装饰图（alt=""）豁免（第1028批补齐控件，第1030批扩展图片/按钮/链接）。
     ("interactive a11y audit", ("python3", "scripts/audit_form_control_a11y.py")),
+    # data-i18n 属性键覆盖回归锁：全站属性键必须可由全局字典、中文回退或运行时字典解析（第1031批）。
+    ("i18n attribute coverage", ("python3", "scripts/audit_i18n_attr_keys.py")),
 )
 
 
