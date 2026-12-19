@@ -209,7 +209,7 @@
       blindspots: ['过度承担别人的情绪，自己的需求排到最后', '担忧倾向让你在决策前反复演练最坏情况', '不擅长在众人面前主张自己的贡献'],
       blindspotsEn: ['Takes on others\u2019 emotions until your own needs come last', 'A worrying tendency makes you rehearse worst cases before deciding', 'Poor at claiming credit for your contribution in public'],
       careers: ['心理咨询与社会工作', '研究与学术写作', '编辑 / 内容审校', '用户研究', '医疗护理与康复'],
-      careersEn: ['Counselling and social work', 'Research and academic writing', 'Editing and copy review', 'User research', 'Nursing and rehabilitation']
+      careersEn: ['Counseling and social work', 'Research and academic writing', 'Editing and copy review', 'User research', 'Nursing and rehabilitation']
     },
     {
       key: 'quiet-craftsman', name: '深耕匠人', en: 'The Quiet Craftsman', centroid: C(1, 1, 0, 1, 0),
@@ -418,7 +418,7 @@
       blindspots: ['灵活性不足，例外情况处理僵硬', '沟通缺少温度，容易被视为官僚', '对必要的规则演进抱有抵触'],
       blindspotsEn: ['Insufficient flexibility, so exceptions are handled rigidly', 'Communication lacks warmth and can read as bureaucratic', 'Resistant to necessary evolution of the rules themselves'],
       careers: ['法务与监管', '标准制定与认证', '仲裁与纪检', '证照与资质审核', '图书与档案规范管理'],
-      careersEn: ['Legal affairs and regulation', 'Standards setting and certification', 'Arbitration and disciplinary inspection', 'Licensing and qualification review', 'Archival and cataloguing standards']
+      careersEn: ['Legal affairs and regulation', 'Standards setting and certification', 'Arbitration and disciplinary inspection', 'Licensing and qualification review', 'Archival and cataloging standards']
     },
     {
       key: 'warm-improviser', name: '热闹随和者', en: 'The Warm Improviser', centroid: C(0, 0, 1, 1, 1),
@@ -458,7 +458,7 @@
       desc: '你活在当下，说做就做，不纠结也不焦虑。你不喜欢计划、不追求新奇、也不在意别人怎么想——你只是按自己的节奏往前走，而且过得挺自在。',
       descEn: 'You live in the present, act as you speak, and neither agonize nor worry. You dislike planning, do not chase novelty and do not mind what people think — you simply move at your own pace, and rather comfortably at that.',
       strengths: ['行动力强，不被犹豫拖住', '心态稳定，抗挫能力好', '实事求是，不玩虚的'],
-      strengthsEn: ['Strong drive to act, never held up by hesitation', 'Steady temperament with good frustration tolerance', 'Down to earth, with no pretence'],
+      strengthsEn: ['Strong drive to act, never held up by hesitation', 'Steady temperament with good frustration tolerance', 'Down to earth, with no pretense'],
       blindspots: ['缺少规划，成果依赖运气', '不太在意他人感受，合作中摩擦多', '兴趣与视野较窄，成长空间受限'],
       blindspotsEn: ['Without planning, results depend on luck', 'Little regard for others\u2019 feelings, so collaboration has friction', 'Narrower interests and outlook limit room to grow'],
       careers: ['技工与现场作业', '配送与运输', '体力技能型创业', '维修与安装', '农林牧渔生产'],
