@@ -2628,6 +2628,8 @@ def generate_sitemap(tools, category_inds=None):
     # 否则沿用既有 ?lang=en 约定（与工具页一致），保持旧行为、最小 diff。
     guides_dir = os.path.join(ROOT, 'guides')
     if os.path.isdir(guides_dir):
+        if os.path.isfile(os.path.join(guides_dir, 'index.html')):
+            lines.extend(_localized_url_blocks('https://chenguangwu.github.io/guides/index.html', today, 'weekly', '0.9'))
         for fn in sorted(os.listdir(guides_dir)):
             if fn.endswith('.en.html'):
                 continue  # 孤儿化：英文副本 .en.html 不进 sitemap（2026-09-21 老板指令，保留文件一个月后删）
@@ -3137,11 +3139,12 @@ def _build_consistency_check(tools, category_inds):
             if re.search(r'<meta\s+name="robots"\s+content="[^"]*noindex', _head, re.I):
                 continue
             games_count += 1
+    has_guides_index = 1 if os.path.isfile(os.path.join(ROOT, 'guides', 'index.html')) else 0
     has_chains = 1 if os.path.isfile(os.path.join(ROOT, 'chains.html')) else 0
     has_about = 1 if os.path.isfile(os.path.join(ROOT, 'about.html')) else 0
     # 孤儿化(2026-09-21 老板指令): .en.html 英文副本不再进 sitemap，仅保留文件一个月后删
     expected_sitemap_urls = (
-        (expected_tools + 3 + len(category_inds) + guides_count + games_count + has_chains + has_about)
+        (expected_tools + 3 + len(category_inds) + guides_count + has_guides_index + games_count + has_chains + has_about)
         * len(I18N_STATIC_LOCALES)
     )
     actual_sitemap_urls = _count_xml_urls(SITEMAP_FILE)
