@@ -34,7 +34,7 @@ let checked = 0;
 
 for (const f of files) {
   const rel = path.relative(ROOT, f).replace(/\\/g, '/');
-  if (rel === 'index.html' || EXEMPT.test(path.basename(f))) continue;
+  if (EXEMPT.test(path.basename(f))) continue;
   const s = fs.readFileSync(f, 'utf8');
   if (s.includes('<!-- TOOLBOX-REDIRECT -->')) continue;
   const robots = s.match(/<meta[^>]*name=["']robots["'][^>]*>/i);
