@@ -2998,12 +2998,16 @@ def compute_sw_build():
     for p in files:
         try:
             with open(p, 'rb') as f:
-                h.update(os.path.relpath(p, ROOT).encode('utf-8'))
+                rel = os.path.relpath(p, ROOT).replace(os.sep, '/')
+                h.update(rel.encode('utf-8'))
                 data = f.read()
             # 行尾归一（2026-12-19）：Windows 工作区里被脚本写成 CRLF 的文本文件，
             # 与 CI（LF 检出）按原始字节哈希会得到不同版本戳 → 本地 build 写出的
             # sw.js 推到 CI 后 gate_build_idempotent 必红（第 1017 批实案）。
             # 哈希前统一 CRLF→LF，使版本戳与工作区行尾无关（LF 文件字节不变）。
+            # 路径同样归一为 POSIX 分隔符：os.path.relpath 在 Windows 返回 `css\x.css`、
+            # 在 Linux/CI 返回 `css/x.css`，此前未归一导致 Windows 本地与 CI 版本戳恒不同
+            # （第 1018 批 CI 仍红 sw.js 的根因）。
             h.update(data.replace(b'\r\n', b'\n'))
         except OSError:
             pass
