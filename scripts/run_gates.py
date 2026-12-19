@@ -454,6 +454,9 @@ GATES = (
     ("late-lang hook audit", ("python3", "scripts/audit_late_lang_hooks.py")),
     # 内联 <script> 语法必须能编译：一次替换吃掉 `if(` 括号就让整块脚本静默失效（2026-12-15 第711批）。
     ("inline js syntax audit", ("node", "scripts/audit_inline_js_syntax.mjs")),
+    # 顶层页 / 分类索引页英文态覆盖回归锁：data-i18n 属性键必须在 js/i18n.js 存在，
+    # 极小分类页 related-tools 静态卡片必须保持 tb-bi 双语结构（第1025/1026批）。
+    ("top category en coverage", ("python3", "scripts/audit_top_category_en_coverage.py")),
 )
 
 
