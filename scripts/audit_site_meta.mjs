@@ -57,16 +57,26 @@ for (const f of files) {
     const key = ((attr(tag, 'property') || attr(tag, 'name')) || '').toLowerCase();
     if (key === 'description' && desc === null) { desc = attr(tag, 'content'); }
     if (key === 'viewport' && viewport === null) { viewport = attr(tag, 'content'); }
-    if (['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card'].includes(key) && !social.has(key)) {
+    if (['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image'].includes(key) && !social.has(key)) {
       social.set(key, attr(tag, 'content'));
     }
   }
   if (!viewport || !/\bwidth\s*=\s*device-width\b/i.test(viewport)) {
     problems.push(`${rel}: 缺少或无效 viewport 元标签（需包含 width=device-width）`);
   }
-  for (const k of ['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card']) {
+  for (const k of ['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image']) {
     const v = social.get(k);
     if (!v || !String(v).trim()) problems.push(`${rel}: 缺少或为空的 ${k} 元标签`);
+  }
+  if (social.get('og:title') && social.get('twitter:title')
+      && String(social.get('og:title')).trim() !== String(social.get('twitter:title')).trim()) {
+    problems.push(`${rel}: twitter:title 与 og:title 不一致`);
+  }
+  if (desc !== null && desc !== undefined && desc.trim()) {
+    for (const k of ['og:description', 'twitter:description']) {
+      const v = social.get(k);
+      if (v && String(v).trim() !== desc.trim()) problems.push(`${rel}: ${k} 与 meta description 不一致`);
+    }
   }
   const canonicalTag = s.match(/<link\b[^>]*rel=["']canonical["'][^>]*>/i);
   const canonicalHref = canonicalTag ? attr(canonicalTag[0], 'href') : null;
