@@ -52,12 +52,21 @@ for (const f of files) {
   const metas = s.match(/<meta\b[^>]*>/gi) || [];
   let desc = null;
   let viewport = null;
+  const social = new Map();
   for (const tag of metas) {
-    if ((attr(tag, 'name') || '').toLowerCase() === 'description' && desc === null) { desc = attr(tag, 'content'); }
-    if ((attr(tag, 'name') || '').toLowerCase() === 'viewport' && viewport === null) { viewport = attr(tag, 'content'); }
+    const key = ((attr(tag, 'property') || attr(tag, 'name')) || '').toLowerCase();
+    if (key === 'description' && desc === null) { desc = attr(tag, 'content'); }
+    if (key === 'viewport' && viewport === null) { viewport = attr(tag, 'content'); }
+    if (['og:title', 'og:description', 'og:image', 'twitter:card'].includes(key) && !social.has(key)) {
+      social.set(key, attr(tag, 'content'));
+    }
   }
   if (!viewport || !/\bwidth\s*=\s*device-width\b/i.test(viewport)) {
     problems.push(`${rel}: 缺少或无效 viewport 元标签（需包含 width=device-width）`);
+  }
+  for (const k of ['og:title', 'og:description', 'og:image', 'twitter:card']) {
+    const v = social.get(k);
+    if (!v || !String(v).trim()) problems.push(`${rel}: 缺少或为空的 ${k} 元标签`);
   }
   if (desc === null || desc === undefined || !desc.trim()) problems.push(`${rel}: 缺少 meta description`);
   else {
@@ -70,9 +79,16 @@ for (const f of files) {
   // 规范链接与结构化数据：除 404 外每个可索引页面都必须有 canonical 与至少一段 JSON-LD。
   // 2026-12-14 实测 ui/* 原型页与 embed.html 既无 canonical 也无 noindex，属重复内容风险，
   // 已统一加 noindex,follow；本条防新增页面再次漏挂。
+  // 2026-12-19 第1033批补充：JSON-LD 必须可被 JSON.parse 解析，避免生成期拼出坏 JSON。
   if (rel !== '404.html') {
     if (!/rel=["']canonical["']/i.test(s)) problems.push(`${rel}: 缺少 canonical`);
     if (!/application\/ld\+json/i.test(s)) problems.push(`${rel}: 缺少 JSON-LD 结构化数据`);
+  }
+  const ldRe = /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let ldm;
+  while ((ldm = ldRe.exec(s)) !== null) {
+    try { JSON.parse(ldm[1]); }
+    catch (e) { problems.push(`${rel}: JSON-LD 解析失败（${String(e.message || e).slice(0, 80)}）`); }
   }
 }
 
