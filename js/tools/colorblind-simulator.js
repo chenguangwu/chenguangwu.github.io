@@ -435,7 +435,7 @@
     list.forEach(function (c, i) {
       var hex = rgbToHex(c[0], c[1], c[2]);
       ch += '<span class="cbs-palitem"><b style="background:' + hex + '"></b>' + hex +
-        '<button class="cbs-del" data-idx="' + i + '" title="移除">×</button></span>';
+        '<button class="cbs-del" data-idx="' + i + '" title="' + (isEn() ? 'Remove' : '移除') + '">×</button></span>';
     });
     $('c2Chips').innerHTML = ch;
 
