@@ -457,9 +457,9 @@ GATES = (
     # 顶层页 / 分类索引页英文态覆盖回归锁：data-i18n 属性键必须在 js/i18n.js 存在，
     # 极小分类页 related-tools 静态卡片必须保持 tb-bi 双语结构（第1025/1026批）。
     ("top category en coverage", ("python3", "scripts/audit_top_category_en_coverage.py")),
-    # 原生表单控件可访问名称回归锁：input/select/textarea 必须有 label/aria-label/title
-    # 之一，隐藏控件豁免（第1028批补齐最后9个漏标控件）。
-    ("form control a11y audit", ("python3", "scripts/audit_form_control_a11y.py")),
+    # 可访问名称回归锁：控件 label/aria-label/title、图片 alt、按钮/链接可访问文本。
+    # 隐藏控件与装饰图（alt=""）豁免（第1028批补齐控件，第1030批扩展图片/按钮/链接）。
+    ("interactive a11y audit", ("python3", "scripts/audit_form_control_a11y.py")),
 )
 
 
