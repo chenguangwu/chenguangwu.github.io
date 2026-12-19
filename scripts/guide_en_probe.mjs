@@ -35,12 +35,37 @@ function listGuides() {
   return out.sort();
 }
 
+function markDictFetch(w, slug, url) {
+  try {
+    const p = String(url).replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+    if (p === `/i18n/guides/${slug}.json`) w.__guideDictFetchedAt = Date.now();
+  } catch (e) {}
+}
+
+async function waitForDict(w, timeoutMs) {
+  const t0 = Date.now();
+  while (!w.__guideDictFetchedAt && Date.now() - t0 < timeoutMs) {
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  if (w.__guideDictFetchedAt) {
+    // 字典 fetch 已返回；留出微任务链执行 applyEnDict 的短暂窗口。
+    while (Date.now() - w.__guideDictFetchedAt < 250) await new Promise((r) => setTimeout(r, 20));
+  }
+}
+
 async function check(slug) {
+  // 不使用固定 2.2s 等待：本机/并发下 jsdom 加载字典脚本可能超过 2.2s，会把「尚未译完」误判为整页残留。
+  // 改为在 fetch 桩里记录 <slug>.json 请求完成，再轮询等待 + 250ms 取样；超时才按当前状态判定。
   const dom = await JSDOM.fromURL(`http://127.0.0.1:8137/guides/${slug}.html?lang=en-US`, {
     runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true,
-    beforeParse(w) { w.fetch = localFetch; },
+    beforeParse(w) {
+      w.fetch = (url) => {
+        markDictFetch(w, slug, url);
+        return localFetch(url);
+      };
+    },
   });
-  await new Promise((r) => setTimeout(r, 2200));
+  await waitForDict(dom.window, 8000);
   const doc = dom.window.document;
   doc.querySelectorAll('script,style,noscript,.t-zh').forEach((n) => n.remove());
   const leftovers = [];
