@@ -1,4 +1,5 @@
 // 门禁：可索引页面的 `<title>` / meta description 必须存在且不重复。
+// 同时校验移动端 viewport 元标签（必须含 width=device-width）。
 // 首页由构建脚本单独维护，重定向存根（TOOLBOX-REDIRECT / noindex）不要求描述；
 // Google / Bing / ByteDance 等站点验证文件本身是裸 HTML，豁免。
 import fs from 'node:fs';
@@ -50,8 +51,13 @@ for (const f of files) {
 
   const metas = s.match(/<meta\b[^>]*>/gi) || [];
   let desc = null;
+  let viewport = null;
   for (const tag of metas) {
-    if ((attr(tag, 'name') || '').toLowerCase() === 'description') { desc = attr(tag, 'content'); break; }
+    if ((attr(tag, 'name') || '').toLowerCase() === 'description' && desc === null) { desc = attr(tag, 'content'); }
+    if ((attr(tag, 'name') || '').toLowerCase() === 'viewport' && viewport === null) { viewport = attr(tag, 'content'); }
+  }
+  if (!viewport || !/\bwidth\s*=\s*device-width\b/i.test(viewport)) {
+    problems.push(`${rel}: 缺少或无效 viewport 元标签（需包含 width=device-width）`);
   }
   if (desc === null || desc === undefined || !desc.trim()) problems.push(`${rel}: 缺少 meta description`);
   else {
