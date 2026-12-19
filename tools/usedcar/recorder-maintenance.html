@@ -321,7 +321,7 @@ const EXPECTED=[
 let profile={name:'我的车辆',curKm:80000,carValue:80000,valueAdjPct:5};
 let records=[];
 
-function EN(){ try{ return (typeof TBKit!=='undefined' && TBKit.util.isEn()); }catch(e){ return false; } }
+function EN(){ try{ if(typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()) return true; }catch(e){} try{ return /^en/i.test(document.documentElement.lang||''); }catch(e){ return false; } }
 function T(zh,en){ return EN()?en:zh; }
 function load(){
   try{
@@ -354,6 +354,7 @@ function syncProfile(){
 }
 
 // 各保养项目的实际周期（km）：由 EXPECTED 里程阶梯展开，机油每 5000、滤芯每 10000 等
+const ITEM_EN={'机油+机滤':'engine oil + filter','空调滤芯':'cabin air filter','空气滤芯':'engine air filter','火花塞':'spark plugs','刹车油':'brake fluid','变速箱油':'transmission fluid','刹车片':'brake pads','防冻液':'coolant','正时皮带':'timing belt','轮胎':'tires','蓄电池':'battery'};
 const ITEM_INTERVAL={
   '机油+机滤':5000,'空调滤芯':10000,'空气滤芯':10000,'火花塞':20000,'刹车油':20000,
   '变速箱油':30000,'刹车片':40000,'防冻液':40000,'正时皮带':60000,'轮胎':60000,'蓄电池':80000
@@ -457,7 +458,8 @@ function render(){
   const circumference=2*Math.PI*55;
   const dashOffset=circumference*(1-(c.applicable?c.score:0)/100);
 
-  let scoreHtml=`<div class="card"><h2>📊 ${ToolBox.escHtml(profile.name)} ${T('保养完整度评估','Maintenance Completeness Assessment')}</h2>`;
+  const __vname=(EN()&&profile.name==='我的车辆')?'My Vehicle':profile.name;
+  let scoreHtml=`<div class="card"><h2>📊 ${ToolBox.escHtml(__vname)} ${T('保养完整度评估','Maintenance Completeness Assessment')}</h2>`;
   scoreHtml+=`<div class="score-ring">
     <svg width="130" height="130">
       <circle class="score-bg" cx="65" cy="65" r="55"></circle>
@@ -485,7 +487,7 @@ function render(){
   }
   if(c.missing.length){
     scoreHtml+=`<div class="tip-box tip-warn" style="margin-top:8px;">
-      ⚠️ ${T('缺失保养项目：','Missing maintenance items:')}${c.missing.join('、')}。${T('补充这些记录可提升完整度评分与残值。','Adding these records improves the completeness score and residual value.')}
+      ⚠️ ${T('缺失保养项目：','Missing maintenance items:')}${c.missing.map(x=>T(x, ITEM_EN[x]||x)).join(T('、',', '))}。${T('补充这些记录可提升完整度评分与残值。','Adding these records improves the completeness score and residual value.')}
     </div>`;
   }
   scoreHtml+=`</div>`;
