@@ -162,7 +162,7 @@
     },
     is: {
       a: '人际关系敏感因子处于正常范围，与人相处时你基本能保持自在，别人的评价不至于持续牵动你的自我价值感。',
-      aEn: 'Interpersonal sensitivity is within the normal range: you can stay reasonably at ease around other people, and their judgements do not keep tugging at your sense of self-worth.',
+      aEn: 'Interpersonal sensitivity is within the normal range: you can stay reasonably at ease around other people, and their judgments do not keep tugging at your sense of self-worth.',
       b: '人际关系敏感因子轻度升高，提示你在人际场合里比较容易感到不自在，会反复琢磨别人话里的意思，也容易觉得自己不如别人。这类敏感常与高标准的自我要求相伴。一个可操作的练习是：把「他一定觉得我很差」写下来，再列出支持与反对它的具体证据，你会发现结论多半缺乏证据支撑。',
       bEn: 'Interpersonal sensitivity is mildly elevated: social situations make you uneasy, you replay what people meant, and you readily feel inferior. This sensitivity usually travels with high self-imposed standards. A concrete exercise: write down the thought "he must think I am terrible", then list the specific evidence for and against it. Most of the time the conclusion turns out to be unsupported.',
       c: '人际关系敏感因子明显升高，自卑感与被评价的紧张可能已经影响到你实际的社交选择，出现回避聚会、不敢表达需求、过度讨好等模式。这类困扰的根源常涉及早年的关系经验，值得在心理咨询中系统地梳理，单靠意志力提醒自己「别在意」通常收效不大。',

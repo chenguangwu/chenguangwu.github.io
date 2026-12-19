@@ -420,7 +420,7 @@
         '<button class="sca-key wide" id="scaOk">' + B('提交', 'Submit') + '</button>' +
         '</div>' +
         '<div class="sca-fb" id="scaFb"></div>' +
-        '<p class="sca-hint" id="scaTip">' + B('记住数字，呈现结束后输入。', 'Memorise the digits, then type them after the sequence ends.') + '</p>');
+        '<p class="sca-hint" id="scaTip">' + B('记住数字，呈现结束后输入。', 'Memorize the digits, then type them after the sequence ends.') + '</p>');
       Array.prototype.forEach.call(document.querySelectorAll('[data-d]'), function (b) {
         b.addEventListener('click', function () {
           if (phase !== 'answer') { return; }
