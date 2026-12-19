@@ -105,6 +105,7 @@
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
+<script>/* TB-EN-HELPER */function __pgEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}}</script>
 </head>
 <body>
 <h1 class="sr-only">星等亮度对比</h1>
@@ -351,10 +352,11 @@ function calcRatio(){
   const m2 = parseFloat(document.getElementById('mag2').value);
   const magMode = (document.getElementById('magMode')||{}).value || 'apparent';
   const magBand = (document.getElementById('magBand')||{}).value || 'V';
-  const modeLabel = magMode === 'absolute' ? '绝对星等' : '视星等';
+  const __en = __pgEn();
+  const modeLabel = magMode === 'absolute' ? (__en ? 'absolute magnitude' : '绝对星等') : (__en ? 'apparent magnitude' : '视星等');
   const modeNote = magMode === 'absolute'
-    ? '本结果比较的是归算到 10 pc 的本征亮度，不是夜空中的实际视亮度。'
-    : '本结果比较的是实际接收的视亮度，受距离影响，不代表天体本征发光能力。';
+    ? (__en ? 'This comparison uses the intrinsic luminosity normalized to 10 pc, not the actual apparent brightness in the night sky.' : '本结果比较的是归算到 10 pc 的本征亮度，不是夜空中的实际视亮度。')
+    : (__en ? 'This comparison uses the actual apparent brightness received, which depends on distance and does not represent the intrinsic luminosity of the object.' : '本结果比较的是实际接收的视亮度，受距离影响，不代表天体本征发光能力。');
 
   if(isNaN(m1) || isNaN(m2) || !isFinite(m1) || !isFinite(m2)){
     ToolBox.setResult('result', '<p style="color:var(--danger);">请输入有效的星等值</p>');
@@ -380,11 +382,11 @@ function calcRatio(){
   // 判断哪个更亮：星等越小越亮，F₁/F₂ = 10^(0.4(m₂−m₁))
   let comparison;
   if(deltaM > 0){
-    comparison = `星等1 (${m1}) 的天体更亮，亮度是星等2的 ${ratioText} 倍`;
+    comparison = __en ? `The object of magnitude 1 (${m1}) is brighter; its brightness is ${ratioText} times that of magnitude 2` : `星等1 (${m1}) 的天体更亮，亮度是星等2的 ${ratioText} 倍`;
   } else if(deltaM < 0){
-    comparison = `星等2 (${m2}) 的天体更亮，亮度是星等1的 ${inverseText} 倍`;
+    comparison = __en ? `The object of magnitude 2 (${m2}) is brighter; its brightness is ${inverseText} times that of magnitude 1` : `星等2 (${m2}) 的天体更亮，亮度是星等1的 ${inverseText} 倍`;
   } else {
-    comparison = '两者星等相同，亮度相等';
+    comparison = __en ? 'Both magnitudes are equal, so their brightness is equal' : '两者星等相同，亮度相等';
   }
 
   // 仅按视星等接近筛选“示例恒星”，不据此认定用户输入对应某个具体天体。
@@ -418,7 +420,7 @@ function calcRatio(){
     </div>
     <div style="margin-top:16px;">
       <p><strong>结论：</strong>${comparison}</p>
-      <p style="font-size:12px;color:var(--text-secondary);">比较口径：两者均为<strong>${modeLabel}</strong>，${magBand} 波段、同一测光系统与零点。${modeNote}跨波段、跨测光系统或视星等/绝对星等混用不可直接比较。</p>
+      ${__en ? `<p style="font-size:12px;color:var(--text-secondary);">Comparison basis: both are <strong>${modeLabel}</strong>, ${magBand} band, same photometric system and zero point. ${modeNote} Values from different bands or photometric systems, or mixing apparent and absolute magnitudes, cannot be compared directly.</p>` : `<p style="font-size:12px;color:var(--text-secondary);">比较口径：两者均为<strong>${modeLabel}</strong>，${magBand} 波段、同一测光系统与零点。${modeNote}跨波段、跨测光系统或视星等/绝对星等混用不可直接比较。</p>`}
       ${star1Names.length ? `<p style="color:var(--text-light);">${magMode==='absolute'?'星等1 接近的示例恒星（仅按绝对星等 ±0.01 筛选，不代表同一对象）':'星等1 接近的示例恒星（仅按视星等 ±0.01 筛选，不代表同一对象）'}：${star1Names.join('、')}</p>` : ''}
       ${star2Names.length ? `<p style="color:var(--text-light);">${magMode==='absolute'?'星等2 接近的示例恒星（仅按绝对星等 ±0.01 筛选，不代表同一对象）':'星等2 接近的示例恒星（仅按视星等 ±0.01 筛选，不代表同一对象）'}：${star2Names.join('、')}</p>` : ''}
     </div>

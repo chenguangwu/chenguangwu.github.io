@@ -401,6 +401,8 @@
 (function(){
   var HISTORY_KEY = 'hash_history';
   function __hashIsEn(){ return !!(window.I18n && window.I18n.get && window.I18n.get() === 'en-US') || !!(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})(); }
+  var __HASH_ERR_RE = /^(错误|不支持|请填写|Error:|Unsupported:|Please enter:)/;
+  function __hashErrPrefix(kind){ var en=__hashIsEn(); return kind==='unsup' ? (en?'Unsupported: ':'不支持: ') : kind==='fill' ? (en?'Please enter: ':'请填写: ') : (en?'Error: ':'错误: '); }
   var MAX_HISTORY = 10;
   var batchResults = [];
   var currentFileData = null;
@@ -579,7 +581,7 @@
       var algo = algos[i];
       try{
         if(algo === 'crc32' || algo === 'adler32'){
-          results[algo] = hmacMode ? ('不支持: ' + ALGO_NAMES[algo] + ' 在 HMAC 模式下仅为普通校验和（不受密钥影响）') : (algo==='crc32'?crc32(bytes):adler32(bytes));
+          results[algo] = hmacMode ? (__hashErrPrefix('unsup') + ALGO_NAMES[algo] + (__hashIsEn()?' is only an ordinary checksum in HMAC mode (not keyed)':' 在 HMAC 模式下仅为普通校验和（不受密钥影响）')) : (algo==='crc32'?crc32(bytes):adler32(bytes));
         } else if(algo === 'md5'){
           if(hmacMode){
             results[algo] = hmacMd5(hmacKey, bytes);
@@ -596,7 +598,7 @@
           }
         }
       }catch(e){
-        results[algo] = '错误: ' + e.message;
+        results[algo] = __hashErrPrefix('err') + e.message;
       }
     }
     return results;
@@ -608,7 +610,7 @@
     var algos = getSelectedAlgos();
     algos.forEach(function(algo){
       var hash = results[algo] || '';
-      var isErr=/^(错误|不支持|请填写)/.test(hash);
+      var isErr=__HASH_ERR_RE.test(hash);
       var hmacMode=document.getElementById('hmacMode').checked;
       var label=ALGO_NAMES[algo]+(hmacMode&&(algo==='md5'||algo.indexOf('sha')===0)?'（HMAC）':'');
       var displayHash = formatHash(hash);
@@ -767,7 +769,7 @@
     var html = '';
     batchResults.forEach(function(item, idx){
       var hash = item.hashes[algo] || '';
-      var isErr=/^(错误|不支持|请填写)/.test(hash);
+      var isErr=__HASH_ERR_RE.test(hash);
       var displayHash = formatHash(hash);
       html += '<div class="batch-item">';
       html += '<span class="src" title="' + ToolBox.escHtml(item.src) + '">' + ToolBox.escHtml(item.src.substring(0, 20)) + '</span>';
@@ -782,7 +784,7 @@
     if(batchResults.length === 0) return ToolBox.showToast(i18nText(), 'warning');
     var algo = document.getElementById('batchAlgoSelect').value;
     var rows = batchResults.map(function(r){ return r.hashes[algo] || ''; })
-      .filter(function(h){ return h && !/^(错误|不支持|请填写)/.test(h); });
+      .filter(function(h){ return h && !__HASH_ERR_RE.test(h); });
     if(rows.length === 0) return ToolBox.showToast(i18nText(), 'warning');
     ToolBox.copyText(rows.join('\n'));
   }
@@ -811,7 +813,7 @@
     
     for(var algo in results){
       var candidate = results[algo];
-      if(/^(错误|不支持|请填写)/.test(candidate)) continue; // 失败/不支持结果不得参与校验匹配
+      if(__HASH_ERR_RE.test(candidate)) continue; // 失败/不支持结果不得参与校验匹配
       if(candidate.toLowerCase() === expected){
         matched = candidate;
         matchedAlgo = algo;

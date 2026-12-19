@@ -113,6 +113,7 @@
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
+<script>/* TB-EN-HELPER */function __pgEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}}</script>
 </head>
 <body>
 <h1 class="sr-only">两数之和/乘积最大/最小（数学题）</h1>
@@ -373,18 +374,19 @@ function calc(){
   var S=mmNum('sum'),P=mmNum('prod'),a=mmNum('a'),b=mmNum('b');
   var mode=document.getElementById('intmode').value;
   MM_DEC=parseInt(document.getElementById('dec').value,10)||2;
-  var modeName=mode==='real'?'实数解':(mode==='int'?'整数解':'正整数解');
+  var __E=__pgEn();
+  var modeName=__E?(mode==='real'?'real solution':(mode==='int'?'integer solution':'positive integer solution')):(mode==='real'?'实数解':(mode==='int'?'整数解':'正整数解'));
   var warmax=mmMaxSumProd(S,mode),wamin=mmMinSumProd(P,mode);
   var S2=a+b,P2=a*b;
   var out='<div class="mm-wrap">';
   out+='<div class="mm-cards">';
-  out+='<div class="mm-kv"><b>'+(isFinite(warmax.p)?mmFmt(warmax.p):'—')+'</b><span>最大积（a+b='+mmFmt(S)+'，'+modeName+'）</span></div>';
-  out+='<div class="mm-kv"><b>'+(isFinite(wamin.s)?mmFmt(wamin.s):'—')+'</b><span>最小和（a×b='+mmFmt(P)+'，'+modeName+'）</span></div>';
-  out+='<div class="mm-kv"><b>'+mmFmt(P2)+'</b><span>待验算 a×b（a='+mmFmt(a)+'，b='+mmFmt(b)+'）</span></div>';
+  out+='<div class="mm-kv"><b>'+(isFinite(warmax.p)?mmFmt(warmax.p):'—')+'</b><span>'+(__E?'Max product (a+b=':'最大积（a+b=')+mmFmt(S)+(__E?', ':'，')+modeName+(__E?')':'）')+'</span></div>';
+  out+='<div class="mm-kv"><b>'+(isFinite(wamin.s)?mmFmt(wamin.s):'—')+'</b><span>'+(__E?'Min sum (a×b=':'最小和（a×b=')+mmFmt(P)+(__E?', ':'，')+modeName+(__E?')':'）')+'</span></div>';
+  out+='<div class="mm-kv"><b>'+mmFmt(P2)+'</b><span>'+(__E?'Check a×b (a=':'待验算 a×b（a=')+mmFmt(a)+(__E?', b=':'，b=')+mmFmt(b)+(__E?')':'）')+'</span></div>';
   out+='<div class="mm-kv"><b>'+mmFmt(S2)+'</b><span>待验算 a+b</span></div>';
   out+='</div>';
 
-  out+='<h3>一、和定积最大：a + b = '+mmFmt(S)+'</h3>';
+  out+=(__E?'<h3>1. Fixed sum, max product: a + b = ':'<h3>一、和定积最大：a + b = ')+mmFmt(S)+'</h3>';
   var r1=[];
   r1.push({cells:['最优拆分 a、b',isFinite(warmax.a)?mmFmt(warmax.a):'—',isFinite(warmax.b)?mmFmt(warmax.b):'—',isFinite(warmax.p)?mmFmt(warmax.p):'—']});
   r1.push({cells:['公式上界 (S/2)²',mmFmt(S/2),mmFmt(S/2),mmFmt(S*S/4)]});
@@ -392,12 +394,17 @@ function calc(){
   if(warmax.warn)out+='<div class="mm-note">⚠️ '+warmax.warn+'（已给出公式上界作对照）</div>';
   else {
     var gapP=S*S/4-warmax.p;
+    if(__E){
+      out+='<div class="mm-note">Equality condition: a = b = '+mmFmt(S/2)+', giving the maximum product '+mmFmt(S*S/4)+'.';
+      if(mode!=='real')out+=(gapP>1e-12?' Under the '+modeName+' constraint the maximum product is '+mmFmt(warmax.p)+', which is '+mmFmt(gapP)+' less than the real upper bound.':' Both numbers are integers, so the '+modeName+' also reaches the equality point.');
+    } else {
     out+='<div class="mm-note">取等条件：a = b = '+mmFmt(S/2)+'，此时积取最大值 '+mmFmt(S*S/4)+'。';
     if(mode!=='real')out+=(gapP>1e-12?'限定'+modeName+'后最大积为 '+mmFmt(warmax.p)+'，比实数上界少 '+mmFmt(gapP)+'。':'该和下两数恰好都能取整数，'+modeName+'同样取到等号点。');
+    }
     out+='</div>';
   }
 
-  out+='<h3>二、积定和最小：a × b = '+mmFmt(P)+'</h3>';
+  out+=(__E?'<h3>2. Fixed product, min sum: a × b = ':'<h3>二、积定和最小：a × b = ')+mmFmt(P)+'</h3>';
   var r2=[];
   r2.push({cells:['最优拆分 a、b',isFinite(wamin.a)?mmFmt(wamin.a):'—',isFinite(wamin.b)?mmFmt(wamin.b):'—',isFinite(wamin.s)?mmFmt(wamin.s):'—']});
   if(P>0)r2.push({cells:['公式下界 2√P',mmFmt(Math.sqrt(P)),mmFmt(Math.sqrt(P)),mmFmt(2*Math.sqrt(P))]});
@@ -405,12 +412,17 @@ function calc(){
   if(wamin.warn)out+='<div class="mm-note">⚠️ '+wamin.warn+'</div>';
   else {
     var gapS=wamin.s-2*Math.sqrt(P);
+    if(__E){
+      out+='<div class="mm-note">Equality condition: a = b = √P = '+mmFmt(Math.sqrt(P))+', giving the minimum sum '+mmFmt(2*Math.sqrt(P))+'.';
+      if(mode!=='real'&&mmIsInt(P)&&P>0)out+=(gapS>1e-12?' Under the '+modeName+' constraint the minimum sum is '+mmFmt(wamin.s)+', which is '+mmFmt(gapS)+' more than the real lower bound.':' √P is an integer, so the '+modeName+' also reaches the equality point.');
+    } else {
     out+='<div class="mm-note">取等条件：a = b = √P = '+mmFmt(Math.sqrt(P))+'，此时和取最小值 '+mmFmt(2*Math.sqrt(P))+'。';
     if(mode!=='real'&&mmIsInt(P)&&P>0)out+=(gapS>1e-12?'限定'+modeName+'的因数对后最小和为 '+mmFmt(wamin.s)+'，比实数下界多 '+mmFmt(gapS)+'。':'√P 为整数，'+modeName+'同样取到等号点。');
+    }
     out+='</div>';
   }
 
-  out+='<h3>三、代入验算：a = '+mmFmt(a)+'，b = '+mmFmt(b)+'</h3>';
+  out+=(__E?'<h3>3. Verification: a = ':'<h3>三、代入验算：a = ')+mmFmt(a)+(__E?', b = ':'，b = ')+mmFmt(b)+'</h3>';
   var maxP2=mmMaxSumProd(S2,mode);
   var minS2=mmMinSumProd(P2,mode);
   var r3=[];
@@ -424,14 +436,14 @@ function calc(){
 
   var t1=mmEnumSum(S);
   if(t1){
-    out+='<h3>四、正整数拆分枚举表（a + b = '+mmFmt(S)+'）</h3>'+t1;
+    out+=(__E?'<h3>4. Positive-integer split enumeration (a + b = ':'<h3>四、正整数拆分枚举表（a + b = ')+mmFmt(S)+(__E?')':'）')+'</h3>'+t1;
     out+='<div class="mm-note">高亮行即最大积组合；可见积随两数靠近而单调增大，到 ⌊S/2⌋ 处达到峰值。</div>';
   }else{
     out+='<h3>四、正整数拆分枚举表</h3><div class="mm-note">S = '+mmFmt(S)+' 不在 2 ~ 200 的整数范围内，枚举表已省略，请使用上方公式解。</div>';
   }
   var t2=mmEnumProd(P);
   if(t2){
-    out+='<h3>五、因数对枚举表（a × b = '+mmFmt(P)+'）</h3>'+t2;
+    out+=(__E?'<h3>5. Factor-pair enumeration (a × b = ':'<h3>五、因数对枚举表（a × b = ')+mmFmt(P)+(__E?')':'）')+'</h3>'+t2;
     out+='<div class="mm-note">高亮行即最小和组合；因数对越接近 √P，两数之和越小。</div>';
   }else{
     out+='<h3>五、因数对枚举表</h3><div class="mm-note">P = '+mmFmt(P)+' 不在 1 ~ 10000 的整数范围内，枚举表已省略，请使用上方公式解。</div>';
