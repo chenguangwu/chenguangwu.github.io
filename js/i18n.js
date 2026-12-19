@@ -512,6 +512,10 @@ var LANG_REGISTRY = [
       'ad.dot1_aria': 'Ad slide 1',
       'ad.dot2_aria': 'Ad slide 2',
       'nav.back_top': 'Back to top',
+      'nav.search_aria': 'Search',
+      'nav.close_search_aria': 'Close search',
+      'nav.tool_search_dialog': 'Tool search',
+      'err.suggest_aria': 'Related tool recommendations',
       'tool.pick_time': 'Pick a time',
       // TBKit 时间选择控件（js/common.js enhanceTimeInput 动态注入）的按钮与列标签
       'tool.ok': 'OK',
