@@ -57,16 +57,22 @@ for (const f of files) {
     const key = ((attr(tag, 'property') || attr(tag, 'name')) || '').toLowerCase();
     if (key === 'description' && desc === null) { desc = attr(tag, 'content'); }
     if (key === 'viewport' && viewport === null) { viewport = attr(tag, 'content'); }
-    if (['og:title', 'og:description', 'og:image', 'twitter:card'].includes(key) && !social.has(key)) {
+    if (['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card'].includes(key) && !social.has(key)) {
       social.set(key, attr(tag, 'content'));
     }
   }
   if (!viewport || !/\bwidth\s*=\s*device-width\b/i.test(viewport)) {
     problems.push(`${rel}: 缺少或无效 viewport 元标签（需包含 width=device-width）`);
   }
-  for (const k of ['og:title', 'og:description', 'og:image', 'twitter:card']) {
+  for (const k of ['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card']) {
     const v = social.get(k);
     if (!v || !String(v).trim()) problems.push(`${rel}: 缺少或为空的 ${k} 元标签`);
+  }
+  const canonicalTag = s.match(/<link\b[^>]*rel=["']canonical["'][^>]*>/i);
+  const canonicalHref = canonicalTag ? attr(canonicalTag[0], 'href') : null;
+  const ogUrl = social.get('og:url');
+  if (canonicalHref && ogUrl && canonicalHref.trim() !== String(ogUrl).trim()) {
+    problems.push(`${rel}: og:url 与 canonical 不一致`);
   }
   if (desc === null || desc === undefined || !desc.trim()) problems.push(`${rel}: 缺少 meta description`);
   else {
