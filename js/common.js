@@ -3208,6 +3208,11 @@ function buildUnifiedHeader(){
   return wrap;
 }
 
+/* 51.la 实时数据挂件（"网站数据概况"）展示开关。
+   2026-12-19 老板指示：暂时禁用展示（不删代码），后续看数据情况再开启。
+   恢复方法：把下面的值改回 true 即可（容器渲染 + 脚本注入两处都受它控制）。 */
+var FOOTER_LA_WIDGET_ENABLED = false;
+
 function buildUnifiedFooter(){
   var root = toolPageRootPrefix();
   var wrap = document.createElement('div');
@@ -3260,7 +3265,7 @@ function buildUnifiedFooter(){
           '</ul>' +
         '</div>' +
       '</div>' +
-      '<div id="footerLaWidget" class="footer-la-widget" role="status" aria-label="ToolBox 实时访问数据" data-i18n-aria="foot.la_widget_aria"></div>' +
+      (FOOTER_LA_WIDGET_ENABLED ? '<div id="footerLaWidget" class="footer-la-widget" role="status" aria-label="ToolBox 实时访问数据" data-i18n-aria="foot.la_widget_aria"></div>' : '') +
       '<div class="footer-copy" data-i18n="footer.privacy" data-i18n-fb="© 2026 ToolBox · 纯前端在线工具 · 数据不上传，安全可靠">© 2026 ToolBox · 纯前端在线工具 · 数据不上传，安全可靠</div>' +
     '</div>';
 
@@ -3321,6 +3326,7 @@ function buildUnifiedFooter(){
      动态挂载必须去掉这个属性。 */
 function mountFooterLaWidget(){
   try {
+    if (!FOOTER_LA_WIDGET_ENABLED) return;  // 2026-12-19 暂时禁用展示（见开关说明）
     if (typeof isStandaloneMode === 'function' && isStandaloneMode()) return;  // PWA 安装后不展示
     var box = document.getElementById('footerLaWidget');
     if (!box) return;
