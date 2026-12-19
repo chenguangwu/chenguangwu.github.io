@@ -6111,6 +6111,7 @@ def generate_category_indexes(tools):
                         _u = (_t.get('url') or '').lstrip('/')
                         if _u.startswith('tools/') and _u.endswith('.html'):
                             _sib.append({'name': _t.get('name', ''), 'desc': _t.get('desc', ''),
+                                         'en': _t.get('en', ''), 'ed': _t.get('ed', ''),
                                          'icon': _t.get('icon', '🛠️'), 'url': _u})
                     if len(_sib) >= 4:
                         break
@@ -6125,6 +6126,7 @@ def generate_category_indexes(tools):
             _u = (_h.get('u') or '').lstrip('/')
             if _u.startswith('tools/') and _u.endswith('.html'):
                 _hot_fallback.append({'name': _h.get('n', ''), 'desc': _h.get('d', ''),
+                                      'en': _h.get('en', ''), 'ed': _h.get('ed', ''),
                                       'icon': _h.get('ic', '🛠️'), 'url': _u})
     except Exception:
         pass
@@ -6264,13 +6266,27 @@ def generate_category_indexes(tools):
         parts.append('    </div>\n  </div>\n')
         # 极小分类（工具数 <3）：分类页自身站内互链 <2，crosslink 不达标且页面单薄。
         # 补一组「相关工具」卡片（同 2 级分组下兄弟行业的热门工具）——是真实导航，不是凑数链接。
+        # 双语：外层 tb-bi 容器内 .t-zh/.t-en 由 css/common.css 的 html[lang] 规则切换显隐，
+        # 避免英文态（?lang=en-US）分类页的相关工具卡片仍显示中文（1026 批）。
         _sib_tools = (_grp_siblings.get(ind) or [h for h in _hot_fallback if not h['url'].startswith('tools/%s/' % ind)][:4])
         if count < 3 and _sib_tools:
-            parts.append('<!-- 相关工具 -->\n<div class="related-tools" data-related-tools="1">\n  <h3 class="related-tools-title">🔗 相关工具</h3>\n  <div class="related-tools-grid">\n')
+            _tools_by_url = {t['url']: t for t in tools}
+            parts.append('<!-- 相关工具 -->\n<div class="related-tools tb-bi" data-related-tools="1">\n  <h3 class="related-tools-title"><span class="t-zh">🔗 相关工具</span><span class="t-en">🔗 Related Tools</span></h3>\n  <div class="related-tools-grid">\n')
             for _s in _sib_tools:
                 _href = os.path.relpath(_s['url'], index_ref_dir).replace(os.sep, '/')
-                parts.append('    <a href="%s" class="related-tool-card">\n      <span class="rt-icon">%s</span>\n      <span class="rt-info"><span class="rt-name">%s</span><span class="rt-desc">%s</span></span>\n    </a>\n'
-                             % (_href, _s.get('icon', '🛠️'), esc_html_py(_s.get('name', '')), esc_html_py(_s.get('desc', ''))[:50]))
+                _rt = _tools_by_url.get(_s['url']) or {}
+                _rt_en_name = (_rt.get('en') or _s.get('en') or '').strip()
+                if not _rt_en_name or TDS.has_cjk(_rt_en_name):
+                    _rt_en_name = TDS.en_desc(_rt, max_len=40) if _rt else ''
+                _rt_en_desc = (_s.get('ed') or '').strip()
+                if not _rt_en_desc and _rt:
+                    _rt_en_desc = TDS.en_desc(_rt)
+                if TDS.has_cjk(_rt_en_name):
+                    _rt_en_name = ''
+                if TDS.has_cjk(_rt_en_desc):
+                    _rt_en_desc = ''
+                parts.append('    <a href="%s" class="related-tool-card">\n      <span class="rt-icon">%s</span>\n      <span class="rt-info"><span class="rt-name"><span class="t-zh">%s</span><span class="t-en">%s</span></span><span class="rt-desc"><span class="t-zh">%s</span><span class="t-en">%s</span></span></span>\n    </a>\n'
+                             % (_href, _s.get('icon', '🛠️'), esc_html_py(_s.get('name', '')), esc_html_py(_rt_en_name), esc_html_py(_s.get('desc', ''))[:50], esc_html_py(_rt_en_desc)))
             parts.append('  </div>\n</div>\n')
         # SEO intro
         parts.append('  <div class="tool-intro open">\n    <div class="tool-intro-header"><span class="intro-icon-wrap"><span class="intro-icon">📖</span><span class="t-zh">关于「%s工具」</span><span class="t-en">About %s Tools</span></span><span class="arrow">▼</span></div>\n' % (esc_html_py(ind_name), esc_html_py(en_name)))
