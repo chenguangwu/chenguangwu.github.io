@@ -182,11 +182,11 @@
       b: '焦虑因子轻度升高，提示近一周比较容易紧张、心里不踏实，可能伴随心跳加快、发抖、坐立不安。焦虑的核心机制是对威胁的过度预警，短期可以用延长呼气的方式（吸气 4 秒、呼气 6—8 秒）直接降低生理唤醒，中期则需要把担忧写下来，区分「可控的」与「不可控的」两类，只对前者制定行动。',
       bEn: 'The anxiety factor is mildly elevated: you tense up easily and feel unsettled, perhaps with a racing heart, trembling or restlessness. Anxiety is essentially an over-tuned threat alarm. In the short term, lengthening the exhale (inhale 4 seconds, exhale 6–8) lowers physiological arousal directly. Over the medium term, write your worries down, sort them into controllable and uncontrollable, and plan action only for the former.',
       c: '焦虑因子明显升高，可能已经出现一阵阵的惊恐体验或持续的躯体紧张。持续的高唤醒会挤占睡眠与注意资源，形成恶性循环。建议尽早接受专业评估：认知行为治疗对焦虑障碍有充分的证据支持，必要时配合药物可以更快打断循环。',
-      cEn: 'The anxiety factor is clearly elevated, possibly with panic-like surges or persistent bodily tension. Sustained high arousal eats into sleep and attention, creating a vicious circle. An early professional assessment is advisable: cognitive behavioural therapy has strong evidence for anxiety disorders, and medication can break the cycle faster where indicated.'
+      cEn: 'The anxiety factor is clearly elevated, possibly with panic-like surges or persistent bodily tension. Sustained high arousal eats into sleep and attention, creating a vicious circle. An early professional assessment is advisable: cognitive behavioral therapy has strong evidence for anxiety disorders, and medication can break the cycle faster where indicated.'
     },
     hos: {
       a: '敌对因子处于正常范围，在被冒犯或受挫时，你的情绪反应与行为控制基本处在可管理的状态。',
-      aEn: 'The hostility factor is within the normal range: when offended or frustrated, your emotional reaction and behavioural control remain manageable.',
+      aEn: 'The hostility factor is within the normal range: when offended or frustrated, your emotional reaction and behavioral control remain manageable.',
       b: '敌对因子轻度升高，提示近一周容易烦躁、易被激怒，可能出现争论增多或想摔东西的冲动。愤怒常是其他情绪的外壳——底下往往是委屈、疲惫或不被理解。当冲动升起时，先离开现场几分钟再回应，可以显著降低事后的懊悔。',
       bEn: 'The hostility factor is mildly elevated: you are irritable and quick to anger, perhaps arguing more or feeling urges to smash things. Anger is often a shell around something else — underneath there is usually hurt, exhaustion or a sense of not being understood. Stepping away for a few minutes before responding markedly reduces later regret.',
       c: '敌对因子明显升高，脾气爆发可能已经难以控制并影响到关系与工作。这既是情绪调节的问题，也常与长期的睡眠不足与压力累积有关。建议寻求专业帮助学习具体的愤怒管理技术；如果曾出现伤害他人或损毁物品的行为，请把它作为优先处理的议题。',
@@ -214,7 +214,7 @@
       b: '精神病性因子轻度升高。这一维度包含很宽的谱系：多数轻度升高只反映强烈的孤独感、与人「隔着一层」的疏离感，或对身体与念头的不寻常关注，并不意味着精神疾病。严重睡眠剥夺、强烈应激或物质使用都可能带来类似体验，值得先检查这几项。',
       bEn: 'The psychoticism factor is mildly elevated. This dimension spans a wide spectrum: most mild elevations simply reflect intense loneliness, a sense of being separated from others by a pane of glass, or unusual preoccupation with your body and thoughts — they do not indicate psychotic illness. Severe sleep deprivation, acute stress and substance use can all produce similar experiences, so check those first.',
       c: '精神病性因子明显升高。如果你确实体验到被控制感、思维被他人知晓或听到别人听不到的声音，请务必尽快到精神科就诊做专业评估——这类体验的鉴别需要面对面的临床访谈，自评量表无法承担。请不要独自等待观察，也不要因为担心「被贴标签」而延迟就医。',
-      cEn: 'The psychoticism factor is clearly elevated. If you genuinely experience a sense of being controlled, of your thoughts being known to others, or of hearing voices others do not hear, please see a psychiatrist as soon as possible. Differentiating these experiences requires a face-to-face clinical interview that no self-report scale can substitute for. Do not wait it out alone, and do not delay care out of fear of being labelled.'
+      cEn: 'The psychoticism factor is clearly elevated. If you genuinely experience a sense of being controlled, of your thoughts being known to others, or of hearing voices others do not hear, please see a psychiatrist as soon as possible. Differentiating these experiences requires a face-to-face clinical interview that no self-report scale can substitute for. Do not wait it out alone, and do not delay care out of fear of being labeled.'
     },
     add: {
       a: '附加项目（睡眠与饮食）处于正常范围，入睡、睡眠连续性与食欲都比较稳定。',
@@ -222,7 +222,7 @@
       b: '附加项目轻度升高，提示近一周的睡眠或食欲出现了波动：可能是难以入睡、睡不深、早醒，或食欲下降与暴食。睡眠是几乎所有心理症状的放大器，优先修复它常能带来全局改善：固定起床时间、上床前一小时离开屏幕、白天见足光照，这三条的性价比最高。',
       bEn: 'The additional items are mildly elevated, indicating fluctuation in sleep or appetite this week: trouble falling asleep, shallow sleep, early waking, reduced appetite or overeating. Sleep amplifies almost every psychological symptom, so fixing it first often improves everything else. The three highest-yield steps are a fixed wake-up time, no screens in the hour before bed, and enough daylight exposure during the day.',
       c: '附加项目明显升高，睡眠与饮食的紊乱程度已经不容忽视。持续的失眠会显著加重情绪与焦虑症状，也会削弱其他干预的效果。建议把睡眠问题作为独立议题处理，失眠的认知行为治疗（CBT-I）是首选方案，必要时请医生评估是否需要短期药物辅助。',
-      cEn: 'The additional items are clearly elevated; the disturbance of sleep and appetite can no longer be ignored. Persistent insomnia markedly worsens mood and anxiety symptoms and blunts the effect of other interventions. Treat sleep as a problem in its own right: cognitive behavioural therapy for insomnia (CBT-I) is first-line, with a clinician deciding whether short-term medication is warranted.'
+      cEn: 'The additional items are clearly elevated; the disturbance of sleep and appetite can no longer be ignored. Persistent insomnia markedly worsens mood and anxiety symptoms and blunts the effect of other interventions. Treat sleep as a problem in its own right: cognitive behavioral therapy for insomnia (CBT-I) is first-line, with a clinician deciding whether short-term medication is warranted.'
     }
   };
 

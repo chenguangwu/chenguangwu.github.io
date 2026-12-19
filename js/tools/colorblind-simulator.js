@@ -24,7 +24,7 @@
     { key: 'deuteranomaly', zh: '绿色弱', en: 'Deuteranomaly', m: M_DEUTAN, mode: 'machado', def: 0.6, note: 'M 锥功能减弱，最常见的一类色觉障碍', noteEn: 'Weakened M-cones — the most common form of color vision deficiency' },
     { key: 'tritanopia', zh: '蓝色盲', en: 'Tritanopia', m: M_TRITAN, mode: 'machado', def: 1.0, note: 'S 锥（短波）缺失，蓝黄混淆，极罕见', noteEn: 'Missing S-cones (short wave): blue and yellow confuse — extremely rare' },
     { key: 'tritanomaly', zh: '蓝色弱', en: 'Tritanomaly', m: M_TRITAN, mode: 'machado', def: 0.6, note: 'S 锥功能减弱，蓝绿与黄粉易混', noteEn: 'Weakened S-cones: blue-green and yellow-pink are easily confused' },
-    { key: 'achromatopsia', zh: '全色盲', en: 'Achromatopsia', mode: 'gray', def: 1.0, note: '仅存视杆视觉，世界只剩明暗灰阶', noteEn: 'Rod vision only: the world collapses to light and dark greys' },
+    { key: 'achromatopsia', zh: '全色盲', en: 'Achromatopsia', mode: 'gray', def: 1.0, note: '仅存视杆视觉，世界只剩明暗灰阶', noteEn: 'Rod vision only: the world collapses to light and dark grays' },
     { key: 'bluecone', zh: '蓝锥单色视', en: 'Blue-Cone Monochromacy', mode: 'bcm', def: 1.0, note: '仅 S 锥与视杆工作，视物偏蓝且畏光', noteEn: 'Only S-cones and rods function: everything looks bluish, with light sensitivity' }
   ];
   var TYPE_MAP = {};
@@ -330,7 +330,7 @@
     var c = hexToRgb(this.value);
     // 输入阶段保留草稿，不把 #123 立刻改写成 6 位；有效时先更新预览，失焦再规范化。
     if (c) { this.style.borderColor = ''; setColorFromRgb(c, false, true); }
-    else { this.style.borderColor = 'var(--danger)'; c1SetStatus(B('HEX 未完成或无效，下方结果仍是上一次有效颜色。', 'HEX is incomplete or invalid; the result below is still the last valid colour.')); }
+    else { this.style.borderColor = 'var(--danger)'; c1SetStatus(B('HEX 未完成或无效，下方结果仍是上一次有效颜色。', 'HEX is incomplete or invalid; the result below is still the last valid color.')); }
   });
   $('c1Hex').addEventListener('blur', function () {
     var c = hexToRgb(this.value);
@@ -402,7 +402,7 @@
     if (!rep && !S2.stale) { box.innerHTML = ''; return; }
     var html = '';
     if (S2.stale) {
-      html += '<div class="cbs-warn">' + B('输入已变化，下方结果仍是上一次分析，请点击「解析并分析」更新。', 'The input has changed. The results below are from the previous analysis — press “Parse and analyse” to update.') + '</div>';
+      html += '<div class="cbs-warn">' + B('输入已变化，下方结果仍是上一次分析，请点击「解析并分析」更新。', 'The input has changed. The results below are from the previous analysis — press “Parse and analyze” to update.') + '</div>';
     }
     if (rep) {
       var notes = [];
@@ -411,10 +411,10 @@
           '<span class="cbs-mono">' + esc(rep.invalid.join(', ')) + '</span>');
       }
       if (rep.overflow.length) {
-        notes.push(B('超过 12 色上限，未参与分析：', 'Over the 12-colour limit, not analysed: ') +
+        notes.push(B('超过 12 色上限，未参与分析：', 'Over the 12-color limit, not analyzed: ') +
           '<span class="cbs-mono">' + esc(rep.overflow.join(', ')) + '</span>');
       }
-      notes.push(B('本次实际分析 ', 'Actually analysed ') + '<b>' + rep.colors.length + '</b>' + B(' 个颜色。', ' colour(s).'));
+      notes.push(B('本次实际分析 ', 'Actually analyzed ') + '<b>' + rep.colors.length + '</b>' + B(' 个颜色。', ' color(s).'));
       html += '<div class="cbs-note">' + notes.join('<br>') + '</div>';
     }
     box.innerHTML = html;
@@ -446,15 +446,15 @@
     for (var i = 1; i < ls.length; i++) { gaps.push(ls[i] - ls[i - 1]); }
     var grayTipHtml;
     if (gaps.length === 0) {
-      grayTipHtml = B('灰度可分辨性：请至少输入 2 个颜色以评估相邻明度间隔（单色无需灰度分辨）。', 'Grayscale separability: enter at least 2 colors to evaluate the neighbouring lightness gap (a single colour needs no greyscale separation).');
+      grayTipHtml = B('灰度可分辨性：请至少输入 2 个颜色以评估相邻明度间隔（单色无需灰度分辨）。', 'Grayscale separability: enter at least 2 colors to evaluate the neighboring lightness gap (a single color needs no grayscale separation).');
     } else {
       var minGap = Math.min.apply(null, gaps);
       var grayOk = minGap >= 10;
-      grayTipHtml = B('灰度可分辨性：相邻明度（L*）最小间隔 ', 'Grayscale separability — smallest lightness (L*) gap between neighbours: ') +
+      grayTipHtml = B('灰度可分辨性：相邻明度（L*）最小间隔 ', 'Grayscale separability — smallest lightness (L*) gap between neighbors: ') +
         '<b class="' + (grayOk ? 'cbs-pass' : 'cbs-fail') + '">' + minGap.toFixed(1) + '</b>' +
         B('（阈值 10）→ ', ' (threshold 10) → ') +
-        (grayOk ? '<span class="cbs-pass">✓</span>' + B(' 转灰度/黑白打印后仍可区分', ' still separable in greyscale or B&W print')
-          : '<span class="cbs-fail">✗</span>' + B(' 转灰度后会糊成一片，建议拉开明度或改用明暗交替', ' merges into one tone in greyscale — widen the lightness gap or alternate light and dark'));
+        (grayOk ? '<span class="cbs-pass">✓</span>' + B(' 转灰度/黑白打印后仍可区分', ' still separable in grayscale or B&W print')
+          : '<span class="cbs-fail">✗</span>' + B(' 转灰度后会糊成一片，建议拉开明度或改用明暗交替', ' merges into one tone in grayscale — widen the lightness gap or alternate light and dark'));
     }
     $('c2GrayTip').innerHTML = grayTipHtml;
 
@@ -553,7 +553,7 @@
     renderPalette(); renderPaletteNotice();
     if (rep.invalid.length || rep.overflow.length) {
       toast(B('已分析 ' + rep.colors.length + ' 色，忽略 ' + (rep.invalid.length + rep.overflow.length) + ' 个未参与项',
-        'Analysed ' + rep.colors.length + ' colours; skipped ' + (rep.invalid.length + rep.overflow.length) + ' item(s)'), 'warning');
+        'Analyzed ' + rep.colors.length + ' colors; skipped ' + (rep.invalid.length + rep.overflow.length) + ' item(s)'), 'warning');
     }
   });
   $('c2Demo').addEventListener('click', function () {
@@ -1005,7 +1005,7 @@
     if (S4.bgInvalid) bad.push(B('背景', 'background'));
     if (bad.length) {
       c4SetStatus(B('HEX 未完成或无效：' + bad.join('、') + '；对比度结果仍是上一次有效颜色。',
-        'HEX incomplete or invalid: ' + bad.join(', ') + '; the contrast result still reflects the last valid colour.'));
+        'HEX incomplete or invalid: ' + bad.join(', ') + '; the contrast result still reflects the last valid color.'));
     } else {
       c4SetStatus('');
     }
@@ -1241,8 +1241,8 @@
       var minGap = gaps.length ? Math.min.apply(null, gaps) : 0;
       h += '<div class="cbs-note">' + B('明度阶梯（L*）：', 'Lightness ladder (L*): ') + ls.map(function (v) { return v.toFixed(0); }).join(' → ') +
         B('　相邻最小间隔 ', '　smallest adjacent gap ') + '<b class="' + (minGap >= 10 ? 'cbs-pass' : 'cbs-fail') + '">' + minGap.toFixed(1) + '</b>' +
-        (minGap >= 10 ? B('　✓ 转灰度后仍可区分', '　✓ still separable in greyscale')
-          : B('　✗ 转灰度后会混淆，建议改用「明暗阶梯优先」策略', '　✗ will blur in greyscale — switch to the lightness-ladder strategy')) + '</div>';
+        (minGap >= 10 ? B('　✓ 转灰度后仍可区分', '　✓ still separable in grayscale')
+          : B('　✗ 转灰度后会混淆，建议改用「明暗阶梯优先」策略', '　✗ will blur in grayscale — switch to the lightness-ladder strategy')) + '</div>';
 
       h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
         '<button class="btn btn-primary" id="c5Copy">' + B('复制 HEX', 'Copy HEX') + '</button>' +

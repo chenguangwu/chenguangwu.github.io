@@ -118,7 +118,7 @@
   }
 
   function fullErrorHtml() {
-    return '<div class="tb-megapanel-loading">' + (isEn() ? 'Failed to load full catalogue. ' : '完整目录加载失败，') +
+    return '<div class="tb-megapanel-loading">' + (isEn() ? 'Failed to load full catalog. ' : '完整目录加载失败，') +
       '<button type="button" class="tb-megapanel-retry" style="margin-left:6px;padding:2px 8px;border:1px solid var(--border);border-radius:4px;background:var(--card);color:var(--text);cursor:pointer;">' + (isEn() ? 'Retry' : '重试') + '</button></div>';
   }
 
