@@ -2641,6 +2641,21 @@ def generate_sitemap(tools, category_inds=None):
                     continue
                 abs_url = 'https://chenguangwu.github.io/guides/%s' % fn
                 lines.extend(_localized_url_blocks(abs_url, today, 'monthly', '0.8'))
+    # games/ 独立游戏页（自动扫描，可索引页面纳入 sitemap；路径按 URL 编码）
+    games_dir = os.path.join(ROOT, 'games')
+    if os.path.isdir(games_dir):
+        from urllib.parse import quote
+        for fn in sorted(os.listdir(games_dir)):
+            if not fn.endswith('.html'):
+                continue
+            try:
+                _head = open(os.path.join(games_dir, fn), encoding='utf-8', errors='ignore').read(4096)
+            except Exception:
+                _head = ''
+            if re.search(r'<meta\s+name="robots"\s+content="[^"]*noindex', _head, re.I):
+                continue
+            abs_url = 'https://chenguangwu.github.io/games/%s' % quote(fn)
+            lines.extend(_localized_url_blocks(abs_url, today, 'monthly', '0.8'))
     # chains.html 工具链页（B3-05）
     if os.path.isfile(os.path.join(ROOT, 'chains.html')):
         lines.extend(_localized_url_blocks('https://chenguangwu.github.io/chains.html', today, 'weekly', '0.8'))
@@ -3109,11 +3124,24 @@ def _build_consistency_check(tools, category_inds):
             if re.search(r'<meta\s+name="robots"\s+content="[^"]*noindex', _head, re.I):
                 continue
             guides_count += 1
+    games_count = 0
+    games_dir = os.path.join(ROOT, 'games')
+    if os.path.isdir(games_dir):
+        for fn in sorted(os.listdir(games_dir)):
+            if not fn.endswith('.html'):
+                continue
+            try:
+                _head = open(os.path.join(games_dir, fn), encoding='utf-8', errors='ignore').read(4096)
+            except Exception:
+                _head = ''
+            if re.search(r'<meta\s+name="robots"\s+content="[^"]*noindex', _head, re.I):
+                continue
+            games_count += 1
     has_chains = 1 if os.path.isfile(os.path.join(ROOT, 'chains.html')) else 0
     has_about = 1 if os.path.isfile(os.path.join(ROOT, 'about.html')) else 0
     # 孤儿化(2026-09-21 老板指令): .en.html 英文副本不再进 sitemap，仅保留文件一个月后删
     expected_sitemap_urls = (
-        (expected_tools + 3 + len(category_inds) + guides_count + has_chains + has_about)
+        (expected_tools + 3 + len(category_inds) + guides_count + games_count + has_chains + has_about)
         * len(I18N_STATIC_LOCALES)
     )
     actual_sitemap_urls = _count_xml_urls(SITEMAP_FILE)
