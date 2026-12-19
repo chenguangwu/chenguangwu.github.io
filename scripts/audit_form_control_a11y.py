@@ -34,6 +34,8 @@ TOP_FILES = (
 CONTROL_RE = re.compile(r"<(input|select|textarea)\b([^>]*)>", re.I)
 LABEL_BLOCK_RE = re.compile(r"<label\b[^>]*>.*?</label>", re.I | re.S)
 LABEL_FOR_RE = re.compile(r'<label\b[^>]*\bfor=["\']([^"\']+)["\']', re.I)
+LABEL_FOR_ATTR_RE = re.compile(r'<label\b[^>]*>', re.I)
+ARIA_REF_RE = re.compile(r'\baria-(labelledby|describedby)\s*=\s*["\']([^"\']+)["\']', re.I)
 TYPE_RE = re.compile(r'\btype=["\']([^"\']*)["\']', re.I)
 ID_RE = re.compile(r'\bid=["\']([^"\']+)["\']', re.I)
 IMG_RE = re.compile(r"<img\b([^>]*)>", re.I)
@@ -84,6 +86,17 @@ def audit_html(html: str) -> tuple[dict[str, int], list[tuple[str, str]]]:
     issues: list[tuple[str, str]] = []
 
     for_ids = set(LABEL_FOR_RE.findall(src))
+    all_ids = set(ID_RE.findall(src))
+    # 动态 ID 引用（字符串拼接/JS 运行时生成）在静态 HTML 中无法解析，只检查纯静态引用。
+    for m in ARIA_REF_RE.finditer(src):
+        attr, value = m.group(1), m.group(2)
+        for ref in value.split():
+            if ref not in all_ids:
+                issues.append((f'aria-{attr}="{value}"', f'references missing id #{ref}'))
+    for m in LABEL_FOR_ATTR_RE.finditer(src):
+        fm = re.search(r'\bfor\s*=\s*["\']([^"\']+)["\']', m.group(0), re.I)
+        if fm and fm.group(1) not in all_ids:
+            issues.append((f"label[for={fm.group(1)}]", "references missing control id"))
     label_ranges = [(m.start(), m.end()) for m in LABEL_BLOCK_RE.finditer(src)]
     for m in CONTROL_RE.finditer(src):
         tag = m.group(1).lower()
