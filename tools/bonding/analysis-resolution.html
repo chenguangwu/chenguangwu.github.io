@@ -161,14 +161,14 @@
     <option value="老化开裂">老化开裂</option>
   </select></div>
   <div><label for="sub">基材类型</label><select id="sub" onchange="calc()">
-    <option>金属</option><option>塑料</option><option>橡胶</option><option>玻璃</option><option>木材</option><option>复合材料</option>
+    <option value="metal">金属</option><option value="plastic">塑料</option><option value="rubber">橡胶</option><option value="glass">玻璃</option><option value="wood">木材</option><option value="composite">复合材料</option>
   </select></div>
   <div><label for="temp">工况温度(℃)</label><input type="number" id="temp" value="25" step="any" oninput="calc()" placeholder="如 25"></div>
   <div><label for="cure">固化时间(min)</label><input type="number" id="cure" value="30" step="any" min="0" oninput="calc()" placeholder="如 30"></div>
 </div>
 <div class="input-row">
   <div><label for="surf">表面处理</label><select id="surf" onchange="calc()">
-    <option>未处理</option><option>仅清洗</option><option>打磨</option><option>底涂处理</option>
+    <option value="untreated">未处理</option><option value="cleaned">仅清洗</option><option value="sanded">打磨</option><option value="primer">底涂处理</option>
   </select></div>
 </div>
 <div class="toolbar"><div id="analysis_resolutionPresets"></div><button type="button" class="btn primary" onclick="calc()">诊断</button><button class="btn" type="button" onclick="__analysis_resolutionExport()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
@@ -254,8 +254,9 @@ function v(id){var x=parseFloat(document.getElementById(id).value);return isNaN(
 function fmtN(n){return (Math.round(n*100)/100).toLocaleString('zh-CN');}
 function calc(){
   var sym=document.getElementById('sym').value;
-  var sub=document.getElementById('sub').value;
-  var temp=v('temp'),cure=v('cure'),surf=document.getElementById('surf').value;
+  var subId=document.getElementById('sub').value;
+  var surfId=document.getElementById('surf').value;
+  var temp=v('temp'),cure=v('cure');
   var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn && TBKit.util.isEn());
   var res0=document.getElementById('res');
   function clearAux(){
@@ -278,15 +279,22 @@ function calc(){
   };
   var causes=map[sym]||[];
   var rows='';causes.forEach(function(c,i){rows+='<tr><td>'+(i+1)+'</td><td>'+ToolBox.escHtml(c[0])+'</td><td>'+ToolBox.escHtml(c[1])+'</td></tr>';});
+  var SUB_ZH={metal:'金属',plastic:'塑料',rubber:'橡胶',glass:'玻璃',wood:'木材',composite:'复合材料'};
+  var SUB_EN={metal:'Metal',plastic:'Plastic',rubber:'Rubber',glass:'Glass',wood:'Wood',composite:'Composite'};
+  var SURF_ZH={untreated:'未处理',cleaned:'仅清洗',sanded:'打磨',primer:'底涂处理'};
+  var SURF_EN={untreated:'Untreated',cleaned:'Cleaned only',sanded:'Sanded',primer:'Primer'};
+  var sub=SUB_ZH[subId]||subId, subEn=SUB_EN[subId]||subId;
+  var surf=SURF_ZH[surfId]||surfId;
+  var surfEn=SURF_EN[surfId]||surfId;
   var warns=[];
-  if(surf==='未处理'||surf==='仅清洗') warns.push('表面处理不足是界面失效主因，建议打磨或底涂处理后再施胶。');
-  if(!isNaN(cure)&&cure>0&&cure<10) warns.push('固化时间 &lt;10 min，低于本页通用提示阈值；是否不足须结合胶种、配比、温度与厂家固化曲线判断，不能仅凭时间下定论。');
-  if(!isNaN(temp)&&temp>120) warns.push('工况温度较高（&gt;120℃），需选用耐温胶种。');
-  if(sub==='塑料'||sub==='橡胶') warns.push(sub+' 表面能较低，建议打磨 / 底涂提升附着力。');
+  if(surfId==='untreated'||surfId==='cleaned') warns.push(en?'Insufficient surface preparation is a major cause of interfacial failure; sand or apply a primer before bonding.':'表面处理不足是界面失效主因，建议打磨或底涂处理后再施胶。');
+  if(!isNaN(cure)&&cure>0&&cure<10) warns.push(en?'Cure time &lt;10 min is below this page\'s generic threshold; whether it is insufficient depends on the adhesive, mix ratio, temperature and manufacturer cure curve, not time alone.':'固化时间 &lt;10 min，低于本页通用提示阈值；是否不足须结合胶种、配比、温度与厂家固化曲线判断，不能仅凭时间下定论。');
+  if(!isNaN(temp)&&temp>120) warns.push(en?'High service temperature (&gt;120°C): choose a heat-resistant adhesive.':'工况温度较高（&gt;120℃），需选用耐温胶种。');
+  if(subId==='plastic'||subId==='rubber') warns.push(en?subEn+' has low surface energy; sanding or a primer is suggested to improve adhesion.':sub+' 表面能较低，建议打磨 / 底涂提升附着力。');
   var hitCount=warns.length;
   var whtml=warns.map(function(w){return '<li>'+w+'</li>';}).join('');
   res=document.getElementById('res');
-  const __g1='<p>诊断现象：<strong>'+ToolBox.escHtml(sym)+'</strong>（基材：'+ToolBox.escHtml(sub)+'）</p>'+
+  const __g1='<p>诊断现象：<strong>'+ToolBox.escHtml(sym)+'</strong>（基材：'+ToolBox.escHtml(en?subEn:sub)+'）</p>'+
     '<div style="overflow-x:auto"><table><thead><tr><th>优先级</th><th>可能原因</th><th>排查 / 解决</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '<p>已配置条件提示：<strong style="color:var(--primary)">'+hitCount+' 条</strong>'+(hitCount>=2?'（多项提示，建议优先核查）':(hitCount===1?'（1 项提示）':''))+'。该数量不是故障严重程度或工程安全结论。</p>'+
     (warns.length?'<p>具体提示：</p><ul style="margin:4px 0 0 18px;font-size:13px;line-height:1.8;color:var(--text-muted)">'+whtml+'</ul>':'<p>当前已配置条件未触发提示；这不等于无风险。胶种、配比、基材批次与固化曲线等未知信息仍需由专业人员核验。</p>');res.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
