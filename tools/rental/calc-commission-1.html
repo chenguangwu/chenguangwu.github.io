@@ -232,8 +232,9 @@ function calc(){
   var custom=num('customPct')/100;
   if(amount<0||rate<0||service<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的金额与比例。</p>';return;}
 
-  var commission=amount*rate;
-  var total=commission+service;
+  var commission=Math.round(amount*rate*100)/100;
+  var serviceC=Math.round(service*100)/100;
+  var total=Math.round((commission+serviceC)*100)/100;
 
   var buyerPct;
   if(split==='buyer') buyerPct=1;
@@ -245,11 +246,14 @@ function calc(){
 
   var labelA=type==='sale'?'买方':'租客';
   var labelB=type==='sale'?'卖方':'房东';
+  // 分摊到分：先定总额和买方/租客应付，再以总额减该项得到另一端，保证展示的两端金额之和恒等于展示总额。
+  var buyerAmt=Math.round(total*buyerPct*100)/100;
+  var sellerAmt=Math.round((total-buyerAmt)*100)/100;
 
   var cards='<div class="stat-grid">'+
     '<div class="stat-card"><div class="val">'+fmt(total,2)+'</div><div class="lbl">中介费合计（元）</div></div>'+
     '<div class="stat-card"><div class="val">'+fmt(commission,2)+'</div><div class="lbl">佣金（元）</div></div>'+
-    '<div class="stat-card"><div class="val">'+fmt(service,2)+'</div><div class="lbl">服务费（元）</div></div>'+
+    '<div class="stat-card"><div class="val">'+fmt(serviceC,2)+'</div><div class="lbl">服务费（元）</div></div>'+
     '<div class="stat-card"><div class="val">'+fmt(amount>0?total/amount*100:NaN,2)+'%</div><div class="lbl">综合费率</div></div>'+
     '</div>';
 
@@ -257,17 +261,17 @@ function calc(){
     ['成交金额',fmt(amount,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),''],
     ['佣金比例',fmt(rate*100,1)+'%',''],
     ['佣金',fmt(commission,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),''],
-    ['固定服务费',fmt(service,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),''],
+    ['固定服务费',fmt(serviceC,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),''],
     ['费用合计',fmt(total,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),''],
-    [labelA+'承担',fmt(total*buyerPct,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'占比 '+fmt(buyerPct*100,0)+'%'],
-    [labelB+'承担',fmt(total*sellerPct,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'占比 '+fmt(sellerPct*100,0)+'%']
+    [labelA+'承担',fmt(buyerAmt,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'占比 '+fmt(buyerPct*100,0)+'%'],
+    [labelB+'承担',fmt(sellerAmt,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'占比 '+fmt(sellerPct*100,0)+'%']
   ];
   var tbl=ToolBox.createTable(['项目',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Value":"数值"),'说明'],rows);
 
   const __g2=cards+
     '<h3 style="margin-top:12px;">📋 费用分摊明细</h3>'+tbl+
     '<div class="result-box" style="margin-top:8px;">'+
-    '<p>'+labelA+'承担 <strong>'+fmt(total*buyerPct,2)+' 元</strong>，'+labelB+'承担 <strong>'+fmt(total*sellerPct,2)+' 元</strong>。</p>'+
+    '<p>'+labelA+'承担 <strong>'+fmt(buyerAmt,2)+' 元</strong>，'+labelB+'承担 <strong>'+fmt(sellerAmt,2)+' 元</strong>。</p>'+
     '<p style="color:var(--text-muted);font-size:12px;">综合费率 = 总费用 ÷ 成交金额，供横向比较不同中介方案。</p>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory({amount:amount/10000,rate:rate*100,service:service,type:type,split:split});
