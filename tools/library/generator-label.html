@@ -318,6 +318,14 @@ function downloadLabel(){
     var W=Math.round(80*pxPerMm),sheetH=Math.round(d.thick*pxPerMm);
     var labels=d.labels||[d.rows];
     var H=sheetH*labels.length+gap*(labels.length-1);
+    var MAX_CANVAS_H=8000;
+    if(!isFinite(W)||!isFinite(H)||W<=0||H<=0) throw new Error('invalid canvas size');
+    if(H>MAX_CANVAS_H){
+      var maxLabels=Math.max(1,Math.floor((MAX_CANVAS_H+gap)/(sheetH+gap)));
+      throw new Error((typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn())
+        ? 'Single PNG height '+H+' px exceeds the '+MAX_CANVAS_H+' px export limit ('+labels.length+' labels at '+d.thick+' mm). Export at most '+maxLabels+' labels per batch, or use Print/CSV export.'
+        : '单张 PNG 高度 '+H+' px 超过 '+MAX_CANVAS_H+' px 导出上限（当前 '+labels.length+' 张、脊背 '+d.thick+' mm）；每批最多约 '+maxLabels+' 张，请分批生成盒号后下载，或改用打印/CSV 导出。');
+    }
     var c=document.createElement('canvas');if(!c||!c.getContext)return;
     c.width=W;c.height=H;
     var ctx=c.getContext('2d');if(!ctx)return;
@@ -341,8 +349,12 @@ function downloadLabel(){
         lines.forEach(function(ln,k){ctx.fillText(ln,W/2,y0+k*lh);});
       });
     });
+    var url=c.toDataURL('image/png');
+    if(!url||url==='data:,'||url.indexOf('data:image/png')!==0) throw new Error((typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn())
+      ? 'Browser returned an empty PNG (canvas may exceed device limits or memory is insufficient); reduce the batch and retry.'
+      : '浏览器未返回有效 PNG（画布可能超限或内存不足），请减少批次张数后重试。');
     var a=document.createElement('a');
-    a.href=c.toDataURL('image/png');a.download='archive-spine-label.png';
+    a.href=url;a.download='archive-spine-label.png';
     document.body.appendChild(a);a.click();document.body.removeChild(a);
   }catch(e){
     var msg='导出 PNG 失败：'+((e&&(e.name||e.message))||((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误"));
@@ -394,7 +406,7 @@ gen();
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p>按全宗号、年度、机构、起止件号与盒号生成档案盒脊背标签，字号随脊背厚度与行数自动收缩、并按最长字段宽度二次适配，避免打印溢出；盒号支持 012-015 或 012,013 批量展开，一次生成多张标签并合并下载为一张 PNG。</p>
+    <p>按全宗号、年度、机构、起止件号与盒号生成档案盒脊背标签，字号随脊背厚度与行数自动收缩、并按最长字段宽度二次适配，避免打印溢出；盒号支持 012-015 或 012,013 批量展开，一次生成多张标签；单张 PNG 合并导出设有画布高度上限（8000px），超限时会明确提示每批可导出的张数，可分批下载或改用打印/CSV。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>盒号范围 / 列表批量生成，最多 500 张</li>
