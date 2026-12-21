@@ -274,8 +274,11 @@ function __alpParseDate(str){
   if(str==null) return null;
   var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str).trim());
   if(!m) return null;
-  var d=new Date(+m[1], +m[2]-1, +m[3]);
-  return isNaN(d.getTime())?null:d;
+  var y=+m[1], mo=+m[2], da=+m[3];
+  var ms=Date.UTC(y,mo-1,da);
+  var d=new Date(ms);
+  if(d.getUTCFullYear()!==y||d.getUTCMonth()!==mo-1||d.getUTCDate()!==da) return null;
+  return ms;
 }
 var __alpSnapshot={valid:false};
 function __alpCompute(){
@@ -287,11 +290,12 @@ function __alpCompute(){
   const yearsV=parseFloat(yearsRaw);
   if(!isFinite(yearsV)||yearsV<0) return {error:'累计工龄须为非负有效数字。'};
   const s=__alpParseDate(sRaw), e=__alpParseDate(eRaw);
-  if(!s||!e||e<s) return {error:'日期无效或截止日早于入职日。'};
+  if(s===null||e===null||e<s) return {error:'日期无效或截止日早于入职日。'};
   const years=Math.floor(yearsV);
   const annual = years<1?0 : years<10?5 : years<20?10 : 15;
   if(annual===0) return {error:'累计工龄不足 1 年，不享受带薪年假（按法规）。'};
-  const yearStart=new Date(e.getFullYear(),0,1);
+  const eYear=new Date(e).getUTCFullYear();
+  const yearStart=Date.UTC(eYear,0,1);
   const startEff= s>yearStart ? s : yearStart;
   const totalDays=365;
   const worked=Math.max(0, Math.round((e-startEff)/86400000)+1);
@@ -338,7 +342,11 @@ function __annual_leave_prorateExtras(){
     function __annual_leave_prorateRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var c=__alpCompute();
-    if(c.error) return;   // 复用主计算校验：工龄空/负、日期无效、截止早于入职均不写数据表与历史
+    if(c.error){
+        var __at=document.querySelector('#annual_leave_prorateTable'); if(__at) __at.innerHTML='';
+        var __ad=document.getElementById('annual_leave_prorateDiff'); if(__ad) __ad.innerHTML='';
+        return;   // 复用主计算校验：工龄空/负、日期无效、截止早于入职时清空旧数据表与历史，不写新记录
+    }
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#annual_leave_prorateTable',{
         head: en?['Item','Value']:['项目','数值'],

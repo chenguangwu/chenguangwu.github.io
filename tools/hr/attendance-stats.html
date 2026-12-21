@@ -267,6 +267,7 @@
 </div>
 
 <script>
+var __attendance_statsValid=false;
 var emps = [
   {name:'张三', late:2, early:0, absent:0, leave:1, ot:8},
   {name:'李四', late:0, early:1, absent:0, leave:0, ot:4},
@@ -281,11 +282,11 @@ function renderEmps(){
     var row = document.createElement('div');
     row.className = 'emp-row';
     var nameInp = '<div><label>姓名</label><input type="text" value="'+ToolBox.escHtml(e.name)+'" oninput="emps['+i+'].name=this.value;calc()" aria-label="姓名"></div>';
-    var lateInp = '<div><label>迟到次数</label><input type="number" value="'+e.late+'" min="0" oninput="emps['+i+'].late=+this.value;calc()" placeholder="如 '+e.late+'" aria-label="迟到次数"></div>';
-    var earlyInp = '<div><label>早退次数</label><input type="number" value="'+e.early+'" min="0" oninput="emps['+i+'].early=+this.value;calc()" placeholder="如 '+e.early+'" aria-label="早退次数"></div>';
-    var absentInp = '<div><label>旷工天数</label><input type="number" value="'+e.absent+'" min="0" oninput="emps['+i+'].absent=+this.value;calc()" placeholder="如 '+e.absent+'" aria-label="旷工天数"></div>';
-    var leaveInp = '<div><label>请假天数</label><input type="number" value="'+e.leave+'" min="0" oninput="emps['+i+'].leave=+this.value;calc()" placeholder="如 '+e.leave+'" aria-label="请假天数"></div>';
-    var otInp = '<div><label>加班小时</label><input type="number" value="'+(e.ot||0)+'" min="0" step="0.5" oninput="emps['+i+'].ot=+this.value;calc()" placeholder="如 8" aria-label="加班小时"></div>';
+    var lateInp = '<div><label>迟到次数</label><input type="number" value="'+e.late+'" min="0" oninput="emps['+i+'].late=this.value;calc()" placeholder="如 '+e.late+'" aria-label="迟到次数"></div>';
+    var earlyInp = '<div><label>早退次数</label><input type="number" value="'+e.early+'" min="0" oninput="emps['+i+'].early=this.value;calc()" placeholder="如 '+e.early+'" aria-label="早退次数"></div>';
+    var absentInp = '<div><label>旷工天数</label><input type="number" value="'+e.absent+'" min="0" oninput="emps['+i+'].absent=this.value;calc()" placeholder="如 '+e.absent+'" aria-label="旷工天数"></div>';
+    var leaveInp = '<div><label>请假天数</label><input type="number" value="'+e.leave+'" min="0" oninput="emps['+i+'].leave=this.value;calc()" placeholder="如 '+e.leave+'" aria-label="请假天数"></div>';
+    var otInp = '<div><label>加班小时</label><input type="number" value="'+(e.ot||0)+'" min="0" step="0.5" oninput="emps['+i+'].ot=this.value;calc()" placeholder="如 8" aria-label="加班小时"></div>';
     var delBtn = '<button type="button" class="del-btn" onclick="delEmp('+i+')" title="删除" aria-label="删除">×</button>';
     const __g2=nameInp+lateInp+earlyInp+absentInp+leaveInp+otInp+delBtn;row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
     box.appendChild(row);
@@ -296,12 +297,18 @@ function addEmp(){ emps.push({name:'新员工', late:0, early:0, absent:0, leave
 function delEmp(i){ emps.splice(i,1); renderEmps(); calc(); }
 
 function calc(){
-  var wdRaw = document.getElementById('workDays').value.trim();
+  __attendance_statsValid=false;
+  var wdRaw = String(document.getElementById('workDays').value||'').trim();
   var workDays = parseFloat(wdRaw);
   var summaryEl=document.getElementById('summary'), tableEl=document.getElementById('resultTable');
+  var chartEl=document.getElementById('attendance_statsChart');
+  function fail(msg){
+    summaryEl.innerHTML='<div class="tip-box tip-error">'+msg+'</div>';
+    tableEl.innerHTML='';
+    if(chartEl) chartEl.innerHTML='';
+  }
   if(wdRaw==='' || !isFinite(workDays) || workDays<1){
-    summaryEl.innerHTML='';
-    tableEl.innerHTML='<p class="tip-error">请填写 ≥1 的有效应出勤天数后再统计；0 或空值无法计算出勤率。</p>';
+    fail('请填写 ≥1 的有效应出勤天数后再统计；0 或空值无法计算出勤率。');
     return;
   }
   var lateFine = Math.max(parseFloat(document.getElementById('lateFine').value)||0,0);
@@ -310,62 +317,58 @@ function calc(){
   var fullBonus = Math.max(parseFloat(document.getElementById('fullBonus').value)||0,0);
   var otRate = Math.max(parseFloat(document.getElementById('otRate').value)||0,0);
 
-  var rows = [], warnings=[], totalLate=0, totalEarly=0, totalAbsent=0, totalLeave=0, totalFine=0, totalOt=0, totalOtPay=0, fullCount=0, totalBonus=0;
+  var errs=[]; var vals=[];
+  var LABELS={late:'迟到次数',early:'早退次数',absent:'旷工天数',leave:'请假天数',ot:'加班小时'};
   emps.forEach(function(e){
-    // 负数输入不静默改写：记录提示后按 0 参与计算，避免出勤率超 100%、扣款反向增加
+    var v={};
     ['late','early','absent','leave','ot'].forEach(function(k){
-      var v=parseFloat(e[k]);
-      if(!isFinite(v)) v=0;
-      if(v<0){ v=0; warnings.push('员工「'+(e.name||'未命名')+'」的'+({late:'迟到次数',early:'早退次数',absent:'旷工天数',leave:'请假天数',ot:'加班小时'}[k])+'为负数，已按 0 处理，请核对。'); }
-      e[k]=v;
+      var raw=String(e[k]==null?'':e[k]).trim();
+      var n=parseFloat(raw);
+      if(raw===''||!isFinite(n)) errs.push('员工「'+(e.name||'未命名')+'」的'+LABELS[k]+'未填写或不是有效数字，请修正。');
+      else if(n<0) errs.push('员工「'+(e.name||'未命名')+'」的'+LABELS[k]+'为负数，请修正后再计算。');
+      v[k]=n;
     });
-    if(e.absent+e.leave>workDays){
-      warnings.push('员工「'+(e.name||'未命名')+'」旷工与请假合计超过应出勤天数（'+workDays+' 天），请核对考勤记录。');
+    if(isFinite(v.absent)&&isFinite(v.leave)&&v.absent+v.leave>workDays){
+      errs.push('员工「'+(e.name||'未命名')+'」旷工与请假合计超过应出勤天数（'+workDays+' 天），请核对考勤记录。');
     }
-    var actualDays = workDays - e.absent - e.leave;
-    if(actualDays<0) actualDays=0;
+    vals.push(v);
+  });
+  if(errs.length){ fail(ToolBox.escHtml(errs.join('；'))); return; }
+
+  var rows=[], totalLate=0, totalEarly=0, totalAbsent=0, totalLeave=0, totalFine=0, totalOt=0, totalOtPay=0, fullCount=0, totalBonus=0;
+  emps.forEach(function(e, idx){
+    var v=vals[idx];
+    var actualDays = workDays - v.absent - v.leave;
     var rate = workDays>0?(actualDays/workDays*100):0;
-    var fine = e.late*lateFine + e.early*earlyFine + e.absent*absentFine;
-    var ot = Math.max(e.ot||0,0);
-    var otPay = ot*otRate;
-    var isFull = (e.late===0 && e.early===0 && e.absent===0 && e.leave===0 && actualDays===workDays);
+    var fine = v.late*lateFine + v.early*earlyFine + v.absent*absentFine;
+    var otPay = v.ot*otRate;
+    var isFull = (v.late===0 && v.early===0 && v.absent===0 && v.leave===0 && actualDays===workDays);
     var bonus = isFull?fullBonus:0;
     var grade = rate>=95?'grade-excellent':(rate>=85?'grade-good':(rate>=75?'grade-pass':'grade-fail'));
     var __en=(function(){try{if(window.__tbIsEnNow)return !!window.__tbIsEnNow();}catch(e){}try{if(window.TBKit&&TBKit.util&&typeof TBKit.util.isEn==='function')return !!TBKit.util.isEn();}catch(e){}try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}})();
     var gradeText = rate>=95?(__en?'Excellent':'优秀'):(rate>=85?(__en?'Good':'良好'):(rate>=75?(__en?'Pass':'合格'):(__en?'Abnormal':'异常')));
-    // 有迟到/早退/旷工/请假任一记录者不得评为「优秀」，最多「良好」
     if(!isFull && (gradeText==='优秀'||gradeText==='Excellent')){ grade='grade-good'; gradeText=__en?'Good':'良好'; }
     rows.push([
-      e.name||'未命名',
-      e.late, e.early, e.absent, e.leave, ot,
-      actualDays+' / '+workDays,
-      rate.toFixed(1)+'%',
+      e.name||'未命名', v.late, v.early, v.absent, v.leave, v.ot,
+      actualDays+' / '+workDays, rate.toFixed(1)+'%',
       '<span class="grade-tag '+grade+'">'+gradeText+'</span>',
       fine.toFixed(0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),
       (isFull?'✓ '+bonus.toFixed(0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"):'0 元'),
       otPay.toFixed(0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")
     ]);
-    totalLate+=e.late; totalEarly+=e.early; totalAbsent+=e.absent; totalLeave+=e.leave;
-    totalFine+=fine; totalOt+=ot; totalOtPay+=otPay; totalBonus+=bonus;
+    totalLate+=v.late; totalEarly+=v.early; totalAbsent+=v.absent; totalLeave+=v.leave;
+    totalFine+=fine; totalOt+=v.ot; totalOtPay+=otPay; totalBonus+=bonus;
     if(isFull) fullCount++;
   });
-
-  var warnHtml = warnings.length ? '<p class="tip-error" style="margin:6px 0;">' + warnings.map(ToolBox.escHtml).join('<br>') + '</p>' : '';
-  const __g3=warnHtml+sCard('员工数', emps.length)+
-    sCard('迟到合计', totalLate+' 次')+
-    sCard('早退合计', totalEarly+' 次')+
-    sCard('旷工合计', totalAbsent+' 天')+
-    sCard('请假合计', totalLeave+' 天')+
-    sCard('加班合计', totalOt+' 小时')+
+  __attendance_statsValid=true;
+  const __g3=sCard('员工数', emps.length)+
+    sCard('迟到合计', totalLate+' 次')+sCard('早退合计', totalEarly+' 次')+sCard('旷工合计', totalAbsent+' 天')+
+    sCard('请假合计', totalLeave+' 天')+sCard('加班合计', totalOt+' 小时')+
     sCard('扣款合计', totalFine.toFixed(0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"))+
-    sCard('全勤人数', fullCount+' 人')+
-    sCard('全勤奖合计', totalBonus.toFixed(0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"))+
+    sCard('全勤人数', fullCount+' 人')+sCard('全勤奖合计', totalBonus.toFixed(0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"))+
     sCard('加班费合计', totalOtPay.toFixed(0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"));document.getElementById('summary').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-
-  const __g4=ToolBox.createTable(
-    ['姓名','迟到','早退','旷工',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Leave request":"请假"),'加班(h)','实际/应出勤','出勤率','评级','应扣','全勤奖','加班费'], rows);document.getElementById('resultTable').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  const __g4=ToolBox.createTable(['姓名','迟到','早退','旷工',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Leave request":"请假"),'加班(h)','实际/应出勤','出勤率','评级','应扣','全勤奖','加班费'], rows);document.getElementById('resultTable').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
-
 function sCard(l,v){ return '<div class="s-card"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>'; }
 
 renderEmps();
@@ -518,6 +521,7 @@ function __attendance_statsRender(keys,rk,en){
 function __attendance_statsExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__attendance_stats_skip) return;
+    if (!__attendance_statsValid) { try{__attendance_statsRenderChartClear();}catch(e){} return; }
     var snap=__attendance_statsSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;

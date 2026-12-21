@@ -296,6 +296,7 @@ function __cmtCompute(){
    const payHours=hours*mult;
    const payRaw=rawVal('monthlyPay');
    const monthlyPay=payRaw===''?null:parseFloat(payRaw);
+   if(payRaw!==''&&(!isFinite(monthlyPay)||monthlyPay<0)) return {error:'月薪应为 ≥0 的有效数字（留空表示不计金额）。'};
    const hourly=(monthlyPay!==null&&isFinite(monthlyPay)&&monthlyPay>0)?(monthlyPay/21.75/8):null;
    const otPay=hourly!==null?(hourly*hours*mult):null;
    return {valid:true,hours:hours,workday:workday,dayType:dayType,mult:mult,typeName:typeName,compRatio:compRatio,compDays:compDays,payHours:payHours,payRaw:payRaw,monthlyPay:monthlyPay,hourly:hourly,otPay:otPay};
@@ -340,12 +341,17 @@ function resetForm(){document.getElementById('hours').value='12';
       calcTool();}
 calcTool();
 
+function __comp_time_calculatorRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}if(rec.monthlyPay===undefined){var __mp=document.getElementById('monthlyPay');if(__mp)__mp.value='';}}
 function __comp_time_calculatorNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __comp_time_calculatorExtras(){
     function __comp_time_calculatorRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var c=__cmtCompute();
-    if(c.error) return;   // 复用主计算校验：无效输入不写附加表、不记历史、不允许导出
+    if(c.error){
+        var __tb=document.querySelector('#comp_time_calculatorTable'); if(__tb) __tb.innerHTML='';
+        var __ch=document.getElementById('cmtChart'); if(__ch) __ch.innerHTML='';
+        return;   // 复用主计算校验：无效输入清空旧附加表与图表、不记历史、不允许导出
+    }
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#comp_time_calculatorTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -356,7 +362,6 @@ function __comp_time_calculatorExtras(){
         ]
     });
     TBKit.history.record({hours:__comp_time_calculatorRaw('hours'), workday:__comp_time_calculatorRaw('workday'), dayType:__comp_time_calculatorRaw('dayType'), monthlyPay:__comp_time_calculatorRaw('monthlyPay'), mult:c.mult});
-    function __comp_time_calculatorRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#comp_time_calculatorHist',function(rec){ __comp_time_calculatorRestore(rec); calcTool(); });
     TBKit.util.diffBox('#comp_time_calculatorDiff',['mult']);
 }
@@ -385,6 +390,8 @@ else document.addEventListener('DOMContentLoaded', __comp_time_calculatorBoot);
 <script>/*TBKIT-INJECT-START*/
 function __cmtChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
+  var __cv=(typeof __cmtCompute==='function')?__cmtCompute():null;
+  if(__cv&&__cv.error){var __c0=document.getElementById('cmtChart'); if(__c0) __c0.innerHTML=''; return;}
   var workday=(typeof num==='function')?num('workday'):8; if(workday<=0)workday=8;
   var dayType=document.getElementById('dayType').value;
   var compRatio={weekday:0,weekend:1,holiday:0}[dayType]||0;

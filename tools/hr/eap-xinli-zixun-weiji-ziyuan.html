@@ -248,17 +248,17 @@ function resetAll(){
   setInvalid(document.getElementById('v0'),false);
   setInvalid(document.getElementById('v1'),false);
   calc();
-  ToolBox.showToast(i18nText(),'info');
+  ToolBox.showToast('已按当前规则重新计算（历史记录保留当时保存的档位与配置）','info');
 }
 function historyKey(){
   try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}
 }
-function saveHistory(a,b){
+function saveHistory(c){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={a:a,b:b,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={A:c.A,B:c.B,tier:c.tier,pkg:c.pkg,cfg:c.cfg,ruleVer:c.ruleVer,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -273,12 +273,16 @@ function renderHistory(){
     if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
     var html='<div class="history-list">';
     list.forEach(function(h){
-      html+='<div class="history-item" onclick="restoreHistory('+h.a+','+h.b+')">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">A='+h.a+' &nbsp; B='+h.b+'</div></div>'+
+      var A=h.A!==undefined?h.A:h.a, B=h.B!==undefined?h.B:h.b;
+      var detail=(h.tier!==undefined)
+        ? '员工规模 '+ToolBox.escHtml(String(A))+' 人 · 需求强度 '+ToolBox.escHtml(String(B))+' · 档位 '+ToolBox.escHtml(String(h.tier))+' · 服务包 '+ToolBox.escHtml(String(h.pkg))+' 类 · '+ToolBox.escHtml(String(h.cfg))+' · 规则版本 '+ToolBox.escHtml(String(h.ruleVer))
+        : 'A='+ToolBox.escHtml(String(A))+' · B='+ToolBox.escHtml(String(B))+'（旧记录，恢复后按当前规则重算）';
+      html+='<div class="history-item" onclick="restoreHistory('+Number(A)+','+Number(B)+')">'+
+        '<div><div class="time">'+ToolBox.escHtml(String(h.time||''))+'</div><div class="summary">'+detail+'</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
     html+='</div>';
-    const __g3=html;box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    box.innerHTML=html;
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
 }
 function restoreHistory(a,b){
@@ -332,7 +336,7 @@ function calc(){
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
   html+='💡 判定阈值：规模≥500 且 强度≥60 → 全面型；规模≥200 或 强度≥40 → 标准型；其余为基础型。本结果为按当前输入与内置阈值给出的分级建议，不构成专业审核或审批结论。';
   const __g6=html;box.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  if(typeof saveHistory==='function'){try{saveHistory(c.A,c.B);}catch(e){}}
+  if(typeof saveHistory==='function'){try{saveHistory(c);}catch(e){}}
 }
 function resetAll(){
   var a=document.getElementById('v0'),b=document.getElementById('v1');
@@ -424,7 +428,11 @@ function __eap_xinli_zixun_weiji_ziyuanExtras(){
     var res=__eap_xinli_zixun_weiji_ziyuanResText();
     if(!res) return;
     var c=__eapCompute();
-    if(c.error) return;   // 复用主计算校验：无效输入不写数据表、不记历史
+    if(c.error){
+        var __et=document.querySelector('#eap_xinli_zixun_weiji_ziyuanTable'); if(__et) __et.innerHTML='';
+        var __ec=document.getElementById('eap_xinli_zixun_weiji_ziyuanChart'); if(__ec) __ec.innerHTML='';
+        return;   // 复用主计算校验：无效输入清空旧数据表与图表、不记历史
+    }
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var rk=en?'Result':'结果';
     var now=Date.now();
@@ -449,6 +457,7 @@ function __eap_xinli_zixun_weiji_ziyuanExtras(){
 }
 function __eap_xinli_zixun_weiji_ziyuanExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!__eapSnap || !__eapSnap.valid){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast('当前无有效结果可导出，请先修正输入后再计算','warning'); return; }
     try{
         var box=document.querySelector('#eap_xinli_zixun_weiji_ziyuanTable');
         if(!box||!box.querySelector('tr')){
