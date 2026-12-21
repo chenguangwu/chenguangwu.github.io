@@ -297,13 +297,26 @@ function __tbInputGuardCore(_ids,_labels){
 var __hcEnGlobal = !!(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
 function calc(){
   var __hcEn = !!(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-    var __ig=__tbInputGuard(['weight', 'dose', 'conc'],["体重 kg", "剂量 mg/kg", "浓度 mg/mL"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const weight = +document.getElementById('weight').value || 0;
-  const dose = +document.getElementById('dose').value || 0;
-  const conc = +document.getElementById('conc').value || 0;
-  var __ageVal = parseFloat(document.getElementById('age').value);
-  if (!isNaN(__ageVal) && __ageVal * 12 < 3) {
+    var __ageRaw=String(document.getElementById('age').value).trim();
+  var __ageVal=Number(__ageRaw);
+  if(__ageRaw===''||!isFinite(__ageVal)||__ageVal<0||__ageVal>18){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-weight:600;">⚠ 请填写年龄（0–18 岁，可填小数，0.25 = 3 月龄）；实际年龄是判断是否适用退热药的关键条件，缺项或越界时停止输出给药量。</p>';
+    return;
+  }
+  if (__ageVal * 12 < 3) {
     document.getElementById('result').innerHTML = '<p style="color:var(--danger);font-weight:600;">⚠ 3 月龄以下婴儿发热应及时就医，不建议自行使用退热药；请由医生评估后再决定。</p>';
+    return;
+  }
+  var __ig=__tbInputGuard(['weight', 'dose', 'conc'],["体重 kg", "剂量 mg/kg", "浓度 mg/mL"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+  const weight = Number(String(document.getElementById('weight').value).trim());
+  const dose = Number(String(document.getElementById('dose').value).trim());
+  const conc = Number(String(document.getElementById('conc').value).trim());
+  if(!isFinite(weight)||weight<=0||!isFinite(dose)||!isFinite(conc)||conc<=0){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-weight:600;">⚠ 体重、剂量与浓度均须为有效正数，请核对输入后再计算。</p>';
+    return;
+  }
+  if(dose<10||dose>15){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-weight:600;">⚠ 对乙酰氨基酚单次剂量须在 10–15 mg/kg 范围内（本页按说明书面值校验）；超出范围请核对剂量或遵医嘱，本工具不输出给药体积。</p>';
     return;
   }
   let html = '';
@@ -330,7 +343,7 @@ const weight = +document.getElementById('weight').value || 0;
     html += '<p style="color:var(--warning);">⚠ Child-Pugh B 级肝功能不全：建议减量并延长给药间隔，遵说明书与药师核定。</p>';
   }
   if(typeof refWeightOf==='function'){
-    var __age=parseFloat(document.getElementById('age').value);
+    var __age=Number(String(document.getElementById('age').value).trim());
     var __rw=(__age>=0&&__age<=18)?refWeightOf(__age):null;
     if(__rw){var __ref=(document.getElementById('sex').value==='girl')?__rw.girl:__rw.boy;
       var __dev=Math.abs(weight-__ref)/__ref*100;
@@ -354,7 +367,7 @@ function refWeightOf(age) {
 function updateWeightHint() {
   var el = document.getElementById('refWeightBox');
   if (!el) return;
-  var age = parseFloat(document.getElementById('age').value);
+  var age = Number(String(document.getElementById('age').value).trim());
   var r = (age >= 0 && age <= 18) ? refWeightOf(age) : null;
   if (!r) { el.innerHTML = ''; return; }
   var isGirl = document.getElementById('sex').value === 'girl';
