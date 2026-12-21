@@ -323,11 +323,23 @@ function renderBoard(){
         el.appendChild(b);
       }
     }
+    el.onkeydown=function(ev){
+      var t=ev.target;if(!t||!t.getAttribute)return;
+      var rr=parseInt(t.getAttribute('data-r'),10),cc=parseInt(t.getAttribute('data-c'),10);
+      if(isNaN(rr)||isNaN(cc))return;
+      var nr=rr,nc=cc,k=ev.key;
+      if(k==='ArrowUp')nr=Math.max(0,rr-1); else if(k==='ArrowDown')nr=Math.min(N-1,rr+1);
+      else if(k==='ArrowLeft')nc=Math.max(0,cc-1); else if(k==='ArrowRight')nc=Math.min(N-1,cc+1);
+      else if(k==='Home')nc=0; else if(k==='End')nc=N-1; else return;
+      ev.preventDefault();var nb=$('gc_'+nr+'_'+nc);if(nb)nb.focus();
+    };
   }
   for(var r2=0;r2<N;r2++){
     for(var c2=0;c2<N;c2++){
       var cell=$('gc_'+r2+'_'+c2);
       cell.textContent=board[r2][c2]===1?'●':(board[r2][c2]===2?'○':'');
+      var enCell=__gmEn(), stCell=board[r2][c2]===1?(enCell?'black stone':'黑子'):(board[r2][c2]===2?(enCell?'white stone':'白子'):(enCell?'empty':'空位'));
+      cell.setAttribute('aria-label',coordName(r2,c2)+' '+(enCell?'row ': '行 ')+(N-r2)+' '+(enCell?'col ':'列 ')+String.fromCharCode(65+c2)+' '+(enCell?'— ':'，')+stCell+(lastBlack&&lastBlack[0]===r2&&lastBlack[1]===c2?(enCell?' (last black move)':'（最近黑子）'):''));
       cell.className='gomoku-cell'+(board[r2][c2]===1?' b':(board[r2][c2]===2?' w':''))+(lastBlack&&lastBlack[0]===r2&&lastBlack[1]===c2?' last':'');
     }
   }
@@ -338,18 +350,19 @@ function placeStone(r,c){
   if(board[r][c]===1)lastBlack=[r,c];
   renderBoard();
   analysisValid=false;
+  var __en=__gmEn();
   if(board[r][c]===1){
-    $('goStatus').textContent='已落黑子 '+coordName(r,c)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?", auto-analyze this point.":"，自动分析该点。");
+    $('goStatus').textContent=__en?('Placed black stone at '+coordName(r,c)+'; auto-analyzing this point.'):('已落黑子 '+coordName(r,c)+'，自动分析该点。');
     analyzePoint(r,c);
   }else{
     lastAnalyzed=null;
-    $('result').innerHTML='<p style="color:var(--text-muted);">棋盘已变化，旧分析已失效；当前点为'+(board[r][c]===2?'白子':'空位')+'，不触发黑棋禁手分析。请重新选择待判黑棋点。</p>';
-    $('goStatus').textContent='该点当前为'+(board[r][c]===2?'白子':'空')+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?", old analysis cleared.":"，旧分析已清空。");
+    $('result').innerHTML=__en?'<p style="color:var(--text-muted);">Board changed; the previous analysis is stale. This point is now '+(board[r][c]===2?'a white stone':'empty')+', so black forbidden-move analysis is not triggered. Select another point to judge.</p>':'<p style="color:var(--text-muted);">棋盘已变化，旧分析已失效；当前点为'+(board[r][c]===2?'白子':'空位')+'，不触发黑棋禁手分析。请重新选择待判黑棋点。</p>';
+    $('goStatus').textContent=__en?('This point is now '+(board[r][c]===2?'a white stone':'empty')+'; old analysis cleared.'):('该点当前为'+(board[r][c]===2?'白子':'空')+'，旧分析已清空。');
   }
 }
 function clearBoard(){
   initBoard();lastBlack=null;analysisValid=false;lastAnalyzed=null;
-  $('goStatus').textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Board cleared; click to place a stone.":"棋盘已清空，点击落子。");
+  $('goStatus').textContent=__gmEn()?"Board cleared; click a cell or use arrow keys to place a stone.":"棋盘已清空，点击落子（可用方向键在棋位间移动焦点）。";
   $('result').innerHTML='';
 }
 function runLen(r,c,dr,dc){
@@ -406,7 +419,12 @@ function hasLiveThree(r,c,dr,dc){
 }
 function analyzePoint(r,c){
   analysisValid=false;
-  if(board[r][c]===2){lastAnalyzed=null;$('result').innerHTML='<p style="color:var(--danger);">⚠ 待判点 '+coordName(r,c)+' 已有白子，不能按黑棋禁手分析；请改选空位或黑子所在点。</p>';return;}
+  var en=__gmEn(), pt=coordName(r,c);
+  if(board[r][c]===2){
+    lastAnalyzed=null;
+    $('result').innerHTML=en?('<p style="color:var(--danger);">⚠ Point '+pt+' already has a white stone; black forbidden-move analysis does not apply. Choose an empty point or a black stone point.</p>'):('<p style="color:var(--danger);">⚠ 待判点 '+pt+' 已有白子，不能按黑棋禁手分析；请改选空位或黑子所在点。</p>');
+    return;
+  }
   var placed=false;
   if(board[r][c]===0){board[r][c]=1;placed=true;}
   var five=0,over=0,fours=0,threes=0,runs=[];
@@ -422,26 +440,48 @@ function analyzePoint(r,c){
     }
   }
   if(placed)board[r][c]=0;
-  var html='<p>待判点：<strong>'+coordName(r,c)+'</strong>（'+(placed?'该点为空，按黑棋落子模拟':'该点已有黑子')+'）　四方向连子：'+runs.join(' / ')+'</p>';
-  if(five>0){
-    html+='<p>判断结果：<strong><span class="rule-badge rule-ok">五连胜利</span></strong></p><p>黑棋在 '+five+' 个方向形成恰好五连，为胜利条件，不属于禁手。</p>';
-    html+='<div class="tip-box tip-success"><strong>✅ 五连胜利</strong>：恰好五连即胜，黑方不被判负。</div>';
-  }else if(over>=6){
-    html+='<p>判断结果：<strong><span class="rule-badge rule-forbidden">长连禁手</span></strong></p><p>黑棋形成 '+over+' 连（≥6），超过五连，按 RIF 规则判长连禁手，黑方判负。</p>';
-    html+='<div class="tip-box tip-error"><strong>🔴 长连禁手</strong>：黑棋不得形成六连及以上，白棋长连则算胜。</div>';
-  }else if(fours>=2){
-    html+='<p>判断结果：<strong><span class="rule-badge rule-forbidden">四四禁手（近似）</span></strong></p><p>该点按当前近似检测同时形成 '+fours+' 个四（每个方向计 1 个），构成四四禁手，黑方判负。</p>';
-    html+='<div class="tip-box tip-error"><strong>🔴 四四禁手</strong>：一手同时形成两个及以上“四”，黑方判负。</div>';
-  }else if(threes>=2){
-    html+='<p>判断结果：<strong><span class="rule-badge rule-forbidden">三三禁手（近似）</span></strong></p><p>该点按当前近似检测同时形成 '+threes+' 个活三（每个方向计 1 个），构成三三禁手，黑方判负。</p>';
-    html+='<div class="tip-box tip-error"><strong>🔴 三三禁手</strong>：一手同时形成两个及以上活三，黑方判负。</div>';
+  var html;
+  if(en){
+    html='<p>Point to judge: <strong>'+pt+'</strong> ('+(placed?'empty; simulated as a black move':'already occupied by a black stone')+') · Run lengths in four directions: '+runs.join(' / ')+'</p>';
+    if(five>0){
+      html+='<p>Verdict: <strong><span class="rule-badge rule-ok">Five in a row — win</span></strong></p><p>Black forms an exact five-in-a-row in '+five+' direction(s). This is a winning condition, not a forbidden move.</p>';
+      html+='<div class="tip-box tip-success"><strong>✅ Five in a row</strong>: exactly five wins; Black is not penalized.</div>';
+    }else if(over>=6){
+      html+='<p>Verdict: <strong><span class="rule-badge rule-forbidden">Overline — forbidden</span></strong></p><p>Black forms '+over+' in a row (≥6), exceeding five; under the RIF rule this is an overline forbidden move and Black loses.</p>';
+      html+='<div class="tip-box tip-error"><strong>🔴 Overline forbidden move</strong>: Black may not form six or more in a row; a white overline counts as a win.</div>';
+    }else if(fours>=2){
+      html+='<p>Verdict: <strong><span class="rule-badge rule-forbidden">Double-four (approximate)</span></strong></p><p>This point forms '+fours+' four(s) under the current approximate detector (at most one per direction), a double-four forbidden move; Black loses.</p>';
+      html+='<div class="tip-box tip-error"><strong>🔴 Double-four forbidden move</strong>: one move creating two or more fours makes Black lose.</div>';
+    }else if(threes>=2){
+      html+='<p>Verdict: <strong><span class="rule-badge rule-forbidden">Double-three (approximate)</span></strong></p><p>This point forms '+threes+' open three(s) under the current approximate detector (at most one per direction), a double-three forbidden move; Black loses.</p>';
+      html+='<div class="tip-box tip-error"><strong>🔴 Double-three forbidden move</strong>: one move creating two or more open threes makes Black lose.</div>';
+    }else{
+      html+='<p>Verdict: <strong><span class="rule-badge rule-ok">Legal move (approximate)</span></strong></p><p>The approximate detector found no overline, double-four or double-three forbidden move (fours: '+fours+', open threes: '+threes+').</p>';
+      html+='<div class="tip-box tip-success"><strong>✅ Legal move</strong>: under the current approximate detector this point does not trigger a black forbidden move; complex shapes still require official-rule review.</div>';
+    }
+    html+='<div class="tip-box tip-warn" style="margin-top:6px;"><strong>Approximate judgment</strong>: this page only counts fours/open threes in four directions, at most one per direction. It does not fully model fake open threes, multiple fours in one direction, nested forbidden moves or boundary exceptions. The verdict is auxiliary only; official play requires referee review.</div><p style="color:var(--text-muted);font-size:12px;margin-top:8px;">* Rule scope: five-in-a-row and overline are counted exactly in four directions; double-four/double-three count a direction if it contains a four that can become five / an open three that can become an open four, at most once per direction. Complex shapes (fake open threes, multiple fours in one direction, boundary limits) should still be checked against official rules and a referee.</p>';
   }else{
-    html+='<p>判断结果：<strong><span class="rule-badge rule-ok">合法着法（近似）</span></strong></p><p>近似检测未检出长连、四四或三三禁手（四：'+fours+' 个，活三：'+threes+' 个）。</p>';
-    html+='<div class="tip-box tip-success"><strong>✅ 合法着法</strong>：按当前近似检测，该点未触发黑方禁手；复杂棋型仍需正式规则复核。</div>';
+    html='<p>待判点：<strong>'+pt+'</strong>（'+(placed?'该点为空，按黑棋落子模拟':'该点已有黑子')+'）　四方向连子：'+runs.join(' / ')+'</p>';
+    if(five>0){
+      html+='<p>判断结果：<strong><span class="rule-badge rule-ok">五连胜利</span></strong></p><p>黑棋在 '+five+' 个方向形成恰好五连，为胜利条件，不属于禁手。</p>';
+      html+='<div class="tip-box tip-success"><strong>✅ 五连胜利</strong>：恰好五连即胜，黑方不被判负。</div>';
+    }else if(over>=6){
+      html+='<p>判断结果：<strong><span class="rule-badge rule-forbidden">长连禁手</span></strong></p><p>黑棋形成 '+over+' 连（≥6），超过五连，按 RIF 规则判长连禁手，黑方判负。</p>';
+      html+='<div class="tip-box tip-error"><strong>🔴 长连禁手</strong>：黑棋不得形成六连及以上，白棋长连则算胜。</div>';
+    }else if(fours>=2){
+      html+='<p>判断结果：<strong><span class="rule-badge rule-forbidden">四四禁手（近似）</span></strong></p><p>该点按当前近似检测同时形成 '+fours+' 个四（每个方向计 1 个），构成四四禁手，黑方判负。</p>';
+      html+='<div class="tip-box tip-error"><strong>🔴 四四禁手</strong>：一手同时形成两个及以上“四”，黑方判负。</div>';
+    }else if(threes>=2){
+      html+='<p>判断结果：<strong><span class="rule-badge rule-forbidden">三三禁手（近似）</span></strong></p><p>该点按当前近似检测同时形成 '+threes+' 个活三（每个方向计 1 个），构成三三禁手，黑方判负。</p>';
+      html+='<div class="tip-box tip-error"><strong>🔴 三三禁手</strong>：一手同时形成两个及以上活三，黑方判负。</div>';
+    }else{
+      html+='<p>判断结果：<strong><span class="rule-badge rule-ok">合法着法（近似）</span></strong></p><p>近似检测未检出长连、四四或三三禁手（四：'+fours+' 个，活三：'+threes+' 个）。</p>';
+      html+='<div class="tip-box tip-success"><strong>✅ 合法着法</strong>：按当前近似检测，该点未触发黑方禁手；复杂棋型仍需正式规则复核。</div>';
+    }
+    html+='<div class="tip-box tip-warn" style="margin-top:6px;"><strong>近似判断</strong>：本页只按四方向「四/活三」计数，每个方向最多计 1 个，未完整建模假活三、同向多四、嵌套禁手与边界特例；禁手结论仅作辅助，正式比赛须由裁判复核。</div><p style="color:var(--text-muted);font-size:12px;margin-top:8px;">* 判定口径：五连与长连按四方向连子数精确判断；四四/三三按“该方向存在可成五的四 / 可成活四的活三”计数，每个方向最多计 1 个。复杂棋型（假活三、同向多四、边界限制）仍建议对照正式规则与裁判判定复核。</p>';
   }
-  html+='<div class="tip-box tip-warn" style="margin-top:6px;"><strong>近似判断</strong>：本页只按四方向「四/活三」计数，每个方向最多计 1 个，未完整建模假活三、同向多四、嵌套禁手与边界特例；禁手结论仅作辅助，正式比赛须由裁判复核。</div>'+'<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">* 判定口径：五连与长连按四方向连子数精确判断；四四/三三按“该方向存在可成五的四 / 可成活四的活三”计数，每个方向最多计 1 个。复杂棋型（假活三、同向多四、边界限制）仍建议对照正式规则与裁判判定复核。</p>';
-  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){$('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__gmEn()?'Calculation error; click “Clear board” and retry.':'计算异常，请点击“清空棋盘”后重试。')+'</p>';return;}$('result').innerHTML=__h2;
-  analysisValid=true;lastAnalyzed=coordName(r,c);
+  $('result').innerHTML=html;
+  analysisValid=true;lastAnalyzed=pt;
 }
 function parseCoord(str){
   var m=String(str==null?'':str).trim().toUpperCase().match(/^([A-O])([1-9]|1[0-5])$/);

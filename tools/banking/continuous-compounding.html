@@ -111,7 +111,7 @@
     
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">连续复利：A = P × e^(rt)，e 为自然常数；利息总额 = A − P；年实际收益率 = e^r − 1；与年复利相比连续复利为极限上限，用于金融数学与连续增长模型。</div>
+      <div class="formula-eq">连续复利：A = P × e^(rt)，e 为自然常数；利息总额 = A − P；年实际收益率 = e^r − 1；与年复利对照采用相同本金 P：连续复利终值 A=P×e^(rt)，年复利终值 B=P×(1+r)^t，二者差异百分比 =(A−B)÷B×100%；本金为 0、1+r≤0、结果溢出或分母下溢时明确显示「不可比较」。负利率仅适用于大于 -100% 的有限年利率。用于金融数学与连续增长模型。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="复利次数趋于无穷时的终值。">Calculate future value with continuous compounding A = P·e^(rt) from principal, annual rate and term, and compare with ordinary compounding.</p>
 
@@ -219,21 +219,42 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 /* TOOLBOX-REQ-GUARD */function __tbReq(ids,names){for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var v=el?el.value:'';if(v===''||v==null||!isFinite(parseFloat(v))){ToolBox.setResult('result','<p class="tip-error">请填写「'+names[i]+'」后再计算。</p>');return false;}}return true;}
+function __ccSnapshot(){
+  var pe=document.getElementById('p'), re=document.getElementById('r'), te=document.getElementById('t');
+  var P=parseFloat(pe.value), rPct=parseFloat(re.value), t=parseFloat(te.value);
+  if(!isFinite(P)||!isFinite(rPct)||!isFinite(t)||P<0||t<0||rPct<=-100) return {valid:false,reason:'invalid'};
+  var r=rPct/100, A=P*Math.exp(r*t);
+  if(!isFinite(A)) return {valid:false,reason:'overflow'};
+  var cmpBase=1+r, cmpApplicable=isFinite(cmpBase)&&cmpBase>0;
+  var cmpA=cmpApplicable?P*Math.pow(cmpBase,t):NaN;
+  var cmpGain=NaN, cmpReason='';
+  if(!cmpApplicable) cmpReason='年复利基数 1+r ≤ 0，不适用年复利对照';
+  else if(!isFinite(cmpA)) cmpReason='年复利终值超出双精度范围，无法比较';
+  else if(P===0) cmpReason='本金为 0，两者终值均为 0，比例不可比较';
+  else if(!(cmpA>0)) cmpReason='年复利终值非正，比例不可比较';
+  else if(Math.abs(cmpA)<1e-300) cmpReason='年复利终值过小（分母下溢风险），不可比较';
+  else cmpGain=(A-cmpA)/cmpA*100;
+  return {valid:true,P:P,rPct:rPct,r:r,t:t,A:A,interest:A-P,realYieldPct:Math.expm1(r)*100,cmpApplicable:cmpApplicable,cmpA:cmpA,cmpGain:cmpGain,cmpReason:cmpReason};
+}
+function __ccCompareText(s){return isFinite(s.cmpGain)?(s.cmpGain.toFixed(4)+'%'):'不可比较';}
 function calcTool(){
    if(!__tbReq(['p','r','t'],['本金 P','年利率 r','年限 t']))return;
-            const P = num('p'), r = num('r') / 100, t = num('t');
-            if(!isFinite(P)||P<0||!isFinite(t)||t<0){ToolBox.setResult('result','<p style="color:var(--danger)">本金与年限均须为不小于 0 的数值。</p>');return;}
-            const A = P * Math.exp(r * t);
-            const cmpBase=1+r, cmpOk=isFinite(cmpBase) && (cmpBase>0 || (cmpBase<0 && Number.isInteger(t)));
-            const cmpA=cmpOk?P*Math.pow(cmpBase,t):null;
-            const cmpGain=cmpOk&&cmpA!==0?(A-cmpA)/cmpA*100:null;
-            const __g1=dataGrid([
-                [A.toFixed(2), '连续复利终值 A'],
-                [(A - P).toFixed(2), '利息总额'],
-                [((Math.exp(r)-1)*100).toFixed(4), '年实际收益率 (%)'],
-                [cmpGain===null?'—':cmpGain.toFixed(4), '较年复利增益 (%)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+   var s=__ccSnapshot();
+   if(!s.valid){
+     var msg=s.reason==='overflow'?'结果超出双精度范围（本金、利率或期限过大），无法计算，请减小输入。':'年利率须大于 -100%，本金与年限须为不小于 0 的有限数值。';
+     ToolBox.setResult('result','<p class="tip-error" style="color:var(--danger)">'+msg+'</p>');
+     return;
+   }
+   var gainCell=isFinite(s.cmpGain)?s.cmpGain.toFixed(4):'不可比较';
+   var h=dataGrid([
+     [s.A.toFixed(2),'连续复利终值 A'],
+     [s.interest.toFixed(2),'利息总额'],
+     [s.realYieldPct.toFixed(4),'年实际收益率 (%)'],
+     [gainCell,'较年复利增益 (%)（同本金对照）']
+   ]);
+   if(!isFinite(s.cmpGain)) h+='<p class="tip-warning" style="margin-top:8px;">年复利对照不可比较：'+s.cmpReason+'。主结果为连续复利终值；明细、复制与导出共用同一口径。</p>';
+   ToolBox.setResult('result',String(h).replace(/Infinity|NaN/g,'—'));
+}
 function resetForm(){document.getElementById('p').value = '10000';
       document.getElementById('r').value = '5';
       document.getElementById('t').value = '10';
@@ -284,30 +305,34 @@ calcTool();
 <script>
 function __continuous_compoundingNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __continuous_compoundingExtras(){
-    function __continuous_compoundingRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var P = num('p'), r = num('r') / 100, t = num('t');
-    var A = P * Math.exp(r * t);
-    if (!isFinite(__continuous_compoundingNum('p')) || !isFinite(__continuous_compoundingNum('r')) || !isFinite(__continuous_compoundingNum('t'))) return;
+    var s=__ccSnapshot();
+    function raw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value):'';}
+    if (!s.valid) return;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#continuous_compoundingTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['连续复利终值 A', A.toFixed(2)],
-            ['利息总额', (A - P).toFixed(2)],
-            ['年实际收益率 (%)', ((Math.exp(r)-1)*100).toFixed(4)],
-            ['较年复利增益 (%)', (P!==0?((Math.exp(r*t)-Math.pow(1+r,t))/Math.pow(1+r,t)*100):NaN).toFixed(4)],
+            [en?'Continuous FV A':'连续复利终值 A', s.A.toFixed(2)],
+            [en?'Total interest':'利息总额', s.interest.toFixed(2)],
+            [en?'Effective annual yield (%)':'年实际收益率 (%)', s.realYieldPct.toFixed(4)],
+            [en?'Annual-compounding FV (same P)':'年复利终值（同本金对照）', isFinite(s.cmpA)?s.cmpA.toFixed(2):(en?'Not comparable':'不可比较')],
+            [en?'Gain vs annual compounding (%)':'较年复利增益 (%)', isFinite(s.cmpGain)?s.cmpGain.toFixed(4):(en?'Not comparable':'不可比较')],
+            [en?'Comparability note':'对照说明', isFinite(s.cmpGain)?(en?'Both columns use the same principal P.': '连续与年复利终值采用相同本金 P 比较。'):s.cmpReason]
         ]
     });
-    var __k=TBKit.util.isEn()?'Result (CNY)':'结果（元）';
-    TBKit.history.record({p:__continuous_compoundingRaw('p'), r:__continuous_compoundingRaw('r'), t:__continuous_compoundingRaw('t'), P:P, [__k]:Math.round(A*100)/100});
-    function __continuous_compoundingRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
-    TBKit.history.mount('#continuous_compoundingHist',function(rec){ __continuous_compoundingRestore(rec); calcTool(); });
-    TBKit.util.diffBox('#continuous_compoundingDiff',[__k]);
+    var rec={p:raw('p'),r:raw('r'),t:raw('t'),A:Math.round(s.A*100)/100,interest:Math.round(s.interest*100)/100,realYieldPct:Math.round(s.realYieldPct*10000)/10000};
+    if(isFinite(s.cmpGain)) rec.cmpGain=Math.round(s.cmpGain*10000)/10000;
+    TBKit.history.record(rec);
+    function restore(rec){['p','r','t'].forEach(function(k){var e=document.getElementById(k);if(e&&rec[k]!=null)e.value=rec[k];});}
+    TBKit.history.mount('#continuous_compoundingHist',function(rec){ restore(rec); calcTool(); });
+    TBKit.util.diffBox('#continuous_compoundingDiff',['A','interest']);
 }
 function __continuous_compoundingExport(){
     if (typeof TBKit === 'undefined') return;
-    try { TBKit.util.exportTable('#continuous_compoundingTable','continuous-compounding.csv'); } catch(e){}
+    var s=__ccSnapshot();
+    if(!s.valid){ ToolBox.showToast('当前输入无效或结果溢出，无法导出。','warn'); return; }
+    try { __continuous_compoundingExtras(); TBKit.util.exportTable('#continuous_compoundingTable','continuous-compounding.csv'); } catch(e){}
 }
 function __continuous_compoundingPresets(){
     if (typeof TBKit === 'undefined') return;
