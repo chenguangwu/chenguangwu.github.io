@@ -230,6 +230,13 @@ const CASES = [
   },
   {
     "slug": "dance/flexibility-test",
+    "inputs": {"reach":"99","age":"25"},
+    "clicks": ["var exp=0,toast=0;ToolBox.showToast=function(){toast++;};TBKit={util:{isEn:function(){return false;},exportCsv:function(){exp++;},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};calc();__flexibility_testExport();var ok=toast===1&&exp===0&&__flexValid===false&&__fxCurrent.length===0;document.getElementById('__tbProbe').textContent='FXVG '+((ok)?'OK':'BAD toast='+toast+' exp='+exp+' valid='+__flexValid);"],
+    "expect": ["FXVG OK"],
+    "ref": "第868批：柔韧测试成绩越界时导出拒绝并给出本地化提示，不调用 exportCsv、不输出旧快照。"
+  },
+  {
+    "slug": "dance/flexibility-test",
     "inputs": {"reach":"15","age":"25","gender":"male"},
     "clicks": ["calc();var ok=__fxCurrent.length===6&&__fxCurrent[1][0]==='参考百分位';document.getElementById('__tbProbe').textContent='FXVK '+(ok?'OK':'BAD');"],
     "expect": ["FXVK OK"],
@@ -252,9 +259,43 @@ const CASES = [
   {
     "slug": "dance/partner-distance",
     "inputs": {"armSpan1":"170","armSpan2":"160","danceType":"salsa","moveType":"closed","margin":"10"},
-    "clicks": ["var files=['tester-4.html','flexibility-test.html','partner-distance.html'];var bad=files.filter(function(f){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dance/'+f,'utf8');return h.indexOf('Verdict')>=0||h.indexOf('有效性趋势')>=0||h.indexOf('Validity trend')>=0||h.indexOf('.d.__tbScore')>=0;});document.getElementById('__tbProbe').textContent='DANCEHIST '+((bad.length===0)?'OK':'BAD '+bad.join(','));"],
+    "clicks": ["var files=['choreography-timeline.html','tester-4.html','flexibility-test.html','partner-distance.html','rotation-stability.html','bpm-rhythm.html'];var bad=files.filter(function(f){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dance/'+f,'utf8');return h.indexOf('Verdict')>=0||h.indexOf('__tbScore')>=0||h.indexOf('有效性趋势')>=0||h.indexOf('Validity trend')>=0||h.indexOf('exportTable(')>=0;});document.getElementById('__tbProbe').textContent='DANCEHIST '+((bad.length===0)?'OK':'BAD '+bad.join(','));"],
     "expect": ["DANCEHIST OK"],
-    "ref": "三个舞蹈工具的历史表不得再输出「通过/未通过」结论或 0/1 有效性趋势：历史只保留输入与语义结果（百分位、间距、几何占比），旧 __tbScore 仅用于兼容跳过，不再渲染。"
+    "ref": "六个舞蹈工具均不得再记录/渲染 __tbScore、通过未通过结论或有效性趋势，也不得导出历史表（exportTable）：历史只保留输入与语义结果，当前结果导出走快照。"
+  },
+  {
+    "slug": "dance/choreography-timeline",
+    "inputs": {"bpm":"0","segCount":"2","barsPerSeg":"4","timeSig":"4","startTime":"0"},
+    "clicks": ["var cc=0,cx=0;ToolBox.copyText=function(){cc++;};TBKit={util:{isEn:function(){return false;},exportCsv:function(){cx++;},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};generate();exportTimeline();__choreography_timelineExport();var r=String(document.getElementById('result').innerHTML);var ok=r.indexOf('BPM 须为 40–240')>=0&&cc===0&&cx===0;var carry=fmtTime(59.96)==='1:00.0'&&fmtTime(119.95)==='2:00.0';document.getElementById('__tbProbe').textContent='CHINV '+((ok&&carry)?'OK':'BAD ok='+ok+' carry='+carry+' cc='+cc+' cx='+cx);"],
+    "expect": ["CHINV OK"],
+    "ref": "第868批：BPM 非法时 generate 提示错误，文本复制与 CSV 导出均被拒绝且不调用；时间格式 59.96s/119.95s 正确进位为 1:00.0/2:00.0。"
+  },
+  {
+    "slug": "dance/rotation-stability",
+    "inputs": {"rotations":"0","time":"4","height":"165"},
+    "clicks": ["var exp=0,cop=0,toast=0,rec=0;ToolBox.showToast=function(){toast++;};ToolBox.copyText=function(){cop++;};TBKit={util:{isEn:function(){return false;},exportCsv:function(){exp++;},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){rec++;},mount:function(){}},preset:{bar:function(){}}};calc();copyResult();__rotation_stabilityExport();var ok=__rotSnapshot===null&&exp===0&&cop===0&&toast>=2&&rec===0;document.getElementById('__tbProbe').textContent='ROTGUARD '+(ok?'OK':'BAD snap='+__rotSnapshot+' exp='+exp+' cop='+cop+' toast='+toast+' rec='+rec);"],
+    "expect": ["ROTGUARD OK"],
+    "ref": "第868批：旋转圈数非法时 calc 清空快照，复制/导出给本地化提示不输出旧结果，历史不记录错误态。"
+  },
+  {
+    "slug": "dance/bpm-rhythm",
+    "inputs": {"bpm":"120","beatsPerBar":"4","beatsPerMove":"1","duration":"10"},
+    "clicks": ["var cap=null,toast=0;ToolBox.showToast=function(){toast++;};TBKit={util:{isEn:function(){return false;},exportCsv:function(fn,rows){cap=rows;},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};document.getElementById('bpm').value='0';calc();var snapNull=__bpmSnapshot===null&&__bpmValid===false;copyResult();var copyGuard=toast===1;__bpm_rhythmExport();var expGuard=toast===2&&cap===null;document.getElementById('bpm').value='120';calc();__bpm_rhythmExport();var csvOk=cap&&cap[1][1]==='120'&&cap[5][1]==='500.00'&&cap[6][1]==='2.000'&&cap[9][1]==='20'&&cap[10][1]==='21'&&cap[11][1]==='5'&&cap[13][1]==='20';var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dance/bpm-rhythm.html','utf8');var clean=src.indexOf('__tbScore')<0&&src.indexOf('Verdict')<0&&src.indexOf('有效性趋势')<0&&src.indexOf('exportTable')<0&&src.indexOf('__bpmSnapshot')>=0;document.getElementById('__tbProbe').textContent='BPMCSV '+((snapNull&&copyGuard&&expGuard&&csvOk&&clean)?'OK':'BAD snap='+snapNull+' copy='+copyGuard+' exp='+expGuard+' csv='+csvOk+' clean='+clean);"],
+    "expect": ["BPMCSV OK"],
+    "ref": "第868批：BPM 非法时清空快照，复制/导出拒绝且不写历史；合法时导出当前计算结果（10s@120BPM ⇒ 500ms/拍、2s/小节、20 拍间隔、21 次击打、5 完整小节、20 动作），历史不再导出或输出 __tbScore/Verdict/有效性趋势。"
+  },
+  {
+    "slug": "dance/bpm-rhythm",
+    "inputs": {"bpm":"120","beatsPerBar":"4","beatsPerMove":"1","duration":"10"},
+    "clicks": ["var rec=null;TBKit={util:{isEn:function(){return false;},exportCsv:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(r){rec=r;},mount:function(){}},preset:{bar:function(){}}};calc();document.getElementById('result').textContent='完成 20 个拍间隔';__bpm_rhythmSnap=function(){return {bpm:'120',beatsPerBar:'4',beatsPerMove:'1',duration:'10'};};__bpm_rhythm_last=0;__bpm_rhythmExtras();var ok=rec&&rec.bpm==='120'&&rec.beatsPerBar==='4'&&rec.duration==='10'&&rec.__tbScore===undefined&&Object.keys(rec).indexOf('__tbScore')<0&&String(rec['结果']).indexOf('完成 20 个拍间隔')>=0;document.getElementById('__tbProbe').textContent='BPMHIST '+((ok)?'OK':'BAD '+JSON.stringify(rec));"],
+    "expect": ["BPMHIST OK"],
+    "ref": "第868批：BPM 合法结果记入历史仅保存输入与语义结果，不附加 __tbScore/通过结论。"
+  },
+  {
+    "slug": "dance/assessor-csat-1",
+    "clicks": ["TBKit={util:{isEn:function(){return true;},exportTable:function(){}},chart:null};['d_teach','d_prog','d_serv'].forEach(function(id){document.getElementById(id).value='5';});['d_curr','d_venue'].forEach(function(id){document.getElementById(id).value='4';});calc();var r=String(document.getElementById('res').innerHTML);var ok=r.indexOf('Excellent')>=0&&r.indexOf('优秀')<0&&r.indexOf('Teaching Quality')>=0&&r.indexOf('教学质量')<0&&r.indexOf('Composite score:')>=0&&r.indexOf('综合评分')<0;document.getElementById('__tbProbe').textContent='CSATEN '+((ok)?'OK':'BAD '+r.slice(0,200));"],
+    "expect": ["CSATEN OK"],
+    "ref": "第868批：英文态下动态结果（评级、维度名、标签、建议）本地化，不夹中文优秀/教学质量/综合评分；评级内部仍保留中文键供导出映射。"
   }
 ];
 async function main() {

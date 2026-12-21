@@ -275,50 +275,57 @@ function getPercentile(gender,age,score){
   else p=Math.max(1,10-(range[0]-score)/5*9);
   return {p:Math.max(1,Math.min(99,p)),range:range,ageKey:ageKey,percentiles:[10,25,50,75,90]};
 }
-function getGrade(p){
-  if(p>=90) return {name:'优秀',color:'var(--success)',cls:'tip-success'};
-  if(p>=75) return {name:'良好',color:'#1D4ED8',cls:'tip-info'};
-  if(p>=25) return {name:'中等',color:'var(--warning)',cls:'tip-warn'};
-  if(p>=10) return {name:'及格',color:'#F97316',cls:'tip-warn'};
-  return {name:'待提升',color:'var(--danger)',cls:'tip-error'};
+function __t4En(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+function getGrade(p,en){
+  if(p>=90) return {name:en?'Excellent':'优秀',color:'var(--success)',cls:'tip-success'};
+  if(p>=75) return {name:en?'Good':'良好',color:'#1D4ED8',cls:'tip-info'};
+  if(p>=25) return {name:en?'Moderate':'中等',color:'var(--warning)',cls:'tip-warn'};
+  if(p>=10) return {name:en?'Pass':'及格',color:'#F97316',cls:'tip-warn'};
+  return {name:en?'Needs improvement':'待提升',color:'var(--danger)',cls:'tip-error'};
 }
 
 var __tester4Valid=false,__t4Current=[];
 function __t4Clear(){['tester_4Table','tester_4Chart','tester_4Diff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
 function calc(){
   __tester4Valid=false;
+  var en=__t4En();
   var rr=String(document.getElementById('age').value==null?'':document.getElementById('age').value).trim();
   var sr=String(document.getElementById('score').value==null?'':document.getElementById('score').value).trim();
   var age=Number(rr),score=Number(sr);
   var errs=[];
-  if(rr===''||!Number.isInteger(age)||age<6||age>69)errs.push('年龄须为 6–69 的整数；留空不等于 25 岁');
-  if(sr===''||!isFinite(score)||score<-20||score>40)errs.push('成绩须为 -20–40 cm 的有限数；0 cm 合法');
-  if(errs.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join('；')+'。</p>';__t4Current=[];__t4Clear();return;}
+  if(rr===''||!Number.isInteger(age)||age<6||age>69)errs.push(en?'Age must be an integer from 6 to 69; blank is not treated as age 25':'年龄须为 6–69 的整数；留空不等于 25 岁');
+  if(sr===''||!isFinite(score)||score<-20||score>40)errs.push(en?'Score must be a finite number from -20 to 40 cm; 0 cm is valid':'成绩须为 -20–40 cm 的有限数；0 cm 合法');
+  if(errs.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join(en?'; ':'；')+'。</p>';__t4Current=[];__t4Clear();return;}
   var gender=document.getElementById('gender').value||'m';
-  var result=getPercentile(gender,age,score),grade=getGrade(result.p),genderText=gender==='m'?'男':'女';
-  var html='<p>测试成绩：<strong style="font-size:28px;color:'+grade.color+';">'+score.toFixed(1)+' cm</strong></p>';
-  html+='<p>参考百分位：<strong style="font-size:24px;color:'+grade.color+';">P'+Math.round(result.p)+'</strong>（按页面示意阈值插值，不是实测同龄排名）</p>';
+  var result=getPercentile(gender,age,score),grade=getGrade(result.p,en),genderText=en?(gender==='m'?'Male':'Female'):(gender==='m'?'男':'女');
+  var html='<p>'+(en?'Test score: ':'测试成绩：')+'<strong style="font-size:28px;color:'+grade.color+';">'+score.toFixed(1)+' cm</strong></p>';
+  html+='<p>'+(en?'Reference percentile: ':'参考百分位：')+'<strong style="font-size:24px;color:'+grade.color+';">P'+Math.round(result.p)+'</strong>'+(en?' (interpolated from this page\'s illustrative thresholds, not an actual peer ranking)':'（按页面示意阈值插值，不是实测同龄排名）')+'</p>';
   html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+result.p+'%"></div></div>';
-  html+='<p>参考评级：<strong style="color:'+grade.color+';">'+grade.name+'</strong></p>';
-  html+='<table style="margin-top:10px;"><thead><tr><th>百分位</th><th>P10</th><th>P25</th><th>P50（中位）</th><th>P75</th><th>P90</th></tr></thead><tbody><tr><td>成绩(cm)</td>';
+  html+='<p>'+(en?'Reference rating: ':'参考评级：')+'<strong style="color:'+grade.color+';">'+grade.name+'</strong></p>';
+  html+='<table style="margin-top:10px;"><thead><tr><th>'+(en?'Percentile':'百分位')+'</th><th>P10</th><th>P25</th><th>'+(en?'P50 (median)':'P50（中位）')+'</th><th>P75</th><th>P90</th></tr></thead><tbody><tr><td>'+(en?'Score (cm)':'成绩(cm)')+'</td>';
   for(var i=0;i<5;i++){var cell=result.range[i],isCurrent=Math.abs(cell-score)<0.01||(i<4&&score>=result.range[i]&&score<result.range[i+1]);html+='<td'+(isCurrent?' style="background:var(--bg-active);font-weight:700;color:var(--primary);"':'')+'>'+cell.toFixed(1)+'</td>';}
   html+='</tr></tbody></table>';
   var advice;
-  if(result.p>=75) advice='参考位置较高，可保持规律拉伸，并在专业指导下逐步增加训练。';
-  else if(result.p>=25) advice='参考位置中等，建议每周 3–5 次拉伸，重点腿后肌群与下背部。';
-  else advice='参考位置偏低，建议循序渐进拉伸并先热身；如有疼痛请咨询专业人员。';
-  html+='<div class="tip-box '+grade.cls+'" style="margin-top:10px;"><strong>训练建议：</strong>'+advice+'</div>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+genderText+'性，'+age+' 岁使用 '+result.ageKey+' 岁组（取不超过年龄的最近组，不做年龄插值）。阈值为演示示意，未核验官方标准；负值表示手指未触及脚尖。</p>';
+  if(result.p>=75) advice=en?'Your reference position is relatively high; keep stretching regularly and progress gradually under professional guidance.':'参考位置较高，可保持规律拉伸，并在专业指导下逐步增加训练。';
+  else if(result.p>=25) advice=en?'Your reference position is moderate; stretch 3–5 times a week, focusing on the hamstrings and lower back.':'参考位置中等，建议每周 3–5 次拉伸，重点腿后肌群与下背部。';
+  else advice=en?'Your reference position is low; progress gradually, warm up first, and consult a professional if you feel pain.':'参考位置偏低，建议循序渐进拉伸并先热身；如有疼痛请咨询专业人员。';
+  html+='<div class="tip-box '+grade.cls+'" style="margin-top:10px;"><strong>'+(en?'Training advice: ':'训练建议：')+'</strong>'+advice+'</div>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+(en?genderText+', age '+age+' uses the age-'+result.ageKey+' group (nearest group not above the age, no age interpolation). Thresholds are illustrative and not verified against official standards; negative values mean the fingertips do not reach the toes.':genderText+'性，'+age+' 岁使用 '+result.ageKey+' 岁组（取不超过年龄的最近组，不做年龄插值）。阈值为演示示意，未核验官方标准；负值表示手指未触及脚尖。')+'</p>';
   document.getElementById('res').innerHTML=html;
-  __t4Current=[['项目','数值'],['性别',genderText],['年龄',age+' 岁（使用 '+result.ageKey+' 岁组）'],['测试成绩',score.toFixed(1)+' cm'],['参考百分位','P'+Math.round(result.p)],['参考评级',grade.name]];
+  __t4Current=en
+    ?[['Item','Value'],['Gender',genderText],['Age',age+' (uses age-'+result.ageKey+' group)'],['Test score',score.toFixed(1)+' cm'],['Reference percentile','P'+Math.round(result.p)],['Reference rating',grade.name]]
+    :[['项目','数值'],['性别',genderText],['年龄',age+' 岁（使用 '+result.ageKey+' 岁组）'],['测试成绩',score.toFixed(1)+' cm'],['参考百分位','P'+Math.round(result.p)],['参考评级',grade.name]];
   __tester4Valid=true;
 }
 function copyResult(){
   calc();
   if(!__tester4Valid) return;
+  var en=__t4En();
   var gender=document.getElementById('gender').value||'m',age=Number(document.getElementById('age').value),score=Number(document.getElementById('score').value);
-  var result=getPercentile(gender,age,score),grade=getGrade(result.p);
-  var text='坐位体前屈参考结果\n性别：'+(gender==='m'?'男':'女')+'\n年龄：'+age+'岁（使用'+result.ageKey+'岁组）\n成绩：'+score.toFixed(1)+'cm\n参考百分位：P'+Math.round(result.p)+'（示意阈值插值，非官方）\n参考评级：'+grade.name;
+  var result=getPercentile(gender,age,score),grade=getGrade(result.p,en),genderText=en?(gender==='m'?'Male':'Female'):(gender==='m'?'男':'女');
+  var text=en
+    ?('Seated Forward Reach Reference Result\nGender: '+genderText+'\nAge: '+age+' (uses age-'+result.ageKey+' group)\nScore: '+score.toFixed(1)+' cm\nReference percentile: P'+Math.round(result.p)+' (illustrative interpolation, not official)\nReference rating: '+grade.name)
+    :('坐位体前屈参考结果\n性别：'+genderText+'\n年龄：'+age+'岁（使用'+result.ageKey+'岁组）\n成绩：'+score.toFixed(1)+'cm\n参考百分位：P'+Math.round(result.p)+'（示意阈值插值，非官方）\n参考评级：'+grade.name);
   ToolBox.copyText(text, i18nText('msg316'));
 }
 calc();
@@ -454,11 +461,6 @@ function __tester_4ResText(){
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0, 2000);
 }
-function __tester_4Score(t){
-    var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
-}
 function __tester_4Time(t){
     var d=new Date(t);
     function q(x){return (x<10?'0':'')+x;}
@@ -480,7 +482,7 @@ function __tester_4Render(keys,rk,en){
             __tester_4_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk) continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -530,7 +532,6 @@ function __tester_4Extras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__tester_4Score(res);
     TBKit.history.record(rec);
     __tester_4Render(keys,rk,en);
 }

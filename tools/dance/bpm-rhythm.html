@@ -325,7 +325,7 @@ function __bpmBtnLabel(running){
   var en=!!(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   return running?(en?'⏸ Stop metronome':'⏸ 停止节拍器'):(en?'▶ Start metronome':'▶ 启动节拍器');
 }
-var __bpmValid=false, audioCtx=null;
+var __bpmValid=false, audioCtx=null, __bpmSnapshot=null;
 function markCustom(){var st=$('style');if(st)st.value='custom';}
 function __bpmClear(){
   stopMetronome();
@@ -344,7 +344,7 @@ function playClick(strong){
 }
 function calc(){
   var en=!!(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  __bpmValid=false;
+  __bpmValid=false;__bpmSnapshot=null;
   var bpm=parseBpm();
   var rb=String($('beatsPerBar').value==null?'':$('beatsPerBar').value).trim();
   var rm=String($('beatsPerMove').value==null?'':$('beatsPerMove').value).trim();
@@ -377,6 +377,7 @@ function calc(){
     '<p>'+(en?'Tempo grade: ':'速度等级：')+'<strong>'+tempoLabel+'</strong>（'+bpm+' BPM）</p>'+
     '<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">'+(en?'* The metronome blinks visually; check “Enable local click” to sound via Web Audio locally; no external audio plays. JSON and text results contain no audio.':'* 节拍器为视觉闪烁；勾选“启用本地提示音”后使用 Web Audio 在本机发声，不播放外部音频。JSON 与文本结果不含音频。')+'</p>';
   $('result').innerHTML=__g3;
+  __bpmSnapshot={bpm:bpm,bpb:bpb,bpmv:bpmv,dur:dur,beatInterval:beatInterval,barDuration:barDuration,beatsPerSec:beatsPerSec,movesPerMin:movesPerMin,completedBeats:completedBeats,hitCount:hitCount,totalBars:totalBars,beatsIntoBar:beatsIntoBar,totalMoves:totalMoves,tempoLabel:tempoLabel,en:en};
   __bpmValid=true;
   renderBeatVis(bpb);
 }
@@ -426,7 +427,16 @@ function resetBeatDots(){
   var dots=document.querySelectorAll('.beat-dot');
   dots.forEach(function(d){d.classList.remove('active');});
 }
+function __bpmIsEn(){
+  try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}
+  try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}
+  try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}
+}
 function copyResult(){
+  if(!__bpmSnapshot||!__bpmValid){
+    try{ToolBox.showToast(__bpmIsEn()?'No valid result to copy; enter valid inputs first.':'当前结果无效，请先输入有效参数再复制。','warning');}catch(e){}
+    return;
+  }
   var text=$('result').innerText;
   ToolBox.copyText(text, i18nText('msg349'));
 }
@@ -516,17 +526,13 @@ function __bpm_rhythmSnap(){
     return out;
 }
 function __bpm_rhythmResText(){
+    if(!__bpmValid||!__bpmSnapshot) return '';
     var r=document.getElementById('result');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0, 2000);
-}
-function __bpm_rhythmScore(t){
-    var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
 }
 function __bpm_rhythmTime(t){
     var d=new Date(t);
@@ -536,12 +542,10 @@ function __bpm_rhythmTime(t){
 function __bpm_rhythmRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__bpm_rhythmTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -551,7 +555,7 @@ function __bpm_rhythmRender(keys,rk,en){
             __bpm_rhythm_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk) continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -562,19 +566,13 @@ function __bpm_rhythmRender(keys,rk,en){
             }catch(e2){}
             __bpm_rhythm_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__bpm_rhythmTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#bpm_rhythmChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
+        var ch=document.getElementById('bpm_rhythmChart');if(ch)ch.innerHTML='';
     }catch(e3){}
 }
 function __bpm_rhythmExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__bpm_rhythm_skip) return;
+    if (!__bpmValid || !__bpmSnapshot) return;
     var snap=__bpm_rhythmSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -597,21 +595,39 @@ function __bpm_rhythmExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__bpm_rhythmScore(res);
     TBKit.history.record(rec);
     __bpm_rhythmRender(keys,rk,en);
 }
 function __bpm_rhythmExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#bpm_rhythmTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__bpm_rhythmSnap(); var keys=Object.keys(snap);
-            var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-            __bpm_rhythmRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#bpm_rhythmTable','bpm-rhythm.csv'); } catch(e){}
+    var en=!!(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+    if(typeof TBKit==='undefined'||typeof TBKit.util==='undefined'||!TBKit.util.exportCsv){
+        try{ToolBox.showToast(en?'CSV export is unavailable right now.':'当前环境暂不支持导出 CSV。','warning');}catch(e){}
+        return;
+    }
+    if(!__bpmValid||!__bpmSnapshot){
+        try{ToolBox.showToast(en?'No valid result to export; enter valid inputs first.':'当前结果无效，请先输入有效参数再导出。','warning');}catch(e){}
+        return;
+    }
+    var s=__bpmSnapshot;
+    var rows=[
+        [en?'Field':'项目',en?'Value':'数值'],
+        [en?'BPM':'BPM',String(s.bpm)],
+        [en?'Beats per bar':'每小节拍数',String(s.bpb)],
+        [en?'Beats per move':'每动作占拍数',String(s.bpmv)],
+        [en?'Dance duration (s)':'舞蹈时长（秒）',String(s.dur)],
+        [en?'Beat interval (ms)':'节拍间隔(ms)',s.beatInterval.toFixed(2)],
+        [en?'Bar duration (s)':'小节时长(秒)',s.barDuration.toFixed(3)],
+        [en?'Beats per second':'每秒拍数',s.beatsPerSec.toFixed(2)],
+        [en?'Moves per minute':'每分钟动作数',s.movesPerMin.toFixed(2)],
+        [en?'Completed beat intervals':'完成拍间隔',String(s.completedBeats)],
+        [en?'Strikes including starting beat':'含起始拍击打次数',String(s.hitCount)],
+        [en?'Complete bars':'完整小节',String(s.totalBars)],
+        [en?'Beats into next bar':'未满一小节拍数',String(s.beatsIntoBar)],
+        [en?'Total moves':'总动作数',String(s.totalMoves)],
+        [en?'Tempo grade':'速度等级',s.tempoLabel],
+        [en?'Note':'说明',en?'Visual metronome and optional local Web Audio clicks only; no external audio or uploads.':'节拍器仅视觉闪烁与可选本机 Web Audio 提示音，无外部音频或数据上传。']
+    ];
+    TBKit.util.exportCsv('bpm-rhythm.csv',rows);
 }
 function __bpm_rhythmPresets(){
     if (typeof TBKit === 'undefined') return;

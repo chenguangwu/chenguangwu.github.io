@@ -312,9 +312,8 @@ function __segSync(){
 function __choreoClear(){
   ['dataGrid','timelineList','choreography_timelineTable','choreography_timelineChart'].forEach(function(id){var e=$(id);if(e)e.innerHTML='';}); __tbHistoryInputChart('choreography_timelineChart');
 }
-function generate(){
+function __chReadParams(){
   var en=__chEn();
-  __segSync();
   var rBpm=String($('bpm').value==null?'':$('bpm').value).trim();
   var rCnt=String($('segCount').value==null?'':$('segCount').value).trim();
   var rBps=String($('barsPerSeg').value==null?'':$('barsPerSeg').value).trim();
@@ -327,8 +326,27 @@ function generate(){
   if(rBps===''||!Number.isInteger(bps)||bps<1||bps>16)errs.push(en?'Bars per section must be an integer from 1–16':'每段小节数须为 1–16 的整数');
   if([3,4,6].indexOf(ts)<0)errs.push(en?'Time signature must be 3/4, 4/4 or 6/8':'拍号须为 3/4、4/4 或 6/8');
   if(rStart===''||!isFinite(startT)||startT<0)errs.push(en?'Start time must be a non-negative finite number of seconds':'起始时间须为非负有限秒数');
-  if(errs.length){$('result').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join(en?'; ':'；')+'。</p>';__choreoClear();return;}
-  var barDur=ts*60/bpm,segDur=barDur*bps,totalDur=segDur*cnt,totalBars=bps*cnt,totalBeats=totalBars*ts;
+  return {ok:errs.length===0,en:en,errs:errs,bpm:bpm,cnt:cnt,bps:bps,startT:startT,ts:ts,denom:ts===3?4:(ts===6?8:4),barDur:ts*60/bpm,segDur:(ts*60/bpm)*bps};
+}
+function __chSegs(P){
+  __segSync();
+  var out=[];
+  for(var i=0;i<P.cnt;i++){
+    var st=segState[i]||{};
+    var nm=st.name||(i<segNames.length?(P.en?segNames_EN[i]:segNames[i]):(P.en?'Section '+(i+1):'段落'+(i+1)));
+    out.push({name:nm,desc:st.desc||''});
+  }
+  return out;
+}
+function __chWarnInvalid(P){
+  try{if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast((P.en?'Please fix: ':'请先修正：')+P.errs.join(P.en?'; ':'；'),'warning');}catch(e){}
+}
+function generate(){
+  __segSync();
+  var P=__chReadParams(),en=P.en;
+  if(!P.ok){$('result').innerHTML='<p style="color:var(--danger)">⚠ '+P.errs.join(en?'; ':'；')+'。</p>';__choreoClear();return;}
+  var bpm=P.bpm,cnt=P.cnt,bps=P.bps,startT=P.startT,ts=P.ts;
+  var segDur=P.segDur,totalDur=segDur*cnt,totalBars=bps*cnt,totalBeats=totalBars*ts;
   const __h0='<div class="data-card"><div class="num">'+totalDur.toFixed(1)+'</div><div class="label">'+(en?'Total duration (s)':'总时长(秒)')+'</div></div>'+
     '<div class="data-card"><div class="num">'+totalBars+'</div><div class="label">'+(en?'Total bars':'总小节数')+'</div></div>'+
     '<div class="data-card"><div class="num">'+totalBeats+'</div><div class="label">'+(en?'Total beats':'总拍数')+'</div></div>'+
@@ -377,22 +395,15 @@ function addSeg(){
   generate();
 }
 function exportTimeline(){
-  var en=__chEn();
-  var bpm=parseFloat($('bpm').value)||120;
-  var cnt=parseInt($('segCount').value)||6;
-  var bps=parseInt($('barsPerSeg').value)||4;
-  var ts=parseInt($('timeSig').value)||4;
-  var denom=ts===3?4:(ts===6?8:4);
-  var barDur=ts*60/bpm;
-  var segDur=barDur*bps;
-  var startT=parseFloat($('startTime').value)||0;
+  var P=__chReadParams();
+  if(!P.ok){__chWarnInvalid(P);return;}
+  var en=P.en,bpm=P.bpm,cnt=P.cnt,ts=P.ts,denom=P.denom,segDur=P.segDur,startT=P.startT;
+  var segs=__chSegs(P);
   var txt=(en?'Choreography timeline (BPM: ':'编舞时间线 (BPM:')+bpm+', '+ts+'/'+denom+')\n';
   txt+='================================\n';
   var curTime=startT;
   for(var i=0;i<cnt;i++){
-    var nm=$('segName'+i)?$('segName'+i).value:(en?'Section '+(i+1):'段落'+(i+1));
-    var ds=$('segDesc'+i)?$('segDesc'+i).value:'';
-    txt+='['+(i+1)+'] '+fmtTime(curTime)+' - '+fmtTime(curTime+segDur)+' | '+nm+(ds?' | '+ds:'')+'\n';
+    txt+='['+(i+1)+'] '+fmtTime(curTime)+' - '+fmtTime(curTime+segDur)+' | '+segs[i].name+(segs[i].desc?' | '+segs[i].desc:'')+'\n';
     curTime+=segDur;
   }
   txt+='================================\n'+(en?'Total duration: ':'总时长: ')+fmtTime(curTime-startT);
@@ -542,6 +553,7 @@ function __choreography_timelineRender(keys,rk,en){
 function __choreography_timelineExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__choreography_timeline_skip) return;
+    try{ if(!__chReadParams().ok) return; }catch(e0){ return; }
     var snap=__choreography_timelineSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -569,28 +581,14 @@ function __choreography_timelineExtras(){
 }
 function __choreography_timelineExport(){
     if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportCsv) return;
-    var en=__chEn();
-    var rBpm=String($('bpm').value==null?'':$('bpm').value).trim();
-    var rCnt=String($('segCount').value==null?'':$('segCount').value).trim();
-    var rBps=String($('barsPerSeg').value==null?'':$('barsPerSeg').value).trim();
-    var rStart=String($('startTime').value==null?'':$('startTime').value).trim();
-    var bpm=Number(rBpm),cnt=Number(rCnt),bps=Number(rBps),startT=Number(rStart);
-    var ts=parseInt($('timeSig').value,10);
-    var errs=[];
-    if(rBpm===''||!isFinite(bpm)||bpm<40||bpm>240)errs.push(1);
-    if(rCnt===''||!Number.isInteger(cnt)||cnt<2||cnt>16)errs.push(1);
-    if(rBps===''||!Number.isInteger(bps)||bps<1||bps>16)errs.push(1);
-    if([3,4,6].indexOf(ts)<0)errs.push(1);
-    if(rStart===''||!isFinite(startT)||startT<0)errs.push(1);
-    if(errs.length)return;
-    var denom=ts===3?4:(ts===6?8:4);
-    var barDur=ts*60/bpm,segDur=barDur*bps;
+    var P=__chReadParams();
+    if(!P.ok){__chWarnInvalid(P);return;}
+    var en=P.en,bpm=P.bpm,cnt=P.cnt,bps=P.bps,startT=P.startT,ts=P.ts,denom=P.denom,segDur=P.segDur;
+    var segs=__chSegs(P);
     var rows=[[en?'Section':'段落',en?'Name':'名称',en?'Movement description':'动作描述',en?'Start':'开始',en?'End':'结束',en?'Bars/section':'小节/段',en?'Beats/bar':'拍/小节',en?'BPM':'BPM',en?'Time signature':'拍号']];
     var cur=startT;
     for(var i=0;i<cnt;i++){
-      var nm=$('segName'+i)?$('segName'+i).value:(en?'Section '+(i+1):'段落'+(i+1));
-      var ds=$('segDesc'+i)?$('segDesc'+i).value:'';
-      rows.push([i+1,nm,ds,fmtTime(cur),fmtTime(cur+segDur),bps,ts,bpm,ts+'/'+denom]);
+      rows.push([i+1,segs[i].name,segs[i].desc,fmtTime(cur),fmtTime(cur+segDur),bps,ts,bpm,ts+'/'+denom]);
       cur+=segDur;
     }
     rows.push([]);

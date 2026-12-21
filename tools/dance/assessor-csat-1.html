@@ -253,57 +253,59 @@ function renderInputs(){
 }
 function calc(){
   __csatLast=null;
+  var en=__csatEn();
   var mode=document.getElementById('mode').value;
   var errs=[],details=[],weakItems=[],totalScore=0;
+  var dimEn={teach:'Teaching Quality',curr:'Curriculum Design',prog:'Learning Progress',venue:'Venue Environment',serv:'Service Attitude'};
   if(mode==='avg'){
     var rs=String(document.getElementById('sampleSize').value==null?'':document.getElementById('sampleSize').value).trim(),n=Number(rs);
-    if(rs===''||!Number.isInteger(n)||n<1||n>1000)errs.push('有效样本数须为 1–1000 的整数');
+    if(rs===''||!Number.isInteger(n)||n<1||n>1000)errs.push(en?'Valid samples must be an integer from 1 to 1000':'有效样本数须为 1–1000 的整数');
   }
   DIMS.forEach(function(d){
     var id=(mode==='avg'?'a_':'d_')+d.key,el=document.getElementById(id),raw=el?String(el.value==null?'':el.value).trim():'',v=Number(raw);
-    if(raw==='')errs.push(d.name+(mode==='avg'?'平均分':'评分')+'未填写');
-    else if(!isFinite(v)||v<1||v>5)errs.push(d.name+'须为 1–5 分');
-    else if(mode==='avg'&&!/^\d+(\.\d{1})?$/.test(raw))errs.push(d.name+'平均分须为一位小数（1.0–5.0）');
+    var dn=en?(dimEn[d.key]||d.name):d.name;
+    if(raw==='')errs.push(en?(dn+(mode==='avg'?' average is required':' rating is required')):(d.name+(mode==='avg'?'平均分':'评分')+'未填写'));
+    else if(!isFinite(v)||v<1||v>5)errs.push(en?(dn+' must be between 1 and 5'):(d.name+'须为 1–5 分'));
+    else if(mode==='avg'&&!/^\d+(\.\d{1})?$/.test(raw))errs.push(en?(dn+' average must have at most one decimal place (1.0–5.0)'):(d.name+'平均分须为一位小数（1.0–5.0）'));
     else{
       var weighted=v*d.weight;totalScore+=weighted;
-      details.push({name:d.name,score:v,weighted:weighted,weight:d.weight});
-      if(v<=2)weakItems.push(d.name+'（'+v+'分）');
+      details.push({name:d.name,nameEn:dn,key:d.key,score:v,weighted:weighted,weight:d.weight});
+      if(v<=2)weakItems.push(dn+'（'+v+(en?' pts':'分')+'）');
     }
   });
-  if(errs.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join('；')+'。</p>';var rb=document.getElementById('resRefBar');if(rb)rb.innerHTML='';return;}
+  if(errs.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join(en?'; ':'；')+'。</p>';var rb=document.getElementById('resRefBar');if(rb)rb.innerHTML='';return;}
   var avg=totalScore;
   var disp=Math.round(avg*100)/100;
-  var level,color;
-  if(disp>=4.5){level='优秀';color='var(--success)';}else if(disp>=3.5){level='良好';color='#1D4ED8';}else if(disp>=2.5){level='合格';color='var(--warning)';}else{level='不合格';color='var(--danger)';}
+  var level,levelEn,color;
+  if(disp>=4.5){level='优秀';levelEn='Excellent';color='var(--success)';}else if(disp>=3.5){level='良好';levelEn='Good';color='#1D4ED8';}else if(disp>=2.5){level='合格';levelEn='Pass';color='var(--warning)';}else{level='不合格';levelEn='Fail';color='var(--danger)';}
   __csatLast={mode:mode,sample:mode==='avg'?Number(document.getElementById('sampleSize').value):1,details:details,total:avg,level:level};
-  var en=__csatEn();
   var scope=mode==='avg'?(en?'Based on ':'基于 ')+__csatLast.sample+(en?' valid sample average':' 份有效样本的维度平均分'):(en?'Single item ratings':'单人逐项评分');
   var html='<p style="color:var(--text-muted);font-size:12px;">'+(en?'Sample basis: ':'数据口径：')+scope+'</p>';
   html+='<p>'+(en?'Composite score: ':'综合评分：')+'<strong style="font-size:28px;color:'+color+';">'+disp.toFixed(2)+'</strong> / 5.0 '+(en?'pts':'分')+'</p>';
-  html+='<p>'+(en?'Grade: ':'评级：')+'<strong style="color:'+color+';">'+level+'</strong></p>';
+  html+='<p>'+(en?'Grade: ':'评级：')+'<strong style="color:'+color+';">'+(en?levelEn:level)+'</strong></p>';
   html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+(disp/5*100)+'%"></div></div>';
   html+='<div style="margin-top:10px;">';
   details.forEach(function(r){
     var barColor=r.score>=4?'var(--success)':r.score>=3?'#1D4ED8':r.score>=2?'var(--warning)':'var(--danger)';
-    html+='<div class="bar-row"><span class="bar-lbl">'+r.name+'</span><div class="bar-bg"><div class="bar-fill" style="width:'+(r.score/5*100)+'%;background:'+barColor+';">'+r.score.toFixed(1)+(en?' pts':'分')+'</div></div><span style="font-size:12px;color:var(--text-muted);width:50px;">'+r.weighted.toFixed(2)+'</span></div>';
+    html+='<div class="bar-row"><span class="bar-lbl">'+(en?r.nameEn:r.name)+'</span><div class="bar-bg"><div class="bar-fill" style="width:'+(r.score/5*100)+'%;background:'+barColor+';">'+r.score.toFixed(1)+(en?' pts':'分')+'</div></div><span style="font-size:12px;color:var(--text-muted);width:50px;">'+r.weighted.toFixed(2)+'</span></div>';
   });
   html+='</div>';
-  if(weakItems.length)html+='<div class="tip-box tip-error" style="margin-top:10px;"><strong>'+(en?'Key improvements: ':'需重点改进：')+'</strong>'+weakItems.join('、')+(en?'. Plan targeted improvements and reassess in 1–2 weeks.':'。建议针对低分项制定专项改进计划，1–2 周后复评。')+'</div>';
-  else if(disp>=4.5)html+='<div class="tip-box tip-success" style="margin-top:10px;"><strong>'+(en?'Excellent assessment':'评估优秀')+'</strong>，'+(en?'keep it up and collect strong cases.':'建议保持并收集优秀案例。')+'</div>';
+  if(weakItems.length)html+='<div class="tip-box tip-error" style="margin-top:10px;"><strong>'+(en?'Key improvements: ':'需重点改进：')+'</strong>'+weakItems.join(en?'; ':'、')+(en?'. Plan targeted improvements and reassess in 1–2 weeks.':'。建议针对低分项制定专项改进计划，1–2 周后复评。')+'</div>';
+  else if(disp>=4.5)html+='<div class="tip-box tip-success" style="margin-top:10px;"><strong>'+(en?'Excellent assessment':'评估优秀')+'</strong>'+(en?': keep it up and collect strong cases.':'，建议保持并收集优秀案例。')+'</div>';
   else{
-    var relLow=details.filter(function(r){return r.score<=3;}).map(function(r){return r.name;});
-    if(relLow.length)html+='<div class="tip-box tip-info" style="margin-top:10px;">'+(en?'Relatively lower dimensions: ':'相对偏低维度：')+relLow.join('、')+(en?'. Keep an eye on them.':'，可关注其表现。')+'</div>';
-    else html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>'+(en?'Overall acceptable':'整体尚可')+'</strong>，'+(en?'watch the lower-scoring dimensions and keep improving teaching and course experience.':'建议关注得分较低维度，持续优化教学与课程体验。')+'</div>';
+    var relLow=details.filter(function(r){return r.score<=3;}).map(function(r){return en?r.nameEn:r.name;});
+    if(relLow.length)html+='<div class="tip-box tip-info" style="margin-top:10px;">'+(en?'Relatively lower dimensions: ':'相对偏低维度：')+relLow.join(en?'; ':'、')+(en?'. Keep an eye on them.':'，可关注其表现。')+'</div>';
+    else html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>'+(en?'Overall acceptable':'整体尚可')+'</strong>'+(en?': watch the lower-scoring dimensions and keep improving teaching and course experience.':'，建议关注得分较低维度，持续优化教学与课程体验。')+'</div>';
   }
   document.getElementById('res').innerHTML=html;
-  try{ if(typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){TBKit.chart.refBar('#resRefBar',{value:disp,unit:'',bands:[{"lo":4.5,"hi":null,"label":{"zh":"优秀","en":"Excellent"},"color":"var(--success)"},{"lo":3.5,"hi":4.5,"label":{"zh":"良好","en":"Good"},"color":"#1D4ED8"},{"lo":2.5,"hi":3.5,"label":{"zh":"合格","en":"Pass"},"color":"var(--warning)"},{"lo":null,"hi":2.5,"label":{"zh":"不合格","en":"Fail"},"color":"var(--danger)"}],title:(en?'Reference range':'参考区间标尺')});}}catch(e){}
+  try{ if(typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){TBKit.chart.refBar('#resRefBar',{value:disp,unit:'',min:1,max:5,bands:[{"lo":4.5,"hi":null,"label":{"zh":"优秀","en":"Excellent"},"color":"var(--success)"},{"lo":3.5,"hi":4.5,"label":{"zh":"良好","en":"Good"},"color":"#1D4ED8"},{"lo":2.5,"hi":3.5,"label":{"zh":"合格","en":"Pass"},"color":"var(--warning)"},{"lo":null,"hi":2.5,"label":{"zh":"不合格","en":"Fail"},"color":"var(--danger)"}],title:(en?'Reference range':'参考区间标尺')});}}catch(e){}
 }
 function resetForm(){
   var mode=document.getElementById('mode').value;
   DIMS.forEach(function(d){var el=document.getElementById((mode==='avg'?'a_':'d_')+d.key);if(el)el.value='';});
   __csatDraft[mode]={};
   var ss=document.getElementById('sampleSize');if(ss)ss.value='30';
-  document.getElementById('res').innerHTML='<p style="color:var(--text-muted)">请填写全部维度后计算。</p>';
+  document.getElementById('res').innerHTML='<p style="color:var(--text-muted)">'+(__csatEn()?'Fill in all dimensions to calculate.':'请填写全部维度后计算。')+'</p>';
   var rb=document.getElementById('resRefBar');if(rb)rb.innerHTML='';
   __csatLast=null;
 }
@@ -311,8 +313,9 @@ const CSAT_EN={teach:'Teaching Quality',curr:'Curriculum Design',prog:'Learning 
 const CSAT_LEVEL_EN={'优秀':'Excellent','良好':'Good','合格':'Pass','不合格':'Fail'};
 function __csatExport(){
   if(typeof TBKit==='undefined') return;
-  if(!__csatLast){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请先完成有效评估再导出。</p>';return;}
-  const en=TBKit.util.isEn(),tbody=document.querySelector('#csatHidden tbody');
+  const en=__csatEn();
+  if(!__csatLast){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Complete a valid assessment before exporting.':'请先完成有效评估再导出。')+'</p>';return;}
+  const tbody=document.querySelector('#csatHidden tbody');
   if(!tbody) return;
   tbody.innerHTML='';
   let total=0;
