@@ -94,6 +94,20 @@ const CASES = [
   "ref": "负 σ：分母守卫只拦 0，旧实现直接算 Cpk=-1.667；现显式要求 σ>0。"
 },
 {
+  "slug": "process/cpk-with-shift",
+  "inputs": {
+    "usl": "10.05",
+    "lsl": "9.95",
+    "nominal": "9.99",
+    "shift": "0.01",
+    "sigma": "0.01"
+  },
+  "expect": [
+    "1.667"
+  ],
+  "ref": "标称值不等于规格中心：μ=10.00 恰在 M=10.00，Cpk=Cp=1.667；旧口径把标称当中心会误算出 1.333。"
+},
+{
   clicks: ["calc()"],
   "slug": "process/defect-probability",
   "inputs": {

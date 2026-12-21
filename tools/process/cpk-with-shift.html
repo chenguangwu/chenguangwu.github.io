@@ -93,7 +93,7 @@
       "name": "偏移后 Cpk 与直接算 Cpk 有何不同？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "数学上等价，只是输入方式不同：普通 Cpk 工具吃『实测均值 μ』，本工具吃『标称值+偏移量』，更适合设计评审与偏移敏感性分析，避免先跑一轮均值测量。"
+        "text": "数学上等价，只是输入方式不同：普通 Cpk 工具吃『实测均值 μ』，本工具吃『标称值+偏移量』。标称值+偏移是假设情景，适合设计评审与偏移敏感性分析；若用于评价稳定过程实际能力，仍需足够的实测均值和标准差，并按所用标准确认口径。"
       }
     }
   ]
@@ -135,7 +135,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="过程均值相对中心偏移 δ 后的能力。">Calculate actual process capability Cpk after the process mean shifts by δ from specification center to assess capability with systematic bias.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">μ = 标称中心 + δ；Cpk = min(USL − μ, μ − LSL) / (3σ)；δ=0 时回到原 Cpk。</div>
+      <div class="formula-eq">μ = 标称值 N + δ；Cpk = min[(USL − μ)/(3σ), (μ − LSL)/(3σ)]；Cp = (USL − LSL)/(6σ)；规格中心 M = (USL + LSL)/2。N 不要求等于 M，δ=0 时 μ=N。</div>
       <p class="formula-desc">过程均值相对中心偏移 δ 后的能力。</p>
     </div>
 
@@ -149,7 +149,7 @@
         <input type="number" id="lsl" value="9.95" step="0.01" placeholder="如 9.95" oninput="calcTool()">
       </div>
       <div>
-        <label for="nominal">标称中心</label>
+        <label for="nominal">标称值 N（不一定等于规格中心）</label>
         <input type="number" id="nominal" value="10.0" step="0.01" placeholder="如 10.0" oninput="calcTool()">
       </div>
     </div>
@@ -186,13 +186,18 @@
       <tbody>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="偏移系数 k">Shift factor</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="k = 2|μ − T| / T">k = 2 x abs(mu - T) / T</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="k = 2|μ − M| / (USL − LSL)，M 为规格中心">k = 2 x abs(mu - M) / (USL - LSL), where M is the specification center</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 22514-1 / AIAG SPC</td>
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="偏移后 Cpk">Shifted Cpk</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Cpk = Cp − |μ − T| / (3σ)">Cpk = Cp - abs(mu - T) / (3 sigma)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Cpk = min[(USL − μ)/(3σ), (μ − LSL)/(3σ)] = Cp × (1 − k)，其中 Cp = (USL − LSL)/(6σ)">Cpk = min[(USL - mu)/(3 sigma), (mu - LSL)/(3 sigma)] = Cp x (1 - k), where Cp = (USL - LSL)/(6 sigma)</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">AIAG SPC Reference Manual</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="潜在能力 Cp">Potential capability Cp</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Cp = (USL − LSL)/(6σ)；仅当 μ = M 时 Cpk = Cp">Cp = (USL - LSL)/(6 sigma); Cpk = Cp only when mu = M</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 22514-1</td>
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="常见偏移">Typical shift</td>
@@ -206,8 +211,8 @@
 
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
-        <li>偏移使 Cpk 下降。</li>
-        <li>δ=0 时回到原 Cpk。</li>
+        <li>偏离规格中心使 Cpk 低于潜在能力 Cp；向规格中心方向减小偏移时 Cpk 可能上升，背向规格中心时下降。</li>
+        <li>δ=0 时 μ=标称值 N；仅当 N 等于规格中心 M 时 Cpk=Cp；本工具为假设情景估算，不是基于实测的过程能力验证。</li>
       </ul>
     </div>
   </div>
@@ -306,14 +311,19 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['usl', 'lsl', 'nominal', 'shift', 'sigma'],["上规格限 USL", "下规格限 LSL", "标称中心", "偏移量 δ", "过程标准差 σ"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['usl', 'lsl', 'nominal', 'shift', 'sigma'],["上规格限 USL", "下规格限 LSL", "标称值 N", "偏移量 δ", "过程标准差 σ"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const usl=num('usl'),lsl=num('lsl'),nom=num('nominal'),d=num('shift'),s=num('sigma');
 if(!(usl>lsl)){ToolBox.setResult('result','<p style="color:var(--danger);font-size:13px;">上规格限 USL 必须大于下规格限 LSL。</p>');return;}
 if(!(s>0)){ToolBox.setResult('result','<p style="color:var(--danger);font-size:13px;">过程标准差 σ 必须大于 0。</p>');return;}
             const mu=nom+d;
+            const M=(usl+lsl)/2;
+            const cp=(usl-lsl)/(6*s);
+            const cpk=Math.min((usl-mu)/(3*s),(mu-lsl)/(3*s));
             const __g2=dataGrid([
-                [Math.min((usl-mu)/(3*s),(mu-lsl)/(3*s)).toFixed(3),'Cpk (偏移后)'],
-                [mu.toFixed(4),'实际均值 μ']
+                [cpk.toFixed(3),'Cpk（偏移后）'],
+                [mu.toFixed(4),'实际均值 μ'],
+                [cp.toFixed(3),'潜在能力 Cp（μ=M 时）'],
+                [M.toFixed(4),'规格中心 M']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('usl').value = '10.05';
@@ -330,14 +340,21 @@ function __cpk_with_shiftExtras(){
     if (typeof TBKit === 'undefined') return;
     var usl=num('usl'),lsl=num('lsl'),nom=num('nominal'),d=num('shift'),s=num('sigma');
     var mu=nom+d;
-    if (!isFinite(__cpk_with_shiftNum('usl')) || !isFinite(__cpk_with_shiftNum('lsl')) || !isFinite(__cpk_with_shiftNum('nominal')) || !isFinite(__cpk_with_shiftNum('shift')) || !isFinite(__cpk_with_shiftNum('sigma'))) return;
-    if (!(usl>lsl) || !(s>0)) return;
+    var __tbl=document.getElementById('cpk_with_shiftTable');
+    if (!isFinite(__cpk_with_shiftNum('usl')) || !isFinite(__cpk_with_shiftNum('lsl')) || !isFinite(__cpk_with_shiftNum('nominal')) || !isFinite(__cpk_with_shiftNum('shift')) || !isFinite(__cpk_with_shiftNum('sigma')) || !(usl>lsl) || !(s>0)) {
+      if(__tbl)__tbl.innerHTML='';
+      return;
+    }
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+    var Mx=(usl+lsl)/2, cpx=(usl-lsl)/(6*s), kx=Math.abs(mu-Mx)/((usl-lsl)/2), cpkx=Math.min((usl-mu)/(3*s),(mu-lsl)/(3*s));
     TBKit.matrix.table('#cpk_with_shiftTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['Cpk (偏移后)', Math.min((usl-mu)/(3*s),(mu-lsl)/(3*s)).toFixed(3)],
+            ['Cpk（偏移后）', cpkx.toFixed(3)],
             ['实际均值 μ', mu.toFixed(4)],
+            ['潜在能力 Cp（μ=M 时）', cpx.toFixed(3)],
+            ['规格中心 M', Mx.toFixed(4)],
+            ['偏移系数 k = |μ−M|/(规格半宽)', kx.toFixed(3)],
         ]
     });
     TBKit.history.record({usl:__cpk_with_shiftRaw('usl'), lsl:__cpk_with_shiftRaw('lsl'), nominal:__cpk_with_shiftRaw('nominal'), shift:__cpk_with_shiftRaw('shift'), sigma:__cpk_with_shiftRaw('sigma'), mu:mu});
@@ -405,19 +422,24 @@ else document.addEventListener('DOMContentLoaded', __cpk_with_shiftBoot);
 </section>
 <script>
 function __cpkshChart(){
+  var c=document.getElementById('cpkshChart'); if(!c)return;
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var usl=num('usl'),lsl=num('lsl'),nom=num('nominal'),s=num('sigma');
-  if(!isFinite(usl)||!isFinite(lsl)||!isFinite(nom)||!isFinite(s)||!(s>0))return;
+  var usl=num('usl'),lsl=num('lsl'),nom=num('nominal'),d=num('shift'),s=num('sigma');
+  var ok=['usl','lsl','nominal','shift','sigma'].every(function(id){var v=__cpk_with_shiftNum(id);return isFinite(v);}) && (usl>lsl) && (s>0);
+  if(!ok){ c.innerHTML='<p style="color:var(--danger);font-size:13px;">输入无效（USL 必须大于 LSL，σ 必须大于 0，且各项须为有效数字），已清除旧图。</p>'; return; }
+  var M=(usl+lsl)/2, peak=M-nom, W=usl-lsl;
+  var pad=Math.max(Math.abs(d-peak)*0.25, W*0.25, s*2);
+  var lo=Math.min(d,peak)-pad, hi=Math.max(d,peak)+pad;
   var labels=[],data=[];
-  for(var i=-5;i<=5;i++){
-    var sh=0.005*i;
+  for(var i=0;i<=24;i++){
+    var sh=lo+(hi-lo)*i/24;
     var mu=nom+sh;
     var cpk=Math.min((usl-mu)/(3*s),(mu-lsl)/(3*s));
-    labels.push(sh.toFixed(4));
+    labels.push(Number(sh.toPrecision(6)).toString());
     data.push(Math.round(cpk*1000)/1000);
   }
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  TBKit.chart.line('#cpkshChart',{title:en?'Cpk vs shift δ (V-shape)':'Cpk 随偏移 δ 变化（V 形，居中最大）',labels:labels,series:[{name:en?'Cpk (shifted)':'Cpk（偏移后）',data:data}]});
+  TBKit.chart.line('#cpkshChart',{title:en?'Cpk vs shift δ (V-shape; maximum when mean is at spec center M)':'Cpk 随偏移 δ 变化（V 形；均值位于规格中心 M 时最大）',labels:labels,series:[{name:en?'Cpk (shifted)':'Cpk（偏移后）',data:data}]});
 }
 
 function __cpkshShow(which){
