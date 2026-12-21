@@ -111,8 +111,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入空气密度 ρ 与速度 v，求动压。">Compute dynamic pressure from air density and velocity.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">动压：q = ½ × ρ × v²（Pa）；联动卡：q (kPa) = q ÷ 1000、由动压反算速度 = √(2q ÷ max(ρ,10⁻¹²))（m/s）、速度平方 v²。校验：ρ 与 v 两项非空守卫（无分母项）。判据：无固定分级，q 与 v² 成正比，速度翻倍动压增至四倍。</div>
-      <p class="formula-desc">输入空气密度 ρ 与速度 v，求动压。</p>
+      <div class="formula-eq">动压 q = ½ ρ v²（Pa）；联动量：q (kPa) = q ÷ 1000、由动压反算速度 v = √(2q/ρ)（m/s）、速度平方 v²。校验：ρ 与 v 必填且为有限数；ρ &gt; 0、v ≥ 0。正反算使用同一经过校验的密度值，不做静默钳制；若输入过小导致非零速度的动压下溢为 0、或结果非有限/超出范围，则明确提示并中止。判据：无固定分级，ρ 固定时 q 与 v² 成正比（速度翻倍动压增至四倍）。</div>
+      <p class="formula-desc">输入空气密度 ρ 与速度 v，求动压并按同一密度反算速度校验一致性；极小的非零动压用科学计数法显示，下溢/非有限值会提示并中止。</p>
     </div>
 
     <div class="input-row">
@@ -183,7 +183,7 @@
     </a>
     <a href="fuel-consumption.html" class="related-tool-card">
       <span class="rt-icon">🔮</span>
-      <span class="rt-info"><span class="rt-name">燃油消耗估算</span><span class="rt-desc">按机型巡航耗油率与飞行距离或时间估算航段燃油消耗，含滑行与备份油量，适用于航班油耗核算</span></span>
+      <span class="rt-info"><span class="rt-name">燃油消耗估算</span><span class="rt-desc">按巡航耗油率与距离/时间估算航段油、滑行油与用户自设备份时间的简化总油量，仅作教学量级估算，不构成放…</span></span>
     </a>
     <a href="huoyun-uld-jizhuangqi-guige.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>
@@ -195,7 +195,7 @@
     </a>
     <a href="runway-length.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
-      <span class="rt-info"><span class="rt-name">跑道长度计算</span><span class="rt-desc">根据机场海拔、气温与跑道坡度对基准起飞长度进行修正，计算实际所需跑道长度，用于飞行性能评估</span></span>
+      <span class="rt-info"><span class="rt-name">跑道长度计算</span><span class="rt-desc">跑道长度经验修正估算（教学示意）</span></span>
     </a>
   </div>
 </div>
@@ -276,6 +276,8 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){if(!Array.isArray(rows))return '';let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 var __dpOk=false;
 function __dpClear(){['dpChart','dpTable','dynamic_pressureTable','dynamic_pressureDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
+function __dpFmtQ(pa){if(!isFinite(pa))return '—';if(pa===0)return '0.00';return pa<0.01?pa.toExponential(3):pa.toFixed(2);}
+function __dpFmtKpa(pa){if(!isFinite(pa))return '—';if(pa===0)return '0.0000';var k=pa/1000;return (k>0&&k<0.0001)?k.toExponential(3):k.toFixed(4);}
 function calcTool(){
               __dpOk=false; __dpClear();
               var __ig=__tbInputGuard(['rho', 'v'],["空气密度 ρ (kg/m³)", "速度 v (米/秒)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
@@ -284,13 +286,14 @@ const rho=num('rho'),v=num('v');
             if(!isFinite(v)||v<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 速度 v 须为非负值（负速度无物理意义）</p>');return;}
             const q=0.5*rho*v*v;
             if(!isFinite(q)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 计算结果超出数值范围，请降低输入规模</p>');return;}
+            if(v>0&&q===0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 输入过小导致动压下溢为 0（速度仍为正），请提高密度或速度后重试</p>');return;}
+            const backV=Math.sqrt(2*q/rho);
+            if(!isFinite(backV)||(v>0&&backV===0)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 由动压反算速度时发生下溢或非有限值，请检查输入范围</p>');return;}
             __dpOk=true;
-            var qDisp=q>0&&q<0.01?q.toExponential(3):q.toFixed(2);
-            var qkDisp=q>0&&q<0.01?q.toExponential(3):(q/1000).toFixed(4);
             const __g2=dataGrid([
-                [qDisp,'动压 q (Pa)'],
-                [qkDisp, '动压 (kPa)'],
-                [(Math.sqrt(2*q/rho)).toFixed(3), '由动压反算速度 (m/s)'],
+                [__dpFmtQ(q),'动压 q (Pa)'],
+                [__dpFmtKpa(q), '动压 (kPa)'],
+                [backV.toFixed(3), '由动压反算速度 (m/s)'],
                 [(v*v).toFixed(3), '速度平方 (m²/s²)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
@@ -370,19 +373,22 @@ function __dynamic_pressureExtras(){
     if (typeof TBKit === 'undefined') return;
     var rho=num('rho'),v=num('v');
     var q=0.5*rho*v*v;
-    if (!isFinite(__dynamic_pressureNum('rho')) || !isFinite(__dynamic_pressureNum('v'))) return;
+    if(!isFinite(rho)||!isFinite(v)||rho<=0||v<0||!isFinite(q)) return;
+    if(v>0&&q===0) return;
+    var backV=Math.sqrt(2*q/rho);
+    if(!isFinite(backV)||(v>0&&backV===0)) return;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#dynamic_pressureTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: en?[
-            ['Dynamic pressure q (Pa)', q>0&&q<0.01?q.toExponential(3):q.toFixed(2)],
-            ['Dynamic pressure (kPa)', q>0&&q<0.01?q.toExponential(3):(q/1000).toFixed(4)],
-            ['Speed back-calculated from q (m/s)', (Math.sqrt(2*q/rho)).toFixed(3)],
+            ['Dynamic pressure q (Pa)', __dpFmtQ(q)],
+            ['Dynamic pressure (kPa)', __dpFmtKpa(q)],
+            ['Speed back-calculated from q (m/s)', backV.toFixed(3)],
             ['Speed squared (m²/s²)', (v*v).toFixed(3)],
         ]:[
-            ['动压 q (Pa)', q>0&&q<0.01?q.toExponential(3):q.toFixed(2)],
-            ['动压 (kPa)', q>0&&q<0.01?q.toExponential(3):(q/1000).toFixed(4)],
-            ['由动压反算速度 (m/s)', (Math.sqrt(2*q/rho)).toFixed(3)],
+            ['动压 q (Pa)', __dpFmtQ(q)],
+            ['动压 (kPa)', __dpFmtKpa(q)],
+            ['由动压反算速度 (m/s)', backV.toFixed(3)],
             ['速度平方 (m²/s²)', (v*v).toFixed(3)],
         ]
     });

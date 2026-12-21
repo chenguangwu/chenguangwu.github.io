@@ -182,7 +182,7 @@
     </a>
     <a href="fuel-consumption.html" class="related-tool-card">
       <span class="rt-icon">🔮</span>
-      <span class="rt-info"><span class="rt-name">燃油消耗估算</span><span class="rt-desc">按机型巡航耗油率与飞行距离或时间估算航段燃油消耗，含滑行与备份油量，适用于航班油耗核算</span></span>
+      <span class="rt-info"><span class="rt-name">燃油消耗估算</span><span class="rt-desc">按巡航耗油率与距离/时间估算航段油、滑行油与用户自设备份时间的简化总油量，仅作教学量级估算，不构成放…</span></span>
     </a>
     <a href="huoyun-uld-jizhuangqi-guige.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>
@@ -194,7 +194,7 @@
     </a>
     <a href="runway-length.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
-      <span class="rt-info"><span class="rt-name">跑道长度计算</span><span class="rt-desc">根据机场海拔、气温与跑道坡度对基准起飞长度进行修正，计算实际所需跑道长度，用于飞行性能评估</span></span>
+      <span class="rt-info"><span class="rt-name">跑道长度计算</span><span class="rt-desc">跑道长度经验修正估算（教学示意）</span></span>
     </a>
   </div>
 </div>
@@ -263,7 +263,10 @@ function dataGrid(rows){if(!Array.isArray(rows))return '';let h='<div class="dat
 function calcTool(){
               var __ig=__tbInputGuard(['b', 'S'],["翼展 b (米)", "机翼面积 S (米²)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const b=num('b'),S=num('S');
+            if(!isFinite(b)||b<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 翼展 b 须为有限正数（负值无物理意义）</p>');return;}
+            if(!isFinite(S)||S<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 机翼面积 S 须为有限正数（负值无物理意义）</p>');return;}
             const AR=b*b/S;
+            if(!isFinite(AR)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 计算结果超出数值范围，请检查输入</p>');return;}
             const __g2=dataGrid([
                 [AR.toFixed(2),'展弦比 AR'],
                 [(S/b).toFixed(4), '平均几何弦长 (m)'],
@@ -388,6 +391,7 @@ function __arSweep(){
   var mults=[0.5,0.75,1,1.25,1.5,2,3];
   for(var i=0;i<mults.length;i++){
     var bb=b*mults[i], AR=bb*bb/S, mac=S/bb;
+    if(!isFinite(bb)||!isFinite(AR)||!isFinite(mac))return null;
     labels.push((Math.round(bb*100)/100).toFixed(2));
     d1.push(Math.round(AR*100)/100); d2.push(Math.round(mac*10000)/10000);
     rows.push([(Math.round(bb*100)/100).toFixed(2), (Math.round(AR*100)/100).toFixed(2), (Math.round(mac*10000)/10000).toFixed(4)]);
@@ -396,14 +400,14 @@ function __arSweep(){
 }
 function __arChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__arSweep(); if(!s)return;
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+  var s=__arSweep(); if(!s){var ce=document.getElementById('arChart'),te=document.getElementById('arTable');if(ce)ce.innerHTML='<p style="color:var(--text-muted);font-size:13px;">'+(en?'Invalid input: no chart available. Enter finite positive wingspan b and wing area S.':'输入无效，暂无图表。请填写有限正数翼展 b 与机翼面积 S。')+'</p>';if(te)te.innerHTML='<p style="color:var(--text-muted);font-size:13px;">'+(en?'Invalid input: no data table available.':'输入无效，暂无数据表。')+'</p>';return;}
   TBKit.chart.line('#arChart',{title:en?'Aspect Ratio vs Wingspan (AR = b²/S)':'展弦比随翼展变化 (AR = b²/S)',labels:s.labels,series:[{name:en?'Aspect ratio AR':'展弦比 AR',data:s.d1},{name:en?'Mean geometric chord (m)':'平均几何弦长 (m)',data:s.d2}]});
 }
 function __arTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__arSweep(); if(!s)return;
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+  var s=__arSweep(); if(!s){var te=document.getElementById('arTable');if(te)te.innerHTML='<p style="color:var(--text-muted);font-size:13px;">'+(en?'Invalid input: no data table available.':'输入无效，暂无数据表。')+'</p>';return;}
   TBKit.matrix.table('#arTable',{head:en?['Wingspan b (m)','Aspect ratio AR','Mean geometric chord (m)']:['翼展 b (m)','展弦比 AR','平均几何弦长 (m)'],rows:s.rows});
 }
 

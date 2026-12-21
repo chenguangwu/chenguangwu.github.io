@@ -181,6 +181,7 @@
       </div>
     </div>
 
+    <p id="dateDefaultHint" style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">默认日期按所选机场时区的当天填入（仅当日期字段为空时）；可手动修改，切换时区不会覆盖已填日期。</p>
     <div id="arrivalRow">
       <div class="input-row">
         <div>
@@ -351,6 +352,17 @@ function __tzParts(utcMs, tz){
   var hh=Number(out.hour);if(hh===24)hh=0;
   return {y:Number(out.year),mo:Number(out.month),d:Number(out.day),h:hh,mi:Number(out.minute),s:Number(out.second)};
 }
+function __todayInZone(tz){
+  try{
+    var p=__tzParts(Date.now(), tz);
+    var pad=function(n){return String(n).padStart(2,'0');};
+    return p.y+'-'+pad(p.mo)+'-'+pad(p.d);
+  }catch(e){return null;}
+}
+function __todayLocal(){
+  var now=new Date(),pad=function(n){return String(n).padStart(2,'0');};
+  return now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
+}
 function __tzOffsetMinutes(utcMs, tz){
   if(tz.kind==='fixed') return tz.minutes;
   var p=__tzParts(utcMs, tz);
@@ -432,6 +444,9 @@ function calc(){
 
   arrOff=__tzOffsetMinutes(arrUtcMs,arrZone);
   tzDiff=(arrOff-depOff)/60;
+  var depLocalDate=__formatInZone(depUtcMs,depZone).split(' ')[0];
+  var arrLocalDate=__formatInZone(arrUtcMs,arrZone).split(' ')[0];
+  var crossHtml=depLocalDate===arrLocalDate?'':'<p style="color:var(--warning);font-size:13px;">到达当地日期（'+arrLocalDate+'）与出发当地日期（'+depLocalDate+'）不同，为跨日到达，请核对日期与时间。</p>';
 
   if(mode==='duration'){
     html+=`
@@ -446,7 +461,7 @@ function calc(){
         <p><strong>到达：</strong>${__formatInZone(arrUtcMs,arrZone)}（${arrZone.label}，实际偏移 ${__offsetLabel(arrOff)}）</p>
         <p><strong>到达 UTC：</strong>${__formatInZone(arrUtcMs,{kind:'fixed',minutes:0})}</p>
         <p><strong>时差说明：</strong>${tzDiff>0?'到达地比出发地快 '+fmt(tzDiff)+' 小时':(tzDiff<0?'到达地比出发地慢 '+fmt(Math.abs(tzDiff))+' 小时':'两地实际偏移相同')}</p>
-        <p style="color:var(--text-muted);font-size:13px;">时区按所选 IANA 名称与航班日期自动处理夏令时；夏令时切换边界的重复/缺失当地时间会被拒绝。历史时区规则来自浏览器内置 IANA 数据。</p>
+        <p style="color:var(--text-muted);font-size:13px;">时区按所选 IANA 名称与航班日期自动处理夏令时；夏令时切换边界的重复/缺失当地时间会被拒绝。历史时区规则来自浏览器内置 IANA 数据。</p>${crossHtml}
       </div>`;
   } else {
     var arrivalText=__formatInZone(arrUtcMs,arrZone);
@@ -462,7 +477,7 @@ function calc(){
         <p><strong>到达：</strong>${__formatInZone(arrUtcMs,arrZone)}（${arrZone.label}，实际偏移 ${__offsetLabel(arrOff)}）</p>
         <p><strong>到达 UTC：</strong>${__formatInZone(arrUtcMs,{kind:'fixed',minutes:0})}</p>
         <p><strong>时差说明：</strong>${tzDiff>0?'到达地比出发地快 '+fmt(tzDiff)+' 小时':(tzDiff<0?'到达地比出发地慢 '+fmt(Math.abs(tzDiff))+' 小时':'两地实际偏移相同')}</p>
-        <p style="color:var(--text-muted);font-size:13px;">时区按所选 IANA 名称与航班日期自动处理夏令时；夏令时切换边界的重复/缺失当地时间会被拒绝。历史时区规则来自浏览器内置 IANA 数据。</p>
+        <p style="color:var(--text-muted);font-size:13px;">时区按所选 IANA 名称与航班日期自动处理夏令时；夏令时切换边界的重复/缺失当地时间会被拒绝。历史时区规则来自浏览器内置 IANA 数据。</p>${crossHtml}
       </div>`;
   }
   ToolBox.setResult('result',html);
@@ -473,13 +488,14 @@ function copyResult(){
   if(el) ToolBox.copyText(el.innerText, i18nText('msg583'));
 }
 
-// 设置默认日期为今天
+// 仅当日期字段为空时，按对应机场时区当天设置默认日期；不覆盖已有输入
 (function(){
-  var today = new Date();
-  var todayStr = today.getFullYear()+'-'+('0'+(today.getMonth()+1)).slice(-2)+'-'+('0'+today.getDate()).slice(-2);
-  document.getElementById('depDate').value = todayStr;
-  document.getElementById('arrDate').value = todayStr;
+  var depEl=document.getElementById('depDate'), arrEl=document.getElementById('arrDate');
+  var depZone=__tzRead('depTz'), arrZone=__tzRead('arrTz');
+  if(depEl && !depEl.value){depEl.value=(depZone&&__todayInZone(depZone))||__todayLocal();}
+  if(arrEl && !arrEl.value){arrEl.value=(arrZone&&__todayInZone(arrZone))||__todayLocal();}
 })();
+document.addEventListener('toolbox:langchange',calc);
 
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',calc);}else{calc();}
 </script>
@@ -509,7 +525,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     </a>
     <a href="fuel-consumption.html" class="related-tool-card">
       <span class="rt-icon">🔮</span>
-      <span class="rt-info"><span class="rt-name">燃油消耗估算</span><span class="rt-desc">按机型巡航耗油率与飞行距离或时间估算航段燃油消耗，含滑行与备份油量，适用于航班油耗核算</span></span>
+      <span class="rt-info"><span class="rt-name">燃油消耗估算</span><span class="rt-desc">按巡航耗油率与距离/时间估算航段油、滑行油与用户自设备份时间的简化总油量，仅作教学量级估算，不构成放…</span></span>
     </a>
     <a href="huoyun-uld-jizhuangqi-guige.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>

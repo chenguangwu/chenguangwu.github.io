@@ -194,7 +194,7 @@
     </a>
     <a href="fuel-consumption.html" class="related-tool-card">
       <span class="rt-icon">🔮</span>
-      <span class="rt-info"><span class="rt-name">燃油消耗估算</span><span class="rt-desc">按机型巡航耗油率与飞行距离或时间估算航段燃油消耗，含滑行与备份油量，适用于航班油耗核算</span></span>
+      <span class="rt-info"><span class="rt-name">燃油消耗估算</span><span class="rt-desc">按巡航耗油率与距离/时间估算航段油、滑行油与用户自设备份时间的简化总油量，仅作教学量级估算，不构成放…</span></span>
     </a>
     <a href="huoyun-uld-jizhuangqi-guige.html" class="related-tool-card">
       <span class="rt-icon">🚚</span>
@@ -206,7 +206,7 @@
     </a>
     <a href="runway-length.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
-      <span class="rt-info"><span class="rt-name">跑道长度计算</span><span class="rt-desc">根据机场海拔、气温与跑道坡度对基准起飞长度进行修正，计算实际所需跑道长度，用于飞行性能评估</span></span>
+      <span class="rt-info"><span class="rt-name">跑道长度计算</span><span class="rt-desc">跑道长度经验修正估算（教学示意）</span></span>
     </a>
   </div>
 </div>
@@ -293,6 +293,7 @@ function calcTool(){
             if(rl===''||!isFinite(WL)||WL<=0) errs.push('翼载荷 W/S 须为正数');
             if(errs.length){ToolBox.setResult('result','<p style="color:var(--danger)">请先修正：'+errs.join('；')+'。</p>');return;}
             const S=W/WL;
+            if(!isFinite(S)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 计算结果超出数值范围，请检查输入</p>');return;}
             const __g2=dataGrid([
                 [S.toFixed(2),'机翼面积 S (m²)'],
                 [(W/(WL*2)).toFixed(3), '翼载加倍时所需面积 (m²)'],
@@ -380,10 +381,15 @@ function __wing_area_from_loadingExtras(){
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#wing_area_from_loadingTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
+        rows: en?[
+            ['Wing area S (m²)', S.toFixed(2)],
+            ['Area required at 2× wing loading (m²)', (W/(WL*2)).toFixed(3)],
+            ['Wing loading / weight = 1/S (m⁻²)', (WL/W).toFixed(6)],
+            ['Square root of wing area √S (m)', Math.sqrt(S).toFixed(4)],
+        ]:[
             ['机翼面积 S (m²)', S.toFixed(2)],
             ['翼载加倍时所需面积 (m²)', (W/(WL*2)).toFixed(3)],
-            ['翼载/重量 (m⁻²)', (WL/W).toFixed(6)],
+            ['翼载/重量 ( = 1/S，m⁻²)', (WL/W).toFixed(6)],
             ['机翼面积平方根 (m)', Math.sqrt(S).toFixed(4)],
         ]
     });
@@ -419,6 +425,7 @@ function __walSweep(){
   var mults=[0.25,0.5,0.75,1,1.5,2,3];
   for(var i=0;i<mults.length;i++){
     var ww=W*mults[i], S=ww/WL;
+    if(!isFinite(ww)||!isFinite(S)||S<=0)return null;
     labels.push(String(Math.round(ww*10)/10));
     data.push(Math.round(S*100)/100);
     rows.push([String(Math.round(ww*10)/10), (Math.round(S*100)/100).toFixed(2), (Math.round(Math.sqrt(S)*1000)/1000).toFixed(3)]);
@@ -427,14 +434,14 @@ function __walSweep(){
 }
 function __walChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__walSweep(); if(!s)return;
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+  var s=__walSweep(); if(!s){var ce=document.getElementById('walChart'),te=document.getElementById('walTable');if(ce)ce.innerHTML='<p style="color:var(--text-muted);font-size:13px;">'+(en?'Invalid input: no chart available. Enter finite positive weight and wing loading.':'输入无效，暂无图表。请填写有限正数重量 W 与翼载荷 W/S。')+'</p>';if(te)te.innerHTML='<p style="color:var(--text-muted);font-size:13px;">'+(en?'Invalid input: no data table available.':'输入无效，暂无数据表。')+'</p>';return;}
   TBKit.chart.line('#walChart',{title:en?'Wing Area vs Weight (S = W/(W/S))':'机翼面积随重量变化 (S = W/(W/S))',labels:s.labels,series:[{name:en?'Wing area S (m²)':'机翼面积 S (m²)',data:s.data}]});
 }
 function __walTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__walSweep(); if(!s)return;
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+  var s=__walSweep(); if(!s){var te=document.getElementById('walTable');if(te)te.innerHTML='<p style="color:var(--text-muted);font-size:13px;">'+(en?'Invalid input: no data table available.':'输入无效，暂无数据表。')+'</p>';return;}
   TBKit.matrix.table('#walTable',{head:en?['Weight W (N)','Wing area S (m²)','√S (m)']:['重量 W (N)','机翼面积 S (m²)','面积平方根 √S (m)'],rows:s.rows});
 }
 

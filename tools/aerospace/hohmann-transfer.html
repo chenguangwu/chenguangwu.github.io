@@ -209,29 +209,45 @@ function getOrbitData(){
   var raw=function(id){return String(document.getElementById(id).value).trim();};
   var mu=Number(raw('mu')), rb=Number(raw('rb')), mode=document.getElementById('mode').value;
   var h1=Number(raw('h1')),h2=Number(raw('h2')),r1=Number(raw('r1')),r2=Number(raw('r2'));
-  var errs=[];
-  if(raw('mu')===''||!isFinite(mu)||mu<=0) errs.push('引力参数 μ 须为有限正数');
-  if(raw('rb')===''||!isFinite(rb)||rb<=0) errs.push('中心天体半径须为有限正数');
+  var codes=[];
+  if(raw('mu')===''||!isFinite(mu)||mu<=0) codes.push('badMu');
+  if(raw('rb')===''||!isFinite(rb)||rb<=0) codes.push('badRb');
   var a1,a2;
   if(mode==='altitude'){
-    if(raw('h1')===''||!isFinite(h1)||h1<0) errs.push('初始轨道高度须为非负数（0 km 贴地示意合法）');
-    if(raw('h2')===''||!isFinite(h2)||h2<0) errs.push('目标轨道高度须为非负数');
+    if(raw('h1')===''||!isFinite(h1)||h1<0) codes.push('badH1');
+    if(raw('h2')===''||!isFinite(h2)||h2<0) codes.push('badH2');
     a1=(rb+h1)*1000;a2=(rb+h2)*1000;
   } else {
-    if(raw('r1')===''||!isFinite(r1)||r1<=0) errs.push('初始轨道半径须为正数');
-    if(raw('r2')===''||!isFinite(r2)||r2<=0) errs.push('目标轨道半径须为正数');
+    if(raw('r1')===''||!isFinite(r1)||r1<=0) codes.push('badR1');
+    if(raw('r2')===''||!isFinite(r2)||r2<=0) codes.push('badR2');
     a1=r1*1000;a2=r2*1000;
-    if(!errs.length&&(a1<=rb*1000||a2<=rb*1000)) errs.push('轨道半径从质心算起，必须大于中心天体半径');
   }
-  if(!errs.length&&a1===a2) errs.push('初末轨道半径相同，无需转移；本工具不计算同轨道保持');
-  if(errs.length) return {error:errs};
+  if(codes.length) return {errors:codes};
+  if(!isFinite(a1)||!isFinite(a2)||a1<=0||a2<=0) return {errors:['badRadius']};
+  if(a1<=rb*1000||a2<=rb*1000) return {errors:['insideBody']};
+  if(a1===a2) return {errors:['sameOrbit']};
   return {mu:mu,rb:rb*1000,r1:a1,r2:a2,dir:a2>a1?'raise':'lower'};
+}
+function __hohErrText(code,en){
+  var m={
+    badMu:[en?'Gravitational parameter μ must be a finite positive number':'引力参数 μ 须为有限正数',en?'Gravitational parameter μ must be a finite positive number':'引力参数 μ 须为有限正数'],
+    badRb:[en?'Central body radius must be a finite positive number':'中心天体半径须为有限正数',en?'Central body radius must be a finite positive number':'中心天体半径须为有限正数'],
+    badH1:[en?'Initial orbit altitude must be finite and non-negative':'初始轨道高度须为非负有限数',en?'Initial orbit altitude must be finite and non-negative':'初始轨道高度须为非负有限数'],
+    badH2:[en?'Target orbit altitude must be finite and non-negative':'目标轨道高度须为非负有限数',en?'Target orbit altitude must be finite and non-negative':'目标轨道高度须为非负有限数'],
+    badR1:[en?'Initial orbit radius must be a finite positive number':'初始轨道半径须为有限正数',en?'Initial orbit radius must be a finite positive number':'初始轨道半径须为有限正数'],
+    badR2:[en?'Target orbit radius must be a finite positive number':'目标轨道半径须为有限正数',en?'Target orbit radius must be a finite positive number':'目标轨道半径须为有限正数'],
+    badRadius:[en?'Orbit radii must be finite positive values':'轨道半径须为有限正数',en?'Orbit radii must be finite positive values':'轨道半径须为有限正数'],
+    insideBody:[en?'Orbit radius is measured from the center of mass and must exceed the central body radius':'轨道半径从质心算起，必须大于中心天体半径',en?'Orbit radius is measured from the center of mass and must exceed the central body radius':'轨道半径从质心算起，必须大于中心天体半径'],
+    sameOrbit:[en?'Initial and target orbit radii are equal; no transfer is needed and station-keeping is not calculated':'初末轨道半径相同，无需转移；本工具不计算同轨道保持',en?'Initial and target orbit radii are equal; no transfer is needed and station-keeping is not calculated':'初末轨道半径相同，无需转移；本工具不计算同轨道保持']
+  };
+  var v=m[code]||[en?'Invalid input':'输入无效',en?'Invalid input':'输入无效'];
+  return en?v[0]:v[1];
 }
 function isEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}return /^en/i.test(document.documentElement.lang||'');}
 function calc(){
   var en=isEn();
   var d=getOrbitData();
-  if(d.error){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please fix: ':'请先修正：')+d.error.join(en?'; ':'；')+(en?'.':'。')+'</p>';document.getElementById('hohmannChart').innerHTML='';document.getElementById('hohmannTable').innerHTML='';return;}
+  if(d.errors){var msgs=d.errors.map(function(c){return __hohErrText(c,en);});document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please fix: ':'请先修正：')+msgs.join(en?'; ':'；')+(en?'.':'。')+'</p>';document.getElementById('hohmannChart').innerHTML='';document.getElementById('hohmannTable').innerHTML='';return;}
   var v1=Math.sqrt(d.mu/d.r1),v2=Math.sqrt(d.mu/d.r2),a=(d.r1+d.r2)/2;
   var raw1=v1*(Math.sqrt(2*d.r2/(d.r1+d.r2))-1);
   var raw2=v2*(1-Math.sqrt(2*d.r1/(d.r1+d.r2)));
@@ -293,6 +309,7 @@ function resetForm(){
   toggleMode();calc();
 }
 function copyResult(){var t=document.getElementById('result').innerText;if(t)ToolBox.copyText(t);}
+document.addEventListener('toolbox:langchange',calc);
 if(document.readyState&&document.readyState!=='loading'){calc();}else{document.addEventListener('DOMContentLoaded',calc);}
 </script>
 <!-- 相关工具 -->
