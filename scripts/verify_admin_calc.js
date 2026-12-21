@@ -225,7 +225,7 @@ const CASES = [
   expect: ["TRHIST OK"],
   ref: "历史快照保存完整有序行程（__tbTrips：城市/类别/天数/夜数）；回放先重建行程明细再统一重算；旧记录缺行程明细时明确提示无法完整恢复。"
 }
-
+,{ slug:"admin/free-slot-finder", inputs:{}, clicks:["participants=[{name:'A',busy:'23:00-次日01:00'}];document.getElementById('workStart').value='22:00';document.getElementById('workEnd').value='06:00';document.getElementById('duration').value='30';document.getElementById('buffer').value='0';findSlots();document.getElementById('__tbProbe').textContent=document.getElementById('slotResult').textContent;"], expect:["22:00","2 个共同空闲候选","01:00"], forbidden:["23:00-次日01:00（60"], ref:"混合跨日写法 23:00-次日01:00 必须映射到 23:00–25:00，空闲为 22:00–23:00、次日01:00–06:00；旧正则不支持终点带次日标记会整段判无法识别。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

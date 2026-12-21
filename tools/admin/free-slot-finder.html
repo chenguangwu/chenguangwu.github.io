@@ -160,7 +160,7 @@
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="手工录入每位参与人的忙碌区间，合并后列出共同空闲候选；仅依据手填数据，不连接日历服务。">Merge manually entered busy intervals and find common free slots with buffers and overnight work windows; no calendar connection.</p>
 <div class="formula-box"><div class="formula-title">📐 计算口径</div>
 <div class="formula-eq">工作窗口 [工作开始, 工作结束)；若结束 ≤ 开始则视为跨天（结束 +24h）。忙碌区间写为 HH:MM-HH:MM，多个用逗号分隔；结束 ≤ 开始按跨天处理。合并所有参与人的忙碌区间，各自前后加缓冲，再与工作窗口求交集；剩余间隙 ≥ 会议时长即候选。相邻/相接的忙碌区间合并，不产生零间隔候选。</div>
-<div class="formula-desc">仅判断手填时间区间，不读取真实日历、不处理请假/临时变更/时区换算；跨天只表示同一工作窗口延伸到次日，不自动拆分日期。</div></div>
+<div class="formula-desc">仅判断手填时间区间，不读取真实日历、不处理请假/临时变更/时区换算；跨天只表示同一工作窗口延伸到次日，不自动拆分日期。跨午夜忙碌可用「23:00-次日01:00」或「次日01:00-02:00」明确归属到次日；无标记且结束不晚于开始时按跨午夜顺延一天。缓冲在映射后统一加在忙碌前后，再与工作窗口求交集（超出窗口部分裁剪）。</div></div>
 <div class="input-row">
 <div><label for="meetingDate">会议日期</label><input type="date" id="meetingDate"></div>
 <div><label for="tz">显示时区</label><select id="tz"><option value="UTC+8" selected>UTC+8（北京时间）</option><option value="UTC+0">UTC+0</option><option value="UTC+9">UTC+9</option><option value="UTC-5">UTC-5</option></select></div>
@@ -238,7 +238,7 @@ function renderParticipants(){
   participants.forEach(function(p,i){
     html+='<div class="input-row" style="align-items:flex-end;">'+
       '<div style="flex:1"><label>参与人 '+(i+1)+'</label><input type="text" value="'+esc(p.name)+'" oninput="participants['+i+'].name=this.value" aria-label="参与人姓名"></div>'+
-      '<div style="flex:2"><label>忙碌时段（09:30-10:30；跨天用「次日01:00-02:00」；留空=全天可用）</label><input type="text" value="'+esc(p.busy)+'" oninput="participants['+i+'].busy=this.value" placeholder="09:30-10:30, 14:00-15:00" aria-label="忙碌时段"></div>'+
+      '<div style="flex:2"><label>忙碌时段（09:30-10:30；跨午夜可写 23:00-次日01:00 或 次日01:00-02:00；留空=全天可用）</label><input type="text" value="'+esc(p.busy)+'" oninput="participants['+i+'].busy=this.value" placeholder="09:30-10:30, 14:00-15:00" aria-label="忙碌时段"></div>'+
       '<div style="flex:0 0 auto"><button class="btn danger" type="button" onclick="removeParticipant('+i+')">删除</button></div></div>';
   });
   box.innerHTML=html;
@@ -248,12 +248,13 @@ function removeParticipant(i){participants.splice(i,1);if(!participants.length)p
 function parseBusy(text){
   var out=[],errs=[];
   String(text||'').split(/[,，;；\n]+/).map(function(s){return s.trim();}).filter(Boolean).forEach(function(tok){
-    var m=/^(次日|D\+1|\+1)?\s*(\d{1,2}:\d{2})\s*[-~至]\s*(\d{1,2}:\d{2})$/.exec(tok);
-    if(!m){errs.push('无法识别「'+tok+'」，请写成 HH:MM-HH:MM；跨天请写「次日01:00-02:00」');return;}
-    var off=m[1]?1440:0;
-    var s0=toMin(m[2]),e0=toMin(m[3]);
+    var m=/^(次日|D\+1|\+1)?\s*(\d{1,2}:\d{2})\s*[-~至]\s*(次日|D\+1|\+1)?\s*(\d{1,2}:\d{2})$/.exec(tok);
+    if(!m){errs.push('无法识别「'+tok+'」，请写成 HH:MM-HH:MM；跨午夜可写 23:00-次日01:00 或 次日01:00-02:00');return;}
+    var offS=m[1]?1440:0, hasStart=!!m[1], hasEnd=!!m[3];
+    var s0=toMin(m[2]),e0=toMin(m[4]);
     if(s0===null||e0===null){errs.push('时间「'+tok+'」不合法（须为 00:00–23:59）');return;}
-    var s=s0+off,e=e0+off;
+    var off=offS||(hasEnd?0:0);
+    var s=s0+offS,e=e0+(hasEnd?1440:offS);
     if(e<=s)e+=1440;
     out.push([s,e]);
   });
