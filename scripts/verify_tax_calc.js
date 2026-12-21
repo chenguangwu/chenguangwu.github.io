@@ -417,8 +417,8 @@ const CASES = [
   {
     "slug": "tax/payroll-tax",
     "inputs": { "w": "20000", "er": "0.15", "ee": "0.05" },
-    "expect": ["19000.00 员工实得 (元)", "23000.00 单位用工成本 (元)"],
-    "ref": "T-N15（2026-11-16）：员工扣款 = w×雇员率 = 20000×0.05 = 1000；员工实得 = 20000−1000 = 19000.00；单位用工成本 = 20000×(1+0.15) = 23000.00。旧实现「税后实得 = w − w×(雇主率+雇员率)」= 16000，把雇主缴费也从员工工资里扣掉。默认 10000/0.2/0.08 ⇒ 9200/12000，两锚均失配。"
+    "expect": ["19000.00 仅扣除所填雇员费率后的金额 (元)", "23000.00 工资 + 所填雇主缴费（未含其他成本） (元)"],
+    "ref": "T-N15 口径重写：所填雇员费率扣款 = 20000×0.05 = 1000，仅扣所填雇员费率后金额 = 19000.00；工资加所填雇主缴费（未含其他成本）= 23000.00。标签限定为按所填费率的简化测算，不再宣称完整员工实得或单位用工总成本。默认 10000/0.2/0.08 ⇒ 9200/12000，两锚均失配。"
   },
   {
     "slug": "tax/payroll-tax",
@@ -470,9 +470,9 @@ const CASES = [
       "r": "42"
     },
     "expect": [
-      " (元) 0.004200 税率小数形式 88.2"
+      "17.64 年房产税额 (元) 1.47 月均房产税 (元) 0.420000 税率小数形式 88.20 五年累计税额 (元)"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"base\":\"42\",\"r\":\"42\"}，输出区含「 (元) 0.004200 税率小数形式 88.2」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "税率小数修正：base=42、r=42% → 年税 42×42%=17.64，月均 1.47，税率小数 0.420000（旧实现重复除 100 显示 0.004200）；五年累计 88.20。默认 800000/1.2 → 9600/800/0.012，旧锚失配。"
   },
   {
     "slug": "tax/social-security-tax",
@@ -492,9 +492,9 @@ const CASES = [
       "u": "42"
     },
     "expect": [
-      " 税额 (万元) 147.00"
+      "0.176400 税额 (万元) 1764.00 月均税额（即本期 T） (元)"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"q\":\"42\",\"u\":\"42\"}，输出区含「 税额 (万元) 147.00」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "q=42、u=42（默认按月输入）→ 本期税额 T=1764.00、税额(万元)=0.176400；按月输入时月均即本期 T=1764.00（旧实现无论期间固定 ÷12 显示 147.00），12 个月简单年化为 21168.00。"
   },
   {
     "slug": "tax/stamp-duty",
@@ -573,12 +573,12 @@ const CASES = [
     "slug": "tax/vat-output",
     "inputs": {
       "s": "42",
-      "r": "42"
+      "r": "0.42"
     },
     "expect": [
-      "税额 T (元) 41.0233 不含税销售额 4200"
+      "17.64 销项税额 T (元) 42.0000 不含税销售额 (元)（即输入 s） 42.00 销项税/销售额 (%)（未扣进项） 59.64 价税合计 (元)"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"s\":\"42\",\"r\":\"42\"}，输出区含「税额 T (元) 41.0233 不含税销售额 4200」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "s=42 为不含税销售额、r=0.42：销项税=17.64、不含税销售额直接等于输入 42.0000（旧实现 T/(1+r)=41.0233）、比例 42.00%、价税合计 59.64；默认 10000/0.13 → 1300/10000/13%/11300，旧锚不命中。"
   },
   {
     "slug": "tax/withholding-tax",
@@ -735,8 +735,8 @@ const CASES = [
 
   { slug: "tax/rfc-validator",
     inputs: { input: "ABC010101AB9" },
-    expect: ["✅ RFC 有效"],
-    ref: "公司 RFC 12 位：ABC010101AB 的校验和 431%11=2 ⇒ 校验位 9；旧实现把 12 位当「无校验位」直接判格式有效，现统一按末位校验位计算。" },
+    expect: ["✅ 已通过本工具格式及校验位检查（不代表 SAT 登记、当前有效性或主体身份已被验证）"],
+    ref: "公司 RFC 12 位：ABC010101AB 的校验和 431%11=2 ⇒ 校验位 9；旧实现把 12 位当「无校验位」直接判格式有效，现统一按末位校验位计算；结论限定为通过本工具格式及校验位检查，不宣称「RFC 有效」。" },
   { slug: "tax/rfc-validator",
     inputs: { input: "ABC010101AB9" },
     clicks: ["validate();var t=String(document.getElementById('output').innerHTML);document.getElementById('__tbProbe').textContent='RFCHH '+((t.indexOf('同音码（homonimia，2 位）：<\/strong>AB')>=0&&t.indexOf('同音字位')<0)?'OK':'BAD');"],
@@ -747,8 +747,8 @@ const CASES = [
 
   { slug: "tax/rfc-validator",
     inputs: { input: "ABCD010101AB0" },
-    expect: ["✅ RFC 有效"],
-    ref: "个人 RFC 13 位：ABCD010101AB 校验和 594%11=0 ⇒ 校验位 0；旧校验函数只按 12 位权重计算，个人 RFC 必错，现权重随主体长度自适应。" },
+    expect: ["✅ 已通过本工具格式及校验位检查（不代表 SAT 登记、当前有效性或主体身份已被验证）"],
+    ref: "个人 RFC 13 位：ABCD010101AB 校验和 594%11=0 ⇒ 校验位 0；旧校验函数只按 12 位权重计算，个人 RFC 必错，现权重随主体长度自适应；结论限定为通过本工具格式及校验位检查，不宣称「RFC 有效」。" },
 
   { slug: "tax/rfc-validator",
     inputs: { input: "ABC010230AB3" },
@@ -827,6 +827,76 @@ const CASES = [
     expect: ["GST816B OK"],
     ref: "第816批：无效输入不写历史、禁用当前导出，删除有效性文本二值趋势。"
   }
+  ,{ slug: "tax/payroll-tax", inputs: { w: "10000", er: "-0.1", ee: "0.08" },
+    clicks: ["var recs=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){recs.push('export');},diffBox:function(){}},history:{record:function(r){recs.push(r);},mount:function(){},last:function(){return recs.length?recs[recs.length-1]:null;},list:function(){return recs;}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};document.getElementById('payroll_taxTable').innerHTML='STALE';document.getElementById('ptChart').innerHTML='STALE';calcTool();__payroll_taxExtras();__ptChart();__payroll_taxExport();var r=String(document.getElementById('result').innerHTML);var ok=window.__payroll_taxValid===false&&document.getElementById('payroll_taxTable').innerHTML===''&&document.getElementById('ptChart').innerHTML===''&&recs.length===0&&r.indexOf('不能为负')>=0;document.getElementById('__tbProbe').textContent='PAYINV '+(ok?'OK':'BAD '+recs.length+' '+r.slice(0,80));"],
+    expect: ["PAYINV OK"],
+    ref: "负费率主结果报错；辅助明细、图表、导出与历史共用 __payroll_taxValid：无效时清空旧表和旧图、不写历史、导出守卫拦截（旧实现明细仍按负费率计算并写历史）。" }
+  ,{ slug: "tax/payroll-tax", inputs: { w: "10000", er: "0.2", ee: "0" },
+    expect: ["2000.00 工薪税合计 T (元) 0.2000 合计费率 0.00 所填雇员费率扣款 (元) 10000.00 仅扣除所填雇员费率后的金额 (元) 12000.00 工资 + 所填雇主缴费（未含其他成本） (元)"],
+    ref: "雇员费率 0 为合法非负边界：T=10000×0.2=2000，按所填雇员费率扣款 0，仅扣所填雇员费率后金额 10000，工资加所填雇主缴费 12000；不得把合法 0 当空值。" }
+
+  ,{ slug: "tax/specific-duty", inputs: { q: "250", u: "8", period: "year" },
+    expect: ["2000.00 本期税额 T (元) 0.200000 税额 (万元) 166.67 按年输入的简单月均（T÷12） (元) 2000.00 年税额（按年输入的合计） (元)"],
+    ref: "按年输入：本期税额 T=250×8=2000，简单月均=T÷12=166.67，年税额=2000；不再把同一 T 同时当月额和年额（默认按月输入则月均=2000、年化=24000）。" }
+  ,{ slug: "tax/specific-duty", inputs: { q: "100", u: "5", period: "year" },
+    clicks: ["var recs=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){recs.push('export');},diffBox:function(){}},history:{record:function(r){recs.push(r);},mount:function(){},last:function(){return recs.length?recs[recs.length-1]:null;},list:function(){return recs;}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};calcTool();var rec=recs.length?recs[recs.length-1]:null;var n1=recs.length;var ok1=rec&&rec.period==='year'&&window.__specific_dutyValid===true;document.getElementById('specific_dutyTable').innerHTML='STALE';document.getElementById('spdChart').innerHTML='STALE';document.getElementById('q').value='-1';calcTool();__specific_dutyExport();var r=String(document.getElementById('result').innerHTML);var ok2=window.__specific_dutyValid===false&&document.getElementById('specific_dutyTable').innerHTML===''&&document.getElementById('spdChart').innerHTML===''&&recs.length===n1&&r.indexOf('须为非负有限数值')>=0;document.getElementById('__tbProbe').textContent='SDINV '+((ok1&&ok2)?'OK':'BAD '+JSON.stringify(rec)+' n='+recs.length+'/'+n1+' r='+r.slice(0,60));"],
+    expect: ["SDINV OK"],
+    ref: "合法按年结果写入历史须带 period='year' 以恢复期间；改为 q=-1 非法后清空旧明细与旧图、不写新历史、导出被守卫拦截。" }
+
+  ,{ slug: "tax/social-security-tax", inputs: { b: "10000", r: "-0.1" },
+    clicks: ["var recs=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){recs.push('export');},diffBox:function(){}},history:{record:function(r){recs.push(r);},mount:function(){},last:function(){return recs.length?recs[recs.length-1]:null;},list:function(){return recs;}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};document.getElementById('social_security_taxTable').innerHTML='STALE';document.getElementById('sstChart').innerHTML='STALE';calcTool();__social_security_taxExtras();__sstChart();__social_security_taxExport();var r=String(document.getElementById('result').innerHTML);var ok=window.__social_security_taxValid===false&&document.getElementById('social_security_taxTable').innerHTML===''&&document.getElementById('sstChart').innerHTML===''&&recs.length===0&&r.indexOf('须为非负有限数值')>=0;document.getElementById('__tbProbe').textContent='SOCINV '+(ok?'OK':'BAD '+recs.length+' '+r.slice(0,80));"],
+    expect: ["SOCINV OK"],
+    ref: "负费率主结果报错；辅助明细、图表、导出与历史共用 __social_security_taxValid：无效时清空旧表和旧图、不写历史、导出拦截（旧实现明细仅看有限值仍计算负缴费）。" }
+  ,{ slug: "tax/social-security-tax", inputs: { b: "0", r: "0.18" },
+    expect: ["0.00 社保费（单方估算） T (元) 0.00 基数 + 所填缴费（单方估算，非完整用工成本） (元)"],
+    ref: "缴费基数 0 为合法边界：单方估算缴费 0.00，基数加所填缴费 0.00；结果标签明确为单方估算而非完整用工总成本，不得把 0 当空值。" }
+
+  ,{ slug: "tax/vat-output", inputs: { s: "10000", r: "1.5" },
+    clicks: ["var recs=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){recs.push('export');},diffBox:function(){}},history:{record:function(r){recs.push(r);},mount:function(){},last:function(){return recs.length?recs[recs.length-1]:null;},list:function(){return recs;}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};document.getElementById('vat_outputTable').innerHTML='STALE';document.getElementById('voChart').innerHTML='STALE';calcTool();__vat_outputExtras();__voChart();__vat_outputExport();var r=String(document.getElementById('result').innerHTML);var ok=window.__vat_outputValid===false&&document.getElementById('vat_outputTable').innerHTML===''&&document.getElementById('voChart').innerHTML===''&&recs.length===0&&r.indexOf('税率 r 须在 0–1 之间')>=0;document.getElementById('__tbProbe').textContent='VATINV '+(ok?'OK':'BAD '+recs.length+' '+r.slice(0,80));"],
+    expect: ["VATINV OK"],
+    ref: "税率 1.5（150%）超出 0–1：主卡报错，辅助明细/图表清空旧值，历史不写，导出被拦截；旧实现仅有限性守卫会照算 150%。" }
+  ,{ slug: "tax/vat-output", inputs: { s: "", r: "0.13" },
+    clicks: ["var recs=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){recs.push('export');},diffBox:function(){}},history:{record:function(r){recs.push(r);},mount:function(){},last:function(){return recs.length?recs[recs.length-1]:null;},list:function(){return recs;}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};document.getElementById('vat_outputTable').innerHTML='STALE';calcTool();__vat_outputExtras();var ok1=window.__vat_outputValid===false&&document.getElementById('vat_outputTable').innerHTML==='';document.getElementById('s').value='10000';document.getElementById('r').value='-1';calcTool();__vat_outputExtras();var r=String(document.getElementById('result').innerHTML);var ok2=window.__vat_outputValid===false&&document.getElementById('vat_outputTable').innerHTML===''&&(r.indexOf('不能为负值')>=0||r.indexOf('税率 r 须在 0–1 之间')>=0);document.getElementById('__tbProbe').textContent='VATINV2 '+((ok1&&ok2)?'OK':'BAD');"],
+    expect: ["VATINV2 OK"],
+    ref: "空销售额与非空但负税率两种非法态均中止并清空旧明细，不能把空值当 0、负税率当合法数字。" }
+  ,{ slug: "tax/vat-output", inputs: { s: "0", r: "0.13" },
+    expect: ["0.00 销项税额 T (元) 0.0000 不含税销售额 (元)（即输入 s） 不适用（销售额为 0） 销项税/销售额 (%)（未扣进项） 0.00 价税合计 (元)"],
+    ref: "不含税销售额为 0 合法：销项税 0、不含税销售额即输入 0.0000、比例 0/0 标不适用、价税合计 0；旧实现用 max(s,1e-9) 或 T/(1+r) 会给出错误比例/金额。" }
+
+  ,{ slug: "tax/property-tax", inputs: { base: "800000", r: "101" },
+    clicks: ["var recs=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){recs.push('export');},diffBox:function(){}},history:{record:function(r){recs.push(r);},mount:function(){},last:function(){return recs.length?recs[recs.length-1]:null;},list:function(){return recs;}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};document.getElementById('property_taxTable').innerHTML='STALE';document.getElementById('ptxChart').innerHTML='STALE';calcTool();__property_taxExtras();__ptxChart();__property_taxExport();var r=String(document.getElementById('result').innerHTML);var ok1=window.__property_taxValid===false&&document.getElementById('property_taxTable').innerHTML===''&&document.getElementById('ptxChart').innerHTML===''&&recs.length===0&&r.indexOf('税率须在 0–100% 之间')>=0;document.getElementById('base').value='-1';document.getElementById('r').value='1.2';calcTool();__property_taxExtras();var ok2=window.__property_taxValid===false&&document.getElementById('property_taxTable').innerHTML==='';document.getElementById('__tbProbe').textContent='PTXINV '+((ok1&&ok2)?'OK':'BAD');"],
+    expect: ["PTXINV OK"],
+    ref: "税率 101% 与负计税余值均非法：主卡报错，辅助明细/图表清空旧值，历史不写，导出被拦截；旧实现明细仅查有限值仍照算并写历史。" }
+  ,{ slug: "tax/property-tax", inputs: { base: "0", r: "1.2" },
+    expect: ["0.00 年房产税额 (元) 0.00 月均房产税 (元) 0.012000 税率小数形式 0.00 五年累计税额 (元)"],
+    ref: "计税余值 0 合法：年税/月均/五年累计均 0.00，税率小数正确为 1.2÷100=0.012000（旧实现再除 100 显示 0.000120）。" }
+
+  ,{ slug: "tax/break-even-taxable", inputs: { target: "750000", deduct: "0", r: "100" },
+    clicks: ["var recs=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){recs.push('export');},diffBox:function(){}},history:{record:function(r){recs.push(r);},mount:function(){},last:function(){return recs.length?recs[recs.length-1]:null;},list:function(){return recs;}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};document.getElementById('break_even_taxableTable').innerHTML='STALE';document.getElementById('betChart').innerHTML='STALE';calcTool();__break_even_taxableExtras();__betChart();__break_even_taxableExport();var r=String(document.getElementById('result').innerHTML);var ok1=window.__break_even_taxableValid===false&&document.getElementById('break_even_taxableTable').innerHTML===''&&document.getElementById('betChart').innerHTML===''&&recs.length===0&&r.indexOf('税率须在 0–100%（不含 100%）之间')>=0;document.getElementById('r').value='25';document.getElementById('target').value='-1';calcTool();__break_even_taxableExtras();var ok2=window.__break_even_taxableValid===false&&document.getElementById('break_even_taxableTable').innerHTML==='';document.getElementById('__tbProbe').textContent='BETINV '+((ok1&&ok2)?'OK':'BAD');"],
+    expect: ["BETINV OK"],
+    ref: "税率 100%（1−r=0）与负目标税后均非法：主卡报错，辅助明细/图表清空旧值、不写历史、导出拦截；旧实现明细仅查有限值仍除零/照算。" }
+  ,{ slug: "tax/break-even-taxable", inputs: { target: "750000", deduct: "100000", r: "25" },
+    expect: ["966666.67 所需税前总收入 866666.67 应税所得（max(税前总收入−固定扣除, 0)） 216666.67 应纳税额 750000.00 反算税后所得"],
+    ref: "目标税后 750000、固定税前扣除 100000、税率 25%：税前总收入=(750000−100000×0.25)/(1−0.25)=966666.67；应税所得=866666.67；税=216666.67；反算税后=750000.00。旧实现误算 1133333 与少 13.3 万。" }
+
+  ,{ slug: "tax/capital-gains-tax", inputs: { sell: "150000", cost: "100000", r: "150" },
+    clicks: ["var recs=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){recs.push('export');},diffBox:function(){}},history:{record:function(r){recs.push(r);},mount:function(){},last:function(){return recs.length?recs[recs.length-1]:null;},list:function(){return recs;}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};document.getElementById('capital_gains_taxTable').innerHTML='STALE';document.getElementById('cgtChart').innerHTML='STALE';calcTool();__capital_gains_taxExtras();__cgtChart();__capital_gains_taxExport();var r=String(document.getElementById('result').innerHTML);var ok1=window.__cgtValid===false&&document.getElementById('capital_gains_taxTable').innerHTML===''&&document.getElementById('cgtChart').innerHTML===''&&recs.length===0&&r.indexOf('税率须在 0–100% 之间')>=0;document.getElementById('r').value='20';document.getElementById('sell').value='-1';calcTool();__capital_gains_taxExtras();var ok2=window.__cgtValid===false&&document.getElementById('capital_gains_taxTable').innerHTML==='';document.getElementById('sell').value='150000';document.getElementById('r').value='-1';calcTool();__capital_gains_taxExtras();var ok3=window.__cgtValid===false&&document.getElementById('capital_gains_taxTable').innerHTML==='';document.getElementById('__tbProbe').textContent='CGTINV '+((ok1&&ok2&&ok3)?'OK':'BAD');"],
+    expect: ["CGTINV OK"],
+    ref: "税率 150%、负售价与税率 −1 均非法：主卡报错，辅助明细/图表清空旧值、不写历史、导出拦截；旧实现 150% 仍生成明细并可能写历史。" }
+  ,{ slug: "tax/capital-gains-tax", inputs: { sell: "150000", cost: "100000", r: "0" },
+    expect: ["50000.00 资本利得（负值为亏损） 0.00 资本利得税 150000.00 税后到手"],
+    ref: "税率 0 合法边界：利得 50000.00、税 0.00、税后到手 150000.00；不能把合法 0% 当空值或非法。" }
+
+  ,{ slug: "tax/rfc-validator", inputs: { input: "ABC010101AB9" },
+    expect: ["按公历可为 1901 或 2001"],
+    ref: "两位年份 01 保留原值，同时按公历检验 1901 与 2001 两个候选世纪，不擅自按 30 分界推断真实世纪。" }
+  ,{ slug: "tax/rfc-validator", inputs: { input: "ABC010101AB9" },
+    expect: ["仅检查编码结构、YYMMDD 日期段的公历可行性及校验位"],
+    ref: "结果限制范围：仅检查格式、日期段公历可行性与校验位，不查询 SAT 登记，不代表身份或当前有效。" }
+  ,{ slug: "tax/rfc-validator", inputs: { input: "ABC010230AB3" },
+    expect: ["在任何世纪解释下都不是合法公历日期"],
+    ref: "2 月 30 日在 1930 与 2030 两个候选世纪下均非合法公历日期，失败提示明确日期无效。" }
+
 ];
 
 async function main() {
