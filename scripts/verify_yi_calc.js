@@ -157,7 +157,32 @@ const CASES = [
   clicks: ["var recs=[],mounted=null,ran=0;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},history:{list:function(){return[];},record:function(r){recs.push(r);},last:function(){return null;},mount:function(sel,cb){mounted=cb;}},matrix:{table:function(){}},chart:{line:function(){}}};__yiCastSeq=1;__yi_divinationRecord('问事',[{type:1,change:false}],'<p>SNAP</p>',1);var okRec=recs.length===1&&recs[0].question==='问事'&&recs[0].__lines.indexOf('\"type\"')>=0&&recs[0].__html.indexOf('SNAP')>=0;var orig=performDivination;performDivination=function(){ran++;};mounted({question:'旧问',__html:'<p>OLD</p>',__lines:'[]'});var q=document.getElementById('question').value==='旧问'&&document.getElementById('result').innerHTML.indexOf('OLD')>=0;mounted({question:'无快照'});var legacy=document.getElementById('result').innerHTML.indexOf('OLD')>=0;performDivination=orig;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/yi/yi-divination.html','utf8').indexOf('__yi_divinationRecord(question, lines, html, __castSeq)')>=0&&globalThis.__tbFs.readFileSync(process.cwd()+'/tools/yi/yi-divination.html','utf8').indexOf('该旧记录未保存完整六爻快照')>=0;document.getElementById('__tbProbe').textContent='YIHIST '+((okRec&&q&&ran===0&&legacy&&src)?'OK':'BAD R='+okRec+' Q='+q+' RAN='+ran+' L='+legacy+' S='+src);"],
   expect: ["YIHIST OK"],
   ref: "起卦历史在异步结果生成后才写入，记录包含问题、完整六爻 JSON 与结果快照 HTML；回放只渲染快照并恢复问题，不重新随机；旧摘要记录明确提示无法回放且不触发起卦。",
-},];
+},
+{
+  slug: "yi/bagua-viewer",
+  clicks: ["baguaSystem='houtian';showGua('乾');var h1=document.getElementById('guaDetail').innerHTML;setBaguaSystem('xiantian');var h2=document.getElementById('guaDetail').innerHTML;document.getElementById('__tbProbe').textContent='BGSYS '+((h1.indexOf('后天八卦（文王）')>=0&&h1.indexOf('方位：西北')>=0&&h2.indexOf('先天八卦（伏羲）')>=0&&h2.indexOf('方位：南')>=0)?'OK':'BAD H1='+h1.slice(0,160)+' H2='+h2.slice(0,160));"],
+  expect: ["BGSYS OK"],
+  ref: "先天/后天体系切换回归：后天体系乾卦必须显示文王体系且方位为西北；切回先天体系必须恢复伏羲体系且方位为南，防止图示/详情/数据源混用。"
+},
+{
+  slug: "yi/bagua-viewer",
+  clicks: ["globalThis.TBKit={util:{isEn:function(){return true;},exportTable:function(sel,fn){document.getElementById('__tbProbe').textContent='BGCSV '+sel+' '+fn+' '+document.querySelector('#bgHidden thead').textContent.replace(/\\s+/g,' ')+' '+document.querySelector('#bgHidden tbody').textContent.replace(/\\s+/g,' ').slice(0,260);}}};baguaSystem='houtian';__bgExport();"],
+  expect: ["bagua-trigrams-houtian.csv", "No. Name Symbol Nature", "Qian"],
+  ref: "英文导出回归：英文态导出表头/卦名/字段必须为英文且文件名随当前后天体系变化；旧实现英文导出仍输出中文卦名与中文表头。"
+},
+{
+  slug: "yi/64-gua",
+  clicks: ["document.documentElement.lang='en-US';selectedGua=GUA.find(function(g){return g.num===2;});renderDetail();renderList();var d=document.getElementById('guaDetail').innerHTML,l=document.getElementById('guaList').innerHTML;var han=/[\\u4e00-\\u9fff]/.test(d+l);var ok=d.indexOf('Hexagram 2 · Kun')>=0&&d.indexOf('Receptive and yielding')>=0&&d.indexOf('Upper trigram: ☷ Kun (Earth)')>=0&&l.indexOf('Hexagram 2')>=0&&l.indexOf('Kun')>=0&&!han;document.getElementById('__tbProbe').textContent='GUAEN '+(ok?'OK':'BAD han='+han+' D='+d.slice(0,160)+' L='+l.slice(0,160));"],
+  expect: ["GUAEN OK"],
+  ref: "六十四卦英文态动态结果回归：选坤卦后详情序号、卦名拼音、上下卦与主题说明必须全部英文渲染，列表第2项也须英文；旧实现硬编码「第N卦/上卦/卦辞/白话解读」且直接输出中文数据。"
+},
+{
+  slug: "yi/yi-divination",
+  clicks: ["var cbs=[];var oldSet=setTimeout;setTimeout=function(fn){cbs.push(fn);};ToolBox={showToast:function(){},escHtml:function(s){return String(s);}};document.getElementById('question').value='FIRSTQ';performDivination();document.getElementById('question').value='SECONDQ';performDivination();cbs[0]();var a=document.getElementById('result').innerHTML;cbs[1]();var b=document.getElementById('result').innerHTML;setTimeout=oldSet;var ok=a.indexOf('FIRSTQ')<0&&b.indexOf('SECONDQ')>=0&&b.indexOf('FIRSTQ')<0&&cbs.length===2;document.getElementById('__tbProbe').textContent='YISTALE '+(ok?'OK':'BAD A='+a.slice(0,80)+' B='+b.slice(0,120));"],
+  expect: ["YISTALE OK"],
+  ref: "异步竞态回归：连续发起两次起卦时，前一次 1.5s 定时回调必须按递增序号丢弃，不能覆盖后一次问题/结果；旧实现只在写历史时校验序号，旧回调仍会先渲染结果并恢复按钮状态。"
+}
+];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
