@@ -33,7 +33,7 @@ const CASES = [
 {
   "slug": "elderly/assessor-36",
   "inputs": {
-    "s1": "1"
+    "s1": "1", "s2": "0", "s3": "0", "s4": "0"
   },
   "expect": [
     "关注"
@@ -43,7 +43,7 @@ const CASES = [
 {
   "slug": "elderly/assessor-37",
   "inputs": {
-    "q1": "4"
+    "q1": "4", "q2": "5", "q3": "5", "q4": "5", "q5": "5"
   },
   "expect": [
     "均值4.80"
@@ -53,7 +53,7 @@ const CASES = [
 {
   "slug": "elderly/assessor-risk-1",
   "inputs": {
-    "e1": "2"
+    "e1": "2", "e2": "0", "e3": "0", "e4": "0", "e5": "0", "e6": "0", "e7": "0", "e8": "0"
   },
   "expect": [
     "加装夜灯和感应灯"
