@@ -117,7 +117,7 @@
     <h2 data-zh="⚡ 文案朗读时长">Copy Duration</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据字数和语速估算朗读时长，适合配音/广告/演讲">Estimate voice-over, ad or speech duration from word count and speaking rate</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">广告文案朗读时长估算<br>等效字数：中文/混合模式 = 汉字 + 数字串 + 英文单词；英文模式 = 英文单词 + 汉字 + 数字串（按单词边界统计，不再用字母数÷5 估算）<br>纯朗读(s) = 等效字数 ÷ 语速(字/分) × 60<br>停顿(s) = (段落数 − 1) × 每段停顿时间<br>总时长 = 纯朗读 + 停顿，先对总秒数四舍五入再拆分钟/秒；语速默认 240 字/分（可自定义 50–500）<br>15/30/60 秒建议字数 = 语速 ×（目标秒数 − 停顿秒数）÷ 60，向下取整；停顿达到目标时无建议字数<br>适配判定：≤目标秒数适合，略超 5 s 内建议精简</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">广告文案朗读时长估算<br>等效字数：中文/混合模式 = 汉字 + 数字串 + 英文单词；英文模式 = 英文单词 + 汉字 + 数字串（按单词边界统计，不再用字母数÷5 估算）<br>纯朗读(s) = 等效字数 ÷ 语速(字/分) × 60<br>停顿(s) = (段落数 − 1) × 每段停顿时间<br>总时长 = 纯朗读 + 停顿，先对总秒数四舍五入再拆分钟/秒；语速按语言分别取中文字/分（180/240/300）或英文词/分（130/150/180），可自定义 50–500；混合模式按中英语速比把英文词折算为等效中文字<br>15/30/60 秒建议字数 = 语速 ×（目标秒数 − 停顿秒数）÷ 60，向下取整；停顿达到目标时无建议字数<br>适配判定：≤目标秒数适合，略超 5 s 内建议精简</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：zhCount+numCount+Math.round(enCount÷2)；Math.round(enCount÷5)+zhCount+numCount；zhCount+numCount+Math.round(enCount÷5)">Key formulas: zhCount+numCount+Math.round(enCount÷2); Math.round(enCount÷5)+zhCount+numCount; zhCount+numCount+Math.round(enCount÷5)</p>
     </div>
 
@@ -222,7 +222,7 @@
       <tbody>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="朗读时长">Speech duration</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="时长 = 字数 × 字速(字/秒)">duration = chars × speech-rate (chars/s)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="时长 = 字数 ÷ 字速(字/秒)">duration = characters ÷ speaking rate (characters/s)</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">TTS Speech-Rate Convention</td>
         </tr>
         <tr>
@@ -254,6 +254,11 @@ var SPEEDS={
   slow:180,
   normal:240,
   fast:300
+};
+var SPEEDS_EN={
+  slow:130,
+  normal:150,
+  fast:180
 };
 var __copyDurationLast=null;
 
@@ -295,15 +300,23 @@ function calc(){
   var numCount=(text.match(/\d+(?:[.,]\d+)*/g)||[]).length;
   var paragraphs=text.split(/\n+/).filter(function(p){return p.trim();});
 
-  // 根据语言计算等效字数
-  var effectiveWords;
-  if(lang==='zh'){
-    effectiveWords=zhCount+numCount+enWords;
-  }else if(lang==='en'){
-    effectiveWords=enWords+zhCount+numCount;
+  // 语言选择必须改变语速与计量单位：中文按 180/240/300 字/分，英文按 130/150/180 词/分；
+  // 混合文本把英文词按中英语速比折算为中文等效字，避免用同一语速低估英文或高估中文。
+  var effectiveWords, speedUnit, rateZh=(type==='custom'?speed:SPEEDS[type]), rateEn=(type==='custom'?speed:SPEEDS_EN[type]);
+  if(lang==='en'){
+    effectiveWords=enWords+numCount+zhCount*0.6;
+    speed=(type==='custom')?rateEn:SPEEDS_EN[type];
+    speedUnit='词/分钟';
+  }else if(lang==='mixed'){
+    effectiveWords=zhCount+numCount+enWords*(rateZh/rateEn);
+    speed=rateZh;
+    speedUnit='中文等效字/分钟';
   }else{
     effectiveWords=zhCount+numCount+enWords;
+    speed=rateZh;
+    speedUnit='字/分钟';
   }
+  effectiveWords=Math.round(effectiveWords*100)/100;
 
   var baseSec=effectiveWords/speed*60;
   var pauseSec=paragraphs.length>1?(paragraphs.length-1)*pause:0;
@@ -327,13 +340,13 @@ function calc(){
   function statusFor(target){return totalSec<=target?'✅':'❌';}
   function pauseWarn(target){return pauseSec>=target?'（停顿已超出目标）':'';}
 
-  __copyDurationLast={timeStr:timeStr,totalSec:totalSec,baseSec:baseSec,pauseSec:pauseSec,effectiveWords:effectiveWords,speed:speed,lang:lang};
+  __copyDurationLast={timeStr:timeStr,totalSec:totalSec,baseSec:baseSec,pauseSec:pauseSec,effectiveWords:effectiveWords,speed:speed,speedUnit:speedUnit,lang:lang};
   const __g1='<div class="stat-grid">'+
     '<div class="stat-card"><div class="val">'+timeStr+'</div><div class="lbl">朗读时长</div></div>'+
     '<div class="stat-card"><div class="val">'+zhCount+'</div><div class="lbl">中文字数</div></div>'+
     '<div class="stat-card"><div class="val">'+effectiveWords+'</div><div class="lbl">等效字数</div></div>'+
     '</div>'+
-    '<p>语速：<strong>'+speed+'字/分钟</strong>（'+getSpeedName(type)+'）</p>'+
+    '<p>语速：<strong>'+speed+speedUnit+'</strong>（'+getSpeedName(type)+'）</p>'+
     '<p>段落数：<strong>'+paragraphs.length+'</strong>段，停顿时间：<strong>'+pauseSec.toFixed(1)+'秒</strong></p>'+
     '<p>纯朗读：<strong>'+(baseSec).toFixed(1)+'秒</strong>，含停顿：<strong>'+totalSec.toFixed(1)+'秒</strong></p>'+
 
@@ -357,7 +370,7 @@ function getSpeedName(type){
 function copyResult(){
   if(!__copyDurationLast){ToolBox.showToast('请先完成一次有效计算。','warning');return;}
   var r=__copyDurationLast;
-  ToolBox.copyText('朗读时长：'+r.timeStr+'（含停顿 '+r.pauseSec.toFixed(1)+'秒；纯朗读 '+r.baseSec.toFixed(1)+'秒） | 等效字数：'+r.effectiveWords+' | 语速：'+r.speed+'字/分', i18nText('msg304'));
+  ToolBox.copyText('朗读时长：'+r.timeStr+'（含停顿 '+r.pauseSec.toFixed(1)+'秒；纯朗读 '+r.baseSec.toFixed(1)+'秒） | 等效字数：'+r.effectiveWords+' | 语速：'+r.speed+r.speedUnit, i18nText('msg304'));
 }
 calc();
 ToolBox.initToolTheme();
