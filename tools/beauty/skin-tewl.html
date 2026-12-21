@@ -21,7 +21,9 @@
 .quiz-item{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;}
 .quiz-item .q-title{font-size:14px;font-weight:600;margin-bottom:10px;color:var(--heading);}
 .opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;}
-.opt-btn{width:100%;font:inherit;padding:10px;border:2px solid var(--border);border-radius:10px;cursor:pointer;text-align:center;font-size:13px;transition:all 0.2s;background:var(--card-bg);}
+.opt-btn{width:100%;font:inherit;padding:10px;border:2px solid var(--border);border-radius:10px;cursor:pointer;text-align:center;font-size:13px;transition:all 0.2s;background:var(--card-bg);display:flex;align-items:center;justify-content:center;gap:6px;}
+.opt-btn input{accent-color:var(--primary);margin:0;}
+.opt-btn:focus-within{outline:3px solid var(--primary);outline-offset:2px;}
 .opt-btn:focus-visible{outline:3px solid var(--primary);outline-offset:2px;}
 .opt-btn:hover{border-color:var(--primary);}
 .opt-btn.active{border-color:var(--primary);background:var(--bg-active);color:var(--primary);font-weight:600;}
@@ -236,22 +238,127 @@ const questions=[
   {q:'8. 每日饮水量约为？',
    opts:[{t:'不足500ml',s:4},{t:'500-1000ml',s:3},{t:'1000-1500ml',s:2},{t:'1500ml以上',s:1}]}
 ];
+
+const questionsEn=[
+  {q:'1. How soon does your face feel tight after washing without any skincare?',
+   opts:[{t:'Within 15 minutes',s:4},{t:'Within 30 minutes',s:3},{t:'Within 1 hour',s:2},{t:'More than 1 hour',s:1}]},
+  {q:'2. How soon does your skin feel dry in an air-conditioned or heated room?',
+   opts:[{t:'Within 30 minutes',s:4},{t:'Within 1 hour',s:3},{t:'In 2-3 hours',s:2},{t:'More than half a day',s:1}]},
+  {q:'3. Does your skin flake or peel easily?',
+   opts:[{t:'Often, in several areas',s:4},{t:'Occasionally, locally',s:3},{t:'Rarely',s:2},{t:'Never',s:1}]},
+  {q:'4. Do dryness and sensitivity worsen when seasons change?',
+   opts:[{t:'Markedly worse',s:4},{t:'Somewhat worse',s:3},{t:'Little change',s:2},{t:'No effect',s:1}]},
+  {q:'5. Do you need to reapply moisturizer during the day?',
+   opts:[{t:'Several times',s:4},{t:'Once',s:3},{t:'Occasionally',s:2},{t:'No',s:1}]},
+  {q:'6. How does your skin feel to the touch?',
+   opts:[{t:'Rough and dry',s:4},{t:'Slightly rough',s:3},{t:'Fairly smooth',s:2},{t:'Smooth and hydrated',s:1}]},
+  {q:'7. Do you feel stinging or redness when using skincare products?',
+   opts:[{t:'Frequent stinging',s:4},{t:'Occasional stinging',s:3},{t:'Rarely',s:2},{t:'Never',s:1}]},
+  {q:'8. How much water do you drink per day?',
+   opts:[{t:'Less than 500 ml',s:4},{t:'500-1000 ml',s:3},{t:'1000-1500 ml',s:2},{t:'More than 1500 ml',s:1}]}
+];
 let answers=new Array(questions.length).fill(null);
+function __twEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){}return false;}
+
 
 function renderQuiz(){
-  const __h0=questions.map((q,qi)=>`
-    <div class="quiz-item">
-      <div class="q-title">${q.q}</div>
-      <div class="opt-grid">
-        ${q.opts.map((o,oi)=>`<button type="button" class="opt-btn ${answers[qi]===oi?'active':''}" aria-pressed="${answers[qi]===oi}" onclick="selectOpt(${qi},${oi})">${o.t}</button>`).join('')}
+  const en=__twEn();
+  const qs=en?questionsEn:questions;
+  const __h0=qs.map((q,qi)=>`
+    <fieldset class="quiz-item" style="border:0;padding:0;margin:0 0 12px;">
+      <legend class="q-title" style="padding:0;">${q.q}</legend>
+      <div class="opt-grid" role="radiogroup" aria-label="${q.q.replace(/^\d+\.\s*/,'')}">
+        ${q.opts.map((o,oi)=>`<label class="opt-btn ${answers[qi]===oi?'active':''}"><input type="radio" name="tewl-q${qi}" value="${oi}" ${answers[qi]===oi?'checked':''} onchange="selectOpt(${qi},${oi})"><span>${o.t}</span></label>`).join('')}
       </div>
-    </div>
+    </fieldset>
   `).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('quizList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('quizList').innerHTML=__h0;
 }
 
 function selectOpt(qi,oi){
   answers[qi]=oi;
-  renderQuiz();
+  const radios=document.querySelectorAll('input[name="tewl-q'+qi+'"]');
+  if(!radios.length){renderQuiz();return;}
+  radios.forEach(function(r){r.checked=(Number(r.value)===oi);var lab=r.closest('.opt-btn');if(lab)lab.classList.toggle('active',r.checked);});
+}
+
+function calcScore(){
+  if(answers.some(a=>a===null)){
+    ToolBox.showToast(i18nText('toast.msg730'),'warning');
+    return;
+  }
+  const en=__twEn();
+  const qs=en?questionsEn:questions;
+  const totalScore=answers.reduce((s,ai,qi)=>{
+    return s+questions[qi].opts[ai].s;
+  },0);
+  const maxScore=questions.length*4;
+  const pct=totalScore/maxScore*100;
+
+  let level,color,gradeClass,advice;
+  if(totalScore<=12){
+    level=en?'Healthy barrier':'屏障健康';color='#065F46';gradeClass='grade-excellent';
+    advice=en?'The self-assessment suggests a healthy barrier and possibly normal water retention. Keep your current routine, sunscreen and basic moisturizing.':'自评提示屏障状态较好、锁水能力可能正常。继续保持当前护肤习惯，注意防晒和基础保湿即可。';
+  }else if(totalScore<=20){
+    level=en?'Mild loss':'轻度流失';color='#1D4ED8';gradeClass='grade-good';
+    advice=en?'The self-assessment suggests a possible mild tendency of water loss. Strengthen moisturizing with ceramides or hyaluronic acid and avoid over-cleansing.':'自评提示可能有轻微水分流失倾向。建议加强保湿，选择含神经酰胺、透明质酸的护肤品，避免过度清洁。';
+  }else if(totalScore<=26){
+    level=en?'Moderate loss':'中度流失';color='#92400E';gradeClass='grade-pass';
+    advice=en?'The self-assessment suggests a higher risk of barrier damage and possibly elevated water loss; whether TEWL is actually high needs an instrument measurement. Use repair products (squalane, panthenol), exfoliate less and seal in moisture.':'自评提示屏障受损风险较高，可能表现为水分流失偏多；是否 TEWL 偏高需用仪器测量确认。建议使用修复型护肤品（含角鲨烷、泛醇），减少去角质频率，加强封闭性保湿。';
+  }else{
+    level=en?'Severe loss':'重度流失';color='#B91C1C';gradeClass='grade-fail';
+    advice=en?'The self-assessment suggests a high risk of barrier damage with marked dryness, tightness or flaking; this is not a TEWL measurement. Stop irritating products, use a gentle repair cream and consult a dermatologist if needed.':'自评提示屏障受损风险高，可能出现明显干燥、紧绷或脱屑；这不等于 TEWL 测量结果。建议停用刺激性产品，使用温和修复霜，必要时咨询皮肤科医生。';
+  }
+  window.__twLastResult={score:totalScore,level:level,answers:answers.slice()};
+
+  document.getElementById('resultCard').style.display='block';
+
+  let html=`<div class="score-circle" style="border-color:${color};">
+    <span class="score" style="color:${color};">${totalScore}</span>
+    <span class="label" style="color:${color};">/ ${maxScore} ${en?'pts':'分'}</span>
+  </div>`;
+
+  html+=`<div style="text-align:center;margin:12px 0;">
+    <span class="grade-tag ${gradeClass}" style="font-size:16px;padding:8px 20px;">${level}</span>
+  </div>`;
+
+  html+=`<div class="tip-box tip-info" style="margin-top:12px;">
+    <strong>📋 ${en?'Assessment note':'评估说明'}：</strong>${advice}<br><span style="font-size:12px;">${en?'This result comes from a subjective questionnaire, not a TEWL instrument measurement or medical diagnosis. Seek medical care if symptoms are marked or worsening.':'本结果来自主观问卷，不是 TEWL 仪器测量或医学诊断；症状明显或持续加重时请就医。'}</span>
+  </div>`;
+
+  html+=`<h3 style="margin-top:16px;">📝 ${en?'Item-by-item analysis':'逐项分析'}</h3>`;
+  questions.forEach((q,qi)=>{
+    const ai=answers[qi];
+    const opt=q.opts[ai];
+    const optText=qs[qi].opts[ai].t;
+    const optColor=opt.s>=3?'var(--danger)':opt.s===2?'var(--warning)':'var(--success)';
+    html+=`<div class="bar-row">
+      <span class="bar-lbl" style="width:auto;flex:1;font-size:12px;">${qs[qi].q.replace(/^\d+\.\s*/,'').slice(0,en?42:20)}...</span>
+      <div style="width:${en?'150px':'120px'};text-align:right;font-size:12px;color:${optColor};font-weight:600;">${optText}</div>
+    </div>`;
+  });
+
+  html+=`<h3 style="margin-top:16px;">💡 ${en?'Skincare suggestions':'护肤建议'}</h3><div class="ref-card"><ul>`;
+  if(totalScore>12){
+    html+=`<li>${en?'Use a mild amino-acid cleanser and avoid soap-based cleansers':'使用温和氨基酸洁面，避免皂基洁面产品'}</li>`;
+    html+=`<li>${en?'Wash with water at 32-35°C; avoid water that is too hot':'洗脸水温控制在 32-35°C，避免过热'}</li>`;
+    html+=`<li>${en?'Apply moisturizer within 3 minutes after cleansing':'洁面后3分钟内涂抹保湿产品（黄金时间）'}</li>`;
+    html+=`<li>${en?'Choose a repair cream with ceramides, cholesterol and free fatty acids':'选择含神经酰胺、胆固醇、游离脂肪酸的修复霜'}</li>`;
+  }
+  if(totalScore>20){
+    html+=`<li>${en?'Pause exfoliants, glycolic acid and salicylic acid products':'暂停使用去角质产品、果酸、水杨酸等'}</li>`;
+    html+=`<li>${en?'Add occlusive moisture (petrolatum, squalane)':'增加封闭性保湿（凡士林、角鲨烷）'}</li>`;
+    html+=`<li>${en?'Use a humidifier indoors and keep humidity at 50%-60%':'室内使用加湿器，保持湿度 50%-60%'}</li>`;
+  }
+  html+=`<li>${en?'Drink 1500-2000 ml of water daily in small amounts':'每日饮水 1500-2000ml，少量多次'}</li>`;
+  html+=`<li>${en?'Sunscreen is the foundation of barrier protection all year round':'防晒是保护皮肤屏障的基础，全年必备'}</li>`;
+  html+=`</ul></div>`;
+
+  html+=`<div class="tip-box tip-warn" style="margin-top:12px;">
+    ⚠️ ${en?'This tool is for self-assessment reference only and is not medical advice. Consult a dermatologist for serious skin issues.':'本工具仅供自评参考，不构成医疗建议。如有严重皮肤问题，请咨询专业皮肤科医生。'}
+  </div>`;
+
+  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
+  document.getElementById('resultCard').scrollIntoView({behavior:'smooth'});
 }
 
 function calcScore(){
@@ -356,11 +463,12 @@ function __twExport(){
     });
     tbody.appendChild(tr);
   }
+  var __qs=en?questionsEn:questions;
   var totalScore=0;
   questions.forEach(function(q,qi){
     var opt=q.opts[answers[qi]];
     totalScore+=opt.s;
-    addRow(qi+1, q.q, opt.t, opt.s);
+    addRow(qi+1, __qs[qi].q, __qs[qi].opts[answers[qi]].t, opt.s);
   });
   var maxScore=questions.length*4;
   var pct=totalScore/maxScore*100;
@@ -379,6 +487,7 @@ function __twExport(){
 }
 
 renderQuiz();
+document.addEventListener('toolbox:langchange',function(){renderQuiz();if(document.getElementById('resultCard').style.display==='block'){try{calcScore();}catch(e){}}});
 </script>
 
 <!-- SEO 介绍区块 -->
