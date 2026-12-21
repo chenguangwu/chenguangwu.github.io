@@ -232,7 +232,7 @@
     </div>
 
     <!-- 文件加载 -->
-    <div class="file-drop" id="fileDrop" onclick="document.getElementById('audioFileInput').click()">
+    <div class="file-drop" id="fileDrop" role="button" tabindex="0" aria-label="加载音频文件" onclick="document.getElementById('audioFileInput').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('audioFileInput').click();}">
       <span>点击或拖拽音频文件到此处加载</span>
       <br><small style="color:var(--text-muted);">支持 MP3 / WAV / OGG / WebM / M4A 等格式</small>
       <input type="file" id="audioFileInput" accept="audio/*" onchange="handleFileLoad(event)" aria-label="选择音频文件">
@@ -344,7 +344,7 @@
       <ul class="intro-features">
         <li>浏览器内录音</li>
         <li>音量调节（0-200%）</li>
-        <li>播放速度调节（0.5-2.0x）</li>
+        <li>播放速度调节（0.25–2.0x）</li>
         <li>实时波形可视化</li>
         <li>多段录音管理</li>
         <li>导出原始 WebM/MP4 或离线渲染 WAV</li>
@@ -938,6 +938,9 @@ function setupAudioFromUrl(url, candidateBlob, seq, displayName) {
     if(mySeq !== loadSeq || currentAudio !== loadedAudio) return;
     loadPending = false;
     loadedBlob = null;
+    currentAudio = null;
+    isPlaying = false;
+    document.getElementById('btnPlay').textContent = '▶';
     syncRecorderControls();
     ToolBox.showToast(__arLabel('音频加载失败：格式不受支持或文件损坏；当前未保留可导出音频。','Audio load failed: unsupported format or corrupt file; no exportable audio is kept.'), 'error');
   });
@@ -1000,19 +1003,28 @@ function togglePlay() {
     }
     drawIdleWave();
   } else {
-    var played = currentAudio.play();
-    if (played && played.catch) {
-      played.catch(function(err){
-        isPlaying = false;
-        document.getElementById('btnPlay').textContent = '▶';
-        if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
-        drawIdleWave();
-        ToolBox.showToast(__arLabel('播放失败: ', 'Playback failed: ') + (err && err.message ? err.message : ''), 'error');
-      });
-    } else {
+    var audioAtPlay = currentAudio;
+    var playSeq = (window.__arPlaySeq || 0) + 1;
+    window.__arPlaySeq = playSeq;
+    function onPlayOk(){
+      if (window.__arPlaySeq !== playSeq || currentAudio !== audioAtPlay) return;
       isPlaying = true;
       document.getElementById('btnPlay').textContent = '⏸';
       if (analyser) startLiveWaveform(analyser);
+    }
+    function onPlayFail(err){
+      if (window.__arPlaySeq !== playSeq || currentAudio !== audioAtPlay) return;
+      isPlaying = false;
+      document.getElementById('btnPlay').textContent = '▶';
+      if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+      drawIdleWave();
+      ToolBox.showToast(__arLabel('播放失败: ', 'Playback failed: ') + (err && err.message ? err.message : ''), 'error');
+    }
+    var played = currentAudio.play();
+    if (played && played.then) {
+      played.then(onPlayOk).catch(onPlayFail);
+    } else {
+      onPlayOk();
     }
   }
 }
