@@ -273,7 +273,12 @@ function applyDefaults(){
   Object.keys(place).forEach(function(id){var el=document.getElementById(id);if(el)el.placeholder=place[id];});
 }
 
+function clearCalc1Output(includeHistory){
+  ['resultRefBar','calc_1Diff','calc_1Chart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+  if(includeHistory){['calc_1Table','calc_1Hist'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});}
+}
 function calc(){
+  window.__calc1Ok=false;
   var bounds=partBounds(document.getElementById('age').value);
   var ids=['head','armR','armL','front','back','legR','legL','perineum'];
   var entered=[];
@@ -291,12 +296,12 @@ function calc(){
   var result=document.getElementById('result');
   if(invalid.length||over.length){
     result.innerHTML='<div class="tip-box" style="color:var(--danger)">⚠ 各部位面积须为 0–'+Math.round(100)+' 之间的有效数值；超出该部位体表占比上限或含非法字符的行已标出，请修正后再计算。</div>';
-    saveState();return;
+    clearCalc1Output(false);saveState();return;
   }
-  if(total>100){result.innerHTML='<div class="tip-box" style="color:var(--danger)">⚠ 各部位烧伤面积合计超过 100%，请核对录入。</div>';saveState();return;}
+  if(total>100){result.innerHTML='<div class="tip-box" style="color:var(--danger)">⚠ 各部位烧伤面积合计超过 100%，请核对录入。</div>';clearCalc1Output(false);saveState();return;}
   if(!entered.length){
     result.innerHTML='<div class="tip-box tip-info">请填写各部位实际烧伤面积（%）后再计算；未填写的部位不计入总面积，体表占比仅作为该部位上限参考。</div>';
-    saveState();
+    clearCalc1Output(false);saveState();
     return;
   }
 
@@ -313,6 +318,7 @@ function calc(){
   }
 
   saveState();
+  window.__calc1Ok=true;
   const __g1=`
     <p>烧伤总面积 TBSA：<strong style="font-size:20px;">${total.toFixed(1)}</strong>%</p>
     <p>严重程度：<span class="grade-tag ${cls}">${level}</span></p>
@@ -329,6 +335,8 @@ function resetForm(){
   document.getElementById('weight').value = '';
   ['head','armR','armL','front','back','legR','legL','perineum'].forEach(function(id){document.getElementById(id).value='';});
   document.getElementById('result').innerHTML='';
+  clearCalc1Output(true);
+  window.__calc1Ok=false;
   applyDefaults();
   saveState();
 }
@@ -407,7 +415,7 @@ function __calc_1Render(keys,rk,en){
 }
 function __calc_1Extras(){
     if (typeof TBKit === 'undefined') return;
-    if (__calc_1_skip) return;
+    if (__calc_1_skip || !window.__calc1Ok) return;
     var snap=__calc_1Snap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -416,7 +424,6 @@ function __calc_1Extras(){
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__calc_1_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -430,7 +437,7 @@ function __calc_1Extras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__calc_1Score(res);
+    rec.__tbScore=1;
     TBKit.history.record(rec);
     __calc_1Render(keys,rk,en);
 }
