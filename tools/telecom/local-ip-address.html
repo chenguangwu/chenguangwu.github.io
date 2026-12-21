@@ -98,7 +98,7 @@ mark{background:rgba(255,107,53,.2);color:inherit;border-radius:2px;padding:0 2p
 <script src="../../js/tool-i18n.js" defer></script>
 <!-- TOOLBOX-I18N-SCRIPT -->
 <meta name="title-en" content="Local IP Address">
-<meta name="desc-en" content="Collect your local private IP addresses via WebRTC host candidates (no STUN) and flag mDNS-obfuscated ones.">
+<meta name="desc-en" content="Collect local private IP candidates via WebRTC host candidates (no STUN), dedupe by address and protocol, and flag mDNS addresses; results depend on browser pol">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/telecom/local-ip-address.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/telecom/local-ip-address.html">
@@ -123,7 +123,7 @@ mark{background:rgba(255,107,53,.2);color:inherit;border-radius:2px;padding:0 2p
 <meta property="og:site_name" content="ToolBox">
 
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"为什么需要点击按钮？","acceptedAnswer":{"@type":"Answer","text":"浏览器要求 WebRTC 由用户手势触发，页面加载后需手动点一次「收集本机地址」。"}},{"@type":"Question","name":"为什么显示 .local 结尾？","acceptedAnswer":{"@type":"Answer","text":"部分浏览器启用 mDNS 混淆，真实内网 IP 被替换成随机 .local 域名，属于隐私保护机制。"}},{"@type":"Question","name":"多网卡会显示多个吗？","acceptedAnswer":{"@type":"Answer","text":"会逐个列出所有 host candidate，包括蓝牙、虚拟网卡等产生的地址。"}}]}
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"为什么需要点击按钮？","acceptedAnswer":{"@type":"Answer","text":"浏览器要求 WebRTC 由用户手势触发，页面加载后需手动点一次「收集本机地址」；采集窗口约 3 秒，结束后自动关闭连接。"}},{"@type":"Question","name":"为什么显示 .local 结尾？","acceptedAnswer":{"@type":"Answer","text":"部分浏览器启用 mDNS 混淆，真实内网 IP 被替换成随机 .local 域名，属于隐私保护机制。"}},{"@type":"Question","name":"会列出所有网卡吗？","acceptedAnswer":{"@type":"Answer","text":"不会。浏览器可能按隐私策略隐藏、合并或延迟返回候选，且只采集约 3 秒；页面把本次观测到的 host candidate 按「地址+协议」去重后列出（忽略端口），不能据此判断物理网卡数量或完整网络接口。"}},{"@type":"Question","name":"这些地址会上传吗？","acceptedAnswer":{"@type":"Answer","text":"不会。地址只在本地浏览器内解析，最近一次成功结果保存在本机 localStorage；站点统一统计脚本不接收本工具采集的地址，换浏览器或清除站点数据后记录消失。"}}]}
 </script>
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
@@ -148,13 +148,13 @@ mark{background:rgba(255,107,53,.2);color:inherit;border-radius:2px;padding:0 2p
     <div class="ico">🏠</div>
     <div>
       <h2 data-zh="本机内网 IP">Local IP Address</h2>
-      <p class="sub" data-zh="用无 STUN 的 WebRTC host candidate 收集本机内网地址，标注 mDNS 混淆地址。">Collect your local private IP addresses via WebRTC host candidates (no STUN) and flag mDNS-obfuscated ones.</p>
+      <p class="sub" data-zh="用无 STUN 的 WebRTC host candidate 收集本机内网地址，按地址+协议去重并标注 mDNS 混淆；结果受浏览器策略和 3 秒采集窗口限制。">Collect local private IP candidates via WebRTC host candidates (no STUN), dedupe by address and protocol, and flag mDNS addresses; results depend on browser policy and a 3-second window.</p>
     </div>
   </div>
 
   <div class="card formula-box">
     <div class="formula-title">📐 工作原理与说明</div>
-    <div class="formula-eq">创建不带 STUN 服务器的 RTCPeerConnection，通过本地 SDP 的 host candidate 读取网卡内网地址，3 秒后自动关闭连接。不连接任何外部服务器。</div>
+    <div class="formula-eq">创建不带 STUN 服务器的 RTCPeerConnection，在约 3 秒窗口内读取本地 SDP 的 host candidate，并按「地址+协议」去重（忽略端口）；浏览器策略可能隐藏或合并候选，因此结果可能不完整，也不能据此推断物理网卡数量。不连接任何外部服务器。</div>
   </div>
 
   <div class="nt-run" id="card-t3">
@@ -170,14 +170,14 @@ mark{background:rgba(255,107,53,.2);color:inherit;border-radius:2px;padding:0 2p
 
   <div class="nt-sec nt-analysis-wrap">
     <h3>💡 结果速读</h3>
-    <p style="font-size:13px;color:var(--text-muted);line-height:1.7;margin:0 0 12px;">全部在本机浏览器内读取与计算，不上传服务器；结论仅供排查参考，不替代专业判断。</p>
+    <p style="font-size:13px;color:var(--text-muted);line-height:1.7;margin:0 0 12px;">全部在本机浏览器内读取与计算，结果与本地记录不上传服务器；候选数量只代表本次约 3 秒采集窗口的去重观测，不能推断物理网卡数，结论仅供参考。</p>
     <div class="nt-analysis" id="analysis-t3" data-s="idle" aria-live="polite"><span class="nt-hint">执行后自动生成解读。</span></div>
   </div>
 
   <div class="nt-sec">
     <h3>📋 输出字段说明</h3>
     <table class="nt-table">
-      <tbody><tr><th scope="row">内网 IP</th><td>host candidate 中的局域网地址及协议</td></tr><tr><th scope="row">mDNS 混淆地址</th><td>浏览器用 .local 后缀隐藏的真实地址</td></tr></tbody>
+      <tbody><tr><th scope="row">内网 IP</th><td>host candidate 中的局域网地址及协议（按地址+协议去重，忽略端口）</td></tr><tr><th scope="row">mDNS 混淆地址</th><td>浏览器用 .local 后缀隐藏的真实地址</td></tr><tr><th scope="row">采集范围</th><td>约 3 秒窗口内的观测结果，受浏览器策略影响，可能不完整</td></tr></tbody>
     </table>
   </div>
 
@@ -203,7 +203,7 @@ mark{background:rgba(255,107,53,.2);color:inherit;border-radius:2px;padding:0 2p
 
   <div class="nt-sec nt-faq">
     <h3>❓ 常见问题</h3>
-    <details><summary>为什么需要点击按钮？</summary><div class="ans">浏览器要求 WebRTC 由用户手势触发，页面加载后需手动点一次「收集本机地址」。</div></details><details><summary>为什么显示 .local 结尾？</summary><div class="ans">部分浏览器启用 mDNS 混淆，真实内网 IP 被替换成随机 .local 域名，属于隐私保护机制。</div></details><details><summary>多网卡会显示多个吗？</summary><div class="ans">会逐个列出所有 host candidate，包括蓝牙、虚拟网卡等产生的地址。</div></details>
+    <details><summary>为什么需要点击按钮？</summary><div class="ans">浏览器要求 WebRTC 由用户手势触发，页面加载后需手动点一次「收集本机地址」；采集窗口约 3 秒，结束后自动关闭连接。</div></details><details><summary>为什么显示 .local 结尾？</summary><div class="ans">部分浏览器启用 mDNS 混淆，真实内网 IP 被替换成随机 .local 域名，属于隐私保护机制。</div></details><details><summary>会列出所有网卡吗？</summary><div class="ans">不会。浏览器可能按隐私策略隐藏、合并或延迟返回候选，且只采集约 3 秒；页面把本次观测到的 host candidate 按「地址+协议」去重后列出（忽略端口），不能据此判断物理网卡数量或完整网络接口。</div></details><details><summary>这些地址会上传吗？</summary><div class="ans">不会。地址只在本地浏览器内解析，最近一次成功结果保存在本机 localStorage；站点统一统计脚本不接收本工具采集的地址，换浏览器或清除站点数据后记录消失。</div></details>
   </div>
 </div>
 <!-- 相关工具 -->
@@ -250,25 +250,58 @@ window.__ntStorage = (function () {
 /* 本工具专属的「结果速读」解读器：只读共享 JS 传入的结果文本，本地解析后给出
    专业判断。不发请求、不伪造数据；解析失败返回空串。共享 JS 在成功渲染后调用。 */
 
-window.__ntAnalyze = function (id, text, en) {
+window.__ntAnalyze = function (id, text, en, data) {
   if (!text || text.indexOf('失败') >= 0 || /fail|unavailable/i.test(text)) return '';
   var out = [];
   function item(k, tag, lv, v) {
     out.push('<div class="nt-an-item"><span class="nt-an-k">' + k + '</span>' +
       (tag ? '<span class="nt-an-tag" data-lv="' + lv + '">' + tag + '</span>' : '') + v + '</div>');
   }
-  var lines = text.split('\n').filter(function (l) { return /\d|local/.test(l); });
-  var ips = lines.filter(function (l) { return /\d+\.\d+\.\d+\.\d+/.test(l); });
-  item(en ? 'Address count' : '地址数量', String(lines.length), 'good',
-    (en ? 'Host candidates collected: ' : '收集到的 host 候选：') + lines.length);
-  var mdns = /\.local\b/.test(text);
-  item(en ? 'mDNS obfuscation' : 'mDNS 混淆', mdns ? (en ? 'On' : '已启用') : (en ? 'Off' : '未发现'),
-    mdns ? 'warn' : 'good',
-    mdns ? (en ? 'Some real LAN IPs are hidden behind .local names.' : '部分真实内网 IP 被 .local 名称隐藏。')
-         : (en ? 'No .local obfuscation detected.' : '未检测到 .local 混淆。'));
-  var multi = ips.length > 1;
-  item(en ? 'Multiple NICs' : '多网卡', multi ? (en ? 'Yes' : '是') : (en ? 'No' : '否'), 'good',
-    (en ? 'Distinct IPv4 host addresses: ' : '不同 IPv4 地址数：') + ips.length);
+  function normProto(c) { return String((c && c.proto) || '').toLowerCase(); }
+  function dedupe(list) {
+    var seen = Object.create(null), res = [];
+    (list || []).forEach(function (c) {
+      var ip = String((c && c.ip) || '').trim();
+      if (!ip) return;
+      var key = ip.toLowerCase() + '|' + normProto(c);
+      if (seen[key]) return;
+      seen[key] = 1;
+      res.push({ ip: ip, proto: normProto(c) || 'udp' });
+    });
+    return res;
+  }
+  var rawCount = 0, unique = [];
+  if (data && Array.isArray(data.unique)) {
+    unique = data.unique.map(function (c) { return { ip: String(c.ip || ''), proto: normProto(c) || 'udp' }; });
+    rawCount = Number.isFinite(Number(data.rawHostCount)) ? Number(data.rawHostCount) : unique.length;
+  } else if (data && Array.isArray(data.hosts)) {
+    rawCount = data.hosts.length;
+    unique = dedupe(data.hosts);
+  } else {
+    // 兼容旧调用/历史文本：按地址+协议去重，仍不从地址数断言网卡数
+    var seg = text.split(/mDNS|mDNS 混淆地址|Private IPs/i)[0];
+    var cand = [];
+    seg.split(/\n/).forEach(function (line) {
+      var m = line.match(/([0-9a-fA-F:.]+\d|[0-9a-fA-F]*\.local)\s*\(([^)]+)\)/i);
+      if (m) cand.push({ ip: m[1], proto: m[2] });
+    });
+    rawCount = cand.length;
+    unique = dedupe(cand);
+  }
+  var v4 = unique.filter(function (c) { return /^\d{1,3}(\.\d{1,3}){3}$/.test(c.ip); }).length;
+  var v6 = unique.filter(function (c) { return c.ip.indexOf(':') >= 0 && !/\.local$/i.test(c.ip); }).length;
+  var mdnsList = dedupe(unique.filter(function (c) { return /\.local$/i.test(c.ip); }));
+  var mdnsOn = mdnsList.length > 0;
+  item(en ? 'Unique candidates' : '去重后候选', String(unique.length), unique.length ? 'good' : 'warn',
+    (en ? 'Deduped by address + protocol (port ignored); raw host candidates: ' : '按地址+协议去重（忽略端口）；原始 host 候选：') + rawCount + (en ? '.' : ' 个。'));
+  item(en ? 'IP versions' : 'IP 版本', 'IPv4 ' + v4 + ' / IPv6 ' + v6, 'good',
+    en ? 'Unique addresses by IP version (.local candidates counted separately); does not indicate physical NIC count.' : '按 IP 版本统计的唯一地址数（.local 候选另计）；不代表物理网卡数量。');
+  item(en ? 'mDNS obfuscation' : 'mDNS 混淆', mdnsOn ? (en ? 'Found' : '发现') : (en ? 'None' : '未发现'),
+    mdnsOn ? 'warn' : 'good',
+    mdnsOn ? (en ? mdnsList.length + ' deduped .local candidate(s); real LAN IPs may be hidden.' : '发现 ' + mdnsList.length + ' 个去重 .local 候选；真实内网 IP 可能被隐藏。')
+           : (en ? 'No .local candidate in this run.' : '本次未发现 .local 候选。'));
+  item(en ? 'Scope limit' : '采集范围', en ? 'Limited' : '有限', 'warn',
+    en ? 'Only candidates seen in the ~3-second window; browser policy may hide or merge interfaces, so this cannot determine NIC count.' : '仅本次约 3 秒窗口内观测到的候选；浏览器策略可能隐藏或合并接口，不能据此判断网卡数量。');
   return out.join('');
 };
 

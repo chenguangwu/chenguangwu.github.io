@@ -98,7 +98,7 @@ mark{background:rgba(255,107,53,.2);color:inherit;border-radius:2px;padding:0 2p
 <script src="../../js/tool-i18n.js" defer></script>
 <!-- TOOLBOX-I18N-SCRIPT -->
 <meta name="title-en" content="Browser Fingerprint">
-<meta name="desc-en" content="Collect UA, language, timezone, screen, CPU, Canvas and WebGL traits locally and compute a fingerprint hash.">
+<meta name="desc-en" content="Collect UA, language, timezone, screen, CPU, memory, Canvas and WebGL traits locally, list every field used, and compute a SHA-256 or standard 32-bit FNV-1a fal">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/telecom/browser-fingerprint.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/telecom/browser-fingerprint.html">
@@ -123,7 +123,7 @@ mark{background:rgba(255,107,53,.2);color:inherit;border-radius:2px;padding:0 2p
 <meta property="og:site_name" content="ToolBox">
 
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"指纹会被上传吗？","acceptedAnswer":{"@type":"Answer","text":"不会，全部在本地计算，结果只显示在你眼前，本页不埋点不上报。"}},{"@type":"Question","name":"指纹能用来追踪我吗？","acceptedAnswer":{"@type":"Answer","text":"站点可用类似特征识别设备，请勿把它当作匿名标识；本工具仅作科普自查。"}},{"@type":"Question","name":"为什么每次哈希可能变？","acceptedAnswer":{"@type":"Answer","text":"浏览器或系统环境变化（如屏幕、字体、GPU 驱动）会改变特征串。"}}]}
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"指纹会被上传吗？","acceptedAnswer":{"@type":"Answer","text":"指纹特征串与哈希只在本地浏览器计算和展示，不会把指纹结果上传。站点统一统计脚本（页面访问、性能监控等）会由公共脚本加载，但它不读取或接收本工具生成的指纹结果；本页不额外上报指纹。"}},{"@type":"Question","name":"指纹能用来追踪我吗？","acceptedAnswer":{"@type":"Answer","text":"站点可用类似特征识别设备，请勿把它当作匿名标识；本工具仅作科普自查。"}},{"@type":"Question","name":"为什么每次哈希可能变？","acceptedAnswer":{"@type":"Answer","text":"浏览器或系统环境变化（如屏幕、字体、GPU 驱动、设备内存）都会改变参与计算的特征串。"}}]}
 </script>
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
@@ -148,13 +148,13 @@ mark{background:rgba(255,107,53,.2);color:inherit;border-radius:2px;padding:0 2p
     <div class="ico">🔖</div>
     <div>
       <h2 data-zh="浏览器指纹">Browser Fingerprint</h2>
-      <p class="sub" data-zh="本地采集 UA、语言、时区、屏幕、CPU、Canvas 与 WebGL 特征，计算哈希指纹。">Collect UA, language, timezone, screen, CPU, Canvas and WebGL traits locally and compute a fingerprint hash.</p>
+      <p class="sub" data-zh="本地采集 UA、语言、时区、屏幕、CPU、内存、Canvas 与 WebGL 特征，逐项展示参与计算的字段并计算哈希指纹（降级 FNV-1a 非加密）。">Collect UA, language, timezone, screen, CPU, memory, Canvas and WebGL traits locally, list every field used, and compute a fingerprint hash (FNV-1a fallback is non-cryptographic).</p>
     </div>
   </div>
 
   <div class="card formula-box">
     <div class="formula-title">📐 工作原理与说明</div>
-    <div class="formula-eq">在浏览器本地读取 UA、平台、语言、时区、屏幕分辨率、CPU 核心数、Canvas 与 WebGL 渲染特征，拼接后用 SHA-256 计算指纹（不支持时降级 FNV-1a）。全部本地计算，不上报。</div>
+    <div class="formula-eq">在浏览器本地读取 UA、平台、语言、时区、屏幕分辨率、CPU 核心数、设备内存、Canvas 与 WebGL 渲染特征，拼接后用 SHA-256 计算指纹；不支持 SHA-256 时降级为按 UTF-8 字节计算的标准 32 位 FNV-1a（仅兼容校验，非加密哈希）。所有参与字段都会逐项展示，缺失时显示占位值；指纹结果仅在本机展示与保存，站点统一统计脚本不接收指纹结果。</div>
   </div>
 
   <div class="nt-run" id="card-t12">
@@ -170,14 +170,14 @@ mark{background:rgba(255,107,53,.2);color:inherit;border-radius:2px;padding:0 2p
 
   <div class="nt-sec nt-analysis-wrap">
     <h3>💡 结果速读</h3>
-    <p style="font-size:13px;color:var(--text-muted);line-height:1.7;margin:0 0 12px;">全部在本机浏览器内读取与计算，不上传服务器；结论仅供排查参考，不替代专业判断。</p>
+    <p style="font-size:13px;color:var(--text-muted);line-height:1.7;margin:0 0 12px;">指纹特征与哈希在本机浏览器内读取与计算，不上传服务器；站点统一统计脚本只做页面访问/性能统计，不接收本工具生成的指纹结果；结论仅供参考，不替代专业判断。</p>
     <div class="nt-analysis" id="analysis-t12" data-s="idle" aria-live="polite"><span class="nt-hint">执行后自动生成解读。</span></div>
   </div>
 
   <div class="nt-sec">
     <h3>📋 输出字段说明</h3>
     <table class="nt-table">
-      <tbody><tr><th scope="row">指纹哈希</th><td>特征串的 SHA-256 哈希</td></tr><tr><th scope="row">UA / 平台</th><td>浏览器与系统标识</td></tr><tr><th scope="row">语言 / 时区</th><td>浏览器语言与系统时区</td></tr><tr><th scope="row">屏幕</th><td>分辨率、缩放与色深</td></tr><tr><th scope="row">Canvas / WebGL</th><td>图形渲染特征</td></tr></tbody>
+      <tbody><tr><th scope="row">指纹哈希</th><td>特征串的 SHA-256 哈希；不支持时降级为 UTF-8 字节的标准 32 位 FNV-1a（非加密）</td></tr><tr><th scope="row">UA / 平台</th><td>浏览器与系统标识</td></tr><tr><th scope="row">语言 / 时区</th><td>浏览器语言与系统时区</td></tr><tr><th scope="row">屏幕</th><td>分辨率、缩放与色深</td></tr><tr><th scope="row">CPU / 内存</th><td>逻辑核心数与浏览器提供的设备内存（缺失显示 —）</td></tr><tr><th scope="row">Canvas / WebGL</th><td>图形渲染特征</td></tr></tbody>
     </table>
   </div>
 
@@ -203,7 +203,7 @@ mark{background:rgba(255,107,53,.2);color:inherit;border-radius:2px;padding:0 2p
 
   <div class="nt-sec nt-faq">
     <h3>❓ 常见问题</h3>
-    <details><summary>指纹会被上传吗？</summary><div class="ans">不会，全部在本地计算，结果只显示在你眼前，本页不埋点不上报。</div></details><details><summary>指纹能用来追踪我吗？</summary><div class="ans">站点可用类似特征识别设备，请勿把它当作匿名标识；本工具仅作科普自查。</div></details><details><summary>为什么每次哈希可能变？</summary><div class="ans">浏览器或系统环境变化（如屏幕、字体、GPU 驱动）会改变特征串。</div></details>
+    <details><summary>指纹会被上传吗？</summary><div class="ans">指纹特征串与哈希只在本地浏览器计算和展示，不会把指纹结果上传。站点统一统计脚本（页面访问、性能监控等）会由公共脚本加载，但它不读取或接收本工具生成的指纹结果；本页不额外上报指纹。</div></details><details><summary>指纹能用来追踪我吗？</summary><div class="ans">站点可用类似特征识别设备，请勿把它当作匿名标识；本工具仅作科普自查。</div></details><details><summary>为什么每次哈希可能变？</summary><div class="ans">浏览器或系统环境变化（如屏幕、字体、GPU 驱动、设备内存）都会改变参与计算的特征串。</div></details>
   </div>
 </div>
 <!-- 相关工具 -->
@@ -267,7 +267,7 @@ window.__ntAnalyze = function (id, text, en) {
   item(en ? 'Trait dimensions' : '特征维度', String(fields), fields >= 6 ? 'good' : 'warn',
     en ? 'Number of local traits collected.' : '本地采集的特征项数量。');
   item(en ? 'Privacy' : '隐私提示', en ? 'Local only' : '仅本地', 'good',
-    en ? 'Computed in your browser and never uploaded by this page.' : '在浏览器本地计算，本页不上传。');
+    en ? 'Computed in your browser; this page does not upload the fingerprint result.' : '在浏览器本地计算，本页不把指纹结果上传。');
   item(en ? 'Uniqueness' : '唯一性', en ? 'Not anonymous' : '非匿名', 'warn',
     en ? 'Such traits can be used to identify devices; do not treat as an anonymous ID.' : '此类特征可用于识别设备，勿当作匿名标识。');
   return out.join('');

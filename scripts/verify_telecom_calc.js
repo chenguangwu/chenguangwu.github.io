@@ -331,6 +331,63 @@ const CASES = [
   "ref": "1e-320 低于 BPSK 在 28 dB 附近可表示的下限，旧二分 hi=60 返回 60 dB 假答案；应明确拒绝。"
 },
 { slug: "telecom/ber-snr", inputs: { mode:"snr2ber", ebn0:"1000", mod:"bpsk" }, expect: ["低于双精度","1e-300"], reject: ["0.000e+0"], ref: "第365批：Eb/N0=1000 dB 时 Q(x>37) 下溢，必须显示低于双精度可分辨下限，不能显示精确 0。" }
+
+,
+{
+  "slug": "telecom/bandwidth-calculator",
+  "clicks": ["var q=[fmtTime(0.08),fmtTime(0.00008),fmtTime(0.5),fmtTime(59.996),fmtTime(3599.96),fmtTime(0),fmtTime(119.6)].join('|');document.getElementById('__tbProbe').textContent='BWT '+q;"],
+  "expect": ["BWT 80.0 毫秒|80.0 微秒|500 毫秒|1 分 0 秒|1 时 0 分|0 秒|2 分 0 秒"],
+  "ref": "带宽短耗时精度：0.08s 旧版 Math.round 得 0 秒；现 <1s 按数量级显示毫秒/微秒（3 位有效数字），0.5s=500 毫秒，59.996s→1 分 0 秒，3599.96s→1 时 0 分，仅真实 0 显示 0 秒，119.6s 保持 2 分 0 秒。"
+},
+{
+  "slug": "telecom/bandwidth-calculator",
+  "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/telecom/bandwidth-calculator.html','utf8');var ok=src.indexOf(\"document.querySelector('#result .big-result')\")>=0&&src.indexOf('if(!r) return;')>=0&&src.indexOf('seconds.toFixed(1)')<0&&src.indexOf('fmtStepSeconds(seconds)')>=0&&src.indexOf('Display precision:')>=0&&src.indexOf('显示精度：')>=0&&src.indexOf(\"out.innerHTML='<p style=\\\"color:var(--danger)\\\">'\")>=0;document.getElementById('__tbProbe').textContent='BWGUARD '+(ok?'OK':'BAD');"],
+  "expect": ["BWGUARD OK"],
+  "ref": "带宽复制与精度守卫：copyResult 仍以 #result .big-result 为唯一复制源、错误态无该元素直接 return；步骤4 改用 fmtStepSeconds（不再 toFixed(1) 丢精度），页面明确显示精度口径，错误提示仍清除旧结果。"
+},
+
+{
+  "slug": "telecom/bandwidth-calculator",
+  "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/telecom/bandwidth-calculator.html','utf8');var mt=src.match(/function __bandwidth_calculatorScore\\(t\\)\\{[\\s\\S]*?\\n\\}/);var ok=false;if(mt){var score=new Function('t',mt[0]+'; return __bandwidth_calculatorScore(t);');ok=score('传输效率需在 1–100% 之间')===0&&score('Efficiency must be between 1 and 100%')===0&&score('请输入有效参数')===0&&score('下载耗时：80.0 毫秒')===1&&score('Download time: 4.68 s')===1;}var guard=src.indexOf('if(!res||__bandwidth_calculatorScore(res)===0) return; // 错误提示不得写入历史')>=0&&src.indexOf('TBKit.history.record(rec);')>=0&&src.indexOf('rec.__tbScore=__bandwidth_calculatorScore(res);')>=0;document.getElementById('__tbProbe').textContent='BWGUARD2 '+((ok&&guard)?'OK':'BAD');"],
+  "expect": ["BWGUARD2 OK"],
+  "ref": "带宽历史守卫：__bandwidth_calculatorExtras 在读取结果文本后以 __bandwidth_calculatorScore(res)===0 直接 return，错误提示不会进入 TBKit.history.record；有效结果才计算 __tbScore 并写历史。"
+},
+{
+  "slug": "telecom/local-ip-address",
+  "clicks": ["var h=__ntAnalyze('t3','采集范围：仅本次约 3 秒窗口',false,{rawHostCount:4,hosts:[{ip:'192.168.1.5',proto:'udp'},{ip:'192.168.1.5',proto:'UDP'},{ip:'fe80::1',proto:'tcp'},{ip:'abc.local',proto:'udp'}]});var ok=(h.indexOf('原始 host 候选：4')>=0&&h.indexOf('IPv4 1 / IPv6 1')>=0&&h.indexOf('发现 1 个去重 .local 候选')>=0&&h.indexOf('不能据此判断网卡数量')>=0&&h.indexOf('多网卡')<0&&h.indexOf('Multiple NICs')<0);var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/telecom/local-ip-address.html','utf8')+'\\n'+globalThis.__tbFs.readFileSync(process.cwd()+'/js/network-toolbox.js','utf8');var s2=src.indexOf('会列出所有网卡吗')>=0&&src.indexOf('不能据此判断物理网卡数量')>=0&&src.indexOf('rawHostCount: hosts.length, hosts: hosts, unique: unique')>=0;document.getElementById('__tbProbe').textContent='LOCALIP '+(ok&&s2?'OK':'BAD '+(ok?'1':'0')+(s2?'1':'0'));"],
+  "expect": ["LOCALIP OK"],
+  "ref": "本机内网 IP 结构化去重：按地址+协议忽略大小写去重（4 原始→3 唯一、IPv4 1/IPv6 1/mDNS 1），不再用正则数行或从 >1 IPv4 断言多网卡；runT3 将 rawHostCount/hosts/unique 传给解读器，FAQ 改为说明采集范围与不能判断网卡数。旧版正则计数得 4 且输出「多网卡 是」。"
+},
+{
+  "slug": "telecom/service-status",
+  "clicks": ["var z=__ntAnalyze('t13','本页不请求 GitHub、Cloudflare、Vercel、npm 的状态接口',false);var e=__ntAnalyze('t13','This page does not call the GitHub, Cloudflare, Vercel or npm status APIs',true);var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/telecom/service-status.html','utf8');var ok=(z.indexOf('官方入口')>=0&&z.indexOf('自动查询')>=0&&z.indexOf('未执行')>=0&&z.indexOf('正常')<0&&e.indexOf('Auto query')>=0&&e.indexOf('None')>=0&&src.indexOf('查看核对步骤')>=0&&src.indexOf('刷新状态')<0&&src.indexOf('会向你输入的目标地址')<0&&(src.match(/target=\"_blank\"/g)||[]).length>=4&&src.indexOf('githubstatus.com')>=0&&src.indexOf('cloudflarestatus.com')>=0&&src.indexOf('vercel-status.com')>=0&&src.indexOf('status.npmjs.org')>=0&&src.indexOf('Aggregate public status JSON')<0);document.getElementById('__tbProbe').textContent='SVCSTATUS '+(ok?'OK':'BAD');"],
+  "expect": ["SVCSTATUS OK"],
+  "ref": "服务状态目录化：解读器改为官方入口/自动查询/核对方式，不再统计 operational/degraded 伪接口结果；按钮改「查看核对步骤」、速读改为不请求接口、提供 4 个可点击官方状态页链接，英文 desc-en 不再承诺读取状态 JSON。"
+},
+{
+  "slug": "telecom/network-speed-test",
+  "clicks": ["var z=__ntAnalyze('t11','本页不向 speed.cloudflare.com 或其他 CDN 拉取测试文件',false);var e=__ntAnalyze('t11','This page does not download test files from speed.cloudflare.com or any CDN',true);var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/telecom/network-speed-test.html','utf8');var ok=(z.indexOf('仅方法说明')>=0&&z.indexOf('不下载测试文件')>=0&&z.indexOf('不提供测量值输入或保存界面')>=0&&z.indexOf('公共端点')<0&&e.indexOf('Guidance only')>=0&&e.indexOf('No test file')>=0&&e.indexOf('Public endpoint')<0&&src.indexOf('查看测速方法')>=0&&src.indexOf('开始测速')<0&&src.indexOf('会向你输入的目标地址或公开接口')<0&&src.indexOf('Cloudflare speed endpoint')<0);document.getElementById('__tbProbe').textContent='NETSPEED '+(ok?'OK':'BAD');"],
+  "expect": ["NETSPEED OK"],
+  "ref": "网络测速仅方法说明：解读器不再无条件显示「公共端点受节点拥塞影响」，改为工具模式/网络请求/3 步本地核对/不保存测量值；按钮改「查看测速方法」、英文 desc-en 与速读同步，页面明确记录项只是清单。"
+},
+{
+  "slug": "telecom/browser-fingerprint",
+  "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/js/network-toolbox.js','utf8');var i=src.indexOf('function utf8Bytes');var j=src.indexOf('window.__ntUtf8Bytes = utf8Bytes;');var code=src.slice(i,j).replace(/window\\.__nt[^\\n]*\\n/g,'');var api=new Function(code+';return {fnv1a:fnv1a};')();var got=[api.fnv1a(''),api.fnv1a('a'),api.fnv1a('foobar'),api.fnv1a('中文'),api.fnv1a('🌐')].join(',');var okv=(got==='811c9dc5,e40c292c,bf9cf968,c488f045,1bd27a0c');var hasImp=src.indexOf('Math.imul(h, 0x01000193)')>=0&&src.indexOf('h = (h * 0x01000193)')<0&&src.indexOf(\"t('内存', 'Memory')\")>=0&&src.indexOf('feat.memory')>=0;var page=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/telecom/browser-fingerprint.html','utf8');var okp=page.indexOf('本页不埋点不上报')<0&&page.indexOf('站点统一统计脚本')>=0&&page.indexOf('standard 32-bit FNV-1a')>=0&&page.indexOf('CPU / 内存')>=0;document.getElementById('__tbProbe').textContent='FPFNV '+(okv&&hasImp&&okp?'OK':'BAD '+got+' '+hasImp+' '+okp);"],
+  "expect": ["FPFNV OK"],
+  "ref": "指纹 FNV-1a：标准 32 位 UTF-8 字节实现 + Math.imul，已知向量空串/a/foobar/中文/🌐 必须为 811c9dc5,e40c292c,bf9cf968,c488f045,1bd27a0c（旧浮点乘法 foobar 得 0ee3c7f0、中文按 UTF-16 编码也错）；输出内存字段，说明降级非加密；FAQ/正文不再声称不埋点，与统一统计脚本口径一致。"
+},
+{
+  "slug": "telecom/site-reachability",
+  "clicks": ["function has(h,s){return h.indexOf(s)>=0;}var a=__ntAnalyze('x','图片加载成功: 4/4',false);var b=__ntAnalyze('x','图片加载成功: 2/4',false);var c=__ntAnalyze('x','图片加载成功: 0/4',false);var d=__ntAnalyze('x','Images loaded: 4/4',true);var e=__ntAnalyze('x','Images loaded: 2/4',true);var f=__ntAnalyze('x','Images loaded: 0/4',true);var ok=(has(a,'全部加载成功')&&has(a,'仅 favicon')&&has(a,'不代表整站')&&has(b,'部分加载')&&has(b,'仅部分加载')&&has(c,'全部未加载')&&has(c,'不能断定被封锁')&&has(c,'全部可达')===false&&has(c,'All blocked')===false&&has(d,'All loaded')&&has(d,'Favicon only')&&has(e,'Partial')&&has(f,'None loaded')&&has(f,'Cannot confirm blocking'));document.getElementById('__tbProbe').textContent='SITEREACH '+(ok?'OK':'BAD');"],
+  "expect": ["SITEREACH OK"],
+  "ref": "站点图片观测速读：中英文全成功/部分/全失败六态均解析实际输出并明确仅反映 favicon 加载、不能推断整站可达或被封锁；全失败旧版输出「全部不可达 / All blocked」且可能原因直指网络，已改为「全部未加载 / None loaded」+不能断定被封锁，并固定附观测范围。"
+},
+{
+  "slug": "telecom/proxy-routing-test",
+  "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/telecom/proxy-routing-test.html','utf8');var ok=src.indexOf('infer possible proxy routing mode')<0&&src.indexOf('Probe domestic and global site groups')<0&&src.indexOf('no proxy mode or routing rules are inferred')>=0&&src.indexOf('Fixed-site favicon load observations only')>=0;document.getElementById('__tbProbe').textContent='PROXYDESC '+(ok?'OK':'BAD');"],
+  "expect": ["PROXYDESC OK"],
+  "ref": "代理分流英文描述：desc-en 与 override 统一为固定站点 favicon 加载观测、不读取系统代理且不推断代理模式或分流规则，移除旧版 infer possible proxy routing mode 承诺。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

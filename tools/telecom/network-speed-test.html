@@ -98,7 +98,7 @@ mark{background:rgba(255,107,53,.2);color:inherit;border-radius:2px;padding:0 2p
 <script src="../../js/tool-i18n.js" defer></script>
 <!-- TOOLBOX-I18N-SCRIPT -->
 <meta name="title-en" content="Network Speed Self-Check Tool">
-<meta name="desc-en" content="Use Cloudflare speed endpoint: warm-up, repeated small requests for latency/jitter, multi-round downloads for median download speed.">
+<meta name="desc-en" content="Network speed method and self-check: no test file is downloaded and no speed request is sent; local guidance covers carrier speed pages, wired vs Wi-Fi separati">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/telecom/network-speed-test.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/telecom/network-speed-test.html">
@@ -161,23 +161,23 @@ mark{background:rgba(255,107,53,.2);color:inherit;border-radius:2px;padding:0 2p
     <div class="row">
       <span class="nt-badge" data-s="idle" aria-live="polite">空态</span>
       
-      <button type="button" class="btn primary" data-run="t11">开始测速</button>
+      <button type="button" class="btn primary" data-run="t11">查看测速方法</button>
       <button type="button" class="btn success" data-copy="t11">复制结果</button>
     </div>
-    <div class="nt-preset"><span>常用预设 / 快捷操作：</span><button type="button" data-action="run">立即刷新</button></div>
+    <div class="nt-preset"><span>常用预设 / 快捷操作：</span><button type="button" data-action="run">查看方法</button></div>
     <div class="nt-out" id="result-t11" data-s="idle" aria-live="polite">尚未执行，点击上方按钮开始。</div>
   </div>
 
   <div class="nt-sec nt-analysis-wrap">
     <h3>💡 结果速读</h3>
-    <p style="font-size:13px;color:var(--text-muted);line-height:1.7;margin:0 0 12px;">检测会向你输入的目标地址或公开接口发起请求，结果只在本地展示；最近一次成功结果仅保存在本机浏览器（localStorage），不会上传服务器；结论仅供排查参考，不替代专业判断。</p>
+    <p style="font-size:13px;color:var(--text-muted);line-height:1.7;margin:0 0 12px;">本页不发起测速请求、不下载测试文件；点击后只在本地列出官方测速与核对方法。最近一次结果仅保存在本机浏览器（localStorage），不会上传服务器；结论仅供排查参考，不替代专业判断。</p>
     <div class="nt-analysis" id="analysis-t11" data-s="idle" aria-live="polite"><span class="nt-hint">执行后自动生成解读。</span></div>
   </div>
 
   <div class="nt-sec">
     <h3>📋 输出字段说明</h3>
     <table class="nt-table">
-      <tbody><tr><th scope="row">测速方式</th><td>运营商官方测速页或你信任的工具，本页不代测</td></tr><tr><th scope="row">记录项</th><td>下行/上行、延迟、抖动、丢包、测试时段</td></tr><tr><th scope="row">对比条件</th><td>有线与 Wi‑Fi 分开，避开同时占用带宽</td></tr></tbody>
+      <tbody><tr><th scope="row">测速方式</th><td>运营商官方测速页或你信任的工具，本页不代测</td></tr><tr><th scope="row">记录项</th><td>建议记录的指标清单：下行/上行、延迟、抖动、丢包、测试时段；本页不提供输入或保存测量值</td></tr><tr><th scope="row">对比条件</th><td>有线与 Wi‑Fi 分开，避开同时占用带宽</td></tr></tbody>
     </table>
   </div>
 
@@ -187,7 +187,7 @@ mark{background:rgba(255,107,53,.2);color:inherit;border-radius:2px;padding:0 2p
     <div style="overflow-x:auto;">
       <table class="nt-hist">
         <thead><tr><th scope="col">状态</th><th scope="col">最近成功时间</th><th scope="col">上次结果摘要</th><th scope="col">操作</th></tr></thead>
-        <tbody id="ntHistoryBody"><tr><td colspan="4">尚未有运行记录，点击上方「开始测速」开始。</td></tr></tbody>
+        <tbody id="ntHistoryBody"><tr><td colspan="4">尚未有运行记录，点击上方「查看测速方法」开始。</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -251,29 +251,22 @@ window.__ntStorage = (function () {
    专业判断。不发请求、不伪造数据；解析失败返回空串。共享 JS 在成功渲染后调用。 */
 
 window.__ntAnalyze = function (id, text, en) {
-  if (!text || text.indexOf('失败') >= 0 || /failed/i.test(text)) return '';
+  if (!text) return '';
   var out = [];
   function item(k, tag, lv, v) {
     out.push('<div class="nt-an-item"><span class="nt-an-k">' + k + '</span>' +
       (tag ? '<span class="nt-an-tag" data-lv="' + lv + '">' + tag + '</span>' : '') + v + '</div>');
   }
-  var dl = parseFloat((text.match(/(?:下行|Download)[:：]\s*([\d.]+)/) || [])[1]);
-  if (isFinite(dl)) {
-    var lv = dl >= 50 ? 'good' : (dl >= 10 ? 'warn' : 'bad');
-    var tag = dl >= 50 ? (en ? 'Fast' : '较快') : (dl >= 10 ? (en ? 'Moderate' : '一般') : (en ? 'Slow' : '较慢'));
-    item(en ? 'Download' : '下行速率', tag, lv, dl.toFixed(2) + ' Mbps');
-  }
-  var lat = parseFloat((text.match(/(?:延迟|Latency)[:：]\s*([\d.]+)/) || [])[1]);
-  if (isFinite(lat)) {
-    var llv = lat < 50 ? 'good' : (lat < 150 ? 'warn' : 'bad');
-    item(en ? 'Latency' : '延迟', lat < 50 ? (en ? 'Low' : '低') : (lat < 150 ? (en ? 'Normal' : '正常') : (en ? 'High' : '高')),
-      llv, lat.toFixed(1) + ' ms');
-  }
-  var jit = parseFloat((text.match(/(?:抖动|Jitter)[:：]\s*([\d.]+)/) || [])[1]);
-  if (isFinite(jit)) item(en ? 'Jitter' : '抖动', jit < 20 ? (en ? 'Stable' : '稳定') : (en ? 'Variable' : '波动'),
-    jit < 20 ? 'good' : 'warn', jit.toFixed(1) + ' ms');
-  item(en ? 'Note' : '注意', en ? 'Estimate' : '粗略估算', 'warn',
-    en ? 'Public endpoint, affected by node and congestion.' : '公共端点，受节点与拥塞影响，仅供参考。');
+  item(en ? 'Mode' : '工具模式', en ? 'Guidance only' : '仅方法说明', 'warn',
+    en ? 'No speed test is run and no download rate is fabricated.' : '本页不运行测速，也不生成下载速率数值。');
+  item(en ? 'Network requests' : '网络请求', en ? 'None' : '无', 'good',
+    en ? 'No test file is downloaded and no CDN endpoint is requested.' : '不下载测试文件，也不请求任何 CDN 端点。');
+  item(en ? 'Local steps' : '本地核对步骤', '3', 'good',
+    en ? 'Use an official/trusted speed tool repeatedly, separate wired and Wi-Fi, and compare plan bandwidth plus latency/jitter/loss.'
+       : '用运营商官方或可信工具多次测试，有线与 Wi‑Fi 分开记录，并同时核对套餐带宽、延迟、抖动与丢包。');
+  item(en ? 'Saved measurements' : '测量值保存', en ? 'Not supported' : '不支持', 'warn',
+    en ? 'The page lists suggested metrics only; it has no input form or measurement save feature.'
+       : '页面只列建议记录项，不提供测量值输入或保存界面。');
   return out.join('');
 };
 

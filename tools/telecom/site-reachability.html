@@ -254,23 +254,33 @@ window.__ntAnalyze = function (id, text, en) {
   var m = text.match(/(?:汇总|Summary|图片加载成功|Images loaded)[:：]\s*(\d+)\s*\/\s*(\d+)/);
   if (!m) return '';
   var pass = parseInt(m[1], 10), total = parseInt(m[2], 10);
+  if (!total) return '';
   var out = [];
   function item(k, tag, lv, v) {
     out.push('<div class="nt-an-item"><span class="nt-an-k">' + k + '</span>' +
       (tag ? '<span class="nt-an-tag" data-lv="' + lv + '">' + tag + '</span>' : '') + v + '</div>');
   }
-  var ratio = total ? pass / total : 0;
+  var ratio = pass / total;
   var lv = ratio === 1 ? 'good' : (ratio === 0 ? 'bad' : 'warn');
-  var tag = ratio === 1 ? (en ? 'All reachable' : '全部可达')
-    : (ratio === 0 ? (en ? 'All blocked' : '全部不可达') : (en ? 'Partial' : '部分可达'));
-  item(en ? 'Reachability' : '可达比例', tag, lv, pass + '/' + total);
+  var tag = ratio === 1 ? (en ? 'All loaded' : '全部加载成功')
+    : (ratio === 0 ? (en ? 'None loaded' : '全部未加载') : (en ? 'Partial' : '部分加载'));
+  item(en ? 'Favicon loads' : '图片加载', tag, lv, pass + '/' + total);
   if (ratio === 0) {
-    item(en ? 'Likely cause' : '可能原因', en ? 'Check network' : '检查网络', 'bad',
-      en ? 'No favicon loaded; check DNS, firewall or offline state.' : '所有 favicon 均未载入，检查 DNS、防火墙或离线状态。');
+    item(en ? 'Note' : '说明', en ? 'Cannot confirm blocking' : '不能断定被封锁', 'warn',
+      en ? 'No favicon loaded; this may come from network, DNS, CORS, cache or blocking. It does not prove the whole site is down or blocked.'
+         : '没有任何 favicon 加载成功，可能受网络、DNS、跨域策略、缓存或拦截影响；不能据此断定整站不可达或被封锁。');
   } else if (ratio < 1) {
-    item(en ? 'Note' : '说明', en ? 'Reference only' : '仅供参考', 'warn',
-      en ? 'Favicon probing cannot read HTTP status codes.' : 'favicon 探测无法读取 HTTP 状态码。');
+    item(en ? 'Note' : '说明', en ? 'Partial only' : '仅部分加载', 'warn',
+      en ? 'Some favicon images loaded and some did not; favicon probing cannot read HTTP status codes or prove full-site reachability.'
+         : '部分 favicon 图片加载成功；favicon 探测无法读取 HTTP 状态码，也不能证明整站可达。');
+  } else {
+    item(en ? 'Note' : '说明', en ? 'Image only' : '仅图片', 'good',
+      en ? 'All four favicon images loaded; this does not prove the whole site, DNS, API or network is healthy.'
+         : '4 个固定站点的 favicon 均加载成功；不代表整站、DNS、API 或网络正常。');
   }
+  item(en ? 'Scope' : '观测范围', en ? 'Favicon only' : '仅 favicon', 'warn',
+    en ? 'Only 4 fixed favicon image loads; cannot infer whole-site reachability or blocking.'
+       : '仅观测 4 个固定 favicon 的图片加载，不能推断整站可达性、封锁或代理模式。');
   return out.join('');
 };
 

@@ -28,14 +28,14 @@
   var ST = Object.create(null);
   var RUNNING = Object.create(null);
 
-  function render(id, state, display, copyText) {
+  function render(id, state, display, copyText, extra) {
     var box = document.getElementById('result-' + id);
     var card = document.getElementById('card-' + id);
     var badge = card && card.querySelector('.nt-badge');
     var label = { idle: t('空态', 'Idle'), loading: t('加载中', 'Loading'), ok: t('成功', 'OK'), error: t('失败', 'Error') };
     if (box) { box.textContent = display; box.setAttribute('data-s', state); }
     if (badge) { badge.setAttribute('data-s', state); badge.textContent = label[state] || state; }
-    ST[id] = { state: state, display: display, copy: copyText === undefined ? display : copyText };
+    ST[id] = { state: state, display: display, copy: copyText === undefined ? display : copyText, extra: extra || null };
     var btn = card && card.querySelector('[data-run]');
     if (btn) {
       if (state === 'error') btn.textContent = t('重试', 'Retry');
@@ -48,13 +48,13 @@
       ST[id].prevTime = old ? old.time : 0;
       saveHistory(id, ST[id].copy);
     }
-    renderAnalysis(id, state, display);
+    renderAnalysis(id, state, display, extra);
     renderHistory();
   }
 
   // 每个独立页在 <script> 内提供 window.__ntAnalyze(id, text, isEn) 做本工具专属的
   // 结果解读（纯本地文本解析，不发请求、不伪造数据）。解读失败不影响主结果。
-  function renderAnalysis(id, state, display) {
+  function renderAnalysis(id, state, display, extra) {
     var box = document.getElementById('analysis-' + id);
     if (!box) return;
     if (state !== 'ok' || typeof window.__ntAnalyze !== 'function') {
@@ -62,7 +62,7 @@
       return;
     }
     try {
-      var html = window.__ntAnalyze(id, String(display || ''), isEn());
+      var html = window.__ntAnalyze(id, String(display || ''), isEn(), extra || null);
       box.innerHTML = html || '';
       box.setAttribute('data-s', 'ok');
     } catch (e) {
@@ -344,18 +344,33 @@
       setTimeout(finish, seconds * 1000);
     });
   }
+  function dedupeCandidates(list) {
+    var seen = Object.create(null), out = [];
+    (list || []).forEach(function (c) {
+      var ip = String((c && c.ip) || '').trim();
+      if (!ip) return;
+      var proto = String((c && c.proto) || '').toLowerCase();
+      var key = ip.toLowerCase() + '|' + proto;
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.push({ ip: ip, port: c.port || '', type: c.type || 'host', proto: proto || 'udp', raw: c.raw || '' });
+    });
+    return out;
+  }
   async function runT3() {
     render('t3', 'loading', t('正在收集本机地址…', 'Collecting local addresses…'));
     var all = await collectCandidates({ iceServers: [] }, 3);
-    var hosts = all.filter(function (c) { return c.type === 'host'; });
+    var hosts = all.filter(function (c) { return c.type === 'host' && c.ip; });
     if (!hosts.length) { render('t3', 'error', t('未获取到 host candidate（浏览器可能禁用了 WebRTC 或已启用 mDNS 混淆）', 'No host candidate (WebRTC disabled or mDNS obfuscated)')); return; }
-    var lan = hosts.filter(function (c) { return !/\.local$/i.test(c.ip); });
-    var mdns = hosts.filter(function (c) { return /\.local$/i.test(c.ip); });
-    var text = t('内网 IP（host candidate）:', 'Private IPs (host candidate):') + '\n' +
+    var unique = dedupeCandidates(hosts);
+    var lan = unique.filter(function (c) { return !/\.local$/i.test(c.ip); });
+    var mdns = unique.filter(function (c) { return /\.local$/i.test(c.ip); });
+    var text = t('采集范围：仅本次约 3 秒窗口内的 host candidate，按地址+协议去重；受浏览器策略与 mDNS 混淆影响，可能不完整，不能据此判断物理网卡数量。', 'Scope: host candidates observed in this ~3-second window, deduped by address + protocol; browser policy and mDNS obfuscation may make this incomplete, and it cannot determine physical NIC count.') + '\n' +
+      t('内网 IP（host candidate，按地址+协议去重）:', 'Private IPs (host candidates, deduped by address + protocol):') + '\n' +
       (lan.length ? lan.map(function (c) { return c.ip + ' (' + c.proto + ')'; }).join('\n') : '—') + '\n\n' +
-      t('mDNS 混淆地址:', 'mDNS obfuscated:') + '\n' +
+      t('mDNS 混淆地址（去重）:', 'mDNS obfuscated (deduped):') + '\n' +
       (mdns.length ? mdns.map(function (c) { return c.ip + ' (' + c.proto + ')'; }).join('\n') : '—');
-    render('t3', 'ok', text, text);
+    render('t3', 'ok', text, text, { rawHostCount: hosts.length, hosts: hosts, unique: unique, windowSeconds: 3 });
   }
 
   // ================= T4 favicon 可达性 =================
@@ -545,11 +560,35 @@
   }
 
   // ================= T12 浏览器指纹 =================
-  async function fnv1a(str) {
+  function utf8Bytes(str) {
+    str = String(str == null ? '' : str);
+    if (typeof TextEncoder === 'function') return new TextEncoder().encode(str);
+    var out = [];
+    for (var i = 0; i < str.length; i++) {
+      var code = str.charCodeAt(i);
+      if (code < 0x80) out.push(code);
+      else if (code < 0x800) out.push(0xC0 | (code >> 6), 0x80 | (code & 63));
+      else if (code >= 0xD800 && code <= 0xDBFF && i + 1 < str.length) {
+        var next = str.charCodeAt(i + 1);
+        if (next >= 0xDC00 && next <= 0xDFFF) {
+          var cp = 0x10000 + ((code - 0xD800) << 10) + (next - 0xDC00);
+          out.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+          i++;
+        } else out.push(0xEF, 0xBF, 0xBD);
+      } else if (code >= 0xD800 && code <= 0xDFFF) out.push(0xEF, 0xBF, 0xBD);
+      else out.push(0xE0 | (code >> 12), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
+    }
+    return Uint8Array.from(out);
+  }
+  // 标准 32 位 FNV-1a（UTF-8 字节编码；Math.imul 保持 32 位乘法）。仅用于兼容降级，非加密哈希。
+  function fnv1aBytes(bytes) {
     var h = 0x811c9dc5;
-    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+    for (var i = 0; i < bytes.length; i++) { h ^= bytes[i]; h = Math.imul(h, 0x01000193) >>> 0; }
     return ('00000000' + h.toString(16)).slice(-8);
   }
+  function fnv1a(str) { return fnv1aBytes(utf8Bytes(str)); }
+  window.__ntFnv1a = function (str) { return fnv1a(str); };
+  window.__ntUtf8Bytes = utf8Bytes;
   async function runT12() {
     render('t12', 'loading', t('正在本地计算指纹…', 'Computing fingerprint locally…'));
     try {
@@ -562,7 +601,7 @@
           ctx.textBaseline = 'top'; ctx.font = '14px Arial';
           ctx.fillStyle = '#f60'; ctx.fillRect(0, 0, 120, 30);
           ctx.fillStyle = '#069'; ctx.fillText('ToolBox-FP-🌐', 2, 2);
-          canvasHash = await fnv1a(c.toDataURL());
+          canvasHash = fnv1a(c.toDataURL());
         }
       } catch (e) { canvasHash = '—'; }
       try {
@@ -586,7 +625,8 @@
       if (window.crypto && crypto.subtle && window.TextEncoder) {
         var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
         hash = Array.from(new Uint8Array(buf)).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
-      } else hash = await fnv1a(raw) + t('（FNV-1a 降级）', ' (FNV-1a fallback)');
+      } else hash = fnv1a(raw) + t('（FNV-1a 降级）', ' (FNV-1a fallback)');
+      var fallbackNote = hash.indexOf('FNV-1a') >= 0;
       var text = t('指纹哈希', 'Fingerprint hash') + ': ' + hash + '\n' +
         'UA: ' + feat.userAgent + '\n' +
         t('平台', 'Platform') + ': ' + feat.platform + '\n' +
@@ -594,8 +634,12 @@
         t('时区', 'Timezone') + ': ' + feat.timezone + '\n' +
         t('屏幕', 'Screen') + ': ' + feat.screen + '\n' +
         'CPU: ' + feat.cpu + ' ' + t('核', 'cores') + '\n' +
+        t('内存', 'Memory') + ': ' + feat.memory + (feat.memory === '—' ? t('（浏览器未提供）', ' (unavailable)') : ' GB') + '\n' +
         'Canvas ' + t('哈希', 'hash') + ': ' + feat.canvasHash + '\n' +
-        'WebGL Renderer: ' + feat.webgl;
+        'WebGL Renderer: ' + feat.webgl + '\n' +
+        (fallbackNote
+          ? t('说明：当前环境无 SHA-256，整体哈希降级为标准 32 位 FNV-1a；FNV-1a 仅作兼容校验，不是加密哈希。', 'Note: SHA-256 is unavailable, so the overall hash falls back to standard 32-bit FNV-1a; FNV-1a is a compatibility checksum, not a cryptographic hash.')
+          : t('说明：指纹哈希为 SHA-256，仅作非加密唯一性参考；全部特征只在本地读取。', 'Note: the fingerprint hash is SHA-256 for non-cryptographic uniqueness reference only; all traits are read locally.'));
       render('t12', 'ok', text, text);
       ST.t12Raw = raw;
     } catch (e) { render('t12', 'error', t('指纹计算失败', 'Fingerprint failed') + '：' + errInfo(e)); }
