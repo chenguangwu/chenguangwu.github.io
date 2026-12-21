@@ -99,10 +99,10 @@
     },
     {
       "@type": "Question",
-      "name": "损耗率一定 10% 吗？",
+      "name": "备苗比例一定是 10% 吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "非固定。依苗木质量、运输距离、季节与补植要求，常 5%~10%；珍贵树种或远途可略高，应据实调整。"
+        "text": "不是固定值。它是在净需苗量之上额外增加的备苗比例，常按苗木质量、运输距离、季节与补植要求取 5%~10%；未勾选时不校验也不使用该比例，勾选时 0 合法，空值或大于 50 会阻断计算。"
       }
     }
   ]
@@ -134,7 +134,7 @@
 <h2 data-zh="🧮 造林密度计算器">Planting Density</h2>
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="不同树种、立地条件、株行距配置、造林密度计算与推荐">Compute planting density and seedling count from spacing and site conditions</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-desc">口径：净需苗量 = 密度×面积 后向上取整为整株；含备苗时，备苗量 = ceil(净需苗量 × (1+备苗比例))，即先在整数净需苗量上计算再向上取整。备苗比例表示额外增加的比例（勾选时有效，0 合法，空值或 &gt;50 阻断），不等同于田间最终成活损耗率。</div><div class="formula-eq">每亩株数 = 666.67 ÷ (株距 × 行距)；需苗量 = 密度 × 造林面积(亩)；含损耗总量 = 需苗量 × (1 + 损耗率%)（勾选补植损耗时，损耗率按实际输入）</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-desc">口径：净需苗量 = 密度×面积 后向上取整为整株；含备苗时，备苗量 = ceil(净需苗量 × (1+备苗比例))，即先在整数净需苗量上计算再向上取整。备苗比例表示额外增加的比例（勾选时有效，0 合法，空值或 &gt;50 阻断），不等同于田间最终成活损耗率。</div><div class="formula-eq">每亩株数 = 666.67 ÷ (株距 × 行距)；净需苗量 = ceil(每亩株数 × 造林面积)；勾选备苗增量时：备苗量 = ceil(净需苗量 × (1 + 备苗比例%))，额外备苗增量 = 备苗量 − 净需苗量；未勾选时备苗量 = 净需苗量</div>
       <div class="formula-desc tb-bi"><span class="t-zh">输入树种、立地条件与株行距，计算单位面积造林株数并推荐适宜密度，避免过密或过稀，用于造林设计与苗木需求测算</span><span class="t-en">Compute planting density and seedling count from spacing and site conditions</span></div>
     </div>
 <div class="tabs">
@@ -155,7 +155,7 @@
 <div><label for="site">立地条件</label><select id="site" onchange="calc()"><option value="good">好(Ⅰ类地)</option><option value="medium" selected>中(Ⅱ类地)</option><option value="poor">差(Ⅲ类地)</option></select></div>
 </div>
 <div class="checkbox-row">
-<label><input type="checkbox" id="includeLoss" checked onchange="calc()"> 含备苗增量（按净需苗量额外加比例）</label><label for="lossRate" style="margin-left:8px;">损耗率(%)</label><input type="number" id="lossRate" value="10" min="0" max="50" step="1" oninput="calc()" placeholder="10">
+<label><input type="checkbox" id="includeLoss" checked onchange="calc()"> 含备苗增量（按净需苗量额外加比例）</label><label for="lossRate" style="margin-left:8px;">备苗比例(%)</label><input type="number" id="lossRate" value="10" min="0" max="50" step="1" oninput="calc()" placeholder="10">
 </div>
 <div class="toolbar"><div id="planting_densityPresets"></div><button type="button" class="btn primary" onclick="calc();saveHistory()">🧮 计算</button><button type="button" class="btn" onclick="resetForm()">🔄 重置</button></div>
 <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__planting_densityExport()">导出明细 CSV</button></div><div class="result-box" id="result"></div> <div id="planting_densityTable"></div> <div id="planting_densityDiff"></div> <div id="planting_densityChart"></div> <div id="planting_densityHist"></div>
@@ -191,19 +191,20 @@
 </style>
 <section class="deep-dive" data-deep-dive="1">
 <div class="card">
-<h2>📚 深度解析：造林密度与需苗量计算</h2>
+<h2>📚 深度解析：造林密度与需苗量计算（备苗增量口径）</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li>树种适宜密度推荐</li>
-<li>株行距与需苗量测算</li>
+<li>树种适宜密度参考</li>
+<li>株行距与净需苗量测算</li>
+<li>按额外备苗比例估算备苗量</li>
 <li>立地条件密度调整</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">每亩株数=666.67÷(株距×行距)；需苗量=每亩株数×面积，含 10% 损耗时加 ceil(需苗×0.1)；按树种基准密度结合立地（好地稀植、差地密植）推荐适宜密度。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">株距 2 m、行距 3 m、造林 100 亩：每亩=666.67/6=111.1 株，纯需苗≈11111 株，含 10% 损耗≈12223 株；若立地好可下调至推荐密度。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">每亩株数=666.67÷(株距×行距)；净需苗量=ceil(每亩株数×造林面积)，先向上取整为整株；勾选备苗增量时，备苗量=ceil(净需苗量×(1+备苗比例%))，额外备苗增量=备苗量−净需苗量；未勾选时备苗量=净需苗量。备苗比例表示在整株净需苗量上额外增加的比例，不等同于田间最终成活损耗率。按树种基准密度结合立地（好地稀植、差地密植）给出参考推荐。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">株距 2 m、行距 3 m、造林 100 亩：每亩=666.67/6≈111.11 株，净需苗量=ceil(11111.17)=11112 株；勾选备苗增量且备苗比例 10% 时，备苗量=ceil(11112×1.10)=12224 株，额外备苗增量=1112 株；若立地好可下调推荐密度。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>好地为何稀植？</dt><dd>好地单株生长快、冠幅大，过密反致竞争激烈、分化严重；稀植利于单株发育与材质，差地则靠密植保产量。</dd>
-<dt>损耗率一定 10% 吗？</dt><dd>非固定。依苗木质量、运输距离、季节与补植要求，常 5%~10%；珍贵树种或远途可略高，应据实调整。</dd>
+<dt>备苗比例一定是 10% 吗？</dt><dd>不是固定值。它是在净需苗量之上额外增加的备苗比例，常按苗木质量、运输距离、季节与补植要求取 5%~10%；未勾选时不校验也不使用该比例，勾选时 0 合法，空值或大于 50 会阻断计算。</dd>
 </dl>
 </div>
 </section>
@@ -252,7 +253,7 @@ function calc(){
 var en=__pdEn();
 window.__pdValid=false;
 var sp=Number(String($('spacing').value).trim());var rsp=Number(String($('rowSpacing').value).trim());var area=Number(String($('area').value).trim());var site=$('site').value;var includeLoss=$('includeLoss').checked;var lossRaw=$('lossRate').value.trim();var lossRate=Number(lossRaw);var lossOk=!includeLoss||(lossRaw!==''&&isFinite(lossRate)&&lossRate>=0&&lossRate<=50);
-if(!isFinite(sp)||!isFinite(rsp)||!isFinite(area)||sp<=0||rsp<=0||area<=0||!lossOk){$('result').innerHTML='<div class="error">'+(en?'Please enter valid tree spacing, row spacing and planting area (all >0), and a loss rate (0–50%)':'请输入有效的株距、行距、造林面积（均 >0）与损耗率（0–50%）')+'</div>';$('chartWrap').style.display='none';return;}
+if(!isFinite(sp)||!isFinite(rsp)||!isFinite(area)||sp<=0||rsp<=0||area<=0||!lossOk){$('result').innerHTML='<div class="error">'+(en?'Please enter valid tree spacing, row spacing and planting area (all >0), and a reserve rate (0–50%)':'请输入有效的株距、行距、造林面积（均 >0）与备苗比例（0–50%）')+'</div>';$('chartWrap').style.display='none';return;}
 var density=666.67/(sp*rsp);var total=density*area;var totalRound=Math.ceil(total);var totalWithLoss=includeLoss?Math.ceil(totalRound*(1+lossRate/100)):totalRound;var loss=totalWithLoss-totalRound;
 window.__pdValid=true;
 var siteAdj=site==='good'?0.85:site==='poor'?1.2:1.0;var recommendedDensity=TREES[curTree].density*siteAdj;
@@ -260,7 +261,7 @@ const __g3='<h3 style="text-align:center;margin-bottom:12px;">'+(en?'🧮 Planti
 '<div class="data-grid">'+
 '<div class="data-card"><div class="num">'+density.toFixed(0)+'</div><div class="label">'+(en?'trees/mu':'株/亩')+'</div></div>'+
 '<div class="data-card"><div class="num">'+totalRound+'</div><div class="label">'+(en?'Net seedlings needed (round up)':'净需苗量(株，向上取整)')+'</div></div>'+
-'<div class="data-card"><div class="num">'+totalWithLoss+'</div><div class="label">'+(en?'Seedlings to prepare (trees'+(includeLoss?', incl. '+lossRate+'% extra reserve':'')+')':'备苗量(株'+(includeLoss?'，含'+lossRate+'%损耗':'')+')')+'</div></div>'+
+'<div class="data-card"><div class="num">'+totalWithLoss+'</div><div class="label">'+(en?'Seedlings to prepare (trees'+(includeLoss?', incl. '+lossRate+'% extra reserve':'')+')':'备苗量(株'+(includeLoss?'，含'+lossRate+'%额外备苗':'')+')')+'</div></div>'+
 '<div class="data-card"><div class="num">'+Math.round(recommendedDensity)+'</div><div class="label">'+(en?'Recommended density':'推荐密度')+'</div></div>'+
 '</div>'+
 '<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'📊 Details':'📊 详细数据')+'</h4>'+
@@ -270,7 +271,7 @@ const __g3='<h3 style="text-align:center;margin-bottom:12px;">'+(en?'🧮 Planti
 '<tr><td>'+(en?'Trees per mu':'每亩株数')+'</td><td>'+density.toFixed(0)+' '+(en?'trees':'株')+'</td></tr>'+
 '<tr><td>'+(en?'Planting area':'造林面积')+'</td><td>'+area+' '+(en?'mu':'亩')+'('+(area*0.0667).toFixed(2)+(en?' ha':'公顷')+')</td></tr>'+
 '<tr><td>'+(en?'Net seedlings needed':'净需苗量')+'</td><td>'+totalRound+' '+(en?'trees':'株')+'</td></tr>'+
-(includeLoss?'<tr><td>'+(en?'Replanting loss ('+lossRate+'%)':'额外备苗增量('+lossRate+'%)')+'</td><td>'+loss+' '+(en?'trees':'株')+'</td></tr>':'')+
+(includeLoss?'<tr><td>'+(en?'Extra reserve increment ('+lossRate+'%)':'额外备苗增量('+lossRate+'%)')+'</td><td>'+loss+' '+(en?'trees':'株')+'</td></tr>':'')+
 '<tr><td><strong>'+(en?'Seedlings to prepare':'备苗量')+'</strong></td><td><strong>'+totalWithLoss+' '+(en?'trees':'株')+'</strong></td></tr>'+
 '</table></div>';$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 $('chartWrap').style.display='block';drawChart(density,recommendedDensity,sp,rsp);
