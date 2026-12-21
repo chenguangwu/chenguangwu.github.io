@@ -57,12 +57,35 @@ function basisWeightStaticChecks() {
   const reverse = src.indexOf('id="knownReamKg"');
   const reverseTabGuard = reamTab >= 0 && reverse > reamTab;
   // 历史结论结构化，无通过/未通过与二值趋势。
-  const histGuard = !/__tbScore=__basis/.test(src) && !/en\?'Pass'/.test(src)
+  const lbGuard = !/0\.895/.test(src) && /1\.170/.test(src);
+  const histGuard = lbGuard && !/__tbScore=__basis/.test(src) && !/en\?'Pass'/.test(src)
     && /__tbStatus='ok'/.test(src) && !/['\"]Validity trend['\"]|['\"]有效性趋势['\"]/.test(src)
     && /__bwValidGsm/.test(src) && /__bwValidReam/.test(src);
   return [
     { name: "GSM 复制携带固定 500 张大度基准；反算位于令重标签页", ok: copyGuard && reverseTabGuard },
-    { name: "克重历史只记计算成功且无通过/未通过结论与二值趋势", ok: histGuard },
+    { name: "克重历史只记计算成功且无通过/未通过结论与二值趋势；大度令重换算统一 1.170", ok: histGuard },
+  ];
+}
+
+const PEEL_PATH = path.join(__dirname, "..", "tools", "paper", "strength-10.html");
+function strength10StaticChecks() {
+  const src = fs.readFileSync(PEEL_PATH, "utf8");
+  const carbon = fs.readFileSync(path.join(__dirname, "..", "tools", "paper", "carbon-5.html"), "utf8");
+  const peelGuard = /aria-label="剥离力 \(N\)"/.test(src) && /aria-label="试样宽度 \(mm\)"/.test(src)
+    && !/swapValues\(\)/.test(src) && /onclick="resetAll\(\)"/.test(src)
+    && /r\.value=''/.test(src) && /saveHistory\(A,B,isNaN\(R\)\?null:R\)/.test(src)
+    && /__strength_10Snapshot=document\.getElementById\('res'\)\.innerText/.test(src)
+    && /if\(!__strength_10Valid\|\|!__strength_10Snapshot/.test(src)
+    && /r:\(r==null\?null:r\)/.test(src) && /restoreHistory\([^)]*,r\)/.test(src)
+    && /__tbStatus='ok'/.test(src) && !/__tbScore/.test(src)
+    && !/ISO 16260/.test(src) && /测试方法、角度、速度、基材与试样状态/.test(src);
+  const carbonGuard = /aria-label="绝干浆量 \(kg\)"/.test(carbon) && /aria-label="加填率 \(%\)"/.test(carbon)
+    && !/swapValues\(\)/.test(carbon) && /values:\{'v0':'800','v1':'15','v2':'70'\}/.test(carbon)
+    && /r:r,time/.test(carbon) && /restoreHistory\([^)]*,r\)/.test(carbon)
+    && /示例留着率可修改，默认 70%/.test(carbon) && /__tbStatus='ok'/.test(carbon) && !/__tbScore/.test(carbon);
+  return [
+    { name: "剥离强度：无障碍/无互换、历史含参考基准、复制与历史仅有效态输出", ok: peelGuard },
+    { name: "填料添加：历史与预设含示例留着率、说明与输入口径一致、无通过未通过历史", ok: carbonGuard },
   ];
 }
 
@@ -504,6 +527,15 @@ async function main() {
   const only = process.argv.slice(2);
   
   let pass = 0; const fails = []; const __legacyCases = [
+  { clicks: ["calc()"], slug: "paper/strength-10",
+    inputs: { v0:"", v1:"50", v2:"1.0" },
+    expect: ["「剥离力」不能为空"], ref: "剥离力空值必须拒绝且不输出有效快照。" },
+  { clicks: ["calc()"], slug: "paper/strength-10",
+    inputs: { v0:"100", v1:"50", v2:"1.0" },
+    expect: ["2000.0", "相对自填基准富余度", "基材与试样状态"], ref: "剥离强度换算与用户自填基准比较，不带通用默认阈值。" },
+  { clicks: ["calc()"], slug: "paper/carbon-5",
+    inputs: { v0:"800", v1:"15", v2:"50" },
+    expect: ["120.00", "60.00"], ref: "示例留着率改为 50% 时留在量随之变化，不可沿用固定 70%。" },
   { slug: "paper/carbon-5",
     inputs: { v0:"1e308", v1:"20", v2:"70" },
     clicks: ["calc();var snap=(typeof __carbon_5Snapshot==='string')?__carbon_5Snapshot:'';var ok=(typeof __carbon_5Valid!=='undefined')&&__carbon_5Valid===false&&snap==='';document.getElementById('__tbProbe').textContent='PAPEROVF '+((ok)?'OK':'BAD valid='+(typeof __carbon_5Valid)+' snap='+snap.slice(0,30));"],
@@ -528,7 +560,7 @@ async function main() {
     }
   }
 
-  const stat = rollLengthStaticChecks().concat(basisWeightStaticChecks()).concat(concStaticChecks()).concat(pulpYieldStaticChecks()).concat(paperGradeStaticChecks()).concat(strengthStaticChecks());
+  const stat = strength10StaticChecks().concat(rollLengthStaticChecks()).concat(basisWeightStaticChecks()).concat(concStaticChecks()).concat(pulpYieldStaticChecks()).concat(paperGradeStaticChecks()).concat(strengthStaticChecks());
   const staticFails = stat.filter((s) => !s.ok);
   for (const s of staticFails) console.log("❌ [static] " + s.name);
 
