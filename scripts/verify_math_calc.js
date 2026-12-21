@@ -1371,7 +1371,13 @@ async function main() {
     clicks: ["var a='9'.repeat(900);var b='3'.repeat(900);document.getElementById('a').value=a;document.getElementById('b').value=b;calcTool();var rr=document.getElementById('result');rr.textContent=rr.innerHTML.replace(/<[^>]+>/g,' ');var t=__gcd_lcmResText();document.getElementById('__tbProbe').textContent='GCDTRUNC '+(t.length>0&&t.indexOf('历史摘要已截断')>=0?'OK':'BAD len='+t.length);"],
     expect: ["GCDTRUNC OK"],
     ref: "复核失败：超长 GCD/LCM 历史摘要截到 2000 字符且无提示。现截断时标注完整结果需回看当前页面或重新计算。" },
-  { slug:"math/calc-2", inputs:{a:"0.0000000000001",b:"",c:"1",d:"1"}, clicks:["calc()"], expect:["1.000000e-13","1.0e-13 : 1 = 1 : 1"], ref:"第359批：A=1e-13、C=D=1 求 B 时结果与等式须保留极小非零解，不得显示 0.000000。" }
+  { slug:"math/calc-2", inputs:{a:"0.0000000000001",b:"",c:"1",d:"1"}, clicks:["calc()"], expect:["1.000000e-13","1.0e-13 : 1 = 1 : 1"], ref:"第359批：A=1e-13、C=D=1 求 B 时结果与等式须保留极小非零解，不得显示 0.000000。" },
+  { slug:"math/calc-4",
+    clicks:["var s=String(__calc_4Presets);var w=s.indexOf('__calc4ClearExcept(p&&p.values)')>=0;document.getElementById('radius').value='5';document.getElementById('diameter').value='30';__calc4ClearExcept({diameter:'30'});calc();var out=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='C4PRESET '+((w&&document.getElementById('radius').value===''&&out.indexOf('15.0000')>=0&&out.indexOf('被忽略')<0)?'OK':'BAD');"],
+    expect:["C4PRESET OK"], ref:"示例切换必须清空未包含字段：先填 radius=5 再切换 diameter 预设，clear helper 清空旧半径、按 d=30 得 r=15 且不出现冲突；旧实现只写 diameter 并保留 radius。" },
+  { slug:"math/calc-4",
+    clicks:["document.documentElement.lang='en';document.getElementById('radius').value='7';document.getElementById('circumference').value='100';calc();if(document.getElementById('res').innerHTML.indexOf('依据输入')>=0)document.getElementById('res').innerHTML='ZHLEAK';"],
+    expect:["Based on input: radius r","Also filled","ignored","Radius r"], ref:"英文态动态输出：冲突提示、依据输入、卡片标签均为英文，无中文残留（如残留中文则结果被替成 ZHLEAK）。" },
 ];
   const __allCases = CASES.concat(__legacyCases);
   const cases = only.length ? __allCases.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases;

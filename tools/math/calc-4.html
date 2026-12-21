@@ -319,45 +319,54 @@
 <script>
 const PI = Math.PI;
 
+function __calc4En(){
+  return (document.documentElement.lang||'').toLowerCase().indexOf('en')===0 || /(?:\?|&)lang=en/i.test(location.search||'');
+}
 function __calc4Read(id){
   var el=document.getElementById(id);
   var t=(el.value||'').trim();
   if(t==='') return {filled:false, valid:false, v:NaN};
-  var v=parseFloat(t);
-  return {filled:true, valid:isFinite(v)&&v>=0, v:v};
+  var ok=/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t);
+  var v=ok?Number(t):NaN;
+  return {filled:true, valid:ok&&isFinite(v)&&v>=0, v:v};
 }
 function calc() {
   const resEl = document.getElementById('res');
+  var en=__calc4En();
   var F={
     radius:__calc4Read('radius'),
     diameter:__calc4Read('diameter'),
     area:__calc4Read('area'),
     circumference:__calc4Read('circumference')
   };
-  var order=[['radius','半径 r'],['diameter','直径 d'],['area','面积 S'],['circumference','周长 C']];
+  var order=[['radius','半径 r','radius r'],['diameter','直径 d','diameter d'],['area','面积 S','area S'],['circumference','周长 C','circumference C']];
   var filled=order.filter(function(o){return F[o[0]].filled;});
   if(!filled.length){
-    resEl.innerHTML='<p style="color:var(--text-muted);">请至少输入一个有效数值。</p>';
+    resEl.innerHTML='<p style="color:var(--text-muted);">'+(en?'Enter at least one valid value.':'请至少输入一个有效数值。')+'</p>';
     return;
   }
   var invalid=filled.filter(function(o){return !F[o[0]].valid;});
   var chosen=order.find(function(o){return F[o[0]].filled&&F[o[0]].valid;});
   if(!chosen){
-    var bad=invalid.map(function(o){return o[1];}).join('、');
-    resEl.innerHTML='<p style="color:var(--text-muted);">'+bad+' 输入无效：圆的几何量不能为负，也不是有效数字，请检查后重试。</p>';
+    var bad=invalid.map(function(o){return o[en?2:1];}).join(en?', ':'、');
+    resEl.innerHTML='<p style="color:var(--text-muted);">'+(en
+      ? bad+' invalid: circle measurements must be non-negative finite numbers. Check the input and try again.'
+      : bad+' 输入无效：圆的几何量不能为负，也不是有效数字，请检查后重试。')+'</p>';
     return;
   }
-  var source=chosen[1], v=F[chosen[0]].v;
+  var source=chosen[en?2:1], v=F[chosen[0]].v;
   var r;
   if(chosen[0]==='radius') r=v;
   else if(chosen[0]==='diameter') r=v/2;
   else if(chosen[0]==='area') r=Math.sqrt(v/PI);
   else r=v/(2*PI);
 
-  var ignored=filled.filter(function(o){return o[0]!==chosen[0];}).map(function(o){return o[1];});
+  var ignored=filled.filter(function(o){return o[0]!==chosen[0];}).map(function(o){return o[en?2:1];});
   var conflictNote='';
   if(ignored.length){
-    conflictNote='<p style="color:var(--text-muted);margin-top:8px;font-size:12px;">同时填写了 '+ignored.join('、')+'，已按 半径 → 直径 → 面积 → 周长 的优先级采用 '+source+'，其余填写项被忽略；如需以 '+ignored.join('、')+' 为准，请先清空其余字段。</p>';
+    conflictNote=en
+      ? '<p style="color:var(--text-muted);margin-top:8px;font-size:12px;">Also filled: '+ignored.join(', ')+'. Used '+source+' by the priority radius → diameter → area → circumference; '+ignored.join(', ')+' ignored. To use '+ignored.join(', ')+' instead, clear the other fields first.</p>'
+      : '<p style="color:var(--text-muted);margin-top:8px;font-size:12px;">同时填写了 '+ignored.join('、')+'，已按 半径 → 直径 → 面积 → 周长 的优先级采用 '+source+'，其余填写项被忽略；如需以 '+ignored.join('、')+' 为准，请先清空其余字段。</p>';
   }
 
   const d = 2 * r;
@@ -365,12 +374,12 @@ function calc() {
   const C = 2 * PI * r;
 
   const __g2=`
-    <p>依据输入：<strong>${source}</strong></p>
+    <p>${en?'Based on input: ':'依据输入：'}<strong>${source}</strong></p>
     <div class="data-grid" style="margin-top:10px;">
-      <div class="data-card"><div class="num">${r.toFixed(4)}</div><div class="label">半径 r</div></div>
-      <div class="data-card"><div class="num">${d.toFixed(4)}</div><div class="label">直径 d</div></div>
-      <div class="data-card"><div class="num">${S.toFixed(4)}</div><div class="label">面积 S</div></div>
-      <div class="data-card"><div class="num">${C.toFixed(4)}</div><div class="label">周长 C</div></div>
+      <div class="data-card"><div class="num">${r.toFixed(4)}</div><div class="label">${en?'Radius r':'半径 r'}</div></div>
+      <div class="data-card"><div class="num">${d.toFixed(4)}</div><div class="label">${en?'Diameter d':'直径 d'}</div></div>
+      <div class="data-card"><div class="num">${S.toFixed(4)}</div><div class="label">${en?'Area S':'面积 S'}</div></div>
+      <div class="data-card"><div class="num">${C.toFixed(4)}</div><div class="label">${en?'Circumference C':'周长 C'}</div></div>
     </div>
     ${conflictNote}
   `;resEl.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -508,12 +517,19 @@ function __calc_4Export(){
     }catch(e){}
     try { TBKit.util.exportTable('#calc_4Table','calc-4.csv'); } catch(e){}
 }
+function __calc4ClearExcept(vals){
+  ['radius','diameter','area','circumference'].forEach(function(k){
+    if(vals && Object.prototype.hasOwnProperty.call(vals,k)) return;
+    var e=document.getElementById(k);
+    if(e) e.value='';
+  });
+}
 function __calc_4Presets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#calc_4Presets',[{label:'默认参数',labelEn:'Default',values:{'radius':'5'}},
   {"label":"半径 5 求面积周长","labelEn":"Radius 5 area and perimeter","values":{"radius":"5"}},
   {"label":"直径 30 的花坛","labelEn":"Planter diameter 30","values":{"diameter":"30"}},
-  {"label":"面积 78.5398 反推半径","labelEn":"Area to radius","values":{"area":"78.5398"}}],function(){ calc(); });
+  {"label":"面积 78.5398 反推半径","labelEn":"Area to radius","values":{"area":"78.5398"}}],function(p){ __calc4ClearExcept(p&&p.values); calc(); });
 }
 var __calc_4_f0=(typeof calc==='function')?calc:null;
 if(__calc_4_f0){
