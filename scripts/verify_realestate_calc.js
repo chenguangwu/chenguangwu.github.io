@@ -599,7 +599,7 @@ const CASES = [
   {
     slug: "realestate/analysis-41",
     inputs: { supply: "900", demand: "700", stock: "6000", p0: "0", p1: "20500" },
-    expect: ["上期成交均价（元/㎡）」是本计算的分母，不能为 0"],
+    expect: ["上期成交均价为 0，价格环比不可计算"],
     ref: 'RE-2批卡5：上期均价 p0=0 作分母，守卫拦截、不输出供需比/去化周期/价格态势结论；提示用中文标签而非原始 id。默认 p0=19000 不命中。'
   },
   {
@@ -959,7 +959,7 @@ const CASES = [
   {
     slug: "realestate/assessor-45",
     inputs: { val: "8000", market: "9500", tax: "2", stage: "2" },
-    expect: ["-1500.00", "-75.00", "评估偏低 差额方向", "3/3 当前阶段", "适用税率 5%"],
+    expect: ["-1500.00", "少缴税款 75.00", "评估偏低 差额方向", "3/3 当前阶段", "适用税率 5%"],
     ref: 'val=8000 market=9500 tax=2(增值税 5%) stage=2(复议阶段)；差额−1500.00（评估低于市场）多缴/少缴=−1500×0.05=−75.00。覆盖 diff<0 分支（默认 diff>0）与 stage 末档'
   },
   {
@@ -983,7 +983,7 @@ const CASES = [
   {
     slug: "realestate/assessor-45",
     inputs: { val: "60000", market: "75000", tax: "0", stage: "1" },
-    expect: ["-15000.00", "-300.00", "评估价值低于市场价值"],
+    expect: ["-15000.00", "少缴税款 300.00", "评估价值低于市场价值"],
     ref: 'val=60000 market=75000 tax=0(契税 2%) stage=1；差额−15000.00 税款=−15000×0.02=−300.00。覆盖 diff<0 + 契税组合，锚偏低提示串（默认态为『评估价值高于市场价值』串）'
   },
   {
@@ -1061,37 +1061,37 @@ const CASES = [
   {
     slug: "realestate/assessor-41",
     inputs: { a1: "1", a2: "1", a3: "2", a4: "2", a5: "2", a6: "2", a7: "2", a8: "2" },
-    expect: ["合规评分： 14 / 16", "1. 鉴定主体资格 1 / 2 需完善"],
+    expect: ["自查评分： 14 / 16", "1. 鉴定主体资格 1 / 2 需完善"],
     ref: 't=14 合规档下边界（误写 >14 落基本合规）；等级名『合规』与默认同串故不锚'
   },
   {
     slug: "realestate/assessor-41",
     inputs: { a1: "1", a2: "1", a3: "1", a4: "1", a5: "2", a6: "2", a7: "2", a8: "2" },
-    expect: ["合规评分： 12 / 16", "合规等级： 基本合规", "4. 现场勘验 1 / 2 需完善"],
+    expect: ["自查评分： 12 / 16", "自查参考档位： 基本齐备（仅自查）", "4. 现场勘验 1 / 2 需完善"],
     ref: 't=12 基本合规档 + 需完善状态行'
   },
   {
     slug: "realestate/assessor-41",
     inputs: { a1: "1", a2: "1", a3: "1", a4: "1", a5: "1", a6: "1", a7: "2", a8: "2" },
-    expect: ["合规评分： 10 / 16", "合规等级： 基本合规", "6. 报告规范 1 / 2 需完善"],
+    expect: ["自查评分： 10 / 16", "自查参考档位： 基本齐备（仅自查）", "6. 报告规范 1 / 2 需完善"],
     ref: 't=10 基本合规下边界且风险提示不触发（与例 4 配对区分 <10 / <=10）'
   },
   {
     slug: "realestate/assessor-41",
     inputs: { a1: "1", a2: "1", a3: "1", a4: "1", a5: "1", a6: "1", a7: "1", a8: "2" },
-    expect: ["合规评分： 9 / 16", "合规等级： 部分违规", "风险提示： 评估程序存在违规情形"],
+    expect: ["自查评分： 9 / 16", "自查参考档位： 存在缺漏（仅自查）", "低分提示： 自查多项材料缺失"],
     ref: 't=9 部分违规档且风险提示触发'
   },
   {
     slug: "realestate/assessor-41",
     inputs: { a1: "0", a2: "0", a3: "1", a4: "1", a5: "1", a6: "1", a7: "1", a8: "1" },
-    expect: ["合规评分： 6 / 16", "合规等级： 部分违规", "1. 鉴定主体资格 0 / 2 违规", "风险提示： 评估程序存在违规情形"],
+    expect: ["自查评分： 6 / 16", "自查参考档位： 存在缺漏（仅自查）", "1. 鉴定主体资格 0 / 2 缺失或未核实", "低分提示： 自查多项材料缺失"],
     ref: 't=6 部分违规下边界 + 违规状态行'
   },
   {
     slug: "realestate/assessor-41",
     inputs: { a1: "0", a2: "0", a3: "0", a4: "0", a5: "0", a6: "1", a7: "1", a8: "1" },
-    expect: ["合规评分： 3 / 16", "合规等级： 严重违规", "合规评价： 评估程序严重违规，评估结果不可采信，建议重新评估。"],
+    expect: ["自查评分： 3 / 16", "自查参考档位： 缺漏较多（仅自查）", "自查提示： 自查有多项材料缺失或未核实"],
     ref: 't=3 严重违规档 + 结论串'
   },
   {
@@ -1719,7 +1719,7 @@ const CASES = [
       "stage": "1"
     },
     "expect": [
-      "缴/少缴税款 0.00万元 评估结果： 评估价值与市场价值一致，无争议"
+      "税款差额 0.00万元 评估结果： 评估价值与市场价值一致，无争议"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"val\":\"42\",\"market\":\"42\",\"tax\":\"1\",\"stage\":\"1\"}，输出区含「缴/少缴税款 0.00万元 评估结果： 评估价值与市场价值一致，无争议」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2281,14 +2281,14 @@ const CASES = [
   {
     slug: "realestate/paimai-baoliujia-qipaijia-sheding",
     inputs: { v0: "1000000", v1: "120", v2: "80" },
-    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='PAIMAI120 '+((h.indexOf('起拍折扣率与保留价比例须在 0–100% 之间')>=0&&h.indexOf('1200000.00')<0)?'OK':'BAD '+h.slice(0,100));"],
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='PAIMAI120 '+((h.indexOf('起拍折扣率须为 0–100%')>=0&&h.indexOf('1200000.00')<0)?'OK':'BAD '+h.slice(0,100));"],
     expect: ["PAIMAI120 OK"],
     ref: "起拍折扣率 120% 越界 ⇒ 守卫拦截并提示区间，不输出起拍价/保留价。默认 70% 合法不命中。"
   },
   {
     slug: "realestate/paimai-baoliujia-qipaijia-sheding",
     inputs: { v0: "1000000", v1: "70", v2: "-5" },
-    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='PAIMAINEG '+((h.indexOf('起拍折扣率与保留价比例须在 0–100% 之间')>=0&&h.indexOf('-50000.00')<0)?'OK':'BAD '+h.slice(0,100));"],
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='PAIMAINEG '+((h.indexOf('起拍折扣率须为 0–100%')>=0&&h.indexOf('-50000.00')<0)?'OK':'BAD '+h.slice(0,100));"],
     expect: ["PAIMAINEG OK"],
     ref: "保留价比例 -5% ⇒ 守卫拦截（旧版保留价固定 80% 无比例校验）。默认 80% 合法不命中。"
   },
@@ -2408,7 +2408,7 @@ const CASES = [
   {
     slug: "realestate/assessor-return",
     inputs: { rent: "30", vacancy: "8", opex: "30", capRate: "0", method: "0", landVal: "0" },
-    expect: ["请选择有效的资本化率（0.5%–20%）。"],
+    expect: ["请输入有效的资本化率（0.5%–20%）。"],
     ref: "RE-4批卡2：capRate=0 旧版 `||0.05` 静默兜底 5%；新守卫要求有效正资本化率。默认 5% 合法不命中。"
   },
   {
@@ -2483,7 +2483,44 @@ const CASES = [
   inputs: { inv: "100", rate: "8", data: "Y1,100,200" },
   expect: ["每行须为「年度,净现金流」两项，不能有第三列或被逗号拆开。"],
   ref: "第364批：1,100,200 被逗号拆成三列时不得静默只取前两项；必须报错，避免把 1,100 当成完整金额。"
-}
+  },
+  {
+    slug: "realestate/cost-depreciation-1",
+    inputs: { v0: "2500000", v1: "0" },
+    expect: ["2500000.00 建筑物净值（元）", "0.00% 累计折旧率"],
+    ref: "RE-本批：允许累计折旧为 0（合法零值），不再被通用分母守卫或除零误判；净值=重置成本。"
+  },
+  {
+    slug: "realestate/assessor-41",
+    inputs: { a1: "2", a2: "2", a3: "2", a4: "2", a5: "2", a6: "2", a7: "2", a8: "2" },
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('res').innerHTML='A41NOCOMP '+((h.indexOf('合规评分')<0&&h.indexOf('合规等级')<0&&h.indexOf('严重违规')<0&&h.indexOf('评估结果不可采信')<0&&h.indexOf('有资质的专业人员')>=0&&h.indexOf('不构成法律意见')>=0)?'OK':'BAD '+h.slice(0,140));"],
+    expect: ["A41NOCOMP OK"],
+    ref: "RE-本批：取消合规评分/合规等级/严重违规/不可采信断言，改为材料自查评分、自查参考档位与固定自查局限披露。"
+  },
+  {
+    slug: "realestate/assessor-return",
+    inputs: { rent: "30", vacancy: "8", opex: "30", capRate: "0.1", method: "0", landVal: "0" },
+    expect: ["请输入有效的资本化率（0.5%–20%）。"],
+    ref: "RE-本批：资本化率输入改为可调数字框，低于 0.5% 不再静默通过，提示并要求有效正资本化率。"
+  },
+  {
+    slug: "realestate/assessor-return",
+    inputs: { rent: "30", vacancy: "100", opex: "0", capRate: "5", method: "0", landVal: "0" },
+    expect: ["评估价值不大于 0"],
+    ref: "RE-本批：NOI=0 时评估价值为 0，拦截并提示无法计算 GRM 与租售比，不输出 Infinity/NaN。"
+  },
+  {
+    slug: "realestate/assessor-risk-10",
+    inputs: { a1: "4", a2: "4", a3: "4", a4: "4", a5: "4", invest: "3000", revenue: "600" },
+    expect: ["20.0% 营收口径回报率（未扣成本）", "口径提示： 未填写年运营成本"],
+    ref: "RE-本批：未填年运营成本时回报率明确标为营收口径（未扣成本），并显示口径提示；不把营收口径当净利润回报。"
+  },
+  {
+    slug: "realestate/paimai-baoliujia-qipaijia-sheding",
+    inputs: { v0: "1000000", v1: "80", v2: "80" },
+    expect: ["起拍价等于保留价（起拍即触达保留价）"],
+    ref: "RE-本批：80% 起拍折扣与 80% 保留价比例按容差判等，正确进入相等分支。"
+  },
 ];
 
 // ---------------------------------------------------------------- main

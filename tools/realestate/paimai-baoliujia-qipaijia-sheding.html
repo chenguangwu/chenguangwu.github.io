@@ -141,7 +141,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按评估价、起拍折扣率与保留价比例设定起拍价与保留价，计算距保留价差额。">Set the reserve and starting-price range from appraised value and strategy for judicial auctions and asset disposal.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">起拍价=评估价×起拍折扣率÷100（折扣率按百分数输入、作用于评估价）；保留价=评估价×保留价比例÷100（保留价为卖方设定的最低成交价，未达保留价流拍，并非竞买人可加价的上限）；距保留价差额=保留价−起拍价。校验：评估价须大于 0，起拍折扣率与保留价比例须为 0–100% 之间的有效数值，否则提示并中止。判据：起拍价&lt;保留价 判「起拍价低于保留价（正常）」；相等 判「起拍价等于保留价（起拍即触达保留价）」；起拍价&gt;保留价 判「起拍价高于保留价（需复核）」。</div>
+      <div class="formula-eq">起拍价=评估价×起拍折扣率÷100（折扣率按百分数输入、作用于评估价）；保留价=评估价×保留价比例÷100（保留价为卖方设定的最低成交价，未达保留价流拍，并非竞买人可加价的上限）；距保留价差额=保留价−起拍价。校验：评估价须大于 0，起拍折扣率须为 0–100%、保留价比例须为大于 0 且不超过 100% 的有效数值，否则提示并中止。判据：起拍价&lt;保留价 判「起拍价低于保留价（正常）」；相等 判「起拍价等于保留价（起拍即触达保留价）」；起拍价&gt;保留价 判「起拍价高于保留价（需复核）」。</div>
       <div class="formula-desc">输入评估价、起拍折扣率与保留价比例，自动计算起拍价、保留价与距保留价差额</div>
     </div>
     <div class="input-row">
@@ -150,7 +150,7 @@
       <div><label for="v1">起拍折扣率（%）</label><input type="number" id="v1" value="70" step="any" min="0" max="100" oninput="calc()" enterkeyhint="done" aria-label="起拍折扣率" placeholder="如 70（0–100）"></div>
     </div>
     <div class="input-row">
-      <div><label for="v2">保留价比例（%，占评估价）</label><input type="number" id="v2" value="80" step="any" min="0" max="100" oninput="calc()" enterkeyhint="done" aria-label="保留价比例" placeholder="如 80（0–100）"></div>
+      <div><label for="v2">保留价比例（%，占评估价）</label><input type="number" id="v2" value="80" step="any" min="0" max="100" oninput="calc()" enterkeyhint="done" aria-label="保留价比例" placeholder="如 80（0–100，须大于0）"></div>
       <div></div>
     </div>
     <div class="toolbar">
@@ -178,7 +178,7 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="保留价">Reserve price</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="保留价不得低于起拍价，未达保留价则流拍">the reserve cannot be below the start price and an unmet reserve fails the auction</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="保留价是卖方最低成交价，通常不低于起拍价；未达保留价则流拍，起拍价高于保留价需复核">the reserve is the seller minimum price, normally not below the start price; an unmet reserve fails the auction and a start above reserve needs review</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Judicial auction provisions, Supreme Court">Judicial auction provisions, Supreme Court</td>
         </tr>
         <tr>
@@ -305,7 +305,7 @@ function calc(){
   var box=document.getElementById('res');
   if(!box)return;
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  var invalidMsg=en?'Enter an appraised value greater than 0; the starting discount and reserve ratio must each be between 0% and 100%.':'请输入有效的评估价（大于 0），起拍折扣率与保留价比例须在 0–100% 之间。';
+  var invalidMsg=en?'Enter an appraised value greater than 0; the starting discount must be 0–100% and the reserve ratio must be greater than 0% and at most 100%.':'请输入有效的评估价（大于 0），起拍折扣率须为 0–100%，保留价比例须为大于 0 且不超过 100%。';
   if(!isFinite(A)||A<=0||!isFinite(B)||B<0||B>100||!isFinite(C)||C<=0||C>100){box.innerHTML='<div class="info-box">'+invalidMsg+'</div>';return;}
   var items=[];
   var start=A*B/100;
@@ -313,7 +313,7 @@ function calc(){
   var diff=reserve-start;
   var verdict;
   if(start<reserve){verdict=en?'Starting price below the reserve (normal).':'起拍价低于保留价（正常）';}
-  else if(start===reserve){verdict=en?'Starting price equals the reserve (opening bid reaches the reserve).':'起拍价等于保留价（起拍即触达保留价）';}
+  else if(Math.abs(start-reserve)<1e-9){verdict=en?'Starting price equals the reserve (opening bid reaches the reserve).':'起拍价等于保留价（起拍即触达保留价）';}
   else{verdict=en?'Starting price above the reserve (needs review).':'起拍价高于保留价（需复核）';}
   items.push([start.toFixed(2), en?'Starting price (yuan)':'起拍价（元）']);
   items.push([reserve.toFixed(2), en?'Reserve price (yuan, appraised value × reserve ratio)':'保留价（元，评估价 × 保留价比例）']);
