@@ -402,23 +402,31 @@
 function __psqiIsEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search);}catch(e){}return false;}
 function calc(){
   var en=__psqiIsEn();
-// CLINCLR：核心临床参数留空时不得给出分级/风险结论
-var __clReq=['bedTime','actualSleep','latency'];
-if(__clReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please fill in bedtime, actual sleep duration, and sleep latency.':'⚠ 请填写就寝时间、实际睡眠时长与入睡潜伏期')+'</p>';return;}
+  __EMR_S=null;
+  var __clReq=['bedTime','actualSleep','latency'];
+  if(__clReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please fill in bedtime, actual sleep duration, and sleep latency.':'⚠ 请填写卧床时间、实际睡眠时长与入睡潜伏期')+'</p>';return;}
 
-  var actualSleep = parseFloat(document.getElementById('actualSleep').value) || 0;
-  var bedTime = parseFloat(document.getElementById('bedTime').value) || 1;
-  var latency = parseFloat(document.getElementById('latency').value) || 0;
-  var latencyFreq = parseInt(document.getElementById('latencyFreq').value);
-  var subjective = parseInt(document.getElementById('subjective').value);
-  var med = parseInt(document.getElementById('med').value);
-  var sleepy = parseInt(document.getElementById('sleepy').value);
-  var enthusiasm = parseInt(document.getElementById('enthusiasm').value);
-
+  var actualSleep = Number(document.getElementById('actualSleep').value);
+  var bedTime = Number(document.getElementById('bedTime').value);
+  var latency = Number(document.getElementById('latency').value);
+  if(!isFinite(actualSleep)||!isFinite(bedTime)||!isFinite(latency)||bedTime<=0||bedTime>24||actualSleep<0||actualSleep>24||latency<0||latency>180){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Enter valid values: time in bed 0-24 h (>0), actual sleep 0-24 h, sleep latency 0-180 min.':'⚠ 请输入有效范围：卧床时间 0–24 小时（须大于 0）、实际睡眠 0–24 小时、入睡潜伏期 0–180 分钟。')+'</p>';return;
+  }
+  if(actualSleep > bedTime){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Actual sleep time cannot exceed time in bed.':'⚠ 实际睡眠时长不能大于卧床时间，请核对两项输入。')+'</p>';return;
+  }
+  var latencyFreq = parseInt(document.getElementById('latencyFreq').value,10);
+  var subjective = parseInt(document.getElementById('subjective').value,10);
+  var med = parseInt(document.getElementById('med').value,10);
+  var sleepy = parseInt(document.getElementById('sleepy').value,10);
+  var enthusiasm = parseInt(document.getElementById('enthusiasm').value,10);
   var disturbanceSum = 0;
+  var __bad=false;
+  if([latencyFreq,subjective,med,sleepy,enthusiasm].some(function(v){return !isFinite(v)||v<0||v>3;})) __bad=true;
   ['wake','toilet','breathe','cough','tooCold','tooHot','dream','pain','other'].forEach(function(id){
-    disturbanceSum += parseInt(document.getElementById(id).value);
+    var x=parseInt(document.getElementById(id).value,10); if(!isFinite(x)||x<0||x>3)__bad=true; else disturbanceSum += x;
   });
+  if(__bad){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ All symptom frequency items must be scored 0-3.':'⚠ 所有频率/评分项须为 0–3 分，请逐项选择。')+'</p>';return;}
   // 原版 Component 5：9 项合计 0–27，映射 0→0、1–9→1、10–18→2、19–27→3
   var disturbance;
   if(disturbanceSum === 0) disturbance = 0;
@@ -709,7 +717,7 @@ function __psqiExport(){
 }
 function __psqiPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#psqiPresets',[{label:'默认参数',labelEn:'Default',values:{'actualSleep':'7', 'bedTime':'8', 'latency':'15', 'latencyFreq':'0', 'wake':'0', 'toilet':'0', 'breathe':'0', 'cough':'0', 'tooCold':'0','tooHot':'0','other':'0', 'dream':'0', 'pain':'0', 'med':'0'}},{"label":"睡眠良好","labelEn":"Good sleep","values":{"actualSleep":"8","bedTime":"8","latency":"10","latencyFreq":"0","wake":"0","toilet":"0","breathe":"0","cough":"0","tooCold":"0","tooHot":"0","dream":"0","pain":"0","med":"0","sleepy":"0","enthusiasm":"0","subjective":"0"}},{"label":"睡眠质量差","labelEn":"Poor sleep","values":{"actualSleep":"6","bedTime":"6","latency":"30","latencyFreq":"2","wake":"2","toilet":"1","breathe":"1","cough":"0","tooCold":"1","tooHot":"1","dream":"1","pain":"1","med":"0","sleepy":"2","enthusiasm":"2","subjective":"2"}},{"label":"严重失眠","labelEn":"Severe insomnia","values":{"actualSleep":"4","bedTime":"4","latency":"60","latencyFreq":"3","wake":"3","toilet":"3","breathe":"3","cough":"3","tooCold":"3","tooHot":"3","dream":"3","pain":"3","med":"3","sleepy":"3","enthusiasm":"3","subjective":"3"}}],function(){ calc(); });
+    TBKit.preset.bar('#psqiPresets',[{label:'默认参数',labelEn:'Default',values:{'actualSleep':'7', 'bedTime':'8', 'latency':'15', 'latencyFreq':'0', 'wake':'0', 'toilet':'0', 'breathe':'0', 'cough':'0', 'tooCold':'0','tooHot':'0','other':'0', 'dream':'0', 'pain':'0', 'med':'0', 'enthusiasm':'0', 'subjective':'0'}},{"label":"睡眠良好","labelEn":"Good sleep","values":{"actualSleep":"8","bedTime":"8","latency":"10","latencyFreq":"0","wake":"0","toilet":"0","breathe":"0","cough":"0","tooCold":"0","tooHot":"0","dream":"0","pain":"0","med":"0","sleepy":"0","enthusiasm":"0","subjective":"0"}},{"label":"睡眠质量差","labelEn":"Poor sleep","values":{"actualSleep":"6","bedTime":"6","latency":"30","latencyFreq":"2","wake":"2","toilet":"1","breathe":"1","cough":"0","tooCold":"1","tooHot":"1","dream":"1","pain":"1","med":"0","sleepy":"2","enthusiasm":"2","subjective":"2"}},{"label":"严重失眠","labelEn":"Severe insomnia","values":{"actualSleep":"4","bedTime":"4","latency":"60","latencyFreq":"3","wake":"3","toilet":"3","breathe":"3","cough":"3","tooCold":"3","tooHot":"3","dream":"3","pain":"3","med":"3","sleepy":"3","enthusiasm":"3","subjective":"3"}}],function(){ calc(); });
 }
 var __psqi_f0=(typeof calc==='function')?calc:null;
 if(__psqi_f0){

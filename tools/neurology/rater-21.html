@@ -218,20 +218,23 @@
 <script>
 function __isEnCalc(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return !!TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search);}catch(e){}return false;}
 function calc(){
-  var sevIds=['t1','t2','t3','t4','t5','t6','t7','t8','t9','t10'];
-  var st=0; sevIds.forEach(function(id){st+=+document.getElementById(id).value||0;});
-  st+=+document.getElementById('t6').value||0; // 第 6 项持续时间 ×2
-  var disIds=['d1','d2','d3','d4','d5','d6'], dt=0;
-  disIds.forEach(function(id){dt+=+document.getElementById(id).value||0;});
-  var pn=+(document.getElementById('p1').value)||0;pn=Math.max(0,Math.min(10,pn));
-  var pd=+document.getElementById('p2').value;
-  var pl=+(document.getElementById('p3').value)||0;pl=Math.max(0,Math.min(5,pl));
+  var en=__isEnCalc();
+  var sevMax={t1:4,t2:3,t3:3,t4:1,t5:1,t6:5,t7:2,t8:3,t9:4,t10:4};
+  var disMax={d1:5,d2:5,d3:5,d4:5,d5:5,d6:5};
+  var st=0,dt=0,bad=false;
+  Object.keys(sevMax).forEach(function(id){var e=document.getElementById(id);var v=Number(e&&e.value);if(!e||String(e.value).trim()===''||!isFinite(v)||v<0||v>sevMax[id])bad=true;else st+=v;});
+  st+=Number(document.getElementById('t6').value||0); // 第 6 项持续时间 ×2（首轮已计 1 倍）
+  Object.keys(disMax).forEach(function(id){var e=document.getElementById(id);var v=Number(e&&e.value);if(!e||String(e.value).trim()===''||!isFinite(v)||v<0||v>disMax[id])bad=true;else dt+=v;});
+  var p1e=document.getElementById('p1'),p2e=document.getElementById('p2'),p3e=document.getElementById('p3');
+  var pn=Number(p1e.value),pd=Number(p2e.value),pl=Number(p3e.value);
+  if([p1e,p2e,p3e].some(function(e){return String(e.value).trim()==='';})||!isFinite(pn)||!isFinite(pd)||!isFinite(pl)||pn<0||pn>10||pd<0||pd>5||pl<0||pl>5)bad=true;
+  if(bad||st>35||dt>30){document.getElementById('res').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please complete all items with valid values (pain severity 0-10, pain duration 0-5, pain disability 0-5); no score or clinical band is generated for incomplete/invalid input.':'⚠ 请完整填写所有条目并确保数值有效（疼痛程度 0–10 分、疼痛持续时间 0–5 分、疼痛失能 0–5 分）；输入不完整或越界时不生成评分与分级。')+'</p>';return false;}
   var pt=pn+pd+pl;
-  var t=st+dt+pt,mx=85,g,c,it,en=__isEnCalc();
-  if(t<21){g=en?'Mild':'轻度';c='var(--success)';it=en?'Mild symptoms; physiotherapy and oral medication may be considered.':'症状较轻，可物理治疗和口服药物。';}
-  else if(t<41){g=en?'Moderate':'中度';c='var(--warning)';it=en?'Moderate; botulinum toxin injection is suggested, with oral medication if needed.':'中度，建议肉毒毒素注射，必要时联合口服药物。';}
-  else if(t<61){g=en?'Moderate-severe':'中重度';c='var(--warning)';it=en?'Moderate-severe; combine botulinum toxin with oral medication and assess DBS candidacy.':'中重度，肉毒毒素联合口服药，评估DBS适应证。';}
-  else{g=en?'Severe':'重度';c='var(--danger)';it=en?'Severe; assess candidacy for DBS surgery.':'重度，建议评估DBS手术适应证。';}
+  var t=st+dt+pt,mx=85,g,c,it;
+  if(t<21){g=en?'Mild':'轻度';c='var(--success)';it=en?'Mild symptoms; management should be individualized by a specialist (physiotherapy, oral agents or other options may be considered).':'轻度；具体处理应由专科医生个体化评估（可考虑物理治疗、口服药物等，不作为处方建议）。';}
+  else if(t<41){g=en?'Moderate':'中度';c='var(--warning)';it=en?'Moderate; a specialist may consider botulinum toxin and/or oral therapy; this is not a prescription.':'中度；是否采用肉毒毒素或联合口服药物应由专科医生评估决定，本页不构成处方建议。';}
+  else if(t<61){g=en?'Moderate-severe':'中重度';c='var(--warning)';it=en?'Moderate-severe; specialist evaluation for botulinum toxin, oral therapy and DBS candidacy is warranted.':'中重度；建议专科评估肉毒毒素、联合口服药及 DBS 适应证，本页不构成处方建议。';}
+  else{g=en?'Severe':'重度';c='var(--danger)';it=en?'Severe; urgent specialist evaluation is warranted, including candidacy for advanced therapy such as DBS.':'重度；建议尽快专科就诊评估，包括 DBS 等进阶治疗适应证，本页不构成处方建议。';}
   var h='<div class="stat-grid"><div class="stat-card"><div class="val" style="color:'+c+'">'+t+'</div><div class="lbl">'+(en?'TWSTRS Total /85':'TWSTRS总分 /85')+'</div></div><div class="stat-card"><div class="val">'+st+'</div><div class="lbl">'+(en?'Severity /35':'严重程度 /35')+'</div></div><div class="stat-card"><div class="val">'+dt+'</div><div class="lbl">'+(en?'Disability /30':'失能 /30')+'</div></div><div class="stat-card"><div class="val">'+pt+'</div><div class="lbl">'+(en?'Pain /20':'疼痛 /20')+'</div></div></div>';
   h+='<p>'+(en?'Severity: ':'严重程度：')+'<strong style="color:'+c+'">'+g+'</strong></p><div class="bar-row"><div class="bar-bg"><div class="bar-fill" style="width:'+Math.round(t/mx*100)+'%;">'+Math.round(t/mx*100)+'%</div></div></div>';
   h+='<div class="info-box"><strong>'+(en?'Clinical interpretation: ':'临床解读：')+'</strong>'+(en?('TWSTRS '+t+' points, '+g+'. Severity '+st+'/35, disability '+dt+'/30, pain '+pt+'/20. '+it):('TWSTRS '+t+'分，'+g+'。严重'+st+'/35 失能'+dt+'/30 疼痛'+pt+'/20。'+it))+'</div>';
@@ -295,7 +298,7 @@ function __emrData(){
 }
 
 var __emrW0=(typeof calc==='function')?calc:null;
-if(__emrW0){ calc=function(){ var __er=__emrW0.apply(null,arguments); try{__emrData();}catch(e){} return __er; }; }
+if(__emrW0){ calc=function(){ var __er=__emrW0.apply(null,arguments); if(__er===false){window.__EMR_NOTE='';var __bx=document.getElementById('emrBox');if(__bx)__bx.remove();return __er;} try{__emrData();}catch(e){} return __er; }; }
 try{ __emrData(); }catch(e){}
 </script>
 
@@ -496,7 +499,7 @@ function __rater_21Export(){
 }
 function __rater_21Presets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#rater_21Presets',[{label:'默认参数',labelEn:'Default',values:{'t1':'0', 't2':'0', 't3':'0', 't4':'0', 't5':'0', 't6':'0', 'd1':'0', 'd2':'0', 'd3':'0', 'd4':'0', 'p1':'0', 'p2':'0'}},{"label":"轻度抽动","labelEn":"Mild tics","values":{"t1":"1","t2":"1","t3":"1","t4":"1","t5":"1","t6":"1","d1":"1","d2":"1","d3":"1","d4":"1","p1":"2","p2":"1","p3":"5"}},{"label":"中度抽动","labelEn":"Moderate tics","values":{"t1":"2","t2":"2","t3":"2","t4":"1","t5":"1","t6":"2","d1":"2","d2":"2","d3":"2","d4":"2","p1":"8","p2":"2","p3":"5"}},{"label":"重度抽动","labelEn":"Severe tics","values":{"t1":"3","t2":"3","t3":"3","t4":"1","t5":"1","t6":"3","d1":"3","d2":"3","d3":"3","d4":"3","p1":"10","p2":"3","p3":"5"}}],function(){ calc(); });
+    TBKit.preset.bar('#rater_21Presets',[{label: "默认参数", labelEn: "Default", values: {"t1": "0", "t2": "0", "t3": "0", "t4": "0", "t5": "0", "t6": "0", "t7": "0", "t8": "0", "t9": "0", "t10": "0", "d1": "0", "d2": "0", "d3": "0", "d4": "0", "d5": "0", "d6": "0", "p1": "0", "p2": "0", "p3": "0"}}, {label: "轻度示例", labelEn: "Mild example", values: {"t1": "1", "t2": "1", "t3": "1", "t4": "0", "t5": "0", "t6": "1", "t7": "0", "t8": "0", "t9": "1", "t10": "1", "d1": "1", "d2": "1", "d3": "1", "d4": "1", "d5": "1", "d6": "1", "p1": "2", "p2": "1", "p3": "1"}}, {label: "中度示例", labelEn: "Moderate example", values: {"t1": "2", "t2": "2", "t3": "2", "t4": "1", "t5": "0", "t6": "2", "t7": "1", "t8": "1", "t9": "2", "t10": "2", "d1": "2", "d2": "2", "d3": "2", "d4": "2", "d5": "2", "d6": "2", "p1": "5", "p2": "2", "p3": "2"}}, {label: "重度示例", labelEn: "Severe example", values: {"t1": "4", "t2": "3", "t3": "3", "t4": "1", "t5": "1", "t6": "4", "t7": "2", "t8": "3", "t9": "4", "t10": "4", "d1": "5", "d2": "5", "d3": "5", "d4": "5", "d5": "5", "d6": "5", "p1": "10", "p2": "5", "p3": "5"}}],function(){ calc(); });
 }
 var __rater_21_f0=(typeof calc==='function')?calc:null;
 if(__rater_21_f0){
