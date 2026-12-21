@@ -126,8 +126,9 @@ const CASES = [
   {
     slug: "securities/calc-30",
     inputs: { series: "100\n120\n90\n110", freq: "12", rf: "0" },
-    expect: ["25.00%", "33.10%", "1.324"],
-    ref: "复合年化与最大回撤：4 期月度净值 100→120→90→110。MDD=(90−120)/120=−25.00%；years=4/12=0.3333，CAGR=(110/100)^(1/0.3333)−1=1.1^3−1=33.10%；excess=0.331−0=0.331，Calmar=0.331/0.25=1.324。验证 CAGR 年化公式不被默认高频误放大（修复前默认 freq=252 使 13 点样本年化 ~67900% 荒谬）。textarea 序列在判别器判跳过属正常",
+    clicks: ["calc()"],
+    expect: ["25.00%", "46.41%", "1.856"],
+    ref: "复合年化与最大回撤：4 期月度净值 100→120→90→110，首尾跨 3 个月 = 3/12 = 0.25 年。MDD=(90−120)/120=−25.00%；CAGR=(110/100)^(1/0.25)−1=1.1^4−1=46.41%；excess=0.4641−0=0.4641，Calmar=0.4641/0.25=1.856。旧口径用 n/freq=4/12=0.3333 错把 4 个观测当 4 期；clicks 必须显式触发 calc()，避免输入事件顺序依赖。",
   },
 
   // ── §7.4 零用例加固 · securities 确定性数值页（探针实测取锚）────
@@ -312,7 +313,7 @@ const CASES = [
     expect: ["62.50", "8.000 股息率", "12.500"],
     ref: "注入非默认(默认 4/0.1/0.04)：DDM 内在价值 = d₁/(r−g) = 5/0.08 = 62.50 元；股息率 8.000%；市盈率上限参考 = 1/(r−g) = 12.500。默认态 66.67/6.000/16.667 均不命中（与 gordon-growth-price 为同公式双入口，各自独立锚定）。"
   },
-  { slug: "securities/annualized-vol", inputs: {sd:"0.02"}, clicks: ["calcTool()"], expect: ["31.75 年化波动率 (%)", "14.4222 周波动率折算 (%)", "6.9282 月波动率折算 (%)"], ref: "年化波动率：sd=0.02 → 年化=0.02×√252=31.75%、周=0.02×√52=14.4222%、月=0.02×√12=6.9282%（默认 sd=0.01 → 15.87/10.20/3.46，均不命中）。锚计算结果值+单位，规避输入 0.02 回显。step-3 兜底 dataGrid 无参调用产生 benign errs（不影响 ok）。" },
+  { slug: "securities/annualized-vol", inputs: {sd:"0.02"}, clicks: ["calcTool()"], expect: ["31.75 年化波动率 (%)", "4.4028 周波动率折算 (%) · √(252/52)", "9.1652 月波动率折算 (%) · √(252/12)"], ref: "年化波动率：sd=0.02 → 年化=0.02×√252=31.75%；周=0.02×√(252/52)=4.4028%（每周 252/52≈4.846 个交易日）；月=0.02×√(252/12)=9.1652%（每月 21 个交易日）。旧版误用 √52/√12 与 252 日年化假设冲突，现统一周期交易日数。" },
   { slug: "securities/information-ratio", inputs: {ex:"0.02, 0.01, -0.01, 0.03, 0.005"}, clicks: ["calcTool()"], expect: ["0.811 信息比率 IR"], ref: "信息比率 IR=组合超额均值/跟踪误差：序列均值 0.011、样本 std 0.01363 → IR=0.811（默认序列 0.01,-0.005,0.008,0.002,-0.003 产另一 IR 值，不命中）。锚结果短语，规避 ex 输入回显。" },
   { slug: "securities/information-ratio", inputs: {ex:"<img/src=x/onerror=alert(1)>"}, clicks: ["calcTool()","var o=document.getElementById('result').innerHTML;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='IRESC_'+((o.indexOf('&lt;img')>=0&&o.indexOf('<img/src')<0)?'OK':'BAD');"], expect: ["IRESC_OK"], ref: "非法 token 原文经 innerHTML 进错误区必须先 HTML 转义（&lt;img…），不得作为真实标签插入，防注入。" },
   { slug: "securities/tracking-error", inputs: {ex:"0.02, 0.01, -0.01, 0.03, 0.005"}, clicks: ["calcTool()"], expect: ["1.356 跟踪误差 TE (%)"], ref: "跟踪误差 TE=序列样本 std×100：std 0.01363 → TE=1.356%（默认序列产 1.1 量级另一值，不命中）。锚结果短语，规避 ex 输入回显。" },
@@ -321,10 +322,15 @@ const CASES = [
     "inputs": {
       "sd": "42"
     },
-    "expect": [
-      "日波动率 (%) 0.001500 年化波动率倒数 30286.6307"
+    "clicks": [
+      "calcTool()"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"sd\":\"42\"}，输出区含「日波动率 (%) 0.001500 年化波动率倒数 30286.6307」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "expect": [
+      "66672.93 年化波动率 (%)",
+      "9245.8723 周波动率折算 (%) · √(252/52)",
+      "19246.8179 月波动率折算 (%) · √(252/12)"
+    ],
+    "ref": "年化波动率 sd=42（即 4200%，上限无意义但为判别用）：年化=42×√252×100=66672.93%；周=42×√(252/52)×100=9245.8723%；月=42×√21×100=19246.8179%。默认 sd=0.01 输出不命中。"
   },
   {
     "slug": "securities/beta-covariance",
@@ -471,25 +477,32 @@ const CASES = [
   {
     "slug": "securities/capm-beta",
     "inputs": {
-      "ri": "42",
-      "rm": "42"
+      "ri": "0.02,0.05",
+      "rm": "0.01,0.03"
     },
-    "expect": [
-      "协方差 0.00000 市场方差"
+    "clicks": [
+      "calcTool()"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"ri\":\"42\",\"rm\":\"42\"}，输出区含「协方差 0.00000 市场方差」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "expect": [
+      "1.500 β 系数 0.00015 协方差 0.00010 市场方差"
+    ],
+    "ref": "配对样本 ri=[0.02,0.05]、rm=[0.01,0.03]：均值 0.035/0.020，Cov=0.00015，Var(m)=0.00010，β=1.500。旧自动用例输入 42/42 只有 1 对观测（新口径拒绝：至少 2 对），改为可判别双样本。"
   },
   {
     "slug": "securities/calc-30",
     "inputs": {
-      "rf": "42",
-      "series": "1\n2\n3",
-      "freq": "52"
+      "rf": "2",
+      "series": "100\n120\n90\n110",
+      "freq": "12"
     },
-    "expect": [
-      "额收益（扣无风险 42.0%）：242.16"
+    "clicks": [
+      "calc()"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"rf\":\"42\",\"series\":\"1\\n2\\n3\",\"freq\":\"52\"}，输出区含「额收益（扣无风险 42.0%）：242.16」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "expect": [
+      "46.41% 年化收益 CAGR",
+      "44.41%"
+    ],
+    "ref": "4 期月度净值首尾跨 3/12=0.25 年，CAGR=46.41%；扣无风险 2% 后年化超额=44.41%。旧自动用例只看默认序列且误用 n/freq，现显式点击 calc() 并按 n−1 周期口径校验。"
   },
   {
     "slug": "securities/ddm-price",
@@ -823,10 +836,908 @@ const CASES = [
   },
 
   { slug: "securities/beta-covariance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/securities/beta-covariance.html','utf8');var ok=h.indexOf('var __bcValid=false;')>=0&&h.indexOf('clearBcAux();')>=0&&h.indexOf('if (!__bcValid || !isFinite(cov)')>=0;document.getElementById('__tbProbe').textContent='BETASTALE576 '+(ok?'OK':'BAD');"], expect: ["BETASTALE576 OK"], ref: "第576批：输入变化即失效并清空辅助表，导出前共享有效状态。" }
-  ,{"slug":"securities/information-ratio","inputs":{"ex":"0.01,abc"},"clicks":["globalThis.TBKit=globalThis.TBKit||{};TBKit.util={isEn:function(){return true;}};calcTool();"],"expect":["are not valid numbers"],"ref":"第595批：英文态非法序列错误提示必须为英文，不再固定中文。"}
+  ,{"slug":"securities/information-ratio","inputs":{"ex":"0.01,abc"},"clicks":["globalThis.TBKit=globalThis.TBKit||{};TBKit.util={isEn:function(){return true;}};calcTool();"],"expect":["are not valid numbers"],"ref":"第595批：英文态非法序列错误提示必须为英文，不再固定中文。"},
+  {
+    "slug": "securities/annualized-vol",
+    "inputs": {
+      "sd": "0.02abc"
+    },
+    "clicks": [
+      "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<table><tr><td>X</td></tr></table>';}},chart:{line:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<canvas></canvas>';}},history:{last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};}var n=0;var old=TBKit&&TBKit.history&&TBKit.history.record;if(TBKit&&TBKit.history)TBKit.history.record=function(){n++;};calcTool();if(old)TBKit.history.record=old;var t=document.getElementById('annualized_volTable');var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').innerHTML='AVSTRICT_'+((n===0&&r.indexOf('有效数值')>=0&&(!t||t.innerHTML.trim()===''))?'OK':'BAD');"
+    ],
+    "expect": [
+      "AVSTRICT_OK"
+    ],
+    "ref": "SECREG 年化波动：残缺数字必须拒绝，非法态清空辅助且不写历史。"
+  },
+  {
+    "slug": "securities/annualized-vol",
+    "inputs": {
+      "sd": "0"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "0.00 年化波动率 (%)",
+      "— 年化波动率倒数",
+      "0.0000 周波动率折算 (%) · √(252/52)",
+      "0.0000 月波动率折算 (%) · √(252/12)"
+    ],
+    "ref": "SECREG 年化波动：有效 0 波动率合法，倒数无定义显示 —，不得出现 Infinity。"
+  },
+  {
+    "slug": "securities/annualized-volatility",
+    "inputs": {
+      "dv": "-0.015",
+      "d": "252"
+    },
+    "clicks": [
+      "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<table><tr><td>X</td></tr></table>';}},chart:{line:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<canvas></canvas>';}},history:{last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};}var n=0;var old=TBKit&&TBKit.history&&TBKit.history.record;if(TBKit&&TBKit.history)TBKit.history.record=function(){n++;};calcTool();if(old)TBKit.history.record=old;var t=document.getElementById('annualized_volatilityTable');var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').innerHTML='AVOLNEG_'+((n===0&&r.indexOf('不能为负值')>=0&&(!t||t.innerHTML.trim()===''))?'OK':'BAD');"
+    ],
+    "expect": [
+      "AVOLNEG_OK"
+    ],
+    "ref": "SECREG 年化波动率：负日波动率拒绝并清理旧表、停写历史。"
+  },
+  {
+    "slug": "securities/annualized-volatility",
+    "inputs": {
+      "dv": "0.015",
+      "d": "0"
+    },
+    "clicks": [
+      "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<table><tr><td>X</td></tr></table>';}},chart:{line:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<canvas></canvas>';}},history:{last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};}var n=0;var old=TBKit&&TBKit.history&&TBKit.history.record;if(TBKit&&TBKit.history)TBKit.history.record=function(){n++;};calcTool();if(old)TBKit.history.record=old;var t=document.getElementById('annualized_volatilityTable');var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').innerHTML='AVOLD0_'+((n===0&&r.indexOf('不能为 0')>=0&&(!t||t.innerHTML.trim()===''))?'OK':'BAD');"
+    ],
+    "expect": [
+      "AVOLD0_OK"
+    ],
+    "ref": "SECREG 年化波动率：交易日数 0 作为分母拒绝，辅助清空、不写历史。"
+  },
+  {
+    "slug": "securities/annualized-volatility",
+    "inputs": {
+      "dv": "0",
+      "d": "252"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "0.00 年化波动率 (%)",
+      "0.0000 95% 单日 VaR 近似 (%)",
+      "假设日收益率独立同分布、近似正态且均值为 0，取单尾 95% 置信水平"
+    ],
+    "ref": "SECREG 年化波动率：0 波动率有效边界，VaR=0 且结果明确正态/零均值/单尾 95% 假设。"
+  },
+  {
+    "slug": "securities/annualized-volatility",
+    "inputs": {
+      "dv": "0.015abc",
+      "d": "252"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "请填写「日波动率」后再计算。"
+    ],
+    "ref": "SECREG 年化波动率：非法残缺数值拒绝，不得按 0 计算。"
+  },
+  {
+    "slug": "securities/annualized-volatility",
+    "inputs": {
+      "dv": "0.015",
+      "d": "252"
+    },
+    "clicks": [
+      "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<table><tr><td>X</td></tr></table>';}},chart:{line:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<canvas></canvas>';}},history:{last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};}var old=TBKit.util&&TBKit.util.isEn;if(TBKit.util){TBKit.util.isEn=function(){return true;};}calcTool();if(TBKit.util&&old)TBKit.util.isEn=old;"
+    ],
+    "expect": [
+      "one-tailed 95% confidence level",
+      "The 95% one-day VaR approximation uses 1.645"
+    ],
+    "ref": "SECREG 年化波动率：英文态 VaR 假设说明输出英文。"
+  },
+  {
+    "slug": "securities/margin-requirement",
+    "inputs": {
+      "eq": "40000",
+      "pos": "150000"
+    },
+    "clicks": [
+      "var s=__mgrSweep();var ok=!!s&&s.labels.length>0&&s.labels.indexOf('15.00')>=0&&s.dL.every(function(v){return v>=1;})&&s.dM.every(function(v){return v<=100;});document.getElementById('__tbProbe').innerHTML='MGRSWEEP_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "MGRSWEEP_OK"
+    ],
+    "ref": "SECREG 保证金：情景图仅保留持仓市值≥账户权益的合法点（全部杠杆≥1、保证金≤100%），并包含当前持仓点。"
+  },
+  {
+    "slug": "securities/margin-requirement",
+    "inputs": {
+      "eq": "80000",
+      "pos": "80000"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "100.0 保证金比例 (%)",
+      "0.00 借入资金 (元) · 权益等于持仓，无借入",
+      "1.000 杠杆倍数"
+    ],
+    "ref": "SECREG 保证金：权益=持仓时无借入、比例 100%、杠杆 1.000。"
+  },
+  {
+    "slug": "securities/margin-requirement",
+    "inputs": {
+      "eq": "50000",
+      "pos": "30000"
+    },
+    "clicks": [
+      "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<table><tr><td>X</td></tr></table>';}},chart:{line:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<canvas></canvas>';}},history:{last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};}var h=0,e=0;var hr=TBKit.history.record,ex=TBKit.util.exportTable;TBKit.history.record=function(){h++;};TBKit.util.exportTable=function(){e++;};calcTool();__margin_requirementExport();TBKit.history.record=hr;TBKit.util.exportTable=ex;var c=document.getElementById('mgrChart'),t=document.getElementById('margin_requirementTable'),r=document.getElementById('result').innerHTML;var ok=h===0&&e===0&&(!c||c.innerHTML==='')&&t&&t.innerHTML.indexOf('—')>=0&&r.indexOf('不能高于持仓市值')>=0;document.getElementById('__tbProbe').innerHTML='MGRINV_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "MGRINV_OK"
+    ],
+    "ref": "SECREG 保证金：权益>持仓无效时清空图表/明细，不写历史且导出被禁用。"
+  },
+  {
+    "slug": "securities/margin-requirement",
+    "inputs": {
+      "eq": "25000abc",
+      "pos": "100000"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "请填写「账户权益 (元)」后再计算。"
+    ],
+    "ref": "SECREG 保证金：非法残缺数字不得被 parseFloat 截成有效值。"
+  },
+  {
+    "slug": "securities/calc-29",
+    "inputs": {
+      "period": "3.5",
+      "multi": "2",
+      "prices": "10,11,12,13"
+    },
+    "clicks": [
+      "calc();"
+    ],
+    "expect": [
+      "周期 N 须为不小于 2 的整数。"
+    ],
+    "ref": "SECREG 布林带：周期 N 非整数拒绝，不静默取整。"
+  },
+  {
+    "slug": "securities/calc-29",
+    "inputs": {
+      "period": "3",
+      "multi": "0",
+      "prices": "10,11,12,13"
+    },
+    "clicks": [
+      "calc();"
+    ],
+    "expect": [
+      "标准差倍数 K 须为大于 0 的数值"
+    ],
+    "ref": "SECREG 布林带：K=0 拒绝，不再无提示替换为 2。"
+  },
+  {
+    "slug": "securities/calc-29",
+    "inputs": {
+      "period": "3",
+      "multi": "2abc",
+      "prices": "10,11,12,13"
+    },
+    "clicks": [
+      "calc();"
+    ],
+    "expect": [
+      "标准差倍数 K 须为大于 0 的数值"
+    ],
+    "ref": "SECREG 布林带：K 残缺数字拒绝。"
+  },
+  {
+    "slug": "securities/calc-29",
+    "inputs": {
+      "period": "3",
+      "multi": "2",
+      "prices": "10,abc,20"
+    },
+    "clicks": [
+      "calc();"
+    ],
+    "expect": [
+      "第 2「abc」项不是有效正价格"
+    ],
+    "ref": "SECREG 布林带：序列中字母项定位报错，不静默丢弃改变窗口。"
+  },
+  {
+    "slug": "securities/calc-29",
+    "inputs": {
+      "period": "3",
+      "multi": "2",
+      "prices": "10abc,20"
+    },
+    "clicks": [
+      "calc();"
+    ],
+    "expect": [
+      "第 1「10abc」项不是有效正价格"
+    ],
+    "ref": "SECREG 布林带：残缺数字 10abc 必须定位报错。"
+  },
+  {
+    "slug": "securities/calc-29",
+    "inputs": {
+      "period": "3",
+      "multi": "2",
+      "prices": "10,,20"
+    },
+    "clicks": [
+      "calc();"
+    ],
+    "expect": [
+      "第 2「空值」项不是有效正价格"
+    ],
+    "ref": "SECREG 布林带：重复分隔符空值定位报错。"
+  },
+  {
+    "slug": "securities/calc-29",
+    "inputs": {
+      "period": "3",
+      "multi": "2",
+      "prices": ""
+    },
+    "clicks": [
+      "calc();"
+    ],
+    "expect": [
+      "价格序列不能为空，请至少输入 3 个大于 0 的有效价格。"
+    ],
+    "ref": "SECREG 布林带：空序列拒绝（不得返回结果）。"
+  },
+  {
+    "slug": "securities/calc-29",
+    "inputs": {
+      "period": "3",
+      "multi": "1",
+      "prices": "100\n100\n100"
+    },
+    "clicks": [
+      "calc();"
+    ],
+    "expect": [
+      "上下轨重合（带宽为 0），%B 不适用。",
+      "—"
+    ],
+    "ref": "SECREG 布林带：常数价格带宽为 0 时 %B 显示 — 并跳过信号，明细不出现 NaN。"
+  },
+  {
+    "slug": "securities/calc-29",
+    "inputs": {
+      "period": "3",
+      "multi": "2",
+      "prices": "10,abc,20"
+    },
+    "clicks": [
+      "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<table><tr><td>X</td></tr></table>';}},chart:{line:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<canvas></canvas>';}},history:{last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};}var h=0,e=0;var hr=TBKit.history.record,ex=TBKit.util.exportTable;TBKit.history.record=function(){h++;};TBKit.util.exportTable=function(){e++;};calc();__calc_29Export();TBKit.history.record=hr;TBKit.util.exportTable=ex;var t=document.getElementById('calc_29Table'),d=document.getElementById('calc_29Diff'),c=document.getElementById('calc_29Chart');var ok=h===0&&e===0&&(!t||t.innerHTML==='')&&(!d||d.innerHTML==='')&&(!c||c.innerHTML==='');document.getElementById('__tbProbe').innerHTML='BBSTALE_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "BBSTALE_OK"
+    ],
+    "ref": "SECREG 布林带：非法输入清空旧明细/图表且不写历史、导出被拦。"
+  },
+  {
+    "slug": "securities/tracking-error",
+    "inputs": {
+      "ex": "0.01abc,0.02"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "第 1「0.01abc」项不是有效数值"
+    ],
+    "ref": "SECREG 跟踪误差：字母/残缺 token 定位报错。"
+  },
+  {
+    "slug": "securities/tracking-error",
+    "inputs": {
+      "ex": "0.01,,0.02"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "第 2「空项」项不是有效数值"
+    ],
+    "ref": "SECREG 跟踪误差：重复分隔符空项定位报错。"
+  },
+  {
+    "slug": "securities/tracking-error",
+    "inputs": {
+      "ex": "0.01,"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "第 2「空项」项不是有效数值"
+    ],
+    "ref": "SECREG 跟踪误差：末尾逗号形成空项必须拒绝。"
+  },
+  {
+    "slug": "securities/tracking-error",
+    "inputs": {
+      "ex": ""
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "请填写「超额收益序列」后再计算。"
+    ],
+    "ref": "SECREG 跟踪误差：空序列被拒绝。"
+  },
+  {
+    "slug": "securities/tracking-error",
+    "inputs": {
+      "ex": "0.02"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "0.000 跟踪误差 TE (%)",
+      "仅 1 项观测：TE 按定义为 0.000%，样本不足"
+    ],
+    "ref": "SECREG 跟踪误差：单词样本 TE=0 并标注样本不足。"
+  },
+  {
+    "slug": "securities/tracking-error",
+    "inputs": {
+      "ex": "0,0,0"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "0.000 跟踪误差 TE (%)",
+      "序列全为 0：组合与基准完全同步，TE = 0.000%。"
+    ],
+    "ref": "SECREG 跟踪误差：全零序列为有效输入并标注完全同步。"
+  },
+  {
+    "slug": "securities/tracking-error",
+    "inputs": {
+      "ex": "0.01; -0.01; 0.02"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "1.247 跟踪误差 TE (%)"
+    ],
+    "ref": "SECREG 跟踪误差：正负小数混合样本按总体标准差口径计算。"
+  },
+  {
+    "slug": "securities/tracking-error",
+    "inputs": {
+      "ex": "0.01abc,0.02"
+    },
+    "clicks": [
+      "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<table><tr><td>X</td></tr></table>';}},chart:{line:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<canvas></canvas>';}},history:{last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};}var h=0,e=0;var hr=TBKit.history.record,ex=TBKit.util.exportTable;TBKit.history.record=function(){h++;};TBKit.util.exportTable=function(){e++;};calcTool();__tracking_errorExport();TBKit.history.record=hr;TBKit.util.exportTable=ex;var t=document.getElementById('tracking_errorTable'),d=document.getElementById('tracking_errorDiff'),c=document.getElementById('tracking_errorChart');var ok=h===0&&e===0&&(!t||t.innerHTML==='')&&(!d||d.innerHTML==='')&&(!c||c.innerHTML==='');document.getElementById('__tbProbe').innerHTML='TESTALE_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "TESTALE_OK"
+    ],
+    "ref": "SECREG 跟踪误差：非法输入清空旧辅助、不写历史且导出被拦。"
+  },
+  {
+    "slug": "securities/calc-30",
+    "inputs": {
+      "series": "100,0,80",
+      "freq": "12",
+      "rf": "0"
+    },
+    "clicks": [
+      "calc();"
+    ],
+    "expect": [
+      "第 2「0」项不是有效的正净值"
+    ],
+    "ref": "SECREG 最大回撤：零净值定位报错，不静默删点。"
+  },
+  {
+    "slug": "securities/calc-30",
+    "inputs": {
+      "series": "100,,80",
+      "freq": "12",
+      "rf": "0"
+    },
+    "clicks": [
+      "calc();"
+    ],
+    "expect": [
+      "第 2「空值」项不是有效的正净值"
+    ],
+    "ref": "SECREG 最大回撤：重复分隔符空值定位报错。"
+  },
+  {
+    "slug": "securities/calc-30",
+    "inputs": {
+      "series": "100,abc,80",
+      "freq": "12",
+      "rf": "0"
+    },
+    "clicks": [
+      "calc();"
+    ],
+    "expect": [
+      "第 2「abc」项不是有效的正净值"
+    ],
+    "ref": "SECREG 最大回撤：字母项定位报错。"
+  },
+  {
+    "slug": "securities/calc-30",
+    "inputs": {
+      "series": "100\n110",
+      "freq": "1",
+      "rf": "0"
+    },
+    "clicks": [
+      "calc();"
+    ],
+    "expect": [
+      "10.00%",
+      "不适用（序列未回撤）"
+    ],
+    "ref": "SECREG 最大回撤：两点一年化按 n−1 周期（years=1）计算 CAGR=10%，MDD=0 时卡玛不适用。"
+  },
+  {
+    "slug": "securities/calc-30",
+    "inputs": {
+      "series": "100\n110\n121",
+      "freq": "1",
+      "rf": "0"
+    },
+    "clicks": [
+      "calc();"
+    ],
+    "expect": [
+      "0.00% 最大回撤 MDD",
+      "不适用（序列未回撤）"
+    ],
+    "ref": "SECREG 最大回撤：单调增长 MDD=0 输出 0.00% 且卡玛标不适用而非 0。"
+  },
+  {
+    "slug": "securities/calc-30",
+    "inputs": {
+      "series": "100,abc,80",
+      "freq": "12",
+      "rf": "0"
+    },
+    "clicks": [
+      "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<table><tr><td>X</td></tr></table>';}},chart:{line:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<canvas></canvas>';}},history:{last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};}var h=0,e=0;var hr=TBKit.history.record,ex=TBKit.util.exportTable;TBKit.history.record=function(){h++;};TBKit.util.exportTable=function(){e++;};calc();__calc_30Export();TBKit.history.record=hr;TBKit.util.exportTable=ex;var t=document.getElementById('calc_30Table'),d=document.getElementById('calc_30Diff'),c=document.getElementById('calc_30Chart');var ok=h===0&&e===0&&(!t||t.innerHTML==='')&&(!d||d.innerHTML==='')&&(!c||c.innerHTML==='');document.getElementById('__tbProbe').innerHTML='MDDSTALE_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "MDDSTALE_OK"
+    ],
+    "ref": "SECREG 最大回撤：非法输入清空旧辅助、不写历史且导出被拦。"
+  },
+  {
+    "slug": "securities/capm-beta",
+    "inputs": {
+      "ri": "0.02,0.03,-0.01",
+      "rm": "0.01,0.02,0.00,0.03"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "股票与市场序列观测数不一致（3 对 4 项），须按期一一配对。"
+    ],
+    "ref": "SECREG β：股票与市场序列长度不一致拒绝。"
+  },
+  {
+    "slug": "securities/capm-beta",
+    "inputs": {
+      "ri": "0.02,,0.03",
+      "rm": "0.01,0.02,0.03"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "股票序列第 2「空项」项不是有效数值"
+    ],
+    "ref": "SECREG β：序列空项拒绝，不得由 Number('') 变成 0。"
+  },
+  {
+    "slug": "securities/capm-beta",
+    "inputs": {
+      "ri": "0.02",
+      "rm": "0.01"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "至少需要 2 对成对的收益率观测才能估计 β。"
+    ],
+    "ref": "SECREG β：单对观测拒绝（至少 2 对）。"
+  },
+  {
+    "slug": "securities/capm-beta",
+    "inputs": {
+      "ri": "0.02,0.05",
+      "rm": "0.01,0.01"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "— β 系数",
+      "市场收益率恒定（市场方差为 0），β 无定义，不适用。"
+    ],
+    "ref": "SECREG β：市场方差为 0 时 β 标不适用并给说明，不得除零。"
+  },
+  {
+    "slug": "securities/capm-beta",
+    "inputs": {
+      "ri": "-0.02,0.04,-0.01,0.03",
+      "rm": "-0.01,0.03,0.00,0.02"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "1.600 β 系数 0.00040 协方差 0.00025 市场方差"
+    ],
+    "ref": "SECREG β：含负收益等长样本独立复算 cov=0.00040,varM=0.00025,β=1.600。"
+  },
+  {
+    "slug": "securities/capm-beta",
+    "inputs": {
+      "ri": "0.02,,0.03",
+      "rm": "0.01,0.02,0.03"
+    },
+    "clicks": [
+      "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<table><tr><td>X</td></tr></table>';}},chart:{line:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<canvas></canvas>';}},history:{last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};}var h=0,e=0;var hr=TBKit.history.record,ex=TBKit.util.exportTable;TBKit.history.record=function(){h++;};TBKit.util.exportTable=function(){e++;};calcTool();__capm_betaExport();TBKit.history.record=hr;TBKit.util.exportTable=ex;var t=document.getElementById('capm_betaTable'),d=document.getElementById('capm_betaDiff'),c=document.getElementById('capm_betaChart');var ok=h===0&&e===0&&(!t||t.innerHTML==='')&&(!d||d.innerHTML==='')&&(!c||c.innerHTML==='');document.getElementById('__tbProbe').innerHTML='CAPMSTALE_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "CAPMSTALE_OK"
+    ],
+    "ref": "SECREG β：非法输入清空旧辅助、不写历史且导出被拦。"
+  },
+  {
+    "slug": "securities/market-cap",
+    "inputs": {
+      "price": "0",
+      "shares": "3000000000"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "0.00 总市值 (亿元)",
+      "股价或总股本为 0，按公式总市值为 0。"
+    ],
+    "ref": "SECREG 总市值：股价 0 为有效边界，输出 0 并注明按公式为 0。"
+  },
+  {
+    "slug": "securities/market-cap",
+    "inputs": {
+      "price": "10.5",
+      "shares": "100000000.5"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "10.50 总市值 (亿元)"
+    ],
+    "ref": "SECREG 总市值：小数股本按公式有效计算。"
+  },
+  {
+    "slug": "securities/market-cap",
+    "inputs": {
+      "price": "-5",
+      "shares": "100"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "股价与总股本须为有效的非负数值。"
+    ],
+    "ref": "SECREG 总市值：负数拒绝，不产出负市值。"
+  },
+  {
+    "slug": "securities/market-cap",
+    "inputs": {
+      "price": "50abc",
+      "shares": "100"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "请填写「股价」后再计算。"
+    ],
+    "ref": "SECREG 总市值：残缺数字按必填无效拒绝。"
+  },
+  {
+    "slug": "securities/market-cap",
+    "inputs": {
+      "price": "",
+      "shares": ""
+    },
+    "clicks": [
+      "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<table><tr><td>X</td></tr></table>';}},chart:{line:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<canvas></canvas>';}},history:{last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};}document.getElementById('price').value='50';document.getElementById('shares').value='100';calcTool();document.getElementById('price').value='';calcTool();var h=0,e=0;var hr=TBKit.history.record,ex=TBKit.util.exportTable;TBKit.history.record=function(){h++;};TBKit.util.exportTable=function(){e++;};__market_capExport();TBKit.history.record=hr;TBKit.util.exportTable=ex;var t=document.getElementById('market_capTable'),d=document.getElementById('market_capDiff'),c=document.getElementById('mkcChart');var ok=h===0&&e===0&&(!t||t.innerHTML==='')&&(!d||d.innerHTML==='')&&(!c||c.innerHTML==='');document.getElementById('__tbProbe').innerHTML='MCSTALE_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "MCSTALE_OK"
+    ],
+    "ref": "SECREG 总市值：先成功后无效时清空旧明细/对比/图，不写历史不导出旧数据。"
+  },
+  {
+    "slug": "securities/enterprise-value",
+    "inputs": {
+      "MCap": "0",
+      "Debt": "200",
+      "Cash": "100"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "100.00 企业价值 EV (万元)",
+      "— 债务/市值 比",
+      "市值为 0：债务/市值比无定义，标为不适用。"
+    ],
+    "ref": "SECREG EV：市值 0 时金额结果保留，债务/市值比显示 — 并注明不适用。"
+  },
+  {
+    "slug": "securities/enterprise-value",
+    "inputs": {
+      "MCap": "1500",
+      "Debt": "0",
+      "Cash": "0"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "1500.00 企业价值 EV (万元)",
+      "0.0000 债务/市值 比"
+    ],
+    "ref": "SECREG EV：债务/现金为 0 正常计算，债务市值比 0.0000。"
+  },
+  {
+    "slug": "securities/enterprise-value",
+    "inputs": {
+      "MCap": "1000",
+      "Debt": "-200",
+      "Cash": "100"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "股票市值、总债务与现金及等价物须为有效的非负数值。"
+    ],
+    "ref": "SECREG EV：负债务拒绝。"
+  },
+  {
+    "slug": "securities/enterprise-value",
+    "inputs": {
+      "MCap": "1000abc",
+      "Debt": "200",
+      "Cash": "100"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "请填写「股票市值」后再计算。"
+    ],
+    "ref": "SECREG EV：残缺数字按必填无效拒绝。"
+  },
+  {
+    "slug": "securities/enterprise-value",
+    "inputs": {
+      "MCap": "0",
+      "Debt": "200",
+      "Cash": "100"
+    },
+    "clicks": [
+      "calcTool();var s=__evlSweep();var ok=!!s&&s.dR.length>0&&s.dR.every(function(v){return v===null;})&&s.dE[0]===-100;document.getElementById('__tbProbe').innerHTML='EVCHART_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "EVCHART_OK"
+    ],
+    "ref": "SECREG EV：市值 0 时图表比值系列为 null，不伪造 0 比值。"
+  },
+  {
+    "slug": "securities/enterprise-value",
+    "inputs": {
+      "MCap": "",
+      "Debt": "",
+      "Cash": ""
+    },
+    "clicks": [
+      "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<table><tr><td>X</td></tr></table>';}},chart:{line:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<canvas></canvas>';}},history:{last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};}document.getElementById('MCap').value='1000';document.getElementById('Debt').value='200';document.getElementById('Cash').value='100';calcTool();document.getElementById('MCap').value='';calcTool();var h=0,e=0;var hr=TBKit.history.record,ex=TBKit.util.exportTable;TBKit.history.record=function(){h++;};TBKit.util.exportTable=function(){e++;};__enterprise_valueExport();TBKit.history.record=hr;TBKit.util.exportTable=ex;var t=document.getElementById('enterprise_valueTable'),d=document.getElementById('enterprise_valueDiff'),c=document.getElementById('evlChart');var ok=h===0&&e===0&&(!t||t.innerHTML==='')&&(!d||d.innerHTML==='')&&(!c||c.innerHTML==='');document.getElementById('__tbProbe').innerHTML='EVSTALE_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "EVSTALE_OK"
+    ],
+    "ref": "SECREG EV：先成功后无效时清空旧明细/对比/图，不写历史不导出旧数据。"
+  },
+  {
+    "slug": "securities/max-drawdown",
+    "inputs": {
+      "peak": "10",
+      "trough": "8"
+    },
+    "clicks": [
+      "calcTool();var s=__mddSweep();var ok=!!s&&s.labels.length>0&&s.labels.every(function(v){var n=Number(v);return n>=0&&n<=10;})&&s.dM.every(function(v){return v>=0&&v<=100;});document.getElementById('__tbProbe').innerHTML='MDD10_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "MDD10_OK",
+      "20.00 最大回撤 MD (%)",
+      "25.00 恢复所需涨幅 (%)"
+    ],
+    "ref": "SECREG 最大回撤：峰值 10 时情景谷值按比例全部落在 [0,10]，不回撤为负。"
+  },
+  {
+    "slug": "securities/max-drawdown",
+    "inputs": {
+      "peak": "1000",
+      "trough": "800"
+    },
+    "clicks": [
+      "calcTool();var s=__mddSweep();var ok=!!s&&s.labels[0]==='950.00'&&s.labels[s.labels.length-1]==='0.00'&&s.dM[0]===5&&s.dM[s.dM.length-1]===100;document.getElementById('__tbProbe').innerHTML='MDD1000_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "MDD1000_OK",
+      "20.00 最大回撤 MD (%)",
+      "25.00 恢复所需涨幅 (%)"
+    ],
+    "ref": "SECREG 最大回撤：峰值 1000 时首点谷值 950、末点 0 均合法。"
+  },
+  {
+    "slug": "securities/max-drawdown",
+    "inputs": {
+      "peak": "100",
+      "trough": "0"
+    },
+    "clicks": [
+      "calcTool();var s=__mddSweep();var ok=!!s&&s.labels[s.labels.length-1]==='0.00'&&s.dM[s.dM.length-1]===100&&s.dR[s.dR.length-1]===null;document.getElementById('__tbProbe').innerHTML='MDDZERO_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "MDDZERO_OK",
+      "100.00 最大回撤 MD (%)",
+      "— 恢复所需涨幅 (%) · 谷值为 0，价格归零后无法用涨幅复原"
+    ],
+    "ref": "SECREG 最大回撤：谷值 0 合法，回撤 100%，恢复涨幅标不适用且图表末点 dR=null。"
+  },
+  {
+    "slug": "securities/max-drawdown",
+    "inputs": {
+      "peak": "100",
+      "trough": "-10"
+    },
+    "clicks": [
+      "if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<table><tr><td>X</td></tr></table>';}},chart:{line:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<canvas></canvas>';}},history:{last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};}var h=0,e=0;var hr=TBKit.history.record,ex=TBKit.util.exportTable;TBKit.history.record=function(){h++;};TBKit.util.exportTable=function(){e++;};calcTool();__max_drawdownExport();TBKit.history.record=hr;TBKit.util.exportTable=ex;var c=document.getElementById('mddChart'),t=document.getElementById('max_drawdownTable'),r=document.getElementById('result').innerHTML;var ok=h===0&&e===0&&__mddSweep()===null&&(!c||c.innerHTML==='')&&t&&t.innerHTML.indexOf('—')>=0&&r.indexOf('谷值不能为负数')>=0;document.getElementById('__tbProbe').innerHTML='MDDNEG_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "MDDNEG_OK"
+    ],
+    "ref": "SECREG 最大回撤：负谷值拒绝，清空图/表、不写历史不导出。"
+  },
+  {
+    "slug": "securities/max-drawdown",
+    "inputs": {
+      "peak": "10",
+      "trough": "20"
+    },
+    "clicks": [
+      "calcTool();"
+    ],
+    "expect": [
+      "谷值不能高于峰值"
+    ],
+    "ref": "SECREG 最大回撤：谷值高于峰值拒绝。"
+  },
+  {
+    "slug": "securities/position-sizing",
+    "inputs": {
+      "capital2": "5",
+      "riskPct": "1",
+      "entryPrice": "10",
+      "stopPrice": "9.9",
+      "targetPrice": "12",
+      "feeRate": "0"
+    },
+    "clicks": [
+      "switchTab('fixed');"
+    ],
+    "expect": [
+      "可买不足 1 股：含买入手续费的可用资金不足以买入 1 股",
+      "风险预算不足以承担 1 股的净风险"
+    ],
+    "ref": "SECREG 仓位：资金/风险预算均不足一股时分别说明原因，不输出 0 股建议。"
+  },
+  {
+    "slug": "securities/position-sizing",
+    "inputs": {
+      "capital2": "1000",
+      "riskPct": "0.01",
+      "entryPrice": "10",
+      "stopPrice": "9.5",
+      "targetPrice": "12",
+      "feeRate": "0"
+    },
+    "clicks": [
+      "switchTab('fixed');"
+    ],
+    "expect": [
+      "可买不足 1 股：风险预算不足以承担 1 股的净风险",
+      "请调大资金/风险比例或收窄止损距离。"
+    ],
+    "ref": "SECREG 仓位：资金充足但风险预算不足一股时明确风险预算原因。"
+  },
+  {
+    "slug": "securities/position-sizing",
+    "inputs": {
+      "capital2": "1000",
+      "riskPct": "100",
+      "entryPrice": "10",
+      "stopPrice": "9.5",
+      "targetPrice": "12",
+      "feeRate": "1"
+    },
+    "clicks": [
+      "switchTab('fixed');"
+    ],
+    "expect": [
+      "风险预算上限 = 1,000 ÷ 0.6950 = 1,438 股（向下取整）",
+      "资金上限 = 1,000 ÷ (10.00 × (1 + 1.000%)) = 99 股（向下取整）",
+      "建议买入股数 = min(风险预算上限, 资金上限) = 99 股",
+      "已按可用资金（现金账户）上限截断"
+    ],
+    "ref": "SECREG 仓位：含买入费资金上限按 floor(capital/(entry*(1+fee))) 截断并展示较小值。"
+  },
+  {
+    "slug": "securities/position-sizing",
+    "inputs": {
+      "capital2": "1000",
+      "riskPct": "100",
+      "entryPrice": "10",
+      "stopPrice": "9.5",
+      "targetPrice": "12",
+      "feeRate": "1"
+    },
+    "clicks": [
+      "switchTab('fixed');",
+      "var sg=document.getElementById('statGrid').innerHTML,r=document.getElementById('result').innerHTML;var ok=sg.indexOf('99 股')>=0&&sg.indexOf('¥99 股')<0&&r.indexOf('建议买入股数 = min(风险预算上限, 资金上限) = 99 股')>=0&&r.indexOf('= ¥99 股')<0&&r.indexOf('¥990')>=0;document.getElementById('__tbProbe').textContent='POSUNIT_'+(ok?'OK':'BAD');"
+    ],
+    "expect": [
+      "POSUNIT_OK"
+    ],
+    "ref": "SECREG 仓位：建议股数使用股数单位而非货币符号，金额卡仍保留 ¥。"
+  }
 ];
 
-async function main() {
+async function main()
+ {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   let pass = 0; const fails = [];

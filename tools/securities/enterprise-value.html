@@ -135,7 +135,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入股票市值、总债务与现金及等价物，求企业价值。">Compute enterprise value from market cap, debt and cash.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">企业价值 EV（本页代码口径）：EV = 市值+债务−现金（万元，股权价值加净负债口径）；联动量：净市值 = 市值−现金（万元）、债务/市值比 = 债务÷市值（市值为 0 时该比值标为不适用）。校验：三项均须填写有限数值，否则提示并中止；市值为 0 时金额结果仍保留，比值不参与计算。判据：无固定分级，EV 剔除现金与资本结构差异后便于跨公司比较，债务市值比越高杠杆越重。</div>
+      <div class="formula-eq">企业价值 EV（本页代码口径）：EV = 市值+债务−现金（万元，股权价值加净负债口径）；联动量：净市值 = 市值−现金（万元）、债务/市值比 = 债务÷市值（市值为 0 时该比值标为不适用）。校验：三项均须填写非负有限数值（拒绝字母、残缺数字与负数），否则提示并中止并清空旧明细；市值为 0 时金额结果仍保留，债务/市值比标为不适用而不按 1 兜底。判据：无固定分级，EV 剔除现金与资本结构差异后便于跨公司比较，债务市值比越高杠杆越重。</div>
       <p class="formula-desc">输入股票市值、总债务与现金及等价物，求企业价值。</p>
     </div>
 
@@ -242,20 +242,28 @@
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
-/* TOOLBOX-REQ-GUARD */function __tbReq(ids,names){for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var v=el?el.value:'';if(v===''||v==null||!isFinite(parseFloat(v))){ToolBox.setResult('result','<p class="tip-error">请填写「'+names[i]+'」后再计算。</p>');return false;}}return true;}
+/* TOOLBOX-REQ-GUARD */function __tbReq(ids,names){for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var v=el?String(el.value==null?'':el.value).trim():'';if(v===''||!isFinite(Number(v))){ToolBox.setResult('result','<p class="tip-error">请填写「'+names[i]+'」后再计算。</p>');return false;}}return true;}
+var __evValid=false;
+function __evEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function clearEvAux(){
-  ['enterprise_valueTable','enterprise_valueDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+  ['enterprise_valueTable','enterprise_valueDiff','evlChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
 }
 function debtToMcap(MCap,Debt){ return MCap!==0 ? (Debt/MCap).toFixed(4) : '—'; }
 function calcTool(){
+   __evValid=false;
    if(!__tbReq(['MCap','Debt','Cash'],['股票市值','总债务','现金及等价物'])){clearEvAux();return;}
+            const en=__evEn();
             const MCap=num('MCap'),Debt=num('Debt'),Cash=num('Cash');
+            if(!isFinite(MCap)||!isFinite(Debt)||!isFinite(Cash)||MCap<0||Debt<0||Cash<0){ToolBox.setResult('result','<p style="color:var(--danger);">'+(en?'Market cap, total debt and cash must be valid non-negative numbers.':'股票市值、总债务与现金及等价物须为有效的非负数值。')+'</p>');clearEvAux();return;}
             const EV=MCap+Debt-Cash;
+            let note='';
+            if(MCap===0){note='<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">'+(en?'ℹ️ Market cap is 0: the debt/market-cap ratio is undefined and shown as N/A.':'ℹ️ 市值为 0：债务/市值比无定义，标为不适用。')+'</p>';}
             const __g1=dataGrid([
                 [EV.toFixed(2),'企业价值 EV (万元)'],
                 [(MCap-Cash).toFixed(2), '净市值（市值 − 现金）'],
                 [debtToMcap(MCap,Debt), '债务/市值 比']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+            ])+note;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+            __evValid=true;
         }
 function resetForm(){document.getElementById('MCap').value = '1000';
       document.getElementById('Debt').value = '200';
@@ -263,13 +271,13 @@ function resetForm(){document.getElementById('MCap').value = '1000';
       calcTool();}
 calcTool();
 
-function __enterprise_valueNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
+function __enterprise_valueNum(id){var e=document.getElementById(id);var raw=e?String(e.value==null?'':e.value).trim():'';var v=Number(raw);return raw!==''&&isFinite(v)?v:NaN;}
 function __enterprise_valueExtras(){
     function __enterprise_valueRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
+    if (!__evValid || !isFinite(__enterprise_valueNum('MCap')) || !isFinite(__enterprise_valueNum('Debt')) || !isFinite(__enterprise_valueNum('Cash')) || num('MCap')<0 || num('Debt')<0 || num('Cash')<0) { clearEvAux(); return; }
     var MCap=num('MCap'),Debt=num('Debt'),Cash=num('Cash');
     var EV=MCap+Debt-Cash;
-    if (!isFinite(__enterprise_valueNum('MCap')) || !isFinite(__enterprise_valueNum('Debt')) || !isFinite(__enterprise_valueNum('Cash'))) { clearEvAux(); return; }
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#enterprise_valueTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -285,8 +293,12 @@ function __enterprise_valueExtras(){
     TBKit.util.diffBox('#enterprise_valueDiff',['EV']);
 }
 function __enterprise_valueExport(){
-    if (typeof TBKit === 'undefined') return;
-    try { TBKit.util.exportTable('#enterprise_valueTable','enterprise-value.csv'); } catch(e){}
+    if (typeof TBKit === 'undefined' || !__evValid) return;
+    try {
+        var box=document.querySelector('#enterprise_valueTable');
+        if(!box||!box.querySelector('tr')) return;
+        TBKit.util.exportTable('#enterprise_valueTable','enterprise-value.csv');
+    } catch(e){}
 }
 function __enterprise_valuePresets(){
     if (typeof TBKit === 'undefined') return;
@@ -344,21 +356,24 @@ else document.addEventListener('DOMContentLoaded', __enterprise_valueBoot);
 </section>
 <script>
 function __evlSweep(){
+  if(!__evValid) return null;
   var MCap=num('MCap'), Cash=num('Cash');
-  if(!isFinite(MCap)||!isFinite(Cash)||MCap<=0)return null;
+  if(!isFinite(MCap)||!isFinite(Cash)||MCap<0||Cash<0)return null;
   var labels=[], dE=[], dR=[];
   var Ds=[0,100,200,400,600,800,1200,1600];
   for(var k=0;k<Ds.length;k++){
     var dv=Ds[k], EV=MCap+dv-Cash;
     labels.push(dv.toFixed(0));
     dE.push(Math.round(EV*100)/100);
-    dR.push(Math.round(dv/MCap*1000)/1000);
+    dR.push(MCap!==0?Math.round(dv/MCap*1000)/1000:null);
   }
   return {labels:labels,dE:dE,dR:dR};
 }
 function __evlChart(){
+  var __box=document.getElementById('evlChart');
+  var s=__evlSweep();
+  if(!s){if(__box)__box.innerHTML='';return;}
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__evlSweep(); if(!s)return;
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   TBKit.chart.line('#evlChart',{title:en?'Enterprise Value vs Debt (linear EV=MCap+D-Cash)':'企业价值随债务线性增长（EV=市值+债务−现金）',labels:s.labels,series:[{name:en?'Enterprise value (¥10k)':'企业价值 (万元)',data:s.dE},{name:en?'Debt/market cap ratio':'债务市值比',data:s.dR}]});
 }

@@ -142,7 +142,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">β = Cov(r_i, r_m) / Var(r_m)。</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">CAPM 贝塔：β = Cov(r_i,r_m) ÷ Var(r_m)，协方差与市场方差均按总体口径 ÷n（Cov = Σ(r_i−均值_i)(r_m−均值_m) ÷ n、Var = Σ(r_m−均值_m)² ÷ n）。校验：两序列非空守卫；代码无等长校验、按股票序列长度 n 遍历，两序列长度不一致时结果可能失真。判据：无固定分级，β&gt;1 波动高于市场、&lt;1 低于市场、=1 与市场同步。</div>
+      <div class="formula-eq">CAPM 贝塔：β = Cov(r_i,r_m) ÷ Var(r_m)，协方差与市场方差均按总体口径 ÷n（Cov = Σ(r_i−均值_i)(r_m−均值_m) ÷ n、Var = Σ(r_m−均值_m)² ÷ n）。校验：两序列逐项严格解析为有限数值，拒绝字母、残缺数字与空项（含重复或首尾逗号）；两序列观测数必须相等且至少 2 对；市场方差为 0 时 β 无定义并显示不适用；无效输入清空旧辅助结果。判据：β 衡量个股相对市场的系统性敏感度（不是个股整体波动率），β&gt;1 相对市场更敏感、&lt;1 更低、=1 与市场同步。</div>
       <p class="formula-desc">β = Cov(r_i, r_m) / Var(r_m)。</p>
     </div>
 
@@ -295,15 +295,24 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 
-function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function num(id){const v=Number(document.getElementById(id).value);return isFinite(v)?v:0;}
+var __capmOk=false;
+function __capmEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function parseCapmSeries(raw){
-  var tokens=String(raw==null?'':raw).split(/[\s,;，]+/).filter(Boolean);
-  var vals=[],bad=[];
-  for(var i=0;i<tokens.length;i++){
-    var v=Number(tokens[i]);
-    if(!isFinite(v)){bad.push((i+1)+'「'+tokens[i]+'」');}
-    else vals.push(v);
+  var rawStr=String(raw==null?'':raw).trim();
+  if(rawStr==='') return {vals:[],bad:['空序列']};
+  var parts=rawStr.split(/[,;，]/), vals=[], bad=[], idx=0;
+  for(var p=0;p<parts.length;p++){
+    var part=parts[p].trim();
+    if(part===''){idx++;bad.push(idx+'「空项」');continue;}
+    var toks=part.split(/[\s]+/).filter(function(t){return t!=='';});
+    for(var k=0;k<toks.length;k++){
+      idx++;
+      var v=Number(toks[k]);
+      if(!isFinite(v)){bad.push(idx+'「'+toks[k]+'」');}
+      else vals.push(v);
+    }
   }
   return {vals:vals,bad:bad};
 }
@@ -311,24 +320,30 @@ function clearCapmAux(){
   ['capm_betaTable','capm_betaDiff','capm_betaChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
 }
 function calcTool(){
-              var __ig=__tbInputGuard(['ri', 'rm'],["股票收益率 (逗号分隔)", "市场收益率 (逗号分隔)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));clearCapmAux();return;}
-const pi=parseCapmSeries(document.getElementById('ri').value);
+            __capmOk=false;
+            var __ig=__tbInputGuard(['ri', 'rm'],["股票收益率 (逗号分隔)", "市场收益率 (逗号分隔)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));clearCapmAux();return;}
+            const en=__capmEn();
+            const pi=parseCapmSeries(document.getElementById('ri').value);
             const pm=parseCapmSeries(document.getElementById('rm').value);
-            if(pi.bad.length){ToolBox.setResult('result','<p style="color:var(--danger);">股票序列第 '+pi.bad.slice(0,3).join('、')+' 项不是有效数值（不能含字母、空项或残缺数字）。</p>');clearCapmAux();return;}
-            if(pm.bad.length){ToolBox.setResult('result','<p style="color:var(--danger);">市场序列第 '+pm.bad.slice(0,3).join('、')+' 项不是有效数值（不能含字母、空项或残缺数字）。</p>');clearCapmAux();return;}
-            if(pi.vals.length!==pm.vals.length){ToolBox.setResult('result','<p style="color:var(--danger);">股票与市场序列观测数不一致（'+pi.vals.length+' 对 '+pm.vals.length+' 项），须按期一一配对。</p>');clearCapmAux();return;}
-const ri=pi.vals, rm=pm.vals;
+            if(pi.bad.length){ToolBox.setResult('result',en?'<p style="color:var(--danger);">Stock series item(s) '+pi.bad.slice(0,3).join(', ')+' are not valid numbers (letters, partial numbers and empty items are rejected).</p>':'<p style="color:var(--danger);">股票序列第 '+pi.bad.slice(0,3).join('、')+'项不是有效数值（不能含字母、空项或残缺数字）。</p>');clearCapmAux();return;}
+            if(pm.bad.length){ToolBox.setResult('result',en?'<p style="color:var(--danger);">Market series item(s) '+pm.bad.slice(0,3).join(', ')+' are not valid numbers (letters, partial numbers and empty items are rejected).</p>':'<p style="color:var(--danger);">市场序列第 '+pm.bad.slice(0,3).join('、')+'项不是有效数值（不能含字母、空项或残缺数字）。</p>');clearCapmAux();return;}
+            if(pi.vals.length!==pm.vals.length){ToolBox.setResult('result',en?'<p style="color:var(--danger);">The stock and market series have different lengths ('+pi.vals.length+' vs '+pm.vals.length+'): observations must be paired period by period.</p>':'<p style="color:var(--danger);">股票与市场序列观测数不一致（'+pi.vals.length+' 对 '+pm.vals.length+' 项），须按期一一配对。</p>');clearCapmAux();return;}
+            if(pi.vals.length<2){ToolBox.setResult('result',en?'<p style="color:var(--danger);">At least 2 paired return observations are required to estimate beta.</p>':'<p style="color:var(--danger);">至少需要 2 对成对的收益率观测才能估计 β。</p>');clearCapmAux();return;}
+            const ri=pi.vals, rm=pm.vals;
             const n=ri.length;
             const mi=ri.reduce((a,b)=>a+b,0)/n, mm=rm.reduce((a,b)=>a+b,0)/n;
             let cov=0,varM=0;
             for(let i=0;i<n;i++){cov+=(ri[i]-mi)*(rm[i]-mm);varM+=(rm[i]-mm)**2;}
             cov/=n;varM/=n;
             const b=varM>0?cov/varM:null;
+            let note='';
+            if(varM<=0){note='<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">'+(en?'ℹ️ Market returns are constant (market variance = 0), so beta is undefined and marked N/A.':'ℹ️ 市场收益率恒定（市场方差为 0），β 无定义，不适用。')+'</p>';}
             const __g2=dataGrid([
                 [b==null?'—':b.toFixed(3),'β 系数'],
                 [cov.toFixed(5),'协方差'],
                 [varM.toFixed(5),'市场方差']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            ])+note;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            __capmOk=true;
         }
 function resetForm(){document.getElementById('ri').value = '0.02,0.03,-0.01,0.04,0.01';
       document.getElementById('rm').value = '0.01,0.02,0.00,0.03,0.01';
@@ -408,6 +423,7 @@ function __capm_betaRender(keys,rk,en){
 function __capm_betaExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__capm_beta_skip) return;
+    if (!__capmOk) return;
     var snap=__capm_betaSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -435,7 +451,7 @@ function __capm_betaExtras(){
     __capm_betaRender(keys,rk,en);
 }
 function __capm_betaExport(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !__capmOk) return;
     try{
         var box=document.querySelector('#capm_betaTable');
         if(!box||!box.querySelector('tr')){

@@ -142,7 +142,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入组合与基准的超额收益序列（逗号或空格分隔），求跟踪误差。">Compute tracking error from a series of active returns.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">跟踪误差（本页代码口径，超额收益序列按逗号/空格分隔）：均值 x̄=Σx÷n；TE=√(Σ(x−x̄)²÷n)——总体标准差口径（除 n 而非 n−1）；输出另乘 100 以百分数展示，保留 3 位小数。校验：序列框经输入守卫必填且须含可解析数值，否则提示并中止。判据：无固定分级，超额收益波动越大 TE 越大，完全复制指数时 TE 趋于 0。</div>
+      <div class="formula-eq">跟踪误差（本页代码口径，超额收益序列按逗号/空格分隔）：均值 x̄=Σx÷n；TE=√(Σ(x−x̄)²÷n)——总体标准差口径（除 n 而非 n−1）；输出另乘 100 以百分数展示，保留 3 位小数。校验：序列必填，逐项严格解析完整有限数值，拒绝字母/残缺数字/空项（含重复或首尾分隔符）；非法输入提示并清空旧表/图、不记录历史。单观测时 TE 恒为 0 并标注样本不足；全零序列为有效输入并标注完全同步。判据：无固定分级，超额收益波动越大 TE 越大，完全复制指数时 TE 趋于 0。</div>
       <p class="formula-desc">输入组合与基准的超额收益序列（逗号或空格分隔），求跟踪误差。</p>
     </div>
 
@@ -293,30 +293,46 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __teEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function parseExSeries(raw){
-  var tokens=String(raw==null?'':raw).split(/[\s,;]+/).filter(Boolean);
-  var vals=[],bad=[];
-  for(var i=0;i<tokens.length;i++){
-    var v=Number(tokens[i]);
-    if(!isFinite(v)){bad.push((i+1)+'「'+tokens[i]+'」');}
-    else vals.push(v);
-  }
-  return {vals:vals,bad:bad};
+var rawStr=String(raw==null?'':raw).trim();
+if(rawStr==='') return {vals:[],bad:['空序列']};
+var parts=rawStr.split(/[,;，]/), vals=[], bad=[], idx=0;
+for(var pi=0;pi<parts.length;pi++){
+var part=parts[pi].trim();
+if(part===''){idx++; bad.push(idx+'「空项」'); continue;}
+var toks=part.split(/[\s]+/).filter(function(t){return t!=='';});
+for(var k=0;k<toks.length;k++){
+idx++;
+var v=Number(toks[k]);
+if(!isFinite(v)){bad.push(idx+'「'+toks[k]+'」');}
+else vals.push(v);
 }
+}
+return {vals:vals,bad:bad};
+}
+var __teOk=false;
 function clearTrackingErrorAux(){
   ['tracking_errorTable','tracking_errorDiff','tracking_errorChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
 }
 function calcTool(){
-              var __ig=__tbInputGuard(['ex'],["超额收益序列"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));clearTrackingErrorAux();return;}
-const p=parseExSeries(document.getElementById('ex').value);
-            if(p.bad.length){ToolBox.setResult('result','<p style="color:var(--danger);">第 '+p.bad.slice(0,3).join('、')+' 项不是有效数值（不能含字母或残缺数字），请逐项核对后再计算。</p>');clearTrackingErrorAux();return;}
-const raw=p.vals;
+            __teOk=false;
+            var __ig=__tbInputGuard(['ex'],["超额收益序列"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));clearTrackingErrorAux();return;}
+            const en=__teEn();
+            const p=parseExSeries(document.getElementById('ex').value);
+            if(p.bad.length){ToolBox.setResult('result',en?'<p style="color:var(--danger);">Item(s) '+p.bad.slice(0,3).join(', ')+' are not valid numbers (empty items, letters or partial numbers are rejected). Please check and retry.</p>':'<p style="color:var(--danger);">第 '+p.bad.slice(0,3).join('、')+'项不是有效数值（含空项、字母或残缺数字），请逐项核对后再计算。</p>');clearTrackingErrorAux();return;}
+            if(!p.vals.length){ToolBox.setResult('result',en?'<p style="color:var(--danger);">Please enter at least one valid return value.</p>':'<p style="color:var(--danger);">请输入至少 1 个有效收益数值。</p>');clearTrackingErrorAux();return;}
+            const raw=p.vals;
             const mean=raw.reduce((a,b)=>a+b,0)/raw.length;
             let v=0; for(const x of raw){ v+=Math.pow(x-mean,2); }
             const te=Math.sqrt(v/raw.length);
+            let note='';
+            if(raw.length<2){ note='<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">'+(en?'ℹ️ Only 1 observation: TE is 0.000% by definition, which is insufficient to assess tracking-error variability.':'ℹ️ 仅 1 项观测：TE 按定义为 0.000%，样本不足，无法评估跟踪误差的波动。')+'</p>'; }
+            else if(raw.every(function(x){return x===0;})){ note='<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">'+(en?'ℹ️ All returns are 0: the portfolio exactly replicates the benchmark, so TE = 0.000%.':'ℹ️ 序列全为 0：组合与基准完全同步，TE = 0.000%。')+'</p>'; }
             const __g2=dataGrid([
                 [(te*100).toFixed(3),'跟踪误差 TE (%)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            ])+note;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            __teOk=true;
         }
 function resetForm(){document.getElementById('ex').value = '0.01, -0.005, 0.008, 0.002, -0.003';
       calcTool();}
@@ -395,6 +411,7 @@ function __tracking_errorRender(keys,rk,en){
 function __tracking_errorExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__tracking_error_skip) return;
+    if (!__teOk) return;
     var snap=__tracking_errorSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -422,7 +439,7 @@ function __tracking_errorExtras(){
     __tracking_errorRender(keys,rk,en);
 }
 function __tracking_errorExport(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !__teOk) return;
     try{
         var box=document.querySelector('#tracking_errorTable');
         if(!box||!box.querySelector('tr')){

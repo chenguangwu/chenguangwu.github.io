@@ -135,7 +135,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入日波动率 σ_日（不得为负），求年化波动率。">Convert daily volatility to annualized volatility using the 252-trading-day factor.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">年化波动率 σ年 = σ日 × √252（按 252 个交易日）；周/月折算 = σ日 × √52 / √12；年化倒数 = 1 ÷ max(σ年, 1e−12)。校验：日波动率以小数输入（0.02 即 2%），无强校验。判据：√T 换算基于收益独立同分布假设，年化值用于跨周期风险比较。</div>
+      <div class="formula-eq">年化波动率 σ年 = σ日 × √252（按 252 个交易日）；周折算 = σ日 × √(252/52)（约 4.846 个交易日/周）、月折算 = σ日 × √(252/12)（21 个交易日/月）；年化倒数 = 1 ÷ σ年（σ年 = 0 时不适用，显示 —）。校验：日波动率以小数输入（0.02 即 2%），必填有限且不得为负，非法输入中止并清空旧辅助结果。判据：√T 换算基于收益独立同分布假设，年化值用于跨周期风险比较。</div>
       <p class="formula-desc">输入日波动率 σ_日，求年化波动率。</p>
     </div>
 
@@ -232,24 +232,34 @@
   </div>
 </div>
 <script>
-function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function num(id){const v=Number(document.getElementById(id).value);return isFinite(v)?v:0;}
+function __avRead(){
+  const el=document.getElementById('sd');
+  const raw=el?String(el.value==null?'':el.value).trim():'';
+  if(raw==='') return {ok:false,msg:'<p style="color:var(--danger)">⚠ 请填写日波动率。</p>'};
+  const v=Number(raw);
+  if(!isFinite(v)) return {ok:false,msg:'<p style="color:var(--danger)">⚠ 日波动率须为有效数值（如 0.02 表示 2%）。</p>'};
+  if(v<0) return {ok:false,msg:'<p style="color:var(--danger)">⚠ 日波动率不能为负。</p>'};
+  return {ok:true,val:v};
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function clearAvAux(){
   ['annualized_volTable','annualized_volDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
 }
 function calcTool(){
-            var __raw=document.getElementById('sd').value.trim();
-            if(__raw===''){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请填写日波动率。</p>');clearAvAux();return;}
-            const sd=num('sd');
-            if(!isFinite(sd)||sd<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 日波动率不能为负。</p>');clearAvAux();return;}
+            const __r=__avRead();
+            if(!__r.ok){ToolBox.setResult('result',__r.msg);clearAvAux();return;}
+            const sd=__r.val;
             const sa=sd*Math.sqrt(252);
+            const wk=sd*Math.sqrt(252/52);
+            const mo=sd*Math.sqrt(252/12);
             const recip=sa!==0?1/sa:null;
             const __g1=dataGrid([
                 [(sa*100).toFixed(2),'年化波动率 (%)'],
                 [(sd*100).toFixed(4), '日波动率 (%)'],
                 [recip==null?'—':recip.toFixed(6), '年化波动率倒数'],
-                [(sd*Math.sqrt(52)*100).toFixed(4), '周波动率折算 (%)'],
-                [(sd*Math.sqrt(12)*100).toFixed(4), '月波动率折算 (%)']
+                [(wk*100).toFixed(4), '周波动率折算 (%) · √(252/52)'],
+                [(mo*100).toFixed(4), '月波动率折算 (%) · √(252/12)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('sd').value = '0.01';
@@ -260,9 +270,11 @@ function __annualized_volNum(id){var e=document.getElementById(id);var v=e?parse
 function __annualized_volExtras(){
     function __annualized_volRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var sd=num('sd');
+    var __r=__avRead();
+    if (!__r.ok) { clearAvAux(); return; }
+    var sd=__r.val;
     var sa=sd*Math.sqrt(252);
-    if (!isFinite(__annualized_volNum('sd')) || sd<0) { clearAvAux(); return; }
+    var wk=sd*Math.sqrt(252/52), mo=sd*Math.sqrt(252/12);
     var recip=sa!==0?1/sa:null;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#annualized_volTable',{
@@ -271,8 +283,8 @@ function __annualized_volExtras(){
             ['年化波动率 (%)', (sa*100).toFixed(2)],
             ['日波动率 (%)', (sd*100).toFixed(4)],
             ['年化波动率倒数', recip==null?'—':recip.toFixed(6)],
-            ['周波动率折算 (%)', (sd*Math.sqrt(52)*100).toFixed(4)],
-            ['月波动率折算 (%)', (sd*Math.sqrt(12)*100).toFixed(4)],
+            ['周波动率折算 (%) · √(252/52)', (wk*100).toFixed(4)],
+            ['月波动率折算 (%) · √(252/12)', (mo*100).toFixed(4)],
         ]
     });
     TBKit.history.record({sd:__annualized_volRaw('sd'), sa:sa});
@@ -282,6 +294,10 @@ function __annualized_volExtras(){
 }
 function __annualized_volExport(){
     if (typeof TBKit === 'undefined') return;
+    var __r=__avRead();
+    if (!__r.ok) return;
+    var box=document.querySelector('#annualized_volTable');
+    if (!box || !box.querySelector('tr')) return;
     try { TBKit.util.exportTable('#annualized_volTable','annualized-vol.csv'); } catch(e){}
 }
 function __annualized_volPresets(){
@@ -340,19 +356,22 @@ else document.addEventListener('DOMContentLoaded', __annualized_volBoot);
 </section>
 <script>
 function __anvSweep(){
+  if(!__avRead().ok) return null;
   var labels=[], dA=[], dW=[];
   var sds=[0.002,0.005,0.008,0.01,0.015,0.02,0.03,0.04];
   for(var k=0;k<sds.length;k++){
     var sv=sds[k], sa=sv*Math.sqrt(252);
     labels.push((sv*100).toFixed(2)+'%');
     dA.push(Math.round(sa*100*100)/100);
-    dW.push(Math.round(sv*Math.sqrt(52)*100*100)/100);
+    dW.push(Math.round(sv*Math.sqrt(252/52)*100*100)/100);
   }
   return {labels:labels,dA:dA,dW:dW};
 }
 function __anvChart(){
+  var __box=document.getElementById('anvChart');
+  var s=__anvSweep();
+  if(!s){if(__box)__box.innerHTML='';return;}
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__anvSweep(); if(!s)return;
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   TBKit.chart.line('#anvChart',{title:en?'Annualized Volatility vs Daily Volatility (linear ×√252)':'年化波动率随日波动率线性放大（×√252）',labels:s.labels,series:[{name:en?'Annualized vol (%)':'年化波动率 (%)',data:s.dA},{name:en?'Weekly-equivalent vol (%)':'周度折算波动率 (%)',data:s.dW}]});
 }

@@ -201,7 +201,7 @@
     <div class="card formula-box">
   <h3>📐 计算公式</h3>
   <div class="formula-eq">中轨 = MA(N)；上/下轨 = 中轨 ± K × σN；σN = √( Σ(price_i − MA)² / N )</div>
-  <p class="formula-desc">布林带以 N 周期移动平均为中轨、以 K 倍标准差为带宽；价格触及上/下轨分别视为超买/超卖信号，带宽收窄常意味波动率下降。</p>
+  <div class="formula-desc">布林带以 N 周期移动平均为中轨、以 K 倍标准差为带宽；N 须为不小于 2 的整数，K 须为大于 0 的有限数值（零/负/留空均拒绝，不静默替换默认值）。价格序列逐项严格解析，拒绝字母、残缺数字、空值及 0/负数。%B =（价格−下轨）÷（上轨−下轨）×100；上下轨重合（带宽为 0）时 %B 无定义显示 —，不触发超买/超卖信号；结果、明细与历史共用同一校验结果。</div>
 </div>
 <div class="tip-box tip-info">📖 公式：中轨 SMA = 近N日收盘价均值；上轨 = SMA + K×σ；下轨 = SMA − K×σ（σ为N日总体标准差）；%B = (价格−下轨)/(上轨−下轨)×100；带宽 = (上轨−下轨)/SMA×100。</div>
   </div>
@@ -273,9 +273,12 @@
 function fmt(n, d){ if(isNaN(n) || !isFinite(n)) return '—'; return ToolBox.formatNumber(n, d != null ? d : 4); }
 
 function parsePrices(str){
-  var tokens=String(str==null?'':str).split(/[\s,，;；\n\r\t]+/).filter(Boolean);
+  var raw=String(str==null?'':str).trim();
+  if(raw==='') return {vals:[],bad:['空序列'],empty:true};
+  var tokens=raw.split(/\s*[,;；，]\s*|\s+/);
   var vals=[],bad=[];
   for(var i=0;i<tokens.length;i++){
+    if(tokens[i]===''){bad.push((i+1)+'「空值」');continue;}
     var v=Number(tokens[i]);
     if(!isFinite(v)||v<=0){bad.push((i+1)+'「'+tokens[i]+'」');}
     else vals.push(v);
@@ -286,15 +289,18 @@ function clearCalc29Aux(){
   ['calc_29Table','calc_29Diff','calc_29Chart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
 }
 
+var __calc29Ok=false;
 function calc(){
+  __calc29Ok=false;
   var res = document.getElementById('res');
   var Nraw=document.getElementById('period').value.trim();
   var Kraw=document.getElementById('multi').value.trim();
-  var N=parseInt(Nraw,10), K=parseFloat(Kraw);
-  if(Nraw===''||!isFinite(N)||N<2||N!==parseInt(N,10)){ res.innerHTML='<p style="color:var(--danger);">周期 N 须为不小于 2 的整数。</p>'; clearCalc29Aux(); return; }
+  var N=Number(Nraw), K=Number(Kraw);
+  if(Nraw===''||!isFinite(N)||N<2||Math.floor(N)!==N){ res.innerHTML='<p style="color:var(--danger);">周期 N 须为不小于 2 的整数。</p>'; clearCalc29Aux(); return; }
   if(Kraw===''||!isFinite(K)||K<=0){ res.innerHTML='<p style="color:var(--danger);">标准差倍数 K 须为大于 0 的数值（不能为 0、负数或留空）。</p>'; clearCalc29Aux(); return; }
   var p=parsePrices(document.getElementById('prices').value);
-  if(p.bad.length){ res.innerHTML='<p style="color:var(--danger);">第 '+p.bad.slice(0,3).join('、')+' 项不是有效正价格（须为大于 0 的数值，不能含字母、0、负数或残缺数字）。</p>'; clearCalc29Aux(); return; }
+  if(p.empty){ res.innerHTML='<p style="color:var(--danger);">价格序列不能为空，请至少输入 '+N+' 个大于 0 的有效价格。</p>'; clearCalc29Aux(); return; }
+  if(p.bad.length){ res.innerHTML='<p style="color:var(--danger);">第 '+p.bad.slice(0,3).join('、')+'项不是有效正价格（须为大于 0 的数值，不能含字母、空值、0、负数或残缺数字）。</p>'; clearCalc29Aux(); return; }
   var prices = p.vals;
 
   if(prices.length < N){
@@ -333,6 +339,7 @@ function calc(){
     buildChart(rows) +
     '<h3 style="margin-top:16px;">明细表（最近 ' + Math.min(rows.length, 20) + ' 期）</h3>' +
     buildDetailTable(rows);res.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  __calc29Ok=true;
 
   function signalHtml(l){
     var s;
@@ -349,7 +356,7 @@ function calc(){
 function buildDetailTable(rows){
   var show = rows.slice(-20);
   var data = show.map(function(r){
-    return ['#' + r.idx, fmt(r.price,4), fmt(r.upper,4), fmt(r.sma,4), fmt(r.lower,4), fmt(r.pb,2) + '%', fmt(r.bw,2) + '%'];
+    return ['#' + r.idx, fmt(r.price,4), fmt(r.upper,4), fmt(r.sma,4), fmt(r.lower,4), r.pb==null?'—':fmt(r.pb,2) + '%', fmt(r.bw,2) + '%'];
   });
   return ToolBox.createTable(['期次','收盘价','上轨','中轨SMA','下轨','%B','带宽'], data);
 }
@@ -498,6 +505,7 @@ function __calc_29Render(keys,rk,en){
 function __calc_29Extras(){
     if (typeof TBKit === 'undefined') return;
     if (__calc_29_skip) return;
+    if (!__calc29Ok) return;
     var snap=__calc_29Snap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -525,7 +533,7 @@ function __calc_29Extras(){
     __calc_29Render(keys,rk,en);
 }
 function __calc_29Export(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !__calc29Ok) return;
     try{
         var box=document.querySelector('#calc_29Table');
         if(!box||!box.querySelector('tr')){

@@ -220,9 +220,10 @@
 </div>
       <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
       <ul>
-        <li>净值序列至少 2 个数据点，按时间顺序逐行输入</li>
-        <li>年化收益按 CAGR =（末值/初值）^(年化因子/期数) − 1 计算</li>
-        <li>未恢复至新高的回撤，恢复周期显示为"未恢复"</li>
+        <li>净值序列至少 2 个数据点，按时间顺序逐行输入；仅接受大于 0 的有限净值（0、负数、字母、空项、残缺数字与重复分隔符均报错，不静默删除）</li>
+        <li>年化收益按 CAGR =（末值/初值）^((n−1)/年化因子) − 1 计算（n 为观测点数，首尾跨 n−1 个等间隔周期）</li>
+        <li>数据频率为每年等间隔周期数（日 252 / 周 52 / 月 12 / 年 1），无风险利率按百分数填写</li>
+        <li>未恢复至新高的回撤，恢复周期显示为"未恢复"；序列最大回撤为 0 时卡玛比率无定义，显示不适用（—）</li>
         <li>卡玛比率 &gt;1 通常视为优秀，&lt;0 表示负超额收益</li>
       </ul>
     </div>
@@ -234,10 +235,12 @@ var HKEY='tb_drawdown_history';
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function fmt(n,d){if(!isFinite(n))return '-';d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function parseSeries(){
-  var raw=document.getElementById('series').value;
-  var tokens=String(raw==null?'':raw).split(/[\s,;]+/).filter(Boolean);
+  var raw=String(document.getElementById('series').value==null?'':document.getElementById('series').value).trim();
+  if(raw==='') return {vals:[],bad:[]};
+  var tokens=raw.split(/\s*[,;；，]\s*|\s+/);
   var vals=[],bad=[];
   for(var i=0;i<tokens.length;i++){
+    if(tokens[i]===''){bad.push((i+1)+'「空值」');continue;}
     var v=Number(tokens[i]);
     if(!isFinite(v)||v<=0){bad.push((i+1)+'「'+tokens[i]+'」');}
     else vals.push(v);
@@ -247,17 +250,24 @@ function parseSeries(){
 function clearCalc30Aux(){
   ['calc_30Table','calc_30Diff','calc_30Chart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
 }
+var __calc30Ok=false;
 function calc(){
+  __calc30Ok=false;
   var p=parseSeries();
   if(p.bad.length){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">第 '+p.bad.slice(0,3).join('、')+' 项不是有效的正净值（须为大于 0 的数值，不能含字母、0、负数或残缺数字）。</p>';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">第 '+p.bad.slice(0,3).join('、')+'项不是有效的正净值（须为大于 0 的数值，不能含字母、空值、0、负数或残缺数字）。</p>';
     clearCalc30Aux();
     return;
   }
   var vals=p.vals;
   if(vals.length<2){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入至少 2 个正数净值。</p>';clearCalc30Aux();return;}
-  var freq=parseInt(document.getElementById('freq').value,10);
-  var rf=num('rf')/100;
+  var freqRaw=String(document.getElementById('freq').value==null?'':document.getElementById('freq').value).trim();
+  var freq=Number(freqRaw);
+  if(freqRaw===''||!isFinite(freq)||freq<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">年化因子（数据频率）须为大于 0 的数值。</p>';clearCalc30Aux();return;}
+  var rfRaw=String(document.getElementById('rf').value==null?'':document.getElementById('rf').value).trim();
+  var rfNum=Number(rfRaw);
+  if(rfRaw===''||!isFinite(rfNum)){document.getElementById('res').innerHTML='<p style="color:var(--danger);">无风险利率须填写有效数值（如 2 表示 2%）。</p>';clearCalc30Aux();return;}
+  var rf=rfNum/100;
   var n=vals.length;
   // 回撤序列
   var peak=vals[0],peakIdx=0,mdd=0,mddPeakIdx=0,mddTroughIdx=0;
@@ -277,7 +287,7 @@ function calc(){
   var recPeriod=recovered?(recIdx-mddTroughIdx):'未恢复';
   // 总收益与年化
   var totalRet=vals[n-1]/vals[0]-1;
-  var years=n/freq;
+  var years=(n-1)/freq;
   var cagr=years>0?Math.pow(vals[n-1]/vals[0],1/years)-1:0;
   var excess=cagr-rf;
   var calmar=mdd>0?excess/mdd:null;
@@ -330,6 +340,7 @@ function calc(){
     '</div>'+
     '<div class="result-box" style="margin-top:8px;">'+detail+'</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory({n:n,mdd:mdd,cagr:cagr,calmar:calmar});
+  __calc30Ok=true;
 }
 function copyRes(){var t=document.getElementById('res').innerText;if(!t.trim()){ToolBox.showToast(i18nText(), 'warning');return;}ToolBox.copyText(t);}
 function loadSample(){
@@ -339,6 +350,7 @@ function loadSample(){
 function clearAll(){
   document.getElementById('series').value='';
   document.getElementById('res').innerHTML='';
+  clearCalc30Aux();
 }
 function saveHistory(o){try{var l=JSON.parse(localStorage.getItem(HKEY)||'[]');l.unshift(Object.assign({time:new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})},o));if(l.length>6)l=l.slice(0,6);localStorage.setItem(HKEY,JSON.stringify(l));}catch(e){}}
 calc();
@@ -416,6 +428,7 @@ function __calc_30Render(keys,rk,en){
 function __calc_30Extras(){
     if (typeof TBKit === 'undefined') return;
     if (__calc_30_skip) return;
+    if (!__calc30Ok) return;
     var snap=__calc_30Snap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -443,7 +456,7 @@ function __calc_30Extras(){
     __calc_30Render(keys,rk,en);
 }
 function __calc_30Export(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !__calc30Ok) return;
     try{
         var box=document.querySelector('#calc_30Table');
         if(!box||!box.querySelector('tr')){

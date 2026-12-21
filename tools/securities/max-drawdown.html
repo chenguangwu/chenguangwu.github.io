@@ -249,11 +249,11 @@ function __tbInputGuardCore(_ids,_labels){
     var _e=document.getElementById(_ids[_i]);
     if(!_e) continue;
     var _raw=String(_e.value==null?'':_e.value).trim();
-    var _num=parseFloat(_raw);
+    var _num=Number(_raw);
     var _need=(_REQ.indexOf(_ids[_i])>=0);
     if(_raw===''){ if(_need&&_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
     if(_e.type==='number'||_e.tagName==='TEXTAREA'){
-      if(_need&&isNaN(_num)){ if(_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
+      if(_need&&!isFinite(_num)){ if(_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
       _vals.push(_num);
     } else _vals.push(_raw);
   }
@@ -350,6 +350,11 @@ function __max_drawdownExtras(){
 }
 function __max_drawdownExport(){
     if (typeof TBKit === 'undefined') return;
+    var peak=Number(String((document.getElementById('peak')||{}).value==null?'':document.getElementById('peak').value).trim());
+    var trough=Number(String((document.getElementById('trough')||{}).value==null?'':document.getElementById('trough').value).trim());
+    if (!isFinite(peak) || !isFinite(trough) || !(peak>0) || !(trough>=0) || trough>peak) return;
+    var box=document.querySelector('#max_drawdownTable');
+    if (!box || !box.querySelector('tr')) return;
     try { TBKit.util.exportTable('#max_drawdownTable','max-drawdown.csv'); } catch(e){}
 }
 function __max_drawdownPresets(){
@@ -408,11 +413,12 @@ else document.addEventListener('DOMContentLoaded', __max_drawdownBoot);
 </section>
 <script>
 function __mddSweep(){
-  var peak=num('peak');
+  var peak=num('peak'), cur=num('trough');
   if(!isFinite(peak)||peak<=0)return null;
+  if(!isFinite(cur)||cur<0||cur>peak)return null;
   var labels=[], dM=[], dR=[];
   // 情景谷值按峰值比例生成（横轴为谷值绝对价格），仅保留 0 ≤ 谷值 ≤ 峰值 的合法点
-  var ratios=[0.95,0.90,0.85,0.80,0.70,0.60,0.50,0.30];
+  var ratios=[0.95,0.90,0.85,0.80,0.70,0.60,0.50,0.30,0];
   for(var k=0;k<ratios.length;k++){
     var tv=peak*ratios[k];
     if(tv<0||tv>peak) continue;
@@ -424,10 +430,12 @@ function __mddSweep(){
   return {labels:labels,dM:dM,dR:dR};
 }
 function __mddChart(){
+  var __box=document.getElementById('mddChart');
+  var s=__mddSweep();
+  if(!s){if(__box)__box.innerHTML='';return;}
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__mddSweep(); if(!s)return;
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  TBKit.chart.line('#mddChart',{title:en?'Max Drawdown vs Trough Value (linear decline)':'最大回撤随谷值线性收窄（附回升倍数）',labels:s.labels,series:[{name:en?'Max drawdown (%)':'最大回撤 (%)',data:s.dM},{name:en?'Recovery multiple peak/trough':'回升倍数 峰值/谷值',data:s.dR}]});
+  TBKit.chart.line('#mddChart',{title:en?'Max Drawdown vs Trough Value (linear decline)':'最大回撤随谷值线性收窄（附回升倍数）',labels:s.labels,series:[{name:en?'Max drawdown (%)':'最大回撤 (%)',data:s.dM},{name:en?'Recovery multiple peak/trough (N/A at zero trough)':'回升倍数 峰值/谷值（谷值为 0 时不适用）',data:s.dR}]});
 }
 
 function __mddShow(which){

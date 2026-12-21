@@ -340,11 +340,11 @@ function __tbInputGuardCore(_ids,_labels,_labelsEn){
     var _e=document.getElementById(_ids[_i]);
     if(!_e) continue;
     var _raw=String(_e.value==null?'':_e.value).trim();
-    var _num=parseFloat(_raw);
+    var _num=Number(_raw);
     var _need=(_REQ.indexOf(_ids[_i])>=0);
     if(_raw===''){ if(_need&&_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
     if(_e.type==='number'||_e.tagName==='TEXTAREA'){
-      if(_need&&isNaN(_num)){ if(_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
+      if(_need&&!isFinite(_num)){ if(_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
       _vals.push(_num);
     } else _vals.push(_raw);
   }
@@ -363,7 +363,7 @@ function __tbInputGuardCore(_ids,_labels,_labelsEn){
     var _de=document.getElementById(_ids[_d]);
     if(!_de) continue;
     if(_de.classList&&_de.classList.remove)_de.classList.remove('input-error');
-    if(parseFloat(String(_de.value==null?'':_de.value).trim())===0){
+    if(Number(String(_de.value==null?'':_de.value).trim())===0){
       if(_de.classList&&_de.classList.add)_de.classList.add('input-error');
       return __TPL2.replace('%s',__D[_ids[_d]]);
     }
@@ -515,7 +515,14 @@ function calcFixed(){
   var shares = Math.min(riskShares, affordableShares);
   if(!(shares > 0)){
     document.getElementById('statGrid').innerHTML='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'With the current risk budget and stop distance, fewer than 1 share can be bought; increase capital/risk percentage or narrow the stop distance.':'按当前风险预算与止损距离，可买不足 1 股，请调大资金/风险比例或收窄止损距离。')+'</p>';
+    var __why=[];
+    if(affordableShares < 1) __why.push(en?'available cash including the buy fee cannot cover 1 share':'含买入手续费的可用资金不足以买入 1 股');
+    if(riskShares < 1) __why.push(en?'risk budget cannot cover 1 share of net risk':'风险预算不足以承担 1 股的净风险（价差+双边手续费）');
+    if(!__why.length) __why.push(en?'the calculated size rounds down to 0 shares':'计算股数向下取整后为 0 股');
+    var __noSizeMsg = en
+      ? '<p style="color:var(--danger);">Cannot buy even 1 share: ' + __why.join('; ') + '. Increase capital or the risk percentage, or narrow the stop distance.</p>'
+      : '<p style="color:var(--danger);">可买不足 1 股：' + __why.join('；') + '。请调大资金/风险比例或收窄止损距离。</p>';
+    document.getElementById('result').innerHTML=__noSizeMsg;
     return;
   }
   var positionValue = shares * entry;

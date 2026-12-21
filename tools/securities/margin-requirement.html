@@ -249,11 +249,11 @@ function __tbInputGuardCore(_ids,_labels){
     var _e=document.getElementById(_ids[_i]);
     if(!_e) continue;
     var _raw=String(_e.value==null?'':_e.value).trim();
-    var _num=parseFloat(_raw);
+    var _num=Number(_raw);
     var _need=(_REQ.indexOf(_ids[_i])>=0);
     if(_raw===''){ if(_need&&_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
     if(_e.type==='number'||_e.tagName==='TEXTAREA'){
-      if(_need&&isNaN(_num)){ if(_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
+      if(_need&&!isFinite(_num)){ if(_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
       _vals.push(_num);
     } else _vals.push(_raw);
   }
@@ -296,11 +296,11 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function clearMgrChart(){var e=document.getElementById('mgrChart');if(e)e.innerHTML='';}
 function calcTool(){
-              var __ig=__tbInputGuard(['eq', 'pos'],["账户权益 (元)", "持仓市值 (元)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['eq', 'pos'],["账户权益 (元)", "持仓市值 (元)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));clearMgrChart();return;}
 const eq=num('eq'),pos=num('pos');
             /* 权益为 0/负 ⇒ 比例与杠杆无定义（不得用 1e-9 兜底成 1e14 倍）；权益≥持仓 ⇒ 无借入，借入资金记 0 */
-            function clearMgrChart(){var e=document.getElementById('mgrChart');if(e)e.innerHTML='';}
             if(!(eq>0)){
                 ToolBox.setResult('result','<p class="tip-error">⚠ 账户权益须大于 0（当前输入 '+eq+'）：权益为 0 或为负时保证金比例、杠杆倍数均无定义。</p>');clearMgrChart();return;
             }
@@ -350,6 +350,9 @@ function __margin_requirementExtras(){
 }
 function __margin_requirementExport(){
     if (typeof TBKit === 'undefined') return;
+    var a=Number(String((document.getElementById('eq')||{}).value==null?'':document.getElementById('eq').value).trim());
+    var b=Number(String((document.getElementById('pos')||{}).value==null?'':document.getElementById('pos').value).trim());
+    if (!isFinite(a) || !isFinite(b) || !(a>0) || !(a<=b)) return; // 与主计算共享有效态：错误提示态不导出
     try { TBKit.util.exportTable('#margin_requirementTable','margin-requirement.csv'); } catch(e){}
 }
 function __margin_requirementPresets(){
@@ -408,16 +411,22 @@ else document.addEventListener('DOMContentLoaded', __margin_requirementBoot);
 </section>
 <script>
 function __mgrSweep(){
-  var eq=num('eq');
+  var eq=num('eq'), cur=num('pos');
   if(!isFinite(eq)||eq<=0)return null;
+  if(!isFinite(cur)||!(cur>=eq))return null; // 当前输入不满足主模型（权益≤持仓）时同步清空图表
   var labels=[], dM=[], dL=[];
-  var pos=num('pos');
-  var ps=[20000,40000,60000,80000,100000,150000,200000,300000];
+  var mults=[1,1.25,1.5,2,2.5,3,4,5,6,8,10,12], ps=[];
+  for(var m=0;m<mults.length;m++) ps.push(eq*mults[m]);
+  if(isFinite(cur)&&cur>=eq) ps.push(cur);
+  ps.sort(function(a,b){return a-b;});
+  var prev=null;
   for(var k=0;k<ps.length;k++){
     var pv=ps[k];
     if(!(pv>=eq)) continue; // 仅保留主模型合法区间（持仓市值 ≥ 权益），超额权益情景不入图
+    if(prev!==null&&Math.abs(pv-prev)<1e-9) continue;
+    prev=pv;
     var mr=eq/pv*100;
-    labels.push((pv/10000).toFixed(1));
+    labels.push(pv>=10000?(pv/10000).toFixed(2):pv.toFixed(2));
     dM.push(Math.round(mr*100)/100);
     dL.push(Math.round(pv/eq*1000)/1000);
   }
@@ -425,10 +434,12 @@ function __mgrSweep(){
   return {labels:labels,dM:dM,dL:dL};
 }
 function __mgrChart(){
+  var __box=document.getElementById('mgrChart');
+  var s=__mgrSweep();
+  if(!s){if(__box)__box.innerHTML='';return;}
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__mgrSweep(); if(!s)return;
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  TBKit.chart.line('#mgrChart',{title:en?'Margin Ratio vs Position Value (inverse, leverage mirror)':'保证金比例随持仓市值反比下降（杠杆倍数镜像）',labels:s.labels,series:[{name:en?'Margin ratio (%)':'保证金比例 (%)',data:s.dM},{name:en?'Leverage multiple (×)':'杠杆倍数 (×)',data:s.dL}]});
+  TBKit.chart.line('#mgrChart',{title:en?'Margin Ratio Scenarios (valid range: position value ≥ account equity only)':'保证金比例情景（仅持仓市值 ≥ 账户权益的合法区间）',labels:s.labels,series:[{name:en?'Margin ratio (%)':'保证金比例 (%)',data:s.dM},{name:en?'Leverage multiple (×)':'杠杆倍数 (×)',data:s.dL}]});
 }
 
 function __mgrShow(which){
