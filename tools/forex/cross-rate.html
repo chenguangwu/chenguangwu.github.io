@@ -317,6 +317,11 @@ function getVal(id){
   var el = document.getElementById(id);
   return el ? (+el.value || 0) : 0;
 }
+function getRaw(id){
+  var el = document.getElementById(id);
+  return el ? String(el.value == null ? '' : el.value).trim() : '';
+}
+var __crossValid=false,__crossText='';
 
 function updateRateLabels(){
   var base=document.getElementById('baseCcy'),quote=document.getElementById('quoteCcy');
@@ -359,14 +364,16 @@ function calc(){
   else{var be2=document.getElementById('baseUsd');if(be2)be2.disabled=false;}
   if(quoteCcy==='USD'){quoteUsd=1;var qe=document.getElementById('quoteUsd');if(qe){qe.value='1';qe.disabled=true;}}
   else{var qe2=document.getElementById('quoteUsd');if(qe2)qe2.disabled=false;}
+  var __fail=function(msg){__crossValid=false;__crossText='';document.getElementById('statGrid').innerHTML='';document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+msg+'</p>';};
+  var baseRaw=getRaw('baseUsd'),quoteRaw=getRaw('quoteUsd'),amountRaw=getRaw('amount');
+  if(baseCcy===quoteCcy && baseCcy!=='USD'){ quoteUsd=baseUsd; var qe3=document.getElementById('quoteUsd'); if(qe3) qe3.value=String(baseUsd); quoteRaw=String(baseUsd); }
+  if(baseRaw===''||quoteRaw===''){__fail(en?'Please enter positive USD rates for both currencies.':'请填写两种货币的 USD 汇率（大于 0）。');return;}
+  if(!isFinite(baseUsd)||!isFinite(quoteUsd)||baseUsd<=0||quoteUsd<=0){__fail(en?'Exchange rates must be finite numbers greater than 0.':'汇率需为大于 0 的有限数值。');return;}
+  if(amountRaw===''){__fail(en?'Please enter the amount to convert (enter 0 for a zero result).':'请填写换算金额（要计算零金额请明确输入 0）。');return;}
+  if(!isFinite(amount)||amount<0){__fail(en?'Amount must be a non-negative finite number.':'换算金额须为不小于 0 的有限数值。');return;}
 
-  if(baseUsd <= 0 || quoteUsd <= 0){
-    document.getElementById('statGrid').innerHTML='';
-    const __h1='<p style="color:var(--danger);">汇率需大于0</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
-    return;
-  }
-
-  var crossRate = baseUsd / quoteUsd;
+  var sameCcy=(baseCcy===quoteCcy);
+  var crossRate = sameCcy ? 1 : (baseUsd / quoteUsd);
   var converted = amount * crossRate;
   var usdValue = amount * baseUsd;
 
@@ -383,8 +390,12 @@ function calc(){
   html += '<p>1 ' + quoteCcy + ' = <strong>' + quoteUsd + ' USD</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
   html += '<p>'+(en?'Cross-rate calculation:':'交叉汇率计算：')+'</p>';
-  html += '<p>' + baseCcy + '/' + quoteCcy + ' = (' + baseCcy + '/USD) ÷ (' + quoteCcy + '/USD)</p>';
-  html += '<p>= ' + baseUsd + ' ÷ ' + quoteUsd + '</p>';
+  if(sameCcy){
+    html += '<p>'+(en?'Same currency on both sides: rate is fixed at 1:1 and the USD rate fields are synchronized.':'两侧为同一币种：兑换比固定为 1:1，USD 汇率已同步。')+'</p>';
+  }else{
+    html += '<p>' + baseCcy + '/' + quoteCcy + ' = (' + baseCcy + '/USD) ÷ (' + quoteCcy + '/USD)</p>';
+    html += '<p>= ' + baseUsd + ' ÷ ' + quoteUsd + '</p>';
+  }
   html += '<p style="font-size:18px;font-weight:700;color:var(--primary);">1 ' + baseCcy + ' = ' + ToolBox.formatNumber(crossRate, 4) + ' ' + quoteCcy + '</p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
   html += '<p style="font-weight:600;">'+(en?'Amount conversion:':'金额换算：')+'</p>';
@@ -395,11 +406,12 @@ function calc(){
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
   html += '<p>'+(en?'Reverse rate: 1 ':'反向汇率：1 ')+quoteCcy+' = '+ToolBox.formatNumber(1 / crossRate, 4)+' '+baseCcy+'</p>';
   const __g4=html;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  __crossValid=true;__crossText=document.getElementById('result').innerText;
 }
 
 function copyResult(){
-  var text = document.getElementById('result').innerText;
-  ToolBox.copyText(text, i18nText('msg127'));
+  if(!__crossValid){ if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(__fxEn()?'No valid result to copy.':'当前没有可复制的有效结果，请先修正输入。','warning'); return; }
+  ToolBox.copyText(__crossText, i18nText('msg127'));
 }
 
 calc();
