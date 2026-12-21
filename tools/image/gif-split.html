@@ -1137,7 +1137,6 @@ function applyFrameRange(){
     ToolBox.showToast(__gsT('帧范围无效：请输入 1–' + gifData.frames.length + ' 且起始不大于结束', 'Invalid frame range: enter 1–' + gifData.frames.length + ' with start ≤ end'), 'error');
     return;
   }
-  if(!__gsEnsureRange(start - 1, end - 1)) return;
   gifData.viewStart = start - 1;
   gifData.viewEnd = end - 1;
   framePage = 0;
@@ -1147,7 +1146,7 @@ function applyFrameRange(){
 
 function clearFrameRange(){
   if(!gifData) return;
-  if(!__gsEnsureRange(0, gifData.frames.length - 1)) return;
+  // 不预解码整段：只恢复到全部帧范围，当前页画布在 renderFrameGrid 中按需生成
   gifData.viewStart = 0;
   gifData.viewEnd = gifData.frames.length - 1;
   framePage = 0;
@@ -1198,6 +1197,7 @@ function renderFrameGrid(){
   if(framePage < 0) framePage = 0;
   var pageStart = v.start + framePage * FRAME_PAGE_SIZE;
   var pageEnd = Math.min(v.end, pageStart + FRAME_PAGE_SIZE - 1);
+  if(!__gsEnsureRange(pageStart, pageEnd)) return;
   grid.innerHTML = '';
   for(var i=pageStart; i<=pageEnd; i++){
     var fr = gifData.frames[i];
@@ -1403,7 +1403,6 @@ function downloadAllZip(){
   if(!gifData || !gifData.frames.length) return;
   var v = __gsVisibleRange();
   if(v.count < 1) return;
-  if(!__gsEnsureRange(v.start, v.end)) return;
   var btn = $('zipBtn');
   var job = ++zipSeq;
   // 打包开始时冻结文件名、尺寸、循环信息和帧列表；后台期间换图/重置会取消本任务。
@@ -1416,7 +1415,7 @@ function downloadAllZip(){
     complete: gifData.complete,
     startIndex: v.start,
     frames: gifData.frames.slice(v.start, v.end + 1).map(function(fr){
-      return { canvas:fr.canvas, delay:fr.delay, delayMs:fr.delayMs, delaySource:fr.delaySource };
+      return { delay:fr.delay, delayMs:fr.delayMs, delaySource:fr.delaySource };
     })
   };
   var base = (snap.fileName || 'gif-frame').replace(/\.gif$/i, '') || 'gif-frame';
@@ -1441,8 +1440,16 @@ function downloadAllZip(){
   snap.frames.forEach(function(fr, i){
     seq = seq.then(function(){
       if(!current()) cancelled();
-      return canvasToBlob(fr.canvas).then(function(blob){
+      if(!gifData || !gifData.frames) cancelled();
+      var abs = snap.startIndex + i;
+      // 逐帧按需解码，编码后立即释放该帧画布，避免长动画把全部帧同时缓存在内存
+      if(!gifData.frames[abs] || !gifData.frames[abs].canvas){
+        if(!__gsEnsureRange(abs, abs)) throw new Error('Frame ' + (abs+1) + ' decode failed');
+      }
+      var frNow = gifData.frames[abs];
+      return canvasToBlob(frNow.canvas).then(function(blob){
         if(!current()) cancelled();
+        frNow.canvas = null;
         return blob.arrayBuffer().then(function(buf){
           if(!current()) cancelled();
           entries.push({ name: base + '_frame_' + String(snap.startIndex+i+1).padStart(3,'0') + '.png', bytes: new Uint8Array(buf) });
@@ -1509,6 +1516,7 @@ function downloadAllZip(){
     $('zipStatus').textContent = '';
     $('zipProgress').style.display = 'none';
     btn.disabled = false;
+    if(current() && gifData) { try { renderFrameGrid(); } catch(e) {} }
     ToolBox.showToast(__gsT('已下载 ' + total + ' 帧（ZIP）', 'Downloaded ' + total + ' frames (ZIP)'), 'success');
   }).catch(function(err){
     if(err && err.cancelled) return;

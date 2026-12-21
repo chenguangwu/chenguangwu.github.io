@@ -381,7 +381,7 @@
     channel: 'dual', material: 'letters', mode: 'adaptive', startN: 2,
     dur: 900, isi: 500, voiceOn: true,
     N: 2, maxN: 2, trials: [], idx: 0, total: 0,
-    running: false, timer: null, streakOk: 0, streakBad: 0,
+    running: false, timer: null, phase: 'idle', streakOk: 0, streakBad: 0,
     // 统计累计（整轮）
     posHit: 0, posSig: 0, posFa: 0, posNoise: 0,
     audHit: 0, audSig: 0, audFa: 0, audNoise: 0,
@@ -461,20 +461,31 @@
     }
     const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){g.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}g.innerHTML=__h0;
   }
+  function clearTimer() {
+    if (S.timer) { clearTimeout(S.timer); S.timer = null; }
+  }
+  function clearStim() {
+    var cells = $('nbGrid') ? $('nbGrid').children : [];
+    for (var i = 0; i < cells.length; i++) {
+      cells[i].classList.remove('lit', 'flash');
+      cells[i].style.background = '';
+      cells[i].style.color = '';
+      cells[i].textContent = '';
+    }
+  }
   function lightCell(pos) {
+    clearStim();
     var cells = $('nbGrid').children;
-    for (var i = 0; i < cells.length; i++) { cells[i].classList.remove('lit', 'flash'); }
-    if (pos >= 0 && pos < 9) {
-      var c = cells[pos];
-      c.classList.add('lit');
-      c.style.background = '';
-      if (S.material === 'colors') {
-        c.style.background = materialCss(S.material, S.trials[S.idx].val);
-        c.style.color = '#fff';
-      } else {
-        c.style.color = 'var(--text-primary)';
-        c.textContent = materialLabel(S.material, S.trials[S.idx].val);
-      }
+    var t = S.trials[S.idx];
+    if (!t || pos < 0 || pos >= 9) { return; }
+    var c = cells[pos];
+    c.classList.add('lit');
+    if (S.material === 'colors') {
+      c.style.background = materialCss(S.material, t.val);
+      c.style.color = '#fff';
+    } else {
+      c.style.color = 'var(--text-primary)';
+      c.textContent = materialLabel(S.material, t.val);
     }
   }
 
@@ -490,7 +501,10 @@
     S.correct = 0; S.scored = 0; S.log = [];
     S.streakOk = 0; S.streakBad = 0; S.dir = 0;
     S.total = 20 + S.startN;
+    clearTimer();
+    clearStim();
     S.running = true;
+    S.phase = 'countdown';
     $('nbSetup').style.display = 'none';
     $('nbResult').style.display = 'none';
     $('nbPlay').style.display = 'block';
@@ -501,6 +515,8 @@
   }
 
   function countdown(n) {
+    if (!S.running) { return; }
+    S.phase = 'countdown';
     var cd = $('nbCd'), grid = $('nbGrid'), stim = $('nbStim');
     grid.style.display = 'none'; stim.style.display = 'none';
     cd.style.display = 'flex'; cd.textContent = n;
@@ -514,22 +530,33 @@
   }
 
   function nextTrial() {
+    if (!S.running) { return; }
     if (S.idx >= S.total) { finishSession(false); return; }
     if (S.idx >= S.trials.length) { S.trials.push(genTrial(S.idx)); }
     var t = S.trials[S.idx];
+    if (!t) { finishSession(false); return; }
+    clearTimer();
     t.posResp = null; t.audResp = null; t.rt = 0; t.tShown = performance.now();
+    S.phase = 'present';
     lightCell(t.pos);
     speakLetter(S.material, materialLabel(S.material, t.val));
     $('nbBar').style.width = (S.idx / S.total * 100) + '%';
     $('nbTrialNo').textContent = (S.idx + 1) + '/' + S.total;
     S.timer = setTimeout(function () {
-      // 试次结束：先记录未响应
-      endTrial();
-    }, S.dur + S.isi);
+      // 到呈现时长即清除全部刺激，进入空白间隔期，间隔期内不可作答
+      clearStim();
+      if (!S.running) { return; }
+      S.phase = 'blank';
+      S.timer = setTimeout(function () { endTrial(); }, S.isi);
+    }, S.dur);
   }
 
   function endTrial() {
+    clearTimer();
+    clearStim();
+    S.phase = 'end';
     var t = S.trials[S.idx];
+    if (!t) { finishSession(false); return; }
     // 评分（仅 i>=N 的试次计分）
     var scored = (typeof t.scored === 'boolean') ? t.scored : (S.idx >= S.N);
     // 位置通道
@@ -576,8 +603,10 @@
   }
 
   function respond(ch, r) {
-    if (!S.running) { return; }
+    // 仅呈现阶段且当前试次已创建时允许作答；倒计时/空白间隔/结束阶段不记响应
+    if (!S.running || S.phase !== 'present') { return; }
     var t = S.trials[S.idx];
+    if (!t) { return; }
     if (ch === 'pos') {
       if (t.posResp !== null) { return; }
       t.posResp = r;
@@ -626,7 +655,9 @@
   function finishSession(aborted) {
     var wasAborted = !!aborted;
     S.running = false;
-    if (S.timer) { clearTimeout(S.timer); S.timer = null; }
+    S.phase = 'end';
+    clearTimer();
+    clearStim();
     var ps = sdt(S.posHit, S.posSig, S.posFa, S.posNoise);
     var as = S.channel === 'dual' ? sdt(S.audHit, S.audSig, S.audFa, S.audNoise) : null;
     var hasScore = S.scored > 0;
