@@ -235,6 +235,17 @@ function tankFullVolume(type,d,w,L){return type==="box"?d*w*L:Math.PI*(d/2)*(d/2
 function hcylVolume(d,L,h){var R=d/2;h=Math.max(0,Math.min(h,d));return L*(R*R*Math.acos(Math.max(-1,Math.min(1,(R-h)/R)))-(R-h)*Math.sqrt(Math.max(0,2*R*h-h*h)));}
 function tankLevelVolume(type,d,w,L,h){if(type==="box")return d*w*h;if(type==="hcyl")return hcylVolume(d,L,h);return Math.PI*(d/2)*(d/2)*h;}
 function tankSolveLevel(type,d,w,L,V){if(type==="box")return V/(d*w);if(type==="vcyl")return V/(Math.PI*(d/2)*(d/2));var lo=0,hi=d;for(var i=0;i<80;i++){var mid=(lo+hi)/2;if(hcylVolume(d,L,mid)<V)lo=mid;else hi=mid;}return (lo+hi)/2;}
+function __tankDrawCurve(type,d,w,L,level){
+  try{
+    if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
+    var host=document.getElementById('convert_capacity_tankChart');
+    if(!host)return;
+    var range=(type==='hcyl'?d:L), n=24, labels=[], vols=[];
+    for(var i=0;i<=n;i++){var lv=range*i/n;labels.push(lv.toFixed(2));vols.push(+tankLevelVolume(type,d,w,L,lv).toFixed(4));}
+    var en=(TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn());
+    TBKit.chart.line(host,{labels:labels,xValues:labels.map(Number),height:240,title:en?'Liquid level - volume curve':'液位—容积曲线',series:[{name:(en?'Liquid level - volume':'液位—容积')+' @ '+level.toFixed(2)+' m',data:vols}]});
+  }catch(e){}
+}
 function calc(){
   const type=document.getElementById("type").value;
   const mode=document.getElementById("mode").value;
@@ -245,6 +256,7 @@ function calc(){
   const h=+elv("h")||0;
   const Vt=elv("Vt")===""?NaN:+elv("Vt");
   const res=document.getElementById("res");
+  var __ch=document.getElementById("convert_capacity_tankChart");if(__ch)__ch.innerHTML="";
   const need=(type==="box"?["d","w","L"]:["d","L"]);
   for(const k of need){if(elv(k)===""){res.innerHTML='<div class="info-box"><strong>请填写'+(type==="box"?"长、宽、罐高":"直径与罐高/筒长")+'（米）后再计算。</strong></div>';return;}}
   if(!(d>0)||!(L>0)||(type==="box"&&!(w>0))){res.innerHTML='<div class="info-box"><strong>尺寸须为正数（直径/长、宽、罐高/筒长均需大于 0）。</strong></div>';return;}
@@ -274,6 +286,7 @@ function calc(){
   _d+="\n总表面积（满罐）= "+area.toFixed(2)+" m²（防腐涂装参考）";
   if(type==="hcyl")_d+="\n提示：卧式罐液位-容积按弓形面积非线性计算，每米液深增量在中部最大、接近底部与顶部趋小，并非随液位升高而单调增大；几何模型不含封头。";
   res.innerHTML='<p style="font-size:18px;color:var(--primary);white-space:pre-line;">'+(out+_d).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</p>';
+  __tankDrawCurve(type,d,w,L,level);
 }
 calc();
 function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
@@ -409,14 +422,6 @@ function __convert_capacity_tankRender(keys,rk,en){
             }catch(e2){}
             __convert_capacity_tank_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__convert_capacity_tankTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#convert_capacity_tankChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
     }catch(e3){}
 }
 function __convert_capacity_tankExtras(){
