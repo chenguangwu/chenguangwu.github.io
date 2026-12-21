@@ -179,10 +179,10 @@
       <div>
         <label for="inhaleRatio">吸呼比</label>
         <select id="inhaleRatio" onchange="calc()">
-          <option value="1">1:1（均衡）</option>
-          <option value="0.5">1:2（长呼）</option>
-          <option value="0.3333333333">1:3（深呼）</option>
-          <option value="2">2:1（长吸）</option>
+          <option value="1:1">1:1（均衡）</option>
+          <option value="1:2">1:2（长呼）</option>
+          <option value="1:3">1:3（深呼）</option>
+          <option value="2:1">2:1（长吸）</option>
         </select>
       </div>
       <div>
@@ -300,7 +300,8 @@ var FORCE_GUIDE=[
   {phase:'回收',breath:'自然呼吸',desc:'肌肉放松，恢复自然呼吸，准备下一动作',tag:'自然',tagCls:'inhale'}
 ];
 function calc(){
-  function err(msg,id){var r=$('result');r.innerHTML='<p style="color:var(--danger);margin:8px 0;">⚠ '+msg+'</p>';$('dataGrid').innerHTML='';$('breathCycle').innerHTML='';var el=id?$(id):null;if(el&&el.classList)el.classList.add('input-error');ToolBox.showToast(msg,'error');}
+  window.__breathCalcOk=false;
+  function err(msg,id){var r=$('result');r.innerHTML='<p style="color:var(--danger);margin:8px 0;">⚠ '+msg+'</p>';$('dataGrid').innerHTML='';$('breathCycle').innerHTML='';$('forceGuide').innerHTML='';var el=id?$(id):null;if(el&&el.classList)el.classList.add('input-error');ToolBox.showToast(msg,'error');return null;}
   function req(id,label,min,max,integer){
     var en=__maEn(),parts=String(label).split('|'),lab=en?(parts[1]||parts[0]):parts[0];
     var el=$(id);var raw=String(el.value==null?'':el.value).trim();
@@ -312,44 +313,58 @@ function calc(){
     if(v<min||v>max){err(en?('"'+lab+'" must be between '+min+' and '+max+'.'):('「'+lab+'」须在 '+min+'–'+max+' 之间。'),id);return null;}
     return v;
   }
-  var rate=req('breathRate','呼吸频率|Breathing rate',4,40,false);if(rate===null)return;
-  var holdPct=req('holdPct','屏息占周期|Hold share of cycle',0,30,false);if(holdPct===null)return;
+  var rate=req('breathRate','呼吸频率|Breathing rate',4,40,false);if(rate===null)return false;
+  var holdPct=req('holdPct','屏息占周期|Hold share of cycle',0,30,false);if(holdPct===null)return false;
   var act=$('actionType').value;
-  var ratio=parseFloat($('inhaleRatio').value);
+  var ratioRaw=String($('inhaleRatio').value||'').trim();
+  var ratioParts=ratioRaw.indexOf(':')>=0?ratioRaw.split(':').map(Number):null;
+  var inhaleShare, exhaleShare;
+  if(ratioParts&&ratioParts.length===2&&ratioParts[0]>0&&ratioParts[1]>0&&isFinite(ratioParts[0])&&isFinite(ratioParts[1])){
+    inhaleShare=ratioParts[0]/(ratioParts[0]+ratioParts[1]); exhaleShare=ratioParts[1]/(ratioParts[0]+ratioParts[1]);
+  } else if(isFinite(parseFloat(ratioRaw))&&parseFloat(ratioRaw)>0){
+    var legacy=parseFloat(ratioRaw); inhaleShare=legacy/(1+legacy); exhaleShare=1/(1+legacy);
+  } else { ToolBox.showToast(__maEn()?'Invalid inhale/exhale ratio.':'吸呼比选项无效。','error'); return false; }
   var info=ACTION_BREATH[act];
   var cycleDur=60/rate;
   var holdDur=cycleDur*(holdPct/100);
   var activeDur=cycleDur-holdDur;
-  var totalParts=1+1/ratio;
-  var inhaleDur=activeDur/totalParts;
-  var exhaleDur=activeDur-inhaleDur;
-  var sumPct=((inhaleDur+holdDur+exhaleDur)/cycleDur)*100;
+  var inhaleDur=activeDur*inhaleShare;
+  var exhaleDur=activeDur*exhaleShare;
+  // 按两位小数展示，并用周期余额确定呼气，保证三阶段展示值之和等于周期展示值
+  var cycleDisp=Math.round(cycleDur*100)/100;
+  var holdDisp=Math.round(holdDur*100)/100;
+  var inhaleDisp=Math.round(inhaleDur*100)/100;
+  var exhaleDisp=Math.round((cycleDisp-inhaleDisp-holdDisp)*100)/100;
+  if(exhaleDisp<0){exhaleDisp=0;}
+  var sumPct=cycleDisp>0?((inhaleDisp+holdDisp+exhaleDisp)/cycleDisp)*100:100;
   const __g1='<div class="breath-phase inhale">'+
       '<div class="phase-icon">🔵</div>'+
       '<div class="phase-name">吸气 · '+info.inhalePhase+'</div>'+
-      '<div class="phase-time">'+inhaleDur.toFixed(2)+'秒</div>'+
+      '<div class="phase-time">'+inhaleDisp.toFixed(2)+'秒</div>'+
     '</div>'+
     '<div class="breath-phase hold">'+
       '<div class="phase-icon">🟡</div>'+
       '<div class="phase-name">屏息 · '+info.holdPhase+'</div>'+
-      '<div class="phase-time">'+holdDur.toFixed(2)+'秒</div>'+
+      '<div class="phase-time">'+holdDisp.toFixed(2)+'秒</div>'+
     '</div>'+
     '<div class="breath-phase exhale">'+
       '<div class="phase-icon">🟠</div>'+
       '<div class="phase-name">呼气 · '+info.exhalePhase+'</div>'+
-      '<div class="phase-time">'+exhaleDur.toFixed(2)+'秒</div>'+
+      '<div class="phase-time">'+exhaleDisp.toFixed(2)+'秒</div>'+
     '</div>';$('breathCycle').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__maTr(__g1)).replace(/Infinity|NaN/g,'—'));
-  const __g2='<div class="data-card"><div class="num">'+cycleDur.toFixed(2)+'</div><div class="label">呼吸周期(秒)</div></div>'+
-    '<div class="data-card"><div class="num">'+inhaleDur.toFixed(2)+'</div><div class="label">吸气时长(秒)</div></div>'+
-    '<div class="data-card"><div class="num">'+holdDur.toFixed(2)+'</div><div class="label">屏息时长(秒)</div></div>'+
-    '<div class="data-card"><div class="num">'+exhaleDur.toFixed(2)+'</div><div class="label">呼气时长(秒)</div></div>';$('dataGrid').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__maTr(__g2)).replace(/Infinity|NaN/g,'—'));
+  const __g2='<div class="data-card"><div class="num">'+cycleDisp.toFixed(2)+'</div><div class="label">呼吸周期(秒)</div></div>'+
+    '<div class="data-card"><div class="num">'+inhaleDisp.toFixed(2)+'</div><div class="label">吸气时长(秒)</div></div>'+
+    '<div class="data-card"><div class="num">'+holdDisp.toFixed(2)+'</div><div class="label">屏息时长(秒)</div></div>'+
+    '<div class="data-card"><div class="num">'+exhaleDisp.toFixed(2)+'</div><div class="label">呼气时长(秒)</div></div>';$('dataGrid').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__maTr(__g2)).replace(/Infinity|NaN/g,'—'));
   var html='<p>动作类型：<strong>'+info.name+'</strong>（仅作节拍标签）</p>'+
-    '<p>呼吸频率：<strong>'+rate+' 次/分钟</strong>；呼吸周期 <strong>'+cycleDur.toFixed(2)+' 秒</strong></p>'+
-    '<p>节拍拆分：吸气 <strong>'+inhaleDur.toFixed(2)+'s</strong> + 屏息 <strong>'+holdDur.toFixed(2)+'s</strong> + 呼气 <strong>'+exhaleDur.toFixed(2)+'s</strong> = <strong>'+cycleDur.toFixed(2)+'s</strong>（加总 '+sumPct.toFixed(1)+'%）</p>'+
+    '<p>呼吸频率：<strong>'+rate+' 次/分钟</strong>；呼吸周期 <strong>'+cycleDisp.toFixed(2)+' 秒</strong></p>'+
+    '<p>节拍拆分：吸气 <strong>'+inhaleDisp.toFixed(2)+'s</strong> + 屏息 <strong>'+holdDisp.toFixed(2)+'s</strong> + 呼气 <strong>'+exhaleDisp.toFixed(2)+'s</strong> = <strong>'+cycleDisp.toFixed(2)+'s</strong>（加总 '+sumPct.toFixed(1)+'%）</p>'+
     '<div class="tip-box tip-info"><strong>节拍示例</strong>：屏息是可选项，不是必做动作；如出现头晕、憋气不适，请立即恢复自然呼吸并停止屏息。</div>';
   html+='<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">* 本页只按你填写的频率、吸呼比和屏息占比拆分时间，不判断动作是否匹配、个人是否适宜或训练质量；请以自身舒适度和专业指导为准。</p>';
   const __g3=html;$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__maTr(__g3)).replace(/Infinity|NaN/g,'—'));
+  window.__breathCalcOk=true;
   renderForceGuide();
+  return true;
   }
 function renderForceGuide(){
   var html='';
@@ -510,7 +525,7 @@ function __breathing_rhythmRender(keys,rk,en){
 }
 function __breathing_rhythmExtras(){
     if (typeof TBKit === 'undefined') return;
-    if (__breathing_rhythm_skip) return;
+    if (__breathing_rhythm_skip || !window.__breathCalcOk) return;
     var snap=__breathing_rhythmSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -519,7 +534,6 @@ function __breathing_rhythmExtras(){
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__breathing_rhythm_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -533,7 +547,7 @@ function __breathing_rhythmExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__breathing_rhythmScore(res);
+    rec.__tbScore=1;
     TBKit.history.record(rec);
     __breathing_rhythmRender(keys,rk,en);
 }

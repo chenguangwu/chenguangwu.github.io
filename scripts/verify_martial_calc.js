@@ -7,7 +7,7 @@ const CASES = [
   { slug: "martial/routine-timer", inputs: { "routineType": "taijiquan", "manualTime": "330" }, expect: ["标准： 360 秒", "速度比率： 109.1%"], ref: "独立复算：taijiquan 标准时长取区间中值 360 秒；330 → 速度比率=360÷330×100=109.1%。" },
   { slug: "martial/routine-timer", inputs: { "routineType": "changquan", "manualTime": "95" }, expect: ["速度比率： 84.2%", "+15.0"], ref: "独立复算：changquan 标准 80 秒；95 → 速度比率=80÷95×100=84.2%、偏差=95−80=+15.0。" },
   { slug: "martial/stance-center", inputs: {"frontRatio":"80"}, expect: ["前脚 80%"], ref: "独立复算：前脚承重比直接取 80%。0 与空值分别处理，不再用 50% 兜底。" },
-  { slug: "martial/strike-resistance", inputs: {"trainYears":"3","freq":"7"}, expect: ["训练记录示意指数： 119"], ref: "独立复算：年限系数 1.0、频率系数 min(1.5,0.6+7×0.12)=1.44，前臂指数=40+55×1.44=119。" },
+  { slug: "martial/strike-resistance", inputs: {"trainYears":"3","freq":"7"}, expect: ["训练记录示意指数： 95", "模型高值"], ref: "独立复算：年限系数 1.0、频率系数 1.44，前臂公式值 40+55×1.44=119.2，按部位上限 95 封顶；进度条不超 100%。" },
   {
     "slug": "martial/breathing-rhythm",
     "clicks": ["document.getElementById('breathRate').value='30';document.getElementById('inhaleRatio').value='0.5';document.getElementById('holdPct').value='5';calc();"],
@@ -42,8 +42,8 @@ const CASES = [
   {
     "slug": "martial/strike-resistance",
     "clicks": ["document.getElementById('trainYears').value='1';document.getElementById('freq').value='42';calc();"],
-    "expect": ["训练记录示意指数： 90"],
-    "ref": "独立复算：年限系数0.6、频率系数封顶1.5，前臂=40+55×0.9=89.5→90。"
+    "expect": ["请填写每周训练频次（0–7 的整数）", "不是实测能力"],
+    "ref": "每周频次超过 7 应判无效并清除结果，不得按 1.5 封顶计算；原 42 次/周用例纠偏。"
   }
   ,{"slug":"martial/routine-timer","clicks":["document.getElementById('standardTime').value='0';document.getElementById('tolerance').value='2';document.getElementById('manualTime').value='80';document.getElementById('routineType').value='changquan';compare();"],"expect":["标准时长」须大于 0"],"ref":"第594批：标准时长 0 不得进入计算（原来 allowZero 未生效会算出 Infinity）。"},
   {"slug":"martial/routine-timer","clicks":["document.getElementById('standardTime').value='80';document.getElementById('tolerance').value='2';document.getElementById('manualTime').value='0';document.getElementById('routineType').value='changquan';compare();"],"expect":["完成耗时」须大于 0"],"ref":"第594批：完成耗时 0 不得参与除法。"},
