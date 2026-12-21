@@ -143,7 +143,7 @@
     <h2 data-zh="🏥 床位使用率">Hospital Bed Occupancy Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算医院床位使用率、床位周转次数、平均住院日等核心运营指标，评估床位资源配置效率。">Calculate hospital bed occupancy rate, bed turnover, average length of stay and core operational indicators for bed resource efficiency.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">床位运营指标计算<br>实际开放总床日数 = 平均开放床位 × 统计天数<br>床位使用率 = 占用床日数 ÷ 开放总床日数 × 100%<br>床位周转次数 = 出院人数 ÷ 平均开放床位<br>平均住院日 = 占用床日数 ÷ 出院人数<br>床位周转日 = 统计天数 ÷ 周转次数<br>使用率评估：>95% 超负荷｜85–95% 合理｜70–85% 偏低｜<70% 闲置<br>周转评估：≥3 次高效｜1.5–3 正常｜<1.5 偏低<br>住院日评估：≤9 天较短｜9–12 适中｜12–15 偏长｜>15 过长</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">床位运营指标计算<br>实际开放总床日数 = 平均开放床位 × 统计天数<br>床位使用率 = 占用床日数 ÷ 开放总床日数 × 100%<br>床位周转次数 = 出院人数 ÷ 平均开放床位<br>平均住院日 = 出院者占用总住院日数 ÷ 出院人数（须另填出院者总住院日；不能用同期实际占用总床日数替代）<br>床位周转日 = 统计天数 ÷ 周转次数<br>使用率评估：>95% 超负荷｜85–95% 合理｜70–85% 偏低｜<70% 闲置<br>周转评估：≥3 次高效｜1.5–3 正常｜<1.5 偏低<br>住院日评估：≤9 天较短｜9–12 适中｜12–15 偏长｜>15 过长</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：occupiedDays ÷ openBedDays × 100">Key formulas: occupiedDays ÷ openBedDays × 100</p>
     </div>
 
@@ -171,6 +171,10 @@
         <label for="discharges">出院人数</label>
         <input type="number" id="discharges" value="900" min="0" oninput="calc()" placeholder="如 900">
       </div>
+      <div>
+        <label for="dischargeDays">出院者占用总住院日数（可选，用于平均住院日）</label>
+        <input type="number" id="dischargeDays" value="11250" min="0" oninput="calc()" placeholder="如 11250；留空则不算平均住院日">
+      </div>
     </div>
 
     <div class="toolbar">
@@ -185,7 +189,7 @@
     <div class="ref-card">
       <p><strong>床位使用率</strong> = 实际占用总床日数 ÷ 实际开放总床日数 × 100%</p>
       <p><strong>床位周转次数</strong> = 出院人数 ÷ 平均开放床位数（次/期）</p>
-      <p><strong>平均住院日</strong> = 实际占用总床日数 ÷ 出院人数（天）</p>
+      <p><strong>平均住院日</strong> = 出院者占用总住院日数 ÷ 出院人数（天）；需另填“出院者占用总住院日数”，与“实际占用总床日数”口径不同，不能混用</p>
       <p><strong>床位周转日</strong> = 统计期天数 ÷ 床位周转次数（天/次）</p>
     </div>
     <div class="tip-box tip-info">参考标准：三级医院床位使用率合理区间约 85%-93%，过高（&gt;95%）提示床位紧张，过低（&lt;80%）提示资源闲置。</div>
@@ -241,7 +245,7 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="平均住院日">Average length of stay</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ALOS = 出院者总住院日 ÷ 出院人数">ALOS = total discharge days / discharges</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ALOS = 出院者占用总住院日数 ÷ 出院人数（不能用同期占用总床日数替代）">ALOS = discharge total inpatient days / discharges (not interchangeable with period occupied bed-days)</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">WHO hospital performance indicators</td>
         </tr>
         <tr>
@@ -272,6 +276,8 @@ function calc(){
   var days = parseFloat(document.getElementById('days').value) || 0;
   var occupiedDays = parseFloat(document.getElementById('occupiedDays').value) || 0;
   var discharges = parseFloat(document.getElementById('discharges').value) || 0;
+  var ddRaw=String((document.getElementById('dischargeDays')||{}).value==null?'':document.getElementById('dischargeDays').value).trim();
+  var dischargeDays=ddRaw===''?NaN:Number(ddRaw);
 
   if(openBeds<=0 || days<=0){
     ToolBox.showToast(i18nText(),'error');
@@ -282,7 +288,7 @@ function calc(){
   var openBedDays = openBeds * days; // 实际开放总床日数
   var utilization = occupiedDays / openBedDays * 100; // 床位使用率
   var turnover = discharges / openBeds; // 床位周转次数
-  var avgStay = discharges > 0 ? occupiedDays / discharges : 0; // 平均住院日
+  var avgStay = (discharges > 0 && isFinite(dischargeDays) && dischargeDays >= 0) ? dischargeDays / discharges : null; // 平均住院日：仅用出院者总住院日
   var turnoverDays = turnover > 0 ? days / turnover : 0; // 床位周转日
 
   // 评估
@@ -306,18 +312,20 @@ function calc(){
   else if(turnover >= 1.5) turnoverGrade = 'grade-good';
   else turnoverGrade = 'grade-pass';
 
-  var stayGrade;
-  if(avgStay <= 9) stayGrade = 'grade-excellent';
-  else if(avgStay <= 12) stayGrade = 'grade-good';
-  else if(avgStay <= 15) stayGrade = 'grade-pass';
-  else stayGrade = 'grade-fail';
+  var stayGrade=null;
+  if(avgStay!==null){
+    if(avgStay <= 9) stayGrade = 'grade-excellent';
+    else if(avgStay <= 12) stayGrade = 'grade-good';
+    else if(avgStay <= 15) stayGrade = 'grade-pass';
+    else stayGrade = 'grade-fail';
+  }
 
   var html = '';
   html += '<div class="stat-grid">';
   html += '<div class="stat-card"><div class="val">'+openBeds+'</div><div class="lbl">平均开放床位</div></div>';
   html += '<div class="stat-card"><div class="val">'+utilization.toFixed(1)+'%</div><div class="lbl">床位使用率</div></div>';
   html += '<div class="stat-card"><div class="val">'+turnover.toFixed(2)+'</div><div class="lbl">床位周转次数</div></div>';
-  html += '<div class="stat-card"><div class="val">'+avgStay.toFixed(1)+' 天</div><div class="lbl">平均住院日</div></div>';
+  html += '<div class="stat-card"><div class="val">'+(avgStay===null?'—（未填出院者总住院日）':avgStay.toFixed(1)+' 天')+'</div><div class="lbl">平均住院日</div></div>';
   html += '<div class="stat-card"><div class="val">'+turnoverDays.toFixed(1)+' 天</div><div class="lbl">床位周转日</div></div>';
   html += '<div class="stat-card"><div class="val"><span class="grade-tag '+utilGrade.tag+'">'+utilGrade.text+'</span></div><div class="lbl">使用率评估</div></div>';
   html += '</div>';
@@ -327,7 +335,7 @@ function calc(){
   html += '<tr><td>实际开放总床日数</td><td>'+openBeds+' × '+days+'</td><td>'+ToolBox.formatNumber(openBedDays,0)+'</td><td>-</td></tr>';
   html += '<tr><td>床位使用率</td><td>'+ToolBox.formatNumber(occupiedDays,0)+' ÷ '+ToolBox.formatNumber(openBedDays,0)+'</td><td>'+utilization.toFixed(2)+'%</td><td><span class="grade-tag '+utilGrade.tag+'">'+utilGrade.text+'</span></td></tr>';
   html += '<tr><td>床位周转次数</td><td>'+discharges+' ÷ '+openBeds+'</td><td>'+turnover.toFixed(2)+' 次</td><td><span class="grade-tag '+turnoverGrade+'">'+(turnover>=3?'高效':turnover>=1.5?'正常':'偏低')+'</span></td></tr>';
-  html += '<tr><td>平均住院日</td><td>'+ToolBox.formatNumber(occupiedDays,0)+' ÷ '+discharges+'</td><td>'+avgStay.toFixed(1)+' 天</td><td><span class="grade-tag '+stayGrade+'">'+(avgStay<=9?'较短':avgStay<=12?'适中':avgStay<=15?'偏长':'过长')+'</span></td></tr>';
+  html += '<tr><td>平均住院日</td><td>'+(avgStay===null?'未填出院者总住院日（不能用实际占用总床日数代替）':ToolBox.formatNumber(dischargeDays,0)+' ÷ '+discharges)+'</td><td>'+(avgStay===null?'—':avgStay.toFixed(1)+' 天')+'</td><td>'+(avgStay===null?'-':'<span class="grade-tag '+stayGrade+'">'+(avgStay<=9?'较短':avgStay<=12?'适中':avgStay<=15?'偏长':'过长')+'</span>')+'</td></tr>';
   html += '<tr><td>床位周转日</td><td>'+days+' ÷ '+turnover.toFixed(2)+'</td><td>'+turnoverDays.toFixed(1)+' 天</td><td>-</td></tr>';
   html += '</tbody></table>';
 
