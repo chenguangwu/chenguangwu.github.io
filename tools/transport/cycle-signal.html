@@ -435,6 +435,7 @@ function calc(){
     return;
   }
   var C=v.C,sat=v.satFlow,L=v.L,Y=v.Y,ps=v.items;
+  state.cycle=C;state.satFlow=sat;
   var webster=Math.round((1.5*L+5)/(1-Y));
   var avail=C-L;
   var alloc=[];
@@ -560,16 +561,24 @@ function exportPlan(){
 }
 
 function savePlan(){
-  try{localStorage.setItem(STORE_KEY,JSON.stringify({cycle:state.cycle,sat:state.satFlow,phases:state.phases}));ToolBox.showToast(i18nText() );}
-  catch(e){ToolBox.showToast(i18nText() ,'error');}
+  var v=validatePlan();
+  if(!v.ok){try{ToolBox.showToast('当前方案无效，未保存：'+v.problems.join('；'),'error');}catch(e){}return;}
+  var en=!!(function(){try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'')||/[?&]lang=en-US/i.test(location.search||'');}catch(e){return false;}})();
+  try{
+    var snap={cycle:v.C,sat:v.satFlow,phases:state.phases.map(function(p){return {group:p.group||'',name:String(p.name||''),y:String(p.y),yellow:String(p.yellow),allred:String(p.allred)};})};
+    localStorage.setItem(STORE_KEY,JSON.stringify(snap));
+    ToolBox.showToast(en?'Plan saved.':'方案已保存（含当前周期、饱和流率与相位）。');
+  }catch(e){ToolBox.showToast(en?'Save failed.':'保存失败，请检查浏览器存储权限。','error');}
 }
 
 function loadPlan(){
   try{
     var d=JSON.parse(localStorage.getItem(STORE_KEY));
-    if(d&&d.phases){
-      state.phases=d.phases;state.cycle=d.cycle;state.satFlow=d.sat||1800;
-      document.getElementById('cycle').value=d.cycle;
+    if(d&&Array.isArray(d.phases)&&d.phases.length){
+      var cv=Number(d.cycle),sv=Number(d.sat);
+      if(isFinite(cv)&&cv>=30&&cv<=240)state.cycle=cv;
+      if(isFinite(sv)&&sv>=200&&sv<=10000)state.satFlow=sv;
+      state.phases=d.phases;document.getElementById('cycle').value=state.cycle;
       document.getElementById('satFlow').value=state.satFlow;
       document.getElementById('phaseCount').value=d.phases.length;
     }

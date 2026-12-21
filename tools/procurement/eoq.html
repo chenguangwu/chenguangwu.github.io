@@ -266,9 +266,10 @@
 function fmt(n){ if(!isFinite(n)) return '--'; return n.toLocaleString('zh-CN',{maximumFractionDigits:2,minimumFractionDigits:2}); }
 
 function calc(){
-  var D=Math.min(parseFloat(document.getElementById('demand').value)||0,1e15);
-  var S=Math.min(parseFloat(document.getElementById('orderCost').value)||0,1e15);
-  var H=Math.min(parseFloat(document.getElementById('holdCost').value)||0,1e15);
+  var rawD=String(document.getElementById('demand').value||'').trim(),rawS=String(document.getElementById('orderCost').value||'').trim(),rawH=String(document.getElementById('holdCost').value||'').trim();
+  var numOk=function(v){return /^[+]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(v);};
+  if(!numOk(rawD)||!numOk(rawS)||!numOk(rawH)){document.getElementById('stats').innerHTML='<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">请输入有效参数</div></div>';document.getElementById('detailResult').innerHTML='<p style="color:var(--text-muted);">年需求、订货成本、持有成本须为大于 0 的有限数字（不自动截断超大数据）。</p>';return;}
+  var D=Number(rawD),S=Number(rawS),H=Number(rawH);
   var LTraw=String(document.getElementById('leadTime').value==null?'':document.getElementById('leadTime').value).trim();
   var LTv=Number(LTraw);
 
@@ -287,6 +288,7 @@ function calc(){
   var LT=LTv;
 
   var eoq=Math.sqrt(2*D*S/H);
+  if(!isFinite(D)||!isFinite(S)||!isFinite(H)||!isFinite(eoq)||eoq<=0){document.getElementById('stats').innerHTML='<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">数值过大导致结果溢出</div></div>';document.getElementById('detailResult').innerHTML='<p style="color:var(--text-muted);">当前输入使中间或最终结果超出可表示范围，已停止计算；请缩小数量级，不会静默截断输入。</p>';return;}
   var orders=D/eoq;
   var cycle=365/orders;
   var orderCostTotal=orders*S;
