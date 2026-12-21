@@ -151,15 +151,19 @@
         </select>
       </div>
       <div>
-        <label for="season">季节</label>
-        <select id="season" style="width:100%;">
-          <option value="spring" selected>春季</option>
-          <option value="summer">夏季</option>
-          <option value="autumn">秋季</option>
-          <option value="winter">冬季</option>
-        </select>
+      <label for="season">季节</label>
+      <select id="season" style="width:100%;">
+      <option value="spring" selected>春季</option>
+      <option value="summer">夏季</option>
+      <option value="autumn">秋季</option>
+      <option value="winter">冬季</option>
+      </select>
       </div>
-    </div>
+      <div>
+      <label for="measuredHours" data-zh="实测每日直射时数（小时，选填；填写后优先）">Measured daily direct sun (hours, optional; takes priority)</label>
+      <input type="number" id="measuredHours" min="0" max="24" step="0.5" placeholder="5" oninput="calcTool()" style="width:100%;">
+      </div>
+      </div>
 
     <div id="balcony_sunlightPresets"></div>
 
@@ -206,8 +210,8 @@
 <li>高层/低层遮挡影响判断</li>
 <li>按季节规划可养植物</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">按朝向和季节查经验基准表，低层减 1 小时、中层不变、高层加 0.5 小时，结果不小于零。模型未考虑楼间距、树木和纬度，仅供粗略参考。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">南向 6 楼属于中层：模型估算夏季 8 小时、冬季 4 小时。西向低层夏季为 6−1=5 小时；结果只是经验估算，植物选择还需结合实际环境。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">按朝向和季节查经验基准表，低层减 1 小时、中层不变、高层加 0.5 小时，结果不小于零。模型仅按北半球中纬度、无遮挡的示例假设估算，未考虑纬度、日期、实际朝向角、楼间距与树木遮挡；可在页面填写实测每日直射时数，填写后优先按实测值进行光照分类和植物推荐。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">南向 6 楼属于中层：模型估算夏季 8 小时、冬季 4 小时（北半球中纬、无遮挡示例）。西向低层夏季为 6−1=5 小时。若实测每日直射时数不同，请填实测值覆盖模型参考；结果只是选花参考，还需结合实际环境。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>西晒阳台怎么处理？</dt><dd>西向夏季午后强光高温，宜选耐晒品种（太阳花、仙人掌）或加遮阳网，避免娇嫩叶菜灼伤。</dd>
@@ -249,6 +253,7 @@
         <li>楼层修正：低层 -1h、高层 +0.5h</li>
         <li>全日照≥6h、半日照 4-6h、散射光 2-4h、耐阴<2h</li>
         <li>西向夏季注意遮阴，结果供选花参考</li>
+        <li data-zh="模型时数只是北半球中纬度、无遮挡假设下的粗略示例，未考虑纬度、日期、实际朝向角与墙体/树木遮挡；请填实测每日直射时数，填写后模型参考值不再作为推荐依据。">Model hours are only rough examples assuming a mid-latitude Northern Hemisphere site with no obstruction; latitude, date, actual aspect angle and walls/trees are not modeled. Enter your measured daily direct sun hours to override the model reference for recommendations.</li>
   </ul>
 </div>
 <!-- /注意事项区块 -->
@@ -298,7 +303,15 @@ function calcTool(){const dir=document.getElementById('dir').value||'south', flo
    const sun=Number.isFinite(sunMap[season])?sunMap[season]:4;
    // 楼层修正：低层遮挡 -1h，高层 +0.5h
    const floorAdj={low:-1,mid:0,high:0.5}[floor]||0;
-   const hours=Math.max(0,sun+floorAdj);
+   const __bslEn=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+   const __mEl=document.getElementById('measuredHours');
+   const __mRaw=__mEl?String(__mEl.value==null?'':__mEl.value).trim():'';
+   let __mVal=NaN,__mBad=false;
+   if(__mRaw!==''){ __mVal=Number(__mRaw); if(!isFinite(__mVal)||__mVal<0||__mVal>24) __mBad=true; }
+   if(__mBad){ ToolBox.setResult('result','<p style="color:var(--danger);text-align:center;">'+(__bslEn?'Measured daily direct sun hours must be between 0 and 24.':'实测每日直射时数必须在 0–24 小时之间。')+'</p>'); return; }
+   const modelHours=Math.max(0,sun+floorAdj);
+   const hasMeas=__mRaw!=='' && isFinite(__mVal);
+   const hours=hasMeas?__mVal:modelHours;
    const dirName={south:'南向',east:'东向',west:'西向',north:'北向'}[dir]||'南向';
    const seasonName={spring:'春',summer:'夏',autumn:'秋',winter:'冬'}[season]||'春';
    // 植物推荐
@@ -307,11 +320,15 @@ function calcTool(){const dir=document.getElementById('dir').value||'south', flo
    else if(hours>=4){ type='半日照'; rec='长寿花、天竺葵、绣球（遮午）、薄荷、矮牵牛'; }
    else if(hours>=2){ type='散射光'; rec='绿萝、吊兰、龟背竹、发财树、文竹、常春藤'; }
    else { type='耐阴'; rec='虎皮兰、一叶兰、蕨类、竹芋、白掌'; }
+   const __srcLabel=hasMeas?(__bslEn?'Measured value':'实测值'):(__bslEn?'Model reference (mid-latitude N. Hemisphere, unobstructed example)':'模型参考值（北半球中纬、无遮挡示例）');
+   const __hourLabel=__bslEn?(hours.toFixed(1)+' h/day'):(hours.toFixed(1)+' 小时');
+   const __hourSub=__bslEn?('Daily direct sun ('+(hasMeas?'measured':'model reference')+')'):('每日直射光照（'+dirName+'·'+seasonName+'）');
    let html=dataGrid([
-     [hours.toFixed(1)+' 小时','每日直射光照（'+dirName+'·'+seasonName+'）'],
-     [type,'光照类型'],
-     [rec,'推荐植物'],
-     [dirName+' · '+seasonName,'朝向 · 季节']
+   [__hourLabel,__hourSub],
+   [__srcLabel,__bslEn?'Hours source':'时数来源'],
+   [type,'光照类型'],
+   [rec,'推荐植物'],
+   [dirName+' · '+seasonName,'朝向 · 季节']
    ]);
    html += '<div style="margin-top:12px;font-size:13px;"><b>朝向光照特点</b></div>'+
      '<table class="csv-prev" style="margin-top:6px;border-collapse:collapse;width:100%;font-size:12.5px;">'+
@@ -324,14 +341,16 @@ function calcTool(){const dir=document.getElementById('dir').value||'south', flo
      '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">北向</td><td style="border:1px solid #d1d5db;padding:5px 8px;">散射光为主</td><td style="border:1px solid #d1d5db;padding:5px 8px;">绿萝/蕨类/虎皮兰</td></tr>'+
      '</table>';
    html += '<div class="tip-mini" style="margin-top:10px;font-size:13px;color:var(--text-muted);">'+
-     '西向阳台夏季注意遮阴防灼伤；楼层越低光照越弱（参考值 ±1 小时）。结果供选花参考。</div>';
+   '西向阳台夏季注意遮阴防灼伤；楼层越低光照越弱（参考值 ±1 小时）。结果供选花参考。</div>';
+   html += '<div class="tip-mini" style="margin-top:6px;font-size:12px;color:var(--text-muted);">'+(__bslEn?'Reference hours assume a mid-latitude Northern Hemisphere site with no obstruction and ignore latitude/date/walls/trees; fill in measured hours to use them instead. Model reference only.':'模型参考时数仅按北半球中纬度、无遮挡假设估算，未考虑纬度、日期与墙体/树木遮挡；填写实测每日直射时数后优先按实测推荐。以上仅供选花参考。')+'</div>';
    const __g2=html;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));}
 function resetForm(){document.getElementById('dir').value='south';
-      document.getElementById('floor').value='mid';
-      document.getElementById('season').value='spring';
-      calcTool();}
+document.getElementById('floor').value='mid';
+document.getElementById('season').value='spring';
+var mh=document.getElementById('measuredHours'); if(mh) mh.value='';
+calcTool();}
 calcTool();
-['dir','floor','season'].forEach(function(id){
+['dir','floor','season','measuredHours'].forEach(function(id){
   var el=document.getElementById(id);
   if(el) el.addEventListener('change',function(){ try{ calcTool(); }catch(e){} });
 });
@@ -345,7 +364,8 @@ function __balcony_sunlightExtras(){
     var sunMap=sunTab[dir]||sunTab.south;
     var sun=Number.isFinite(sunMap[season])?sunMap[season]:4; // 楼层修正：低层遮挡 -1h，高层 +0.5h
     var floorAdj={low:-1,mid:0,high:0.5}[floor]||0;
-    var hours=Math.max(0,sun+floorAdj);
+    var modelHours=Math.max(0,sun+floorAdj);
+var __mEl=document.getElementById('measuredHours');var __mRaw=__mEl?String(__mEl.value==null?'':__mEl.value).trim():'';var __mVal=__mRaw===''?NaN:Number(__mRaw);var hoursMeas=isFinite(__mVal)&&__mVal>=0&&__mVal<=24;var hours=hoursMeas?__mVal:modelHours;
     var floorName={low:'低层',mid:'中层',high:'高层'}[floor]||'中层';
     var dirName={south:'南向',east:'东向',west:'西向',north:'北向'}[dir]||'南向';
     var seasonName={spring:'春',summer:'夏',autumn:'秋',winter:'冬'}[season]||'春'; // 植物推荐
@@ -364,20 +384,22 @@ function __balcony_sunlightExtras(){
     TBKit.matrix.table('#balcony_sunlightTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: en?[
-            ['Light type', typeEn],
-            ['Recommended plants', recEn],
-            ['Direction · season', dirEn+' · '+seasonEn],
-            ['Floor', floorEn],
-            ['Direct sun', hours.toFixed(1)+' h/day'],
+        ['Light type', typeEn],
+        ['Recommended plants', recEn],
+        ['Direction · season', dirEn+' · '+seasonEn],
+        ['Floor', floorEn],
+        ['Direct sun', hours.toFixed(1)+' h/day'],
+        ['Hours source', hoursMeas?'Measured value':'Model reference (mid-latitude N. Hemisphere, unobstructed example)'],
         ]:[
-            ['光照类型', type],
-            ['推荐植物', rec],
-            ['朝向 · 季节', dirName+' · '+seasonName],
-            ['楼层', floorName],
-            ['每日直射光照', hours.toFixed(1)+' 小时'],
+        ['光照类型', type],
+        ['推荐植物', rec],
+        ['朝向 · 季节', dirName+' · '+seasonName],
+        ['楼层', floorName],
+        ['每日直射光照', hours.toFixed(1)+' 小时'],
+        ['时数来源', hoursMeas?'实测值':'模型参考值（北半球中纬、无遮挡示例）'],
         ]
     });
-    TBKit.history.record({dir:__balcony_sunlightRaw('dir'), floor:__balcony_sunlightRaw('floor'), season:__balcony_sunlightRaw('season'), hours:Number(hours.toFixed(1))});
+    TBKit.history.record({dir:__balcony_sunlightRaw('dir'), floor:__balcony_sunlightRaw('floor'), season:__balcony_sunlightRaw('season'), measuredHours:__balcony_sunlightRaw('measuredHours'), hours:Number(hours.toFixed(1)), hoursSource:hoursMeas?'measured':'model'});
     function __balcony_sunlightRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#balcony_sunlightHist',function(rec){ __balcony_sunlightRestore(rec); calcTool(); });
     TBKit.util.diffBox('#balcony_sunlightDiff',['dir']);
@@ -389,7 +411,8 @@ function __balcony_sunlightExport(){
     var sunMap=sunTab[dir]||sunTab.south;
     var sun=Number.isFinite(sunMap[season])?sunMap[season]:4;
     var floorAdj={low:-1,mid:0,high:0.5}[floor]||0;
-    var hours=Math.max(0,sun+floorAdj);
+    var modelHours=Math.max(0,sun+floorAdj);
+var __mEl=document.getElementById('measuredHours');var __mRaw=__mEl?String(__mEl.value==null?'':__mEl.value).trim():'';var __mVal=__mRaw===''?NaN:Number(__mRaw);var hoursMeas=isFinite(__mVal)&&__mVal>=0&&__mVal<=24;var hours=hoursMeas?__mVal:modelHours;
     var dirName={south:'南向',east:'东向',west:'西向',north:'北向'}[dir]||'南向';
     var floorName={low:'低层',mid:'中层',high:'高层'}[floor]||'中层';
     var seasonName={spring:'春',summer:'夏',autumn:'秋',winter:'冬'}[season]||'春';
@@ -405,12 +428,12 @@ function __balcony_sunlightExport(){
     var floorEn={low:'Low',mid:'Mid',high:'High'}[floor]||'Mid';
     var seasonEn={spring:'Spring',summer:'Summer',autumn:'Autumn',winter:'Winter'}[season]||'Spring';
     var rows=en?
-      [['Direction','Floor','Season','Direct sun (h/day)','Light type','Recommended plants'],
-       [dirEn,floorEn,seasonEn,hours.toFixed(1),typeEn,recEn],
-       ['Estimate note (reference only)','','','','','Base hours by direction × season plus floor adjustment (low -1 h, high +0.5 h, floor 0); actual light varies with walls, weather and glazing.']]
-      :[['朝向','楼层','季节','每日直射光照(小时)','光照类型','推荐植物'],
-       [dirName,floorName,seasonName,hours.toFixed(1),type,rec],
-       ['估算说明（仅供参考）','','','','','按朝向×季节基准小时加楼层修正（低层 -1h、高层 +0.5h，下限 0）估算，仅供选植参考；实际受墙体遮挡、天气与玻璃影响']];
+    [['Direction','Floor','Season','Direct sun (h/day)','Light type','Recommended plants','Hours source'],
+    [dirEn,floorEn,seasonEn,hours.toFixed(1),typeEn,recEn,hoursMeas?'Measured value':'Model reference (mid-latitude N. Hemisphere, unobstructed example)'],
+    ['Estimate note (reference only)','','','','','','Base hours by direction × season plus floor adjustment (low -1 h, high +0.5 h, floor 0); latitude/date/walls/trees are not modeled. Measured hours take priority; actual light also varies with weather and glazing.']]
+    :[['朝向','楼层','季节','每日直射光照(小时)','光照类型','推荐植物','时数来源'],
+    [dirName,floorName,seasonName,hours.toFixed(1),type,rec,hoursMeas?'实测值':'模型参考值（北半球中纬、无遮挡示例）'],
+    ['估算说明（仅供参考）','','','','','','按朝向×季节基准小时加楼层修正（低层 -1h、高层 +0.5h，下限 0）估算，未考虑纬度、日期与墙体/树木遮挡；填写实测值后优先按实测推荐，实际还受天气与玻璃影响']];
     try { TBKit.util.exportCsv('balcony-sunlight-'+(en?'en':'zh')+'.csv', rows); } catch(e){}
 }
 function __balcony_sunlightPresets(){

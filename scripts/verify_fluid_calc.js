@@ -110,7 +110,12 @@ const CASES = [
     expect: ["0.01120"],
     ref: "Q=A₂√(2Δp/[ρ(1−(A₂/A₁)²)])=0.005·√(4000/(850·(1−0.0625)))=0.005·2.24045=0.01120 m³/s" },
 
-  { slug: "fluid/volume-flow-rate",
+  { slug: "fluid/venturi-flow-rate",
+clicks: ["var msg=__vfrValidateRange(0.01,0.01,1000,1000),ok=__vfrValidateRange(0.02,0.005,1000,1000);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fluid/venturi-flow-rate.html','utf8');document.getElementById('__tbProbe').textContent='VENTEQUAL '+((msg.indexOf('必须小于入口面积')>=0&&ok===''&&h.indexOf('if(A2>=A1)')>=0)?'OK':'BAD');"],
+expect: ["VENTEQUAL OK"],
+ref: "入口与喉部面积相等时缩颈段不存在，分母 1-(A2/A1)^2=0 会除零；必须拦截并提示喉部面积小于入口面积（A2>=A1），合法 A2<A1 仍通过。" },
+
+{ slug: "fluid/volume-flow-rate",
     inputs: { a: "0.35", v: "2.5" },
     expect: ["0.875", "875.0"],
     ref: "Q=Av=0.35·2.5=0.875 m³/s；×1000=875.0 L/s（默认 0.2·3=0.600 会撞车，故改此组）" },
@@ -397,9 +402,9 @@ const CASES = [
       "rho": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n—"
+      "必须小于入口面积"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"A1\":\"42\",\"A2\":\"42\",\"dP\":\"42\",\"rho\":\"42\"}，输出区含「42\n42\n42\n42\n—」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+"ref": "入口与喉部同为 42 时缩颈段不存在、分母为 0，输出区提示喉部面积必须小于入口面积（旧版仅拦截 A2>A1，等面积漏成「—」）。"
   },
   {
     "slug": "fluid/volume-flow-rate",
