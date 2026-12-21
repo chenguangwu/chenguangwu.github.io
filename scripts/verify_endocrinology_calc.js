@@ -231,7 +231,7 @@ const CASES = [
     "criteria": "nih"
   },
   "expect": [
-    "诊断成立(NIH标准)"
+    "符合诊断标准（需排除其他病因确诊）"
   ],
   "ref": "auto-restore"
 },

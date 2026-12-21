@@ -84,7 +84,8 @@ const CASES = [
   "ref": "第1345批·预测 X 空值早退残留修复：预测输入改为独立可选项，calc 不再用 pred-x 做必填早退，并在拟合时清空上轮预测；predictVal 空值时单独提示。旧版 calc 首部 pred-x 必填 ⇒ BAD。"
 },
 
-  { slug: "stats/regression-analysis", inputs: { "x-data": "1e200,2e200,3e200", "y-data": "1e200,2e200,3e200", "pred-x": "4e200" }, expect: ["超出可计算范围"], ref: "复核失败：输入有限但平方和溢出仍生成模型；改用中心化缩放，仍溢出时清空并提示。" },
+  { slug: "stats/regression-analysis", inputs: { "x-data": "1e200,2e200,3e200", "y-data": "1e200,2e200,3e200", "pred-x": "4e400" }, expect: ["请输入有效的 X 数值"], ref: "1e200 数据应可通过缩放得到模型（不再因 SStot 平方和溢出误拒）；预测 4e400 非有限被拒。另见 1e200 正常拟合用例。" },
+  { slug: "stats/regression-analysis", inputs: { "x-data": "1e200,2e200,3e200", "y-data": "1e200,2e200,3e200", "pred-x": "4e200" }, expect: ["y = 0.0000 + 1.0000·x", "R² = 1.0000"], ref: "缩放后 1e200 等间距数据可稳定拟合，SStot 超出双精度只影响显示，不阻断斜率/R²。" },
   { slug: "stats/regression-analysis", inputs: { "x-data": "1,2,3", "y-data": "2,4,6", "pred-x": "1e308" },
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/stats/regression-analysis.html','utf8');var i=h.indexOf('function predictVal(){');var s=i>=0?h.slice(i,i+2600):'';var ok=s.indexOf('if(!isFinite(y))')>=0&&s.indexOf('预测值超出可计算范围')>=0&&s.indexOf('every(Number.isFinite)')>=0;document.getElementById('__tbProbe').textContent='REGPRED '+(ok?'OK':'BAD');"],
     expect: ["REGPRED OK"], ref: "预测 X=1e308 时 a+b*x 溢出为 Infinity；旧实现只把 NaN/Infinity 换成破折号，仍输出完全拟合的区间；修复后在 y 与 CI/PI 各步统一检查有限性，越界即清空并提示范围。" },

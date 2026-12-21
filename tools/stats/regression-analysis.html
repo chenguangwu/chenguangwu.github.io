@@ -330,16 +330,19 @@ function calc(){
  const r = constantY ? null : Math.sign(b) * Math.sqrt(Math.abs(r2));
  const se = constantY ? 0 : sy*Math.sqrt(Math.max(0,ssResD)/(n-2));
  const seB = sy>0 ? se/(sx*Math.sqrt(sxxD)) : 0;
- const ssTot = constantY ? 0 : sy*sy*syyD;
- if(!isFinite(b)||!isFinite(a)||!isFinite(se)||!isFinite(seB)||!isFinite(ssTot)||(!constantY&&!isFinite(r2))){
+ // 总平方和本身可超出双精度显示范围，不再让它阻断已稳定的斜率/残差推断
+ const ssTot = constantY ? 0 : (isFinite(sy*sy) && isFinite(sy*sy*syyD) ? sy*sy*syyD : Infinity);
+ if(!isFinite(b)||!isFinite(a)||!isFinite(se)||!isFinite(seB)||(!constantY&&!isFinite(r2))){
   model=null;document.getElementById('result').innerHTML='';
   var _cv2=document.getElementById('canvas');if(_cv2&&_cv2.getContext){var _cx2=_cv2.getContext('2d');if(_cx2&&_cx2.clearRect)_cx2.clearRect(0,0,_cv2.width,_cv2.height);}
   document.getElementById('equation').textContent='数值量级或中间结果超出可计算范围，请先缩放数据（如按 10 的幂归一）后重试。';
   ToolBox.showToast(i18nText(),'warn');return;
  }
  const yhat = xs.map(x => a + b*x);
+ if(!yhat.every(Number.isFinite)){ model=null;document.getElementById('result').innerHTML='';document.getElementById('equation').textContent='数值量级或中间结果超出可计算范围，请先缩放数据（如按 10 的幂归一）后重试。';ToolBox.showToast(i18nText(),'warn');return; }
  const residuals = ys.map((y,i) => y - yhat[i]);
- const ssRes = residuals.reduce((s,r)=>s+r*r,0);
+ const ssResRaw = residuals.reduce((s,r)=>s+r*r,0);
+ const ssRes = isFinite(ssResRaw) ? ssResRaw : Infinity;
  const tStat = seB>0 ? b / seB : null;
  const tCrit = tCrit95(n - 2); // 按 df=n-2 取 α=0.05 双侧临界值
  const ci95Lower = seB>0 ? b - tCrit * seB : null;
@@ -357,8 +360,8 @@ function calc(){
   {l:'相关系数 r', v: r===null?(__regEn()?'N/A (constant Y)':'不适用（Y 为常数）'):r.toFixed(4)},
   {l:'决定系数 R²', v: r2===null?(__regEn()?'N/A (constant Y)':'不适用（Y 为常数）'):r2.toFixed(4)},
   {l:'剩余标准差 s', v: se.toFixed(4)},
-  {l:'残差平方和 SSres', v: ssRes.toFixed(4)},
-  {l:'总平方和 SStot', v: ssTot.toFixed(4)},
+  {l:'残差平方和 SSres', v: isFinite(ssRes)?ssRes.toFixed(4):'超出双精度范围'},
+  {l:'总平方和 SStot', v: isFinite(ssTot)?ssTot.toFixed(4):'超出双精度范围'},
   {l:'斜率标准误', v: seB.toFixed(4)},
   {l:'斜率 t 统计量', v: tStat===null?(__regEn()?'N/A (zero residual variance)':'不适用（残差方差为 0）'):tStat.toFixed(4)},
   {l:'斜率 95% CI', v: ci95Lower===null?(__regEn()?'N/A (zero standard error)':'不适用（标准误为 0）'):`[${ci95Lower.toFixed(4)}, ${ci95Upper.toFixed(4)}]`},

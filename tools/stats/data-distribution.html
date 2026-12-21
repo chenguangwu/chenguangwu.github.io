@@ -166,8 +166,7 @@ textarea{min-height:120px;font-family:'SF Mono','Courier New',monospace;}
 <div id="ddChart"></div>
 
 <div class="info-box" style="margin-top:12px;">
- 💡 偏度(Skewness)反映分布对称性:0 对称,>0 右偏,<0 左偏。<br>
- 峰度(Kurtosis)反映尾部分布:>0 比正态尖,<0 比正态平。正态分布峰度=3(超额峰度=0)。
+ 💡 偏度(G1)与超额峰度(G2)仅作分布形态摘要（基于修正 Fisher–Pearson 公式；n 不足或零方差时标为无定义），不能仅凭系数断定分布对称或正态。<br>本页只提供描述统计量与直方图，不提供假设检验。
 </div>
 </div>
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -267,7 +266,8 @@ function __ddClear(msg){
 function __ddQuantile(sorted,p){
  const h=(sorted.length-1)*p, lo=Math.floor(h), frac=h-lo;
  if(lo>=sorted.length-1) return sorted[sorted.length-1];
- return sorted[lo]+frac*(sorted[lo+1]-sorted[lo]);
+ // 凸组合插值，避免两端异号时 sorted[lo+1]-sorted[lo] 溢出
+ return sorted[lo]*(1-frac)+sorted[lo+1]*frac;
 }
 function __ddBins(data,rawBins){
  const raw=String(rawBins==null?'':rawBins).trim(), n=data.length;
@@ -282,29 +282,54 @@ function __ddBins(data,rawBins){
  if(min===max){
   return {bins:1,width:0,min,max,constant:true,counts:[n],labels:[String(min)],edges:[[min,min]]};
  }
- const width=(max-min)/bins, counts=new Array(bins).fill(0), labels=[], edges=[];
- for(let i=0;i<bins;i++){labels.push((min+(i+0.5)*width).toFixed(1));edges.push([min+i*width,min+(i+1)*width]);}
- data.forEach(x=>{let idx=Math.floor((x-min)/width); if(idx>=bins) idx=bins-1; if(idx<0) idx=0; counts[idx]++;});
- return {bins,width,min,max,constant:false,counts,labels,edges};
+ const scale=Math.max(Math.abs(min),Math.abs(max));
+ const nmin=min/scale, nmax=max/scale, nwidth=(nmax-nmin)/bins;
+ const counts=new Array(bins).fill(0), labels=[], edges=[];
+ for(let i=0;i<bins;i++){
+  const t0=i/bins,t1=(i+1)/bins;
+  const a=min*(1-t0)+max*t0, b=min*(1-t1)+max*t1;
+  edges.push([a,b]);
+  const mid=min*(1-(t0+t1)/2)+max*((t0+t1)/2);
+  labels.push(mid.toFixed(1));
+ }
+ data.forEach(x=>{let idx=Math.floor((x/scale-nmin)/nwidth); if(!isFinite(idx)) idx=0; if(idx>=bins) idx=bins-1; if(idx<0) idx=0; counts[idx]++;});
+ const rawWidth=(max-min)/bins;
+ return {bins,width:rawWidth,widthOverflow:!isFinite(rawWidth),min,max,constant:false,counts,labels,edges};
 }
 function __ddStats(data){
- const n=data.length, sum=data.reduce((a,b)=>a+b,0), mean=sum/n;
+ const n=data.length;
+ let sum=data.reduce((a,b)=>a+b,0);
+ const scale0=Math.max(...data.map(x=>Math.abs(x)));
+ let mean;
+ if(isFinite(sum)&&isFinite(sum/n)) mean=sum/n;
+ else if(scale0>0) mean=scale0*(data.reduce((s,x)=>s+x/scale0,0)/n);
+ else mean=0;
  const sorted=[...data].sort((a,b)=>a-b), min=sorted[0], max=sorted[n-1];
- const median=n%2?sorted[(n-1)/2]:(sorted[n/2-1]+sorted[n/2])/2;
- const variance=data.reduce((s,x)=>s+(x-mean)**2,0)/n, std=Math.sqrt(variance);
+ const median=n%2?sorted[(n-1)/2]:(sorted[n/2-1]/2+sorted[n/2]/2);
+ const dev=data.map(x=>x-mean);
+ const dscale=Math.max(...dev.map(x=>Math.abs(x)));
+ const sumSq=dscale>0?dev.reduce((s,x)=>s+Math.pow(x/dscale,2),0):0;
+ const std=dscale>0?dscale*Math.sqrt(sumSq/n):0;
+ const sampleStd=n>1?(dscale>0?dscale*Math.sqrt(sumSq/(n-1)):0):0;
+ const variance=std*std, sampleVar=sampleStd*sampleStd;
  const q1=__ddQuantile(sorted,0.25), q3=__ddQuantile(sorted,0.75), iqr=q3-q1;
- const sampleVar=n>1?data.reduce((s,x)=>s+(x-mean)**2,0)/(n-1):0, sampleStd=Math.sqrt(sampleVar);
  let skew=null, kurt=null;
- if(n>=3 && sampleStd>0){
+ if(n>=3 && sampleStd>0 && isFinite(sampleStd)){
   const z3=data.reduce((s,x)=>s+Math.pow((x-mean)/sampleStd,3),0);
   skew=(n/((n-1)*(n-2)))*z3;
+  if(!isFinite(skew)) skew=null;
  }
- if(n>=4 && sampleStd>0){
+ if(n>=4 && sampleStd>0 && isFinite(sampleStd)){
   const z4=data.reduce((s,x)=>s+Math.pow((x-mean)/sampleStd,4),0);
   kurt=(n*(n+1)/((n-1)*(n-2)*(n-3)))*z4-(3*(n-1)*(n-1)/((n-2)*(n-3)));
+  if(!isFinite(kurt)) kurt=null;
  }
  let cv=null, cvNote='';
- if(mean!==0 && isFinite(std/mean)){ cv=std/mean*100; if(Math.abs(mean)<std*0.1) cvNote='（均值接近 0，解释需谨慎）'; }
+ if(mean!==0){
+  const ratio=std/Math.abs(mean), rawCv=ratio*100;
+  if(isFinite(rawCv)){ cv=rawCv; if(Math.abs(mean)<std*0.1) cvNote='（均值接近 0，解释需谨慎）'; }
+  else cvNote='（结果超出双精度显示范围）';
+ }
  const counts={}; data.forEach(x=>counts[x]=(counts[x]||0)+1);
  let modeCount=0,modes=[];
  for(const [v,c] of Object.entries(counts)){ if(c>modeCount){modeCount=c;modes=[+v];} else if(c===modeCount) modes.push(+v); }
@@ -321,13 +346,13 @@ function calc(){
  const st=__ddStats(data);
  const skewText=st.skew===null?(st.n<3?'无定义（n<3）':'无定义（零方差）'):st.skew.toFixed(3);
  const kurtText=st.kurt===null?(st.n<4?'无定义（n<4）':'无定义（零方差）'):st.kurt.toFixed(3);
- const cvText=st.cv===null?'无定义（均值为 0）':st.cv.toFixed(2)+'%'+st.cvNote;
+ const cvText=st.cv===null?(st.mean===0?'无定义（均值为 0）':'超出可计算范围'+st.cvNote):st.cv.toFixed(2)+'%'+st.cvNote;
  const stats=[
-  {l:'样本数 n',v:st.n},{l:'总和 Σ',v:st.sum.toFixed(2)},{l:'均值 x̄',v:st.mean.toFixed(3)},{l:'中位数',v:st.median.toFixed(3)},
+  {l:'样本数 n',v:st.n},{l:'总和 Σ',v:isFinite(st.sum)?st.sum.toFixed(2):'超出双精度范围'},{l:'均值 x̄',v:st.mean.toFixed(3)},{l:'中位数',v:st.median.toFixed(3)},
   {l:'众数',v:st.modes.length===st.uniqueCount?'无':st.modes.join(',')},{l:'最小值',v:st.min.toFixed(2)},{l:'最大值',v:st.max.toFixed(2)},
-  {l:'极差 R',v:(st.max-st.min).toFixed(2)},{l:'方差 σ²',v:st.variance.toFixed(3)},{l:'标准差 σ',v:st.std.toFixed(3)},
-  {l:'样本方差 s²',v:st.sampleVar.toFixed(3)},{l:'样本标准差 s',v:st.sampleStd.toFixed(3)},
-  {l:'Q1 下四分位 (R-7)',v:st.q1.toFixed(2)},{l:'Q3 上四分位 (R-7)',v:st.q3.toFixed(2)},{l:'IQR 四分位距',v:st.iqr.toFixed(2)},
+  {l:'极差 R',v:isFinite(st.max-st.min)?(st.max-st.min).toFixed(2):'超出双精度范围'},{l:'方差 σ²',v:isFinite(st.variance)?st.variance.toFixed(3):'超出双精度范围'},{l:'标准差 σ',v:st.std.toFixed(3)},
+  {l:'样本方差 s²',v:isFinite(st.sampleVar)?st.sampleVar.toFixed(3):'超出双精度范围'},{l:'样本标准差 s',v:st.sampleStd.toFixed(3)},
+  {l:'Q1 下四分位 (R-7)',v:st.q1.toFixed(2)},{l:'Q3 上四分位 (R-7)',v:st.q3.toFixed(2)},{l:'IQR 四分位距',v:isFinite(st.iqr)?st.iqr.toFixed(2):'超出双精度范围'},
   {l:'偏度 G1',v:skewText},{l:'超额峰度 G2',v:kurtText},{l:'变异系数 CV',v:cvText}
  ];
  const html=stats.map(x=>`<div class="stat-card"><div class="v">${x.v}</div><div class="l">${x.l}</div></div>`).join('');
@@ -338,8 +363,8 @@ function calc(){
   return `<div class="bar" style="height:${b.constant?'100%':(c/maxCount*100)}%;" data-info="${edge}: ${c} ${__ddEn()?'count':'个'}"></div>`;
  }).join('');
  document.getElementById('hist-info').textContent=__ddEn()
-  ? (b.constant?('Constant sample: all values equal '+b.min+'; one bin with count '+st.n):('Bins: '+b.bins+' · width: '+b.width.toFixed(2)+' · last bin includes the maximum · x: value intervals · y: frequency'))
-  : (b.constant?('常数样本：全部等于 '+b.min+'，合并为 1 个箱、频数 '+st.n):('分组数: '+b.bins+' · 组距: '+b.width.toFixed(2)+' · 末组包含最大值 · 横轴:数值区间 · 纵轴:频数'));
+  ? (b.constant?('Constant sample: all values equal '+b.min+'; one bin with count '+st.n):('Bins: '+b.bins+' · width: '+(b.widthOverflow?'exceeds double display range (normalized bins)':b.width.toFixed(2))+' · last bin includes the maximum · x: value intervals · y: frequency'))
+  : (b.constant?('常数样本：全部等于 '+b.min+'，合并为 1 个箱、频数 '+st.n):('分组数: '+b.bins+' · 组距: '+(b.widthOverflow?'超出双精度显示范围（按归一化分箱）':b.width.toFixed(2))+' · 末组包含最大值 · 横轴:数值区间 · 纵轴:频数'));
 }
 function loadSample(){
  const samples=[
@@ -357,15 +382,15 @@ function __dsExport(){
   const data=pr.vals, st=__ddStats(data);
   const skewText=st.skew===null?(en?'Undefined (n<3 or zero variance)':'无定义（n<3 或零方差）'):st.skew.toFixed(3);
   const kurtText=st.kurt===null?(en?'Undefined (n<4 or zero variance)':'无定义（n<4 或零方差）'):st.kurt.toFixed(3);
-  const cvText=st.cv===null?(en?'Undefined (mean = 0)':'无定义（均值为 0）'):(st.cv.toFixed(2)+'%'+(st.cvNote?(en?' (mean near 0; interpret with caution)':'（均值接近 0，解释需谨慎）'):''));
+  const cvText=st.cv===null?(st.mean===0?(en?'Undefined (mean = 0)':'无定义（均值为 0）'):(en?'Out of calculable range (double precision)':'超出可计算范围（双精度限制）')):(st.cv.toFixed(2)+'%'+(st.cvNote?(en?' (mean near 0; interpret with caution)':'（均值接近 0，解释需谨慎）'):''));
   const rows=[
-   [en?'Sample size n':'样本数 n',st.n],[en?'Sum':'总和 Σ',st.sum.toFixed(2)],[en?'Mean':'均值 x̄',st.mean.toFixed(3)],
+   [en?'Sample size n':'样本数 n',st.n],[en?'Sum':'总和 Σ',isFinite(st.sum)?st.sum.toFixed(2):(en?'Exceeds double range':'超出双精度范围')],[en?'Mean':'均值 x̄',st.mean.toFixed(3)],
    [en?'Median':'中位数',st.median.toFixed(3)],[en?'Mode':'众数',st.modes.length===st.uniqueCount?(en?'None':'无'):st.modes.join(',')],
-   [en?'Minimum':'最小值',st.min.toFixed(2)],[en?'Maximum':'最大值',st.max.toFixed(2)],[en?'Range R':'极差 R',(st.max-st.min).toFixed(2)],
-   [en?'Variance σ²':'方差 σ²',st.variance.toFixed(3)],[en?'Std dev σ':'标准差 σ',st.std.toFixed(3)],
-   [en?'Sample variance s²':'样本方差 s²',st.sampleVar.toFixed(3)],[en?'Sample std dev s':'样本标准差 s',st.sampleStd.toFixed(3)],
+   [en?'Minimum':'最小值',st.min.toFixed(2)],[en?'Maximum':'最大值',st.max.toFixed(2)],[en?'Range R':'极差 R',isFinite(st.max-st.min)?(st.max-st.min).toFixed(2):(en?'Exceeds double range':'超出双精度范围')],
+   [en?'Variance σ²':'方差 σ²',isFinite(st.variance)?st.variance.toFixed(3):(en?'Exceeds double range':'超出双精度范围')],[en?'Std dev σ':'标准差 σ',st.std.toFixed(3)],
+   [en?'Sample variance s²':'样本方差 s²',isFinite(st.sampleVar)?st.sampleVar.toFixed(3):(en?'Exceeds double range':'超出双精度范围')],[en?'Sample std dev s':'样本标准差 s',st.sampleStd.toFixed(3)],
    [en?'Q1 (R-7)':'Q1 下四分位 (R-7)',st.q1.toFixed(2)],[en?'Q3 (R-7)':'Q3 上四分位 (R-7)',st.q3.toFixed(2)],
-   [en?'IQR':'IQR 四分位距',st.iqr.toFixed(2)],[en?'Skewness G1':'偏度 G1',skewText],
+   [en?'IQR':'IQR 四分位距',isFinite(st.iqr)?st.iqr.toFixed(2):(en?'Exceeds double range':'超出双精度范围')],[en?'Skewness G1':'偏度 G1',skewText],
    [en?'Excess kurtosis G2':'超额峰度 G2',kurtText],[en?'CV (%)':'变异系数 CV',cvText]
   ];
   data.forEach((x,i)=>rows.push([(en?'Data point ':'数据点 ')+(i+1),x]));
