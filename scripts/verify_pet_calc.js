@@ -529,6 +529,13 @@ const CASES = [
   "expect": ["FCAGE OK"],
   "ref": "本批卡：体重非法（-1）后复制与导出明细必须拒绝，不写剪贴板、不调 exportTable；旧实现可复制错误文本并导出历史表。"
 },
+{
+  "slug": "pet/analysis-cost-profit-1",
+  "inputs": {"visits":"100","aov":"100","vc":"50","rent":"1000","staff":"0","util":"0","other":"2000"},
+  "clicks": ["calc();var b=document.getElementById('res').innerHTML;var ok=b.indexOf('其他收入已覆盖固定成本，无需按客流测算')>=0&&b.indexOf('单位贡献≤0，无法按客流测算')<0;document.getElementById('__tbProbe').textContent='CPREASON '+(ok?'OK':'BAD');"],
+  "expect": ["CPREASON OK"],
+  "ref": "保本客流原因标签回归：单位贡献>0 且其他收入覆盖固定成本时，need<=0 的保本客流应显示「其他收入已覆盖固定成本，无需按客流测算」，不得误写成「单位贡献≤0」。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
@@ -550,7 +557,19 @@ async function main() {
     }
   }
 
-  console.log("==== pet calc " + pass + "/" + cases.length + " ====");
+  const fs = require("fs");
+  const staticChecks = [
+    ["pet/pet-medicine.html", ["宠物用药信息速查（不提供剂量/频次）"], ["宠物常用药剂量计算器", "单次剂量 = 体重", "按每公斤体重给药量", "皮肤感染"]],
+    ["pet/checker-diagnosis.html", ["宠物症状记录与就医沟通清单", "整理记录", "整理为可带给执业兽医的记录", "信息范围"], ["宠物诊疗辅助流程", "诊疗流程完成率", "处方审核合规率", "辅助诊断", "概率排序"]],
+    ["pet/pet-feeding-calc.html", ["宠物静息能量需求（RER）估算", "RER = 70 × 体重^0.75", "仅记录", "不提供"], ["宠物每日喂食量计算器", "犬 RMR = 130", "每日喂食量 = MER", "少食多餐（每天 3-4 次）"]]
+  ];
+  let staticFail = 0, staticTotal = 0;
+  for (const [rel, must, mustNot] of staticChecks) {
+    const html = fs.readFileSync(require("path").join(__dirname, "..", "tools", rel), "utf8");
+    for (const x of must) { staticTotal++; if (html.indexOf(x) < 0) { staticFail++; fails.push(rel + " missing:" + x); console.log("❌ " + rel + " missing: " + x); } }
+    for (const x of mustNot) { staticTotal++; if (html.indexOf(x) >= 0) { staticFail++; fails.push(rel + " stale:" + x); console.log("❌ " + rel + " stale: " + x); } }
+  }
+  console.log("==== pet calc " + pass + "/" + cases.length + " (static " + (staticTotal - staticFail) + "/" + staticTotal + ") ====");
   if (fails.length) process.exit(1);
 }
 if (require.main === module) main();
