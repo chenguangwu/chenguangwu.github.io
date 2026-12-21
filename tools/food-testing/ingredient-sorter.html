@@ -381,13 +381,17 @@ if(__labReq.some(function(k){var e=document.getElementById(k);return !e||String(
   var unknown=ingredients.filter(function(i){return i.pct===null;});
   var minor=ingredients.filter(function(i){return i.pct!==null&&i.pct<=2;});
   var expanded=ingredients.filter(function(i){return compoundDisplay(i.name,compoundMode).expanded;});
-  window.__ingredientLast={foodName:foodName,list:sortedList,compoundMode:compoundMode,sortMode:sortMode,minorMode:minorMode,totalPct:totalPct};
+  var orderDetermined=unknown.length===0;
+  window.__ingredientLast={foodName:foodName,list:sortedList,compoundMode:compoundMode,sortMode:sortMode,minorMode:minorMode,totalPct:totalPct,orderDetermined:orderDetermined};
 
+  var knownSorted=sortedList.filter(function(i){return i.pct!==null;});
   var html='<div class="result-box" style="border:2px solid var(--primary);">';
-  if(foodName)html+='<h3 style="margin-bottom:8px;">'+esc(foodName)+(__ingEn?' Ingredient list':' 配料表')+'</h3>';
+  if(foodName)html+='<h3 style="margin-bottom:8px;">'+esc(foodName)+(__ingEn?(orderDetermined?' Ingredient list':' Declared-amount order (incomplete)'):(orderDetermined?' 配料表':' 已标明含量配料（整体顺序未确定）'))+'</h3>';
   html+='<p style="font-size:15px;line-height:2;">';
-  html+=sortedList.map(function(ing){return esc(compoundDisplay(ing.name,compoundMode).text);}).join(__ingEn?', ':'、');
-  html+='</p></div>';
+  html+=knownSorted.map(function(ing){return esc(compoundDisplay(ing.name,compoundMode).text);}).join(__ingEn?', ':'、');
+  html+='</p>';
+  if(!orderDetermined){html+='<p style="color:var(--danger);font-size:13px;line-height:1.8;">⚠ '+(__ingEn?'Overall order cannot be determined: the following ingredient(s) lack a declared amount. They are shown separately in input order and must not be treated as a final compliant label.':('整体配料顺序不可确定：以下配料未标明添加量，仅按输入顺序单列，不能作为最终合规标签。'))+'</p><p style="font-size:14px;line-height:1.8;color:var(--text-muted);">'+(__ingEn?'Undeclared / unknown: ':'未标明含量（顺序未知）：')+unknown.map(function(ing){return esc(compoundDisplay(ing.name,compoundMode).text);}).join(__ingEn?', ':'、')+'</p>';}
+  html+='</div>';
 
   html+='<h4 style="margin:16px 0 8px;font-size:14px;">'+(__ingEn?'Ingredient details (with percentages)':'配料明细（含百分比）')+'</h4>';
   html+='<table style="width:100%;font-size:13px;">';
@@ -442,6 +446,7 @@ function copyResult(){
   var minorMode=document.getElementById('minorMode').value;
   var compoundMode=document.getElementById('compoundMode').value;
   var foodName=document.getElementById('foodName').value;
+  if(parsed.items.some(function(it){return it.pct===null;})){ToolBox.showToast(__ingEn?'Some ingredients lack declared amounts; overall order cannot be determined. Supply the production record before copying a final ingredient list.':'存在未标明含量的配料，整体顺序不可确定；请补充投料记录后再复制完整配料表。','warning');return;}
   var list=buildSorted(parsed.items,sortMode,minorMode);
   var txt=(foodName?foodName+(__ingEn?' Ingredient list: ':' 配料表：'):'')+list.map(function(ing){return compoundDisplay(ing.name,compoundMode).text;}).join(__ingEn?', ':'、');
   ToolBox.copyText(txt,i18nText('msg634'));
@@ -561,7 +566,7 @@ function __ingredient_sorterResText(){
 }
 function __ingredient_sorterScore(t){
     var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting|顺序不可确定|整体顺序未确定|cannot be determined/i.test(s)) return 0;
     return 1;
 }
 function __ingredient_sorterTime(t){
@@ -572,12 +577,12 @@ function __ingredient_sorterTime(t){
 function __ingredient_sorterRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'State':'状态',rk]);
         var rows=arr.map(function(it){
             var row=[__ingredient_sorterTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            row.push(isFinite(sc)?(sc>=1?(en?'Calculated':'已生成'):(en?'Incomplete / review':'待补充/核验')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -638,16 +643,17 @@ function __ingredient_sorterExtras(){
     __ingredient_sorterRender(keys,rk,en);
 }
 function __ingredient_sorterExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#ingredient_sorterTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__ingredient_sorterSnap(); var keys=Object.keys(snap);
-            var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-            __ingredient_sorterRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#ingredient_sorterTable','ingredient-sorter.csv'); } catch(e){}
+    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+    var last=window.__ingredientLast;
+    if(!last||!last.list||!last.list.length){ToolBox.showToast(en?'Generate a valid ingredient list before exporting.':'请先生成有效配料结果再导出。','warning');return;}
+    var wrap=document.getElementById('ingredientCurrentExport');
+    if(!wrap){wrap=document.createElement('div');wrap.id='ingredientCurrentExport';wrap.style.display='none';document.body.appendChild(wrap);}
+    var rows=last.list.map(function(ing,idx){
+        var state=ing.pct===null?(en?'Unknown amount (order not determined)':'含量未知（顺序不可确定）'):(last.orderDetermined?(en?'Declared amount':'已标明含量'):(en?'Declared amount; overall order not determined':'已标明含量；整体顺序未确定'));
+        return '<tr><td>'+(idx+1)+'</td><td>'+esc(compoundDisplay(ing.name,last.compoundMode).text)+'</td><td>'+(ing.pct===null?'':ing.pct+'%')+'</td><td>'+state+'</td></tr>';
+    }).join('');
+    wrap.innerHTML='<table><thead><tr><th>'+(en?'Order':'顺序')+'</th><th>'+(en?'Ingredient':'配料')+'</th><th>'+(en?'Amount %':'添加量%')+'</th><th>'+(en?'Verification state':'核验状态')+'</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    try { TBKit.util.exportTable('#ingredientCurrentExport table','ingredient-sorter-current.csv'); } catch(e){}
 }
 function __ingredient_sorterPresets(){
     if (typeof TBKit === 'undefined') return;
