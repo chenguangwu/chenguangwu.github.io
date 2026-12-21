@@ -861,7 +861,9 @@ function submitIdiom() {
   const input = document.getElementById('idiomInput');
   const val = input.value.trim();
   if (!val) { ToolBox.showToast(i18nText('toast.msg797'), 'warning'); return; }
-  if (val.length < 2) { ToolBox.showToast(i18nText('toast.msg365'), 'error'); return; }
+  const __en=(function(){try{return !!(window.I18n&&I18n.isEnglish&&I18n.isEnglish());}catch(e){return false;}})();
+  if (val.length !== 4) { ToolBox.showToast(__en?'Please enter a four-character idiom (two-character words are not accepted).':'请输入四字成语（两字词不计分、不接受）', 'error'); return; }
+  if (idioms.indexOf(val) < 0) { ToolBox.showToast(__en?'This idiom is not in the built-in local lexicon, so it cannot be verified or scored; try another listed idiom.':'本地词库未收录该成语，无法验证，暂不计分（词库有限，不代表该成语一定不存在）。', 'warning'); return; }
 
   // 验证接龙规则（非首条）
   if (idiomChain.length > 0) {

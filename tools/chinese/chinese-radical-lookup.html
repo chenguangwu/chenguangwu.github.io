@@ -239,27 +239,30 @@ const DATA = {
   '静': ['青', '青字旁', 14, '青+争', 'jìng', '静']
 };
 
+function __radEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function query() {
+  const en=__radEn();
   const c = Array.from((document.getElementById('char').value || '').trim())[0] || '';
   if (!c) {
-    const __h0='<p>请输入一个汉字进行查询</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
+    window.__radState={status:'empty',result:'',char:''};
+    document.getElementById('result').innerHTML='<p>'+(en?'Please enter one Chinese character to look up.':'请输入一个汉字进行查询')+'</p>';
     return;
   }
-
+  if(!/[\u3400-\u9fff]/.test(c)){
+    window.__radState={status:'invalid',result:'',char:c};
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Invalid input: please enter a single Chinese character (non-Chinese characters are not accepted).':'输入无效：请输入单个汉字（字母、数字、符号等非汉字字符不接受）。')+'</p>';
+    return;
+  }
   const d = DATA[c];
   if (!d) {
-    function __cxEn(){try{if((function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})())return true;}catch(e){}return /^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));}
-const __h1=__cxEn()?`<p>“${c}” is not in the dictionary; you can submit a PR to add more common characters.</p>`:`<p>未收录「${c}」，你可以提交 PR 补充更多常用字</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
+    window.__radState={status:'missing',char:c,result:''};
+    document.getElementById('result').innerHTML=en?('<p>“'+c+'” is not in the built-in dictionary; you can submit a PR to add more common characters. This is “not found in the dictionary”, not a judgment that the character is invalid.</p>'):('<p>未收录「'+c+'」，你可以提交 PR 补充更多常用字（这是“字表未收录”，不是判定该字无效）。</p>');
     return;
   }
-
-  // DATA[c] = [部首, 部首名, 总笔画, 字形描述, 拼音, 本字] ⇒ 字形取 d[3]、读音取 d[4]（旧版写反，输出「读音：表意:你」）
-  const __h2=`<p>字形：<strong>${d[3]}</strong>（${d[5]}）</p>` +
-    `<p>部首：<strong>${d[0]}</strong> / ${d[1]}</p>` +
-    `<p>总笔画：<strong>${d[2]}</strong></p>` +
-    `<p>读音：<strong>${d[4]}</strong></p>`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
+  window.__radState={status:'found',char:c,radical:d[0],radicalName:d[1],strokes:d[2],shape:d[3],pinyin:d[4],self:d[5],result:''};
+  const __h2=en?('<p>Shape: <strong>'+d[3]+'</strong> ('+d[5]+')</p><p>Radical: <strong>'+d[0]+'</strong> / '+d[1]+'</p><p>Total strokes: <strong>'+d[2]+'</strong></p><p>Pinyin: <strong>'+d[4]+'</strong></p>'):('<p>字形：<strong>'+d[3]+'</strong>（'+d[5]+'）</p><p>部首：<strong>'+d[0]+'</strong> / '+d[1]+'</p><p>总笔画：<strong>'+d[2]+'</strong></p><p>读音：<strong>'+d[4]+'</strong></p>');
+  document.getElementById('result').innerHTML=__h2;
 }
-
 function copyResult() {
   const text = document.getElementById('result').innerText || '';
   if (!text.trim()) {
@@ -292,25 +295,26 @@ function __chinese_radical_lookupResText(){
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0, 2000);
 }
-function __chinese_radical_lookupScore(t){
-    var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
-}
 function __chinese_radical_lookupTime(t){
     var d=new Date(t);
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __radStatusLabel(st,en){
+    if(st==='found')return en?'Found in dictionary':'已收录';
+    if(st==='missing')return en?'Not in dictionary':'未收录';
+    if(st==='empty')return en?'Empty input':'输入为空';
+    if(st==='invalid')return en?'Invalid input (not a Chinese character)':'无效输入（非汉字）';
+    return en?'Legacy record (no status)':'旧记录（无状态字段）';
+}
 function __chinese_radical_lookupRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Lookup status':'查询状态',en?'Lookup snapshot':'查询快照']);
         var rows=arr.map(function(it){
             var row=[__chinese_radical_lookupTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            row.push(__radStatusLabel(it.d.__status,en));
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -320,7 +324,7 @@ function __chinese_radical_lookupRender(keys,rk,en){
             __chinese_radical_lookup_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||String(k).indexOf('__')===0) continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -331,42 +335,33 @@ function __chinese_radical_lookupRender(keys,rk,en){
             }catch(e2){}
             __chinese_radical_lookup_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__chinese_radical_lookupTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#chinese_radical_lookupChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
+        try{ TBKit.chart.clear&&TBKit.chart.clear('#chinese_radical_lookupChart'); }catch(eC){}
     }catch(e3){}
 }
 function __chinese_radical_lookupExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__chinese_radical_lookup_skip) return;
+    var st=window.__radState;
+    if(!st) return;
     var snap=__chinese_radical_lookupSnap();
     var keys=Object.keys(snap);
-    if(!keys.length) return;
     var res=__chinese_radical_lookupResText();
     if(!res) return;
-    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+    var en=__radEn();
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__chinese_radical_lookup_last<1000) return;
-    var last=null;
-    try{ last=TBKit.history.last(); }catch(e){}
-    if(last){
-        var same=true;
-        for(var i=0;i<keys.length;i++){
-            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
-        }
-        if(same&&String(last[rk])===String(res)) return;
-    }
-    __chinese_radical_lookup_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__chinese_radical_lookupScore(res);
+    rec.__status=st.status;
+    rec.__char=st.char||'';
+    if(st.status==='found'){rec.__radical=st.radical;rec.__radicalName=st.radicalName;rec.__strokes=st.strokes;rec.__pinyin=st.pinyin;}
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=String(last.__status)===String(rec.__status)&&String(last.__char)===String(rec.__char)&&String(last[rk])===String(res);
+        for(var j=0;j<keys.length&&same;j++){if(String(last[keys[j]])!==String(rec[keys[j]]))same=false;}
+        if(same)return;
+    }
     TBKit.history.record(rec);
     __chinese_radical_lookupRender(keys,rk,en);
 }
@@ -389,7 +384,8 @@ var __chinese_radical_lookup_f0=(typeof query==='function')?query:null;
 if(__chinese_radical_lookup_f0){
     query=function(){ var __r=__chinese_radical_lookup_f0.apply(null,arguments); try{ __chinese_radical_lookupExtras(); }catch(e){} return __r; };
 }
-function __chinese_radical_lookupBoot(){ try{ __chinese_radical_lookupPresets(); }catch(e){} }
+function __chinese_radical_lookupBoot(){ try{ __chinese_radical_lookupPresets(); }catch(e){} try{ query(); }catch(e){} }
+document.addEventListener('toolbox:langchange',function(){try{ query(); }catch(e){}});
 if (document.readyState && document.readyState !== 'loading') __chinese_radical_lookupBoot();
 else document.addEventListener('DOMContentLoaded', __chinese_radical_lookupBoot);
 </script>
