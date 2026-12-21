@@ -168,213 +168,213 @@
 | https://chenguangwu.github.io/tools/science/factorial-calculator.html | https://chenguangwu.github.io/tools/math/factorial-calc.html | 2026-11-14 | 2026-12-14 | 已删（09bff501） | 简体+繁体各 1 页 |
 | https://chenguangwu.github.io/tools/science/range-calculator.html | https://chenguangwu.github.io/tools/statistics/range-stat.html | 2026-11-14 | 2026-12-14 | 已删（09bff501） | 简体+繁体各 1 页 |
 | https://chenguangwu.github.io/tools/statistics/variance-list.html | https://chenguangwu.github.io/tools/statistics/sample-variance.html | 2026-11-14 | 2026-12-14 | 已删（09bff501） | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/cosmetic-derm/time-23.html | https://chenguangwu.github.io/tools/cosmetic-derm/post-procedure-recovery.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/cosmetic-derm/area-12.html | https://chenguangwu.github.io/tools/cosmetic-derm/telangiectasia-area.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/cosmetic-derm/pifuphceding.html | https://chenguangwu.github.io/tools/cosmetic-derm/skin-ph.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/life/date-diff.html | https://chenguangwu.github.io/tools/life/date-difference-calculator.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/sports/youyonghuashuixiaolv-swolf.html | https://chenguangwu.github.io/tools/sports/swimming-stroke-efficiency.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/psychiatry/lsas-social.html | https://chenguangwu.github.io/tools/psychiatry/rater-23.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/clinical-nursing/braden-score.html | https://chenguangwu.github.io/tools/clinical-nursing/calc-rater-risk.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/finance/calc-2.html | https://chenguangwu.github.io/tools/finance/irr-calculator.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/dentistry/rater-risk-2.html | https://chenguangwu.github.io/tools/dentistry/caries-risk.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/hematology/pnh-flow.html | https://chenguangwu.github.io/tools/hematology/detector-5.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/finance/calc-3.html | https://chenguangwu.github.io/tools/finance/npv-calculator.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/clinical-nursing/morse-score.html | https://chenguangwu.github.io/tools/clinical-nursing/assessor-rater-risk.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/clinical-nursing/generator-pressure.html | https://chenguangwu.github.io/tools/clinical-nursing/pressure-injury-description.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/hematology/generator-analysis.html | https://chenguangwu.github.io/tools/hematology/thrombin-generation.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/food-testing/generator-27.html | https://chenguangwu.github.io/tools/food-testing/colony-count.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/obstetrics/calc-risk.html | https://chenguangwu.github.io/tools/obstetrics/down-screening.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/dentistry/assessor-5.html | https://chenguangwu.github.io/tools/dentistry/zirconia-aesthetics.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/clinical-nursing/surgical-position-risk.html | https://chenguangwu.github.io/tools/clinical-nursing/assessor-pressure-risk.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/hematology/mpn-scoring.html | https://chenguangwu.github.io/tools/hematology/rater-5.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/obstetrics/kupperman-score.html | https://chenguangwu.github.io/tools/obstetrics/rater-26.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/endocrinology/sex-hormone-cycle.html | https://chenguangwu.github.io/tools/endocrinology/cycle-hormone.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/hvac/kongtiaolengfuhejisuan.html | https://chenguangwu.github.io/tools/hvac/cooling-load.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/pulmonology/calc-48.html | https://chenguangwu.github.io/tools/pulmonology/oxygenation-index.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/rheumatology/assessor-10.html | https://chenguangwu.github.io/tools/rheumatology/essdai.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/rheumatology/rater-16.html | https://chenguangwu.github.io/tools/rheumatology/sledai.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/neurology/twstrs.html | https://chenguangwu.github.io/tools/neurology/rater-21.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/psychiatry/cdrisc-resilience.html | https://chenguangwu.github.io/tools/psychiatry/rater-24.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/psychiatry/asrs-adhd.html | https://chenguangwu.github.io/tools/psychiatry/self-assess-4.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/pulmonology/feigongneng-fev1-fvc-fenji.html | https://chenguangwu.github.io/tools/pulmonology/pulmonary-function.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/obstetrics/placenta-grading.html | https://chenguangwu.github.io/tools/obstetrics/taipanchengshudu-grannumfenji.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/ophthalmology/osdi-scale.html | https://chenguangwu.github.io/tools/ophthalmology/self-assess-2.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/rehabilitation/berg-balance-scale.html | https://chenguangwu.github.io/tools/rehabilitation/tester-rater.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/gastroenterology/hp-resistance.html | https://chenguangwu.github.io/tools/gastroenterology/detector-7.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/urology/iief5-score.html | https://chenguangwu.github.io/tools/urology/rater-4.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/neurology/rater-19.html | https://chenguangwu.github.io/tools/neurology/updrs.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/nephrology/aki-kdigo.html | https://chenguangwu.github.io/tools/nephrology/jixingshensunshang-kdigo-fenqi.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/finance/salary-after-tax.html | https://chenguangwu.github.io/tools/finance/salary-calculator.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/fishery/feed-rate-calculator.html | https://chenguangwu.github.io/tools/fishery/feeding-rate.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/eco/noise-addition.html | https://chenguangwu.github.io/tools/eco/noise-superposition.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/design/shadow-generator.html | https://chenguangwu.github.io/tools/design/css-box-shadow-generator.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/it/html-entity-encoder.html | https://chenguangwu.github.io/tools/it/html-entities-encode.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/it/whitespace.html | https://chenguangwu.github.io/tools/it/text-cleaner.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/it/calc-3.html | https://chenguangwu.github.io/tools/it/color-converter.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/ai/token.html | https://chenguangwu.github.io/tools/ai/token-usage.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/acoustics/spl-add.html | https://chenguangwu.github.io/tools/acoustics/combine-two-spl.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/acoustics/decibel-power.html | https://chenguangwu.github.io/tools/acoustics/decibel-power-ratio.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/acoustics/decibel-voltage.html | https://chenguangwu.github.io/tools/acoustics/decibel-voltage-ratio.html | 2026-11-21 | 2026-12-21 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/guides/generator-4-guide.html | https://chenguangwu.github.io/tools/it/summary-generator.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至摘要生成器工具页 |
-| https://chenguangwu.github.io/guides/variance-list-guide.html | https://chenguangwu.github.io/guides/sample-variance-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至sample-variance 使用指南 |
-| https://chenguangwu.github.io/guides/period-pendulum-guide.html | https://chenguangwu.github.io/guides/pendulum-period-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至pendulum-period 使用指南 |
-| https://chenguangwu.github.io/guides/annuity-pv-inv-guide.html | https://chenguangwu.github.io/guides/annuity-present-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至annuity-present 使用指南 |
-| https://chenguangwu.github.io/guides/twstrs-guide.html | https://chenguangwu.github.io/guides/rater-21-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至rater-21 使用指南 |
-| https://chenguangwu.github.io/guides/rater-19-guide.html | https://chenguangwu.github.io/guides/updrs-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至updrs 使用指南 |
-| https://chenguangwu.github.io/guides/sex-hormone-cycle-guide.html | https://chenguangwu.github.io/guides/cycle-hormone-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至cycle-hormone 使用指南 |
-| https://chenguangwu.github.io/guides/feigongneng-fev1-fvc-fenji-guide.html | https://chenguangwu.github.io/guides/pulmonary-function-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至pulmonary-function 使用指南 |
-| https://chenguangwu.github.io/guides/calc-48-guide.html | https://chenguangwu.github.io/guides/oxygenation-index-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至oxygenation-index 使用指南 |
-| https://chenguangwu.github.io/guides/intensity-level-guide.html | https://chenguangwu.github.io/tools/acoustics/sound-intensity-level.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至声强级（L_I = 10·log₁₀(I / I₀)）工具页 |
-| https://chenguangwu.github.io/guides/decibel-voltage-guide.html | https://chenguangwu.github.io/tools/acoustics/decibel-voltage-ratio.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至电压分贝（L = 20·log₁₀(V / V₀)）工具页 |
-| https://chenguangwu.github.io/guides/decibel-power-guide.html | https://chenguangwu.github.io/tools/acoustics/decibel-power-ratio.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至功率分贝（L = 10·log₁₀(P / P₀)）工具页 |
-| https://chenguangwu.github.io/guides/spl-add-guide.html | https://chenguangwu.github.io/tools/acoustics/combine-two-spl.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至两声压级叠加（L = 10·log₁₀(10^(L₁/10)+10^(L₂/10))）工具页 |
-| https://chenguangwu.github.io/guides/factorial-calculator-guide.html | https://chenguangwu.github.io/guides/factorial-calc-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至factorial-calc 使用指南 |
-| https://chenguangwu.github.io/guides/kongtiaolengfuhejisuan-guide.html | https://chenguangwu.github.io/guides/cooling-load-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至cooling-load 使用指南 |
-| https://chenguangwu.github.io/guides/generator-27-guide.html | https://chenguangwu.github.io/guides/colony-count-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至colony-count 使用指南 |
-| https://chenguangwu.github.io/guides/kupperman-score-guide.html | https://chenguangwu.github.io/guides/rater-26-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至rater-26 使用指南 |
-| https://chenguangwu.github.io/guides/placenta-grading-guide.html | https://chenguangwu.github.io/guides/taipanchengshudu-grannumfenji-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至taipanchengshudu-grannumfenji 使用指南 |
-| https://chenguangwu.github.io/guides/calc-risk-guide.html | https://chenguangwu.github.io/guides/down-screening-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至down-screening 使用指南 |
-| https://chenguangwu.github.io/guides/noise-addition-guide.html | https://chenguangwu.github.io/guides/noise-superposition-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至noise-superposition 使用指南 |
-| https://chenguangwu.github.io/guides/detector-strength-guide.html | https://chenguangwu.github.io/tools/it/password-strength.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至密码强度检测工具页 |
-| https://chenguangwu.github.io/guides/pet-age-converter-guide.html | https://chenguangwu.github.io/guides/pet-age-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至pet-age 使用指南 |
-| https://chenguangwu.github.io/guides/token-guide.html | https://chenguangwu.github.io/guides/token-usage-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至token-usage 使用指南 |
-| https://chenguangwu.github.io/guides/calculator-calc-due-date-guide.html | https://chenguangwu.github.io/guides/pregnancy-due-date-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至pregnancy-due-date 使用指南 |
-| https://chenguangwu.github.io/guides/overtime-pay-calc-guide.html | https://chenguangwu.github.io/guides/overtime-pay-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至overtime-pay 使用指南 |
-| https://chenguangwu.github.io/guides/pv-annuity-guide.html | https://chenguangwu.github.io/guides/annuity-present-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至annuity-present 使用指南 |
-| https://chenguangwu.github.io/guides/salary-after-tax-guide.html | https://chenguangwu.github.io/tools/finance/salary-calculator.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至工资税后计算器工具页 |
-| https://chenguangwu.github.io/guides/calculator-calc-constitution-guide.html | https://chenguangwu.github.io/guides/bmi-calculator-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至bmi-calculator 使用指南 |
-| https://chenguangwu.github.io/guides/osdi-scale-guide.html | https://chenguangwu.github.io/guides/self-assess-2-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至self-assess-2 使用指南 |
-| https://chenguangwu.github.io/guides/morse-score-guide.html | https://chenguangwu.github.io/guides/assessor-rater-risk-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至assessor-rater-risk 使用指南 |
-| https://chenguangwu.github.io/guides/surgical-position-risk-guide.html | https://chenguangwu.github.io/guides/assessor-pressure-risk-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至assessor-pressure-risk 使用指南 |
-| https://chenguangwu.github.io/guides/braden-score-guide.html | https://chenguangwu.github.io/guides/calc-rater-risk-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至calc-rater-risk 使用指南 |
-| https://chenguangwu.github.io/guides/generator-pressure-guide.html | https://chenguangwu.github.io/guides/pressure-injury-description-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至pressure-injury-description 使用指南 |
-| https://chenguangwu.github.io/guides/assessor-5-guide.html | https://chenguangwu.github.io/guides/zirconia-aesthetics-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至zirconia-aesthetics 使用指南 |
-| https://chenguangwu.github.io/guides/rater-risk-2-guide.html | https://chenguangwu.github.io/guides/caries-risk-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至caries-risk 使用指南 |
-| https://chenguangwu.github.io/guides/pifuphceding-guide.html | https://chenguangwu.github.io/tools/cosmetic-derm/skin-ph.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至皮肤pH测定工具页 |
-| https://chenguangwu.github.io/guides/time-23-guide.html | https://chenguangwu.github.io/guides/post-procedure-recovery-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至post-procedure-recovery 使用指南 |
-| https://chenguangwu.github.io/guides/area-12-guide.html | https://chenguangwu.github.io/guides/telangiectasia-area-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至telangiectasia-area 使用指南 |
-| https://chenguangwu.github.io/guides/mpn-scoring-guide.html | https://chenguangwu.github.io/guides/rater-5-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至rater-5 使用指南 |
-| https://chenguangwu.github.io/guides/pnh-flow-guide.html | https://chenguangwu.github.io/guides/detector-5-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至detector-5 使用指南 |
-| https://chenguangwu.github.io/guides/generator-analysis-guide.html | https://chenguangwu.github.io/guides/thrombin-generation-guide.html | 2026-11-21 | 2026-12-21 | 保留期内 | 指南重定向至thrombin-generation 使用指南 |
-| https://chenguangwu.github.io/guides/math-calc-2-guide.html | https://chenguangwu.github.io/tools/math/calc-2.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/feeding-amount-guide.html | https://chenguangwu.github.io/tools/pet/pet-feeding-calc.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/edu-calc-2-guide.html | https://chenguangwu.github.io/tools/edu/calc-2.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/estimate-40-guide.html | https://chenguangwu.github.io/tools/legal/work-injury-compensation.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/stats-report-frequency-guide.html | https://chenguangwu.github.io/tools/safety/accident-stats.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/legal-calc-8-guide.html | https://chenguangwu.github.io/tools/tax/calc-8.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/calorie-calculator-guide.html | https://chenguangwu.github.io/tools/food/food-calorie-counter.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/ophthalmology-calc-1-guide.html | https://chenguangwu.github.io/tools/ophthalmology/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/geology-calc-1-guide.html | https://chenguangwu.github.io/tools/geology/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/carbon-ratio-guide.html | https://chenguangwu.github.io/tools/fitness/macro-ratio.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/analysis-10-guide.html | https://chenguangwu.github.io/tools/acupuncture/cupping-mark-analysis.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/insurance-calc-1-guide.html | https://chenguangwu.github.io/tools/insurance/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/fitness-calc-5-guide.html | https://chenguangwu.github.io/tools/fitness/calc-5.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/speed-cutting-feed-guide.html | https://chenguangwu.github.io/tools/mechanical/cutting-speed.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/cardiology-calc-3-guide.html | https://chenguangwu.github.io/tools/cardiology/calc-3.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/analysis-15-guide.html | https://chenguangwu.github.io/tools/forensic-medicine/fall-injury.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/area-shared-guide.html | https://chenguangwu.github.io/tools/property/shared-area.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/stats-5-guide.html | https://chenguangwu.github.io/tools/insurance/loss-ratio.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/kouling-shoushichongfucishuyujiyiquxian-guide.html | https://chenguangwu.github.io/tools/pet-training/command-repetition.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/base64-guide.html | https://chenguangwu.github.io/tools/it/base64-converter.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/surveying-calc-1-guide.html | https://chenguangwu.github.io/tools/surveying/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/voltage-current-guide.html | https://chenguangwu.github.io/tools/welding/speed-voltage-current.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/convert-rehab-guide.html | https://chenguangwu.github.io/tools/cardiology/cardiac-rehab-mets.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/color-blindness-sim-guide.html | https://chenguangwu.github.io/tools/design/colorblind-simulator.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/analysis-8-guide.html | https://chenguangwu.github.io/tools/clinical-lab/blood-gas-analysis.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/health-calc-1-guide.html | https://chenguangwu.github.io/tools/health/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/hematology-calc-1-guide.html | https://chenguangwu.github.io/tools/hematology/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/qiege-denglizi-huoyan-shuidao-canshu-guide.html | https://chenguangwu.github.io/tools/electrical/speed-9.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/dentistry-calc-1-guide.html | https://chenguangwu.github.io/tools/dentistry/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/gradient-generator-guide.html | https://chenguangwu.github.io/tools/design/gradient.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/marketing-calc-1-guide.html | https://chenguangwu.github.io/tools/marketing/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/quetie-juyou-rongxue-shiyanshijianbie-guide.html | https://chenguangwu.github.io/tools/hematology/anemia-differential.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/estimate-analysis-1-guide.html | https://chenguangwu.github.io/tools/food-processing/residual-oxygen.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/analysis-12-guide.html | https://chenguangwu.github.io/tools/ophthalmology/visual-field-analysis.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/pet-age-convert-guide.html | https://chenguangwu.github.io/tools/pet/pet-age.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/estimate-20-guide.html | https://chenguangwu.github.io/tools/insurance/surrender-value.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/accounting-calc-2-guide.html | https://chenguangwu.github.io/tools/accounting/calc-2.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/fitness-calc-2-guide.html | https://chenguangwu.github.io/tools/fitness/calc-2.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/it-bayes-theorem-guide.html | https://chenguangwu.github.io/tools/it/bayes-theorem.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/photography-exposure-guide.html | https://chenguangwu.github.io/tools/photo/calc-exposure-aperture.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/analysis-strength-market-share-guide.html | https://chenguangwu.github.io/tools/marketing/market-share.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/color-contrast-check-guide.html | https://chenguangwu.github.io/tools/design/contrast-checker.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/it-margin-of-error-guide.html | https://chenguangwu.github.io/tools/it/margin-of-error.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/encode-calc-1-guide.html | https://chenguangwu.github.io/tools/encode/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/neurology-calc-1-guide.html | https://chenguangwu.github.io/tools/neurology/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/maze-generator-guide.html | https://chenguangwu.github.io/tools/fun/generator-3.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/cardiology-calc-1-guide.html | https://chenguangwu.github.io/tools/cardiology/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/feed-rate-calculator-guide.html | https://chenguangwu.github.io/tools/fishery/feeding-rate.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/estimate-12-guide.html | https://chenguangwu.github.io/tools/legal/labor-compensation.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/realestate-calc-2-guide.html | https://chenguangwu.github.io/tools/finance/rental-yield-calculator.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/health-calc-3-guide.html | https://chenguangwu.github.io/tools/health/calc-3.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/html-entity-encoder-guide.html | https://chenguangwu.github.io/guides/cluster-encode.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/capacity-fps-guide.html | https://chenguangwu.github.io/tools/photo2/video-storage.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/stats-report-attendance-guide.html | https://chenguangwu.github.io/tools/hr/attendance-stats.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/gonggao-fuweiyutaiertizhong-hadlock-guide.html | https://chenguangwu.github.io/tools/obstetrics/fetal-weight-hadlock.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/construction-calc-5-guide.html | https://chenguangwu.github.io/tools/construction/calc-5.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/it-confidence-interval-guide.html | https://chenguangwu.github.io/tools/it/confidence-interval.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/kouqiangai-tnm-shaichagongju-guide.html | https://chenguangwu.github.io/tools/dentistry/oral-cancer-screening.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/zaoyin-shengya-pinpu-jiangzao-yugu-guide.html | https://chenguangwu.github.io/tools/eco/noise-superposition.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/encode-calc-2-guide.html | https://chenguangwu.github.io/tools/encode/calc-2.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/fitness-calc-4-guide.html | https://chenguangwu.github.io/tools/fitness/calc-4.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/analysis-4-guide.html | https://chenguangwu.github.io/tools/fun/blood-type-personality.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/rayleigh-resolution-guide.html | https://chenguangwu.github.io/tools/optics/rayleigh-criterion.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/calc-pv-1-guide.html | https://chenguangwu.github.io/tools/realestate/pv.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/recommender-temp-pottery-guide.html | https://chenguangwu.github.io/tools/ceramics/ceramic-firing.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/analysis-tester-rhythm-guide.html | https://chenguangwu.github.io/tools/fun/typing-rhythm.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/analysis-14-guide.html | https://chenguangwu.github.io/tools/pulmonology/tb-resistance.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/specific-activity-from-halflife-guide.html | https://chenguangwu.github.io/tools/nuclear/specific-activity.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/falvwenshuguanjiancizidongtiqu-guide.html | https://chenguangwu.github.io/tools/legal2/keyword-extract.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/realestate-calc-1-guide.html | https://chenguangwu.github.io/tools/realestate/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/analysis-9-guide.html | https://chenguangwu.github.io/tools/clinical-lab/electrophoresis-analysis.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/analysis-density-2-guide.html | https://chenguangwu.github.io/tools/clinical-lab/semen-analysis.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/math-calc-3-guide.html | https://chenguangwu.github.io/tools/math/calc-3.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/estimate-analysis-guide.html | https://chenguangwu.github.io/tools/agriculture/canopy-coverage.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/falv-yijian-han-beiwanglu-bianxie-guide.html | https://chenguangwu.github.io/tools/legal/generator-17.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/length-3-guide.html | https://chenguangwu.github.io/tools/dentistry/dental-arch-development.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/edu-calc-3-guide.html | https://chenguangwu.github.io/tools/edu/calc-3.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/inelastic-collision-guide.html | https://chenguangwu.github.io/tools/dynamics/momentum-conservation.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/banjin-jianzhe-chongya-maohan-gongyi-guide.html | https://chenguangwu.github.io/tools/metalwork/sheet-bend.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/marketing-marketing-ltv-calculator-guide.html | https://chenguangwu.github.io/tools/marketing/marketing-ltv-calculator.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/mobian-jianbian-pingbian-guige-guide.html | https://chenguangwu.github.io/tools/optical/edge-bevel.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/sudoku-generator-guide.html | https://chenguangwu.github.io/tools/fun/generator-2.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/wenbenquzhong-paixu-fanzhuan-guide.html | https://chenguangwu.github.io/tools/it/text-dedupe-sort.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/healthcare-morse-guide.html | https://chenguangwu.github.io/tools/healthcare/morse.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/laugh-generator-guide.html | https://chenguangwu.github.io/tools/fun/generator-laugh.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/accounting-calc-1-guide.html | https://chenguangwu.github.io/tools/accounting/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/analysis-11-guide.html | https://chenguangwu.github.io/tools/dentistry/bridge-span.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/securities-calc-1-guide.html | https://chenguangwu.github.io/tools/securities/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/caishuzi-1-100fanwei-guide.html | https://chenguangwu.github.io/tools/fun/number-guess.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/stats-6-guide.html | https://chenguangwu.github.io/tools/reproductive-medicine/ivf-statistics.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/text-compare-guide.html | https://chenguangwu.github.io/tools/it/text-diff.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/electrical-power-guide.html | https://chenguangwu.github.io/tools/electromagnetism/electric-power.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/convert-speed-stride-guide.html | https://chenguangwu.github.io/tools/fitness/step-stride.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/stats-blink-guide.html | https://chenguangwu.github.io/tools/fun/blink-counter.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/noise-1-guide.html | https://chenguangwu.github.io/tools/eco/noise-superposition.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/edu-calc-4-guide.html | https://chenguangwu.github.io/tools/edu/calc-4.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/health-calc-2-guide.html | https://chenguangwu.github.io/tools/health/calc-2.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/convert-ref-cite-guide.html | https://chenguangwu.github.io/tools/library/citation-format.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/ranking-guide.html | https://chenguangwu.github.io/tools/edu2/exam-analysis.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/slope-4-guide.html | https://chenguangwu.github.io/tools/road/grade-calc.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/it-keyword-density-guide.html | https://chenguangwu.github.io/tools/it/keyword-density.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/math-calc-4-guide.html | https://chenguangwu.github.io/tools/math/calc-4.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/succulent-watering-guide.html | https://chenguangwu.github.io/tools/gardening/reminder-cycle-succulent.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/budget-planner-guide.html | https://chenguangwu.github.io/tools/funeral/funeral-budget-planner.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/distance-4-guide.html | https://chenguangwu.github.io/tools/surveying/horizontal-from-slope.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/math-calc-1-guide.html | https://chenguangwu.github.io/tools/life/percentage-calculator.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/construction-calc-1-guide.html | https://chenguangwu.github.io/tools/construction/calc-1.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/convert-sample-guide.html | https://chenguangwu.github.io/tools/audio/audio-sample-rate.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/stats-guide.html | https://chenguangwu.github.io/tools/edu/essay-word-counter.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/date-diff-guide.html | https://chenguangwu.github.io/tools/life/date-difference-calculator.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/convert-fps-guide.html | https://chenguangwu.github.io/tools/video/video-fps.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/fitness-calc-3-guide.html | https://chenguangwu.github.io/tools/fitness/calc-3.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/qiaoliang-qiaodun-zhizuo-hezai-guide.html | https://chenguangwu.github.io/tools/bridge/load-calc.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/analysis-conversion-recruit-guide.html | https://chenguangwu.github.io/tools/hr/recruitment-funnel.html | 2026-11-21 | 2026-12-21 | 保留期内 | 孤儿指南重定向 |
-| https://chenguangwu.github.io/guides/ocr-guide.html | https://chenguangwu.github.io/tools/ai/index.html | 2026-11-21 | 2026-12-21 | 保留期内 | 无对应工具的AI指南重定向至AI工具分类 |
-| https://chenguangwu.github.io/guides/image-classification-guide.html | https://chenguangwu.github.io/tools/ai/index.html | 2026-11-21 | 2026-12-21 | 保留期内 | 无对应工具的AI指南重定向至AI工具分类 |
-| https://chenguangwu.github.io/guides/sentiment-analysis-guide.html | https://chenguangwu.github.io/tools/ai/index.html | 2026-11-21 | 2026-12-21 | 保留期内 | 无对应工具的AI指南重定向至AI工具分类 |
-| https://chenguangwu.github.io/guides/text-summarization-guide.html | https://chenguangwu.github.io/tools/ai/index.html | 2026-11-21 | 2026-12-21 | 保留期内 | 无对应工具的AI指南重定向至AI工具分类 |
-| https://chenguangwu.github.io/guides/speech-to-text-guide.html | https://chenguangwu.github.io/tools/ai/index.html | 2026-11-21 | 2026-12-21 | 保留期内 | 无对应工具的AI指南重定向至AI工具分类 |
+| https://chenguangwu.github.io/tools/cosmetic-derm/time-23.html | https://chenguangwu.github.io/tools/cosmetic-derm/post-procedure-recovery.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/cosmetic-derm/area-12.html | https://chenguangwu.github.io/tools/cosmetic-derm/telangiectasia-area.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/cosmetic-derm/pifuphceding.html | https://chenguangwu.github.io/tools/cosmetic-derm/skin-ph.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/life/date-diff.html | https://chenguangwu.github.io/tools/life/date-difference-calculator.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/sports/youyonghuashuixiaolv-swolf.html | https://chenguangwu.github.io/tools/sports/swimming-stroke-efficiency.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/psychiatry/lsas-social.html | https://chenguangwu.github.io/tools/psychiatry/rater-23.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/clinical-nursing/braden-score.html | https://chenguangwu.github.io/tools/clinical-nursing/calc-rater-risk.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/finance/calc-2.html | https://chenguangwu.github.io/tools/finance/irr-calculator.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/dentistry/rater-risk-2.html | https://chenguangwu.github.io/tools/dentistry/caries-risk.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/hematology/pnh-flow.html | https://chenguangwu.github.io/tools/hematology/detector-5.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/finance/calc-3.html | https://chenguangwu.github.io/tools/finance/npv-calculator.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/clinical-nursing/morse-score.html | https://chenguangwu.github.io/tools/clinical-nursing/assessor-rater-risk.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/clinical-nursing/generator-pressure.html | https://chenguangwu.github.io/tools/clinical-nursing/pressure-injury-description.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/hematology/generator-analysis.html | https://chenguangwu.github.io/tools/hematology/thrombin-generation.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/food-testing/generator-27.html | https://chenguangwu.github.io/tools/food-testing/colony-count.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/obstetrics/calc-risk.html | https://chenguangwu.github.io/tools/obstetrics/down-screening.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/dentistry/assessor-5.html | https://chenguangwu.github.io/tools/dentistry/zirconia-aesthetics.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/clinical-nursing/surgical-position-risk.html | https://chenguangwu.github.io/tools/clinical-nursing/assessor-pressure-risk.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/hematology/mpn-scoring.html | https://chenguangwu.github.io/tools/hematology/rater-5.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/obstetrics/kupperman-score.html | https://chenguangwu.github.io/tools/obstetrics/rater-26.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/endocrinology/sex-hormone-cycle.html | https://chenguangwu.github.io/tools/endocrinology/cycle-hormone.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/hvac/kongtiaolengfuhejisuan.html | https://chenguangwu.github.io/tools/hvac/cooling-load.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/pulmonology/calc-48.html | https://chenguangwu.github.io/tools/pulmonology/oxygenation-index.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/rheumatology/assessor-10.html | https://chenguangwu.github.io/tools/rheumatology/essdai.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/rheumatology/rater-16.html | https://chenguangwu.github.io/tools/rheumatology/sledai.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/neurology/twstrs.html | https://chenguangwu.github.io/tools/neurology/rater-21.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/psychiatry/cdrisc-resilience.html | https://chenguangwu.github.io/tools/psychiatry/rater-24.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/psychiatry/asrs-adhd.html | https://chenguangwu.github.io/tools/psychiatry/self-assess-4.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/pulmonology/feigongneng-fev1-fvc-fenji.html | https://chenguangwu.github.io/tools/pulmonology/pulmonary-function.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/obstetrics/placenta-grading.html | https://chenguangwu.github.io/tools/obstetrics/taipanchengshudu-grannumfenji.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/ophthalmology/osdi-scale.html | https://chenguangwu.github.io/tools/ophthalmology/self-assess-2.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/rehabilitation/berg-balance-scale.html | https://chenguangwu.github.io/tools/rehabilitation/tester-rater.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/gastroenterology/hp-resistance.html | https://chenguangwu.github.io/tools/gastroenterology/detector-7.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/urology/iief5-score.html | https://chenguangwu.github.io/tools/urology/rater-4.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/neurology/rater-19.html | https://chenguangwu.github.io/tools/neurology/updrs.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/nephrology/aki-kdigo.html | https://chenguangwu.github.io/tools/nephrology/jixingshensunshang-kdigo-fenqi.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/finance/salary-after-tax.html | https://chenguangwu.github.io/tools/finance/salary-calculator.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/fishery/feed-rate-calculator.html | https://chenguangwu.github.io/tools/fishery/feeding-rate.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/eco/noise-addition.html | https://chenguangwu.github.io/tools/eco/noise-superposition.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/design/shadow-generator.html | https://chenguangwu.github.io/tools/design/css-box-shadow-generator.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/it/html-entity-encoder.html | https://chenguangwu.github.io/tools/it/html-entities-encode.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/it/whitespace.html | https://chenguangwu.github.io/tools/it/text-cleaner.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/it/calc-3.html | https://chenguangwu.github.io/tools/it/color-converter.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/ai/token.html | https://chenguangwu.github.io/tools/ai/token-usage.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/acoustics/spl-add.html | https://chenguangwu.github.io/tools/acoustics/combine-two-spl.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/acoustics/decibel-power.html | https://chenguangwu.github.io/tools/acoustics/decibel-power-ratio.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/acoustics/decibel-voltage.html | https://chenguangwu.github.io/tools/acoustics/decibel-voltage-ratio.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/guides/generator-4-guide.html | https://chenguangwu.github.io/tools/it/summary-generator.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至摘要生成器工具页 |
+| https://chenguangwu.github.io/guides/variance-list-guide.html | https://chenguangwu.github.io/guides/sample-variance-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至sample-variance 使用指南 |
+| https://chenguangwu.github.io/guides/period-pendulum-guide.html | https://chenguangwu.github.io/guides/pendulum-period-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至pendulum-period 使用指南 |
+| https://chenguangwu.github.io/guides/annuity-pv-inv-guide.html | https://chenguangwu.github.io/guides/annuity-present-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至annuity-present 使用指南 |
+| https://chenguangwu.github.io/guides/twstrs-guide.html | https://chenguangwu.github.io/guides/rater-21-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至rater-21 使用指南 |
+| https://chenguangwu.github.io/guides/rater-19-guide.html | https://chenguangwu.github.io/guides/updrs-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至updrs 使用指南 |
+| https://chenguangwu.github.io/guides/sex-hormone-cycle-guide.html | https://chenguangwu.github.io/guides/cycle-hormone-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至cycle-hormone 使用指南 |
+| https://chenguangwu.github.io/guides/feigongneng-fev1-fvc-fenji-guide.html | https://chenguangwu.github.io/guides/pulmonary-function-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至pulmonary-function 使用指南 |
+| https://chenguangwu.github.io/guides/calc-48-guide.html | https://chenguangwu.github.io/guides/oxygenation-index-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至oxygenation-index 使用指南 |
+| https://chenguangwu.github.io/guides/intensity-level-guide.html | https://chenguangwu.github.io/tools/acoustics/sound-intensity-level.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至声强级（L_I = 10·log₁₀(I / I₀)）工具页 |
+| https://chenguangwu.github.io/guides/decibel-voltage-guide.html | https://chenguangwu.github.io/tools/acoustics/decibel-voltage-ratio.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至电压分贝（L = 20·log₁₀(V / V₀)）工具页 |
+| https://chenguangwu.github.io/guides/decibel-power-guide.html | https://chenguangwu.github.io/tools/acoustics/decibel-power-ratio.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至功率分贝（L = 10·log₁₀(P / P₀)）工具页 |
+| https://chenguangwu.github.io/guides/spl-add-guide.html | https://chenguangwu.github.io/tools/acoustics/combine-two-spl.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至两声压级叠加（L = 10·log₁₀(10^(L₁/10)+10^(L₂/10))）工具页 |
+| https://chenguangwu.github.io/guides/factorial-calculator-guide.html | https://chenguangwu.github.io/guides/factorial-calc-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至factorial-calc 使用指南 |
+| https://chenguangwu.github.io/guides/kongtiaolengfuhejisuan-guide.html | https://chenguangwu.github.io/guides/cooling-load-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至cooling-load 使用指南 |
+| https://chenguangwu.github.io/guides/generator-27-guide.html | https://chenguangwu.github.io/guides/colony-count-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至colony-count 使用指南 |
+| https://chenguangwu.github.io/guides/kupperman-score-guide.html | https://chenguangwu.github.io/guides/rater-26-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至rater-26 使用指南 |
+| https://chenguangwu.github.io/guides/placenta-grading-guide.html | https://chenguangwu.github.io/guides/taipanchengshudu-grannumfenji-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至taipanchengshudu-grannumfenji 使用指南 |
+| https://chenguangwu.github.io/guides/calc-risk-guide.html | https://chenguangwu.github.io/guides/down-screening-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至down-screening 使用指南 |
+| https://chenguangwu.github.io/guides/noise-addition-guide.html | https://chenguangwu.github.io/guides/noise-superposition-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至noise-superposition 使用指南 |
+| https://chenguangwu.github.io/guides/detector-strength-guide.html | https://chenguangwu.github.io/tools/it/password-strength.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至密码强度检测工具页 |
+| https://chenguangwu.github.io/guides/pet-age-converter-guide.html | https://chenguangwu.github.io/guides/pet-age-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至pet-age 使用指南 |
+| https://chenguangwu.github.io/guides/token-guide.html | https://chenguangwu.github.io/guides/token-usage-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至token-usage 使用指南 |
+| https://chenguangwu.github.io/guides/calculator-calc-due-date-guide.html | https://chenguangwu.github.io/guides/pregnancy-due-date-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至pregnancy-due-date 使用指南 |
+| https://chenguangwu.github.io/guides/overtime-pay-calc-guide.html | https://chenguangwu.github.io/guides/overtime-pay-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至overtime-pay 使用指南 |
+| https://chenguangwu.github.io/guides/pv-annuity-guide.html | https://chenguangwu.github.io/guides/annuity-present-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至annuity-present 使用指南 |
+| https://chenguangwu.github.io/guides/salary-after-tax-guide.html | https://chenguangwu.github.io/tools/finance/salary-calculator.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至工资税后计算器工具页 |
+| https://chenguangwu.github.io/guides/calculator-calc-constitution-guide.html | https://chenguangwu.github.io/guides/bmi-calculator-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至bmi-calculator 使用指南 |
+| https://chenguangwu.github.io/guides/osdi-scale-guide.html | https://chenguangwu.github.io/guides/self-assess-2-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至self-assess-2 使用指南 |
+| https://chenguangwu.github.io/guides/morse-score-guide.html | https://chenguangwu.github.io/guides/assessor-rater-risk-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至assessor-rater-risk 使用指南 |
+| https://chenguangwu.github.io/guides/surgical-position-risk-guide.html | https://chenguangwu.github.io/guides/assessor-pressure-risk-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至assessor-pressure-risk 使用指南 |
+| https://chenguangwu.github.io/guides/braden-score-guide.html | https://chenguangwu.github.io/guides/calc-rater-risk-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至calc-rater-risk 使用指南 |
+| https://chenguangwu.github.io/guides/generator-pressure-guide.html | https://chenguangwu.github.io/guides/pressure-injury-description-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至pressure-injury-description 使用指南 |
+| https://chenguangwu.github.io/guides/assessor-5-guide.html | https://chenguangwu.github.io/guides/zirconia-aesthetics-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至zirconia-aesthetics 使用指南 |
+| https://chenguangwu.github.io/guides/rater-risk-2-guide.html | https://chenguangwu.github.io/guides/caries-risk-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至caries-risk 使用指南 |
+| https://chenguangwu.github.io/guides/pifuphceding-guide.html | https://chenguangwu.github.io/tools/cosmetic-derm/skin-ph.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至皮肤pH测定工具页 |
+| https://chenguangwu.github.io/guides/time-23-guide.html | https://chenguangwu.github.io/guides/post-procedure-recovery-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至post-procedure-recovery 使用指南 |
+| https://chenguangwu.github.io/guides/area-12-guide.html | https://chenguangwu.github.io/guides/telangiectasia-area-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至telangiectasia-area 使用指南 |
+| https://chenguangwu.github.io/guides/mpn-scoring-guide.html | https://chenguangwu.github.io/guides/rater-5-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至rater-5 使用指南 |
+| https://chenguangwu.github.io/guides/pnh-flow-guide.html | https://chenguangwu.github.io/guides/detector-5-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至detector-5 使用指南 |
+| https://chenguangwu.github.io/guides/generator-analysis-guide.html | https://chenguangwu.github.io/guides/thrombin-generation-guide.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 指南重定向至thrombin-generation 使用指南 |
+| https://chenguangwu.github.io/guides/math-calc-2-guide.html | https://chenguangwu.github.io/tools/math/calc-2.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/feeding-amount-guide.html | https://chenguangwu.github.io/tools/pet/pet-feeding-calc.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/edu-calc-2-guide.html | https://chenguangwu.github.io/tools/edu/calc-2.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/estimate-40-guide.html | https://chenguangwu.github.io/tools/legal/work-injury-compensation.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/stats-report-frequency-guide.html | https://chenguangwu.github.io/tools/safety/accident-stats.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/legal-calc-8-guide.html | https://chenguangwu.github.io/tools/tax/calc-8.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/calorie-calculator-guide.html | https://chenguangwu.github.io/tools/food/food-calorie-counter.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/ophthalmology-calc-1-guide.html | https://chenguangwu.github.io/tools/ophthalmology/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/geology-calc-1-guide.html | https://chenguangwu.github.io/tools/geology/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/carbon-ratio-guide.html | https://chenguangwu.github.io/tools/fitness/macro-ratio.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/analysis-10-guide.html | https://chenguangwu.github.io/tools/acupuncture/cupping-mark-analysis.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/insurance-calc-1-guide.html | https://chenguangwu.github.io/tools/insurance/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/fitness-calc-5-guide.html | https://chenguangwu.github.io/tools/fitness/calc-5.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/speed-cutting-feed-guide.html | https://chenguangwu.github.io/tools/mechanical/cutting-speed.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/cardiology-calc-3-guide.html | https://chenguangwu.github.io/tools/cardiology/calc-3.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/analysis-15-guide.html | https://chenguangwu.github.io/tools/forensic-medicine/fall-injury.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/area-shared-guide.html | https://chenguangwu.github.io/tools/property/shared-area.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/stats-5-guide.html | https://chenguangwu.github.io/tools/insurance/loss-ratio.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/kouling-shoushichongfucishuyujiyiquxian-guide.html | https://chenguangwu.github.io/tools/pet-training/command-repetition.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/base64-guide.html | https://chenguangwu.github.io/tools/it/base64-converter.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/surveying-calc-1-guide.html | https://chenguangwu.github.io/tools/surveying/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/voltage-current-guide.html | https://chenguangwu.github.io/tools/welding/speed-voltage-current.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/convert-rehab-guide.html | https://chenguangwu.github.io/tools/cardiology/cardiac-rehab-mets.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/color-blindness-sim-guide.html | https://chenguangwu.github.io/tools/design/colorblind-simulator.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/analysis-8-guide.html | https://chenguangwu.github.io/tools/clinical-lab/blood-gas-analysis.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/health-calc-1-guide.html | https://chenguangwu.github.io/tools/health/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/hematology-calc-1-guide.html | https://chenguangwu.github.io/tools/hematology/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/qiege-denglizi-huoyan-shuidao-canshu-guide.html | https://chenguangwu.github.io/tools/electrical/speed-9.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/dentistry-calc-1-guide.html | https://chenguangwu.github.io/tools/dentistry/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/gradient-generator-guide.html | https://chenguangwu.github.io/tools/design/gradient.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/marketing-calc-1-guide.html | https://chenguangwu.github.io/tools/marketing/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/quetie-juyou-rongxue-shiyanshijianbie-guide.html | https://chenguangwu.github.io/tools/hematology/anemia-differential.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/estimate-analysis-1-guide.html | https://chenguangwu.github.io/tools/food-processing/residual-oxygen.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/analysis-12-guide.html | https://chenguangwu.github.io/tools/ophthalmology/visual-field-analysis.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/pet-age-convert-guide.html | https://chenguangwu.github.io/tools/pet/pet-age.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/estimate-20-guide.html | https://chenguangwu.github.io/tools/insurance/surrender-value.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/accounting-calc-2-guide.html | https://chenguangwu.github.io/tools/accounting/calc-2.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/fitness-calc-2-guide.html | https://chenguangwu.github.io/tools/fitness/calc-2.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/it-bayes-theorem-guide.html | https://chenguangwu.github.io/tools/it/bayes-theorem.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/photography-exposure-guide.html | https://chenguangwu.github.io/tools/photo/calc-exposure-aperture.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/analysis-strength-market-share-guide.html | https://chenguangwu.github.io/tools/marketing/market-share.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/color-contrast-check-guide.html | https://chenguangwu.github.io/tools/design/contrast-checker.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/it-margin-of-error-guide.html | https://chenguangwu.github.io/tools/it/margin-of-error.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/encode-calc-1-guide.html | https://chenguangwu.github.io/tools/encode/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/neurology-calc-1-guide.html | https://chenguangwu.github.io/tools/neurology/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/maze-generator-guide.html | https://chenguangwu.github.io/tools/fun/generator-3.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/cardiology-calc-1-guide.html | https://chenguangwu.github.io/tools/cardiology/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/feed-rate-calculator-guide.html | https://chenguangwu.github.io/tools/fishery/feeding-rate.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/estimate-12-guide.html | https://chenguangwu.github.io/tools/legal/labor-compensation.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/realestate-calc-2-guide.html | https://chenguangwu.github.io/tools/finance/rental-yield-calculator.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/health-calc-3-guide.html | https://chenguangwu.github.io/tools/health/calc-3.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/html-entity-encoder-guide.html | https://chenguangwu.github.io/guides/cluster-encode.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/capacity-fps-guide.html | https://chenguangwu.github.io/tools/photo2/video-storage.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/stats-report-attendance-guide.html | https://chenguangwu.github.io/tools/hr/attendance-stats.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/gonggao-fuweiyutaiertizhong-hadlock-guide.html | https://chenguangwu.github.io/tools/obstetrics/fetal-weight-hadlock.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/construction-calc-5-guide.html | https://chenguangwu.github.io/tools/construction/calc-5.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/it-confidence-interval-guide.html | https://chenguangwu.github.io/tools/it/confidence-interval.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/kouqiangai-tnm-shaichagongju-guide.html | https://chenguangwu.github.io/tools/dentistry/oral-cancer-screening.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/zaoyin-shengya-pinpu-jiangzao-yugu-guide.html | https://chenguangwu.github.io/tools/eco/noise-superposition.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/encode-calc-2-guide.html | https://chenguangwu.github.io/tools/encode/calc-2.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/fitness-calc-4-guide.html | https://chenguangwu.github.io/tools/fitness/calc-4.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/analysis-4-guide.html | https://chenguangwu.github.io/tools/fun/blood-type-personality.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/rayleigh-resolution-guide.html | https://chenguangwu.github.io/tools/optics/rayleigh-criterion.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/calc-pv-1-guide.html | https://chenguangwu.github.io/tools/realestate/pv.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/recommender-temp-pottery-guide.html | https://chenguangwu.github.io/tools/ceramics/ceramic-firing.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/analysis-tester-rhythm-guide.html | https://chenguangwu.github.io/tools/fun/typing-rhythm.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/analysis-14-guide.html | https://chenguangwu.github.io/tools/pulmonology/tb-resistance.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/specific-activity-from-halflife-guide.html | https://chenguangwu.github.io/tools/nuclear/specific-activity.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/falvwenshuguanjiancizidongtiqu-guide.html | https://chenguangwu.github.io/tools/legal2/keyword-extract.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/realestate-calc-1-guide.html | https://chenguangwu.github.io/tools/realestate/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/analysis-9-guide.html | https://chenguangwu.github.io/tools/clinical-lab/electrophoresis-analysis.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/analysis-density-2-guide.html | https://chenguangwu.github.io/tools/clinical-lab/semen-analysis.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/math-calc-3-guide.html | https://chenguangwu.github.io/tools/math/calc-3.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/estimate-analysis-guide.html | https://chenguangwu.github.io/tools/agriculture/canopy-coverage.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/falv-yijian-han-beiwanglu-bianxie-guide.html | https://chenguangwu.github.io/tools/legal/generator-17.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/length-3-guide.html | https://chenguangwu.github.io/tools/dentistry/dental-arch-development.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/edu-calc-3-guide.html | https://chenguangwu.github.io/tools/edu/calc-3.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/inelastic-collision-guide.html | https://chenguangwu.github.io/tools/dynamics/momentum-conservation.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/banjin-jianzhe-chongya-maohan-gongyi-guide.html | https://chenguangwu.github.io/tools/metalwork/sheet-bend.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/marketing-marketing-ltv-calculator-guide.html | https://chenguangwu.github.io/tools/marketing/marketing-ltv-calculator.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/mobian-jianbian-pingbian-guige-guide.html | https://chenguangwu.github.io/tools/optical/edge-bevel.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/sudoku-generator-guide.html | https://chenguangwu.github.io/tools/fun/generator-2.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/wenbenquzhong-paixu-fanzhuan-guide.html | https://chenguangwu.github.io/tools/it/text-dedupe-sort.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/healthcare-morse-guide.html | https://chenguangwu.github.io/tools/healthcare/morse.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/laugh-generator-guide.html | https://chenguangwu.github.io/tools/fun/generator-laugh.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/accounting-calc-1-guide.html | https://chenguangwu.github.io/tools/accounting/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/analysis-11-guide.html | https://chenguangwu.github.io/tools/dentistry/bridge-span.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/securities-calc-1-guide.html | https://chenguangwu.github.io/tools/securities/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/caishuzi-1-100fanwei-guide.html | https://chenguangwu.github.io/tools/fun/number-guess.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/stats-6-guide.html | https://chenguangwu.github.io/tools/reproductive-medicine/ivf-statistics.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/text-compare-guide.html | https://chenguangwu.github.io/tools/it/text-diff.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/electrical-power-guide.html | https://chenguangwu.github.io/tools/electromagnetism/electric-power.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/convert-speed-stride-guide.html | https://chenguangwu.github.io/tools/fitness/step-stride.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/stats-blink-guide.html | https://chenguangwu.github.io/tools/fun/blink-counter.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/noise-1-guide.html | https://chenguangwu.github.io/tools/eco/noise-superposition.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/edu-calc-4-guide.html | https://chenguangwu.github.io/tools/edu/calc-4.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/health-calc-2-guide.html | https://chenguangwu.github.io/tools/health/calc-2.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/convert-ref-cite-guide.html | https://chenguangwu.github.io/tools/library/citation-format.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/ranking-guide.html | https://chenguangwu.github.io/tools/edu2/exam-analysis.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/slope-4-guide.html | https://chenguangwu.github.io/tools/road/grade-calc.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/it-keyword-density-guide.html | https://chenguangwu.github.io/tools/it/keyword-density.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/math-calc-4-guide.html | https://chenguangwu.github.io/tools/math/calc-4.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/succulent-watering-guide.html | https://chenguangwu.github.io/tools/gardening/reminder-cycle-succulent.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/budget-planner-guide.html | https://chenguangwu.github.io/tools/funeral/funeral-budget-planner.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/distance-4-guide.html | https://chenguangwu.github.io/tools/surveying/horizontal-from-slope.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/math-calc-1-guide.html | https://chenguangwu.github.io/tools/life/percentage-calculator.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/construction-calc-1-guide.html | https://chenguangwu.github.io/tools/construction/calc-1.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/convert-sample-guide.html | https://chenguangwu.github.io/tools/audio/audio-sample-rate.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/stats-guide.html | https://chenguangwu.github.io/tools/edu/essay-word-counter.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/date-diff-guide.html | https://chenguangwu.github.io/tools/life/date-difference-calculator.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/convert-fps-guide.html | https://chenguangwu.github.io/tools/video/video-fps.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/fitness-calc-3-guide.html | https://chenguangwu.github.io/tools/fitness/calc-3.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/qiaoliang-qiaodun-zhizuo-hezai-guide.html | https://chenguangwu.github.io/tools/bridge/load-calc.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/analysis-conversion-recruit-guide.html | https://chenguangwu.github.io/tools/hr/recruitment-funnel.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 孤儿指南重定向 |
+| https://chenguangwu.github.io/guides/ocr-guide.html | https://chenguangwu.github.io/tools/ai/index.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 无对应工具的AI指南重定向至AI工具分类 |
+| https://chenguangwu.github.io/guides/image-classification-guide.html | https://chenguangwu.github.io/tools/ai/index.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 无对应工具的AI指南重定向至AI工具分类 |
+| https://chenguangwu.github.io/guides/sentiment-analysis-guide.html | https://chenguangwu.github.io/tools/ai/index.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 无对应工具的AI指南重定向至AI工具分类 |
+| https://chenguangwu.github.io/guides/text-summarization-guide.html | https://chenguangwu.github.io/tools/ai/index.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 无对应工具的AI指南重定向至AI工具分类 |
+| https://chenguangwu.github.io/guides/speech-to-text-guide.html | https://chenguangwu.github.io/tools/ai/index.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 无对应工具的AI指南重定向至AI工具分类 |
 | https://chenguangwu.github.io/tools/fire-rescue/calc-4.html | https://chenguangwu.github.io/tools/fire/extinguisher-calc.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
 | https://chenguangwu.github.io/tools/transport/estimate-4.html | https://chenguangwu.github.io/tools/automotive/container-loading.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
 | https://chenguangwu.github.io/tools/film/convert-time-1.html | https://chenguangwu.github.io/tools/film/editing-timecode.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
