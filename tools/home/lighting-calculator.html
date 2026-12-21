@@ -169,6 +169,7 @@
 
 <div class="input-row">
  <div><label for="lumens">灯具单只光通量 (lm)</label><input type="number" id="lumens" value="800" min="50" step="50" oninput="calc()" placeholder="如 800" data-i18n-ph="ph.lighting.lumens"></div>
+ <div><label for="customLux">自定义照度 (lux，可选)</label><input type="number" id="customLux" value="" min="1" step="1" oninput="calc()" placeholder="留空用所选房间推荐值" aria-label="自定义照度（lux，可选）"></div>
  <div><label for="cu">利用系数 CU (0.4-0.8)</label><input type="number" id="cu" value="0.6" min="0.1" max="1" step="0.05" oninput="calc()" placeholder="如 0.6（0.1–1）" data-i18n-ph="ph.lighting.cu"></div>
  <div><label for="mf">维护系数 MF (0.7-0.9)</label><input type="number" id="mf" value="0.8" min="0.1" max="1" step="0.05" oninput="calc()" placeholder="如 0.8（0.7–0.9）" data-i18n-ph="ph.lighting.mf"></div>
 </div>
@@ -228,14 +229,14 @@
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
 <li>客厅按推荐照度估算主灯总光通量，反推需要几只 800lm 筒灯或选多大光通的吸顶灯。</li>
-<li>书房 / 厨房需更高照度（500 / 750 lux），层高 2.8m、CU=0.6、MF=0.8 时重算灯具数量。</li>
-<li>办公室开放式工位用 500 lux 校核，确认灯具排布均匀、工作台面无暗区。</li>
+<li>若书房 / 厨房需要更高照度（如 500 / 750 lux），在“自定义照度”填入对应数值即可重算；内置值为页面示例默认，不是 GB 50034 的唯一取值。</li>
+<li>办公室开放式工位可在自定义照度填 500 lux 校核，确认灯具排布均匀、工作台面无暗区；实际设计须结合工作面与标准版本由专业人员核定。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">算例（客厅 5×4m，照度 300 lux）</div><div class="dd-ex-body">面积 5×4=20㎡，总光通量 = 面积 × 照度标准 ÷ (CU × MF) = 20×300÷(0.6×0.8)=20×300÷0.48=12500 lm。若单灯 800lm，需 12500÷800≈15.6→向上取整 16 只；或选 2 只 6000lm 吸顶灯也能覆盖。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例（客厅 5×4m，照度 300 lux）</div><div class="dd-ex-body">面积 5×4=20㎡，总光通量 = 面积 × 照度标准 ÷ (CU × MF) = 20×300÷(0.6×0.8)=20×300÷0.48=12500 lm。若单灯 800lm，需 12500÷800≈15.6→向上取整 16 只；或选 2 只 7000lm 吸顶灯（合计 14000lm ≥ 12500lm）才能覆盖，2 只 6000lm 合计 12000lm 不足以覆盖该算例。选区内置“客厅”为 100 lux，复现本算例请在自定义照度填 300 lux。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>CU / MF 是什么、怎么取？</dt><dd>利用系数 CU 是光到工作面的比例（家居 0.4–0.8，浅色吊顶取高值），维护系数 MF 是积灰衰减（0.7–0.9）。两者相乘作分母，越小需灯越多。</dd>
-<dt>照度选多少 lux？</dt><dd>参考 GB 50034：客厅 / 餐厅 100–300、厨房 / 书房 300–750、卫生间 100–200 lux。活动越精细取越高；本工具内置各房间照度表，也可手动覆盖。</dd>
+<dt>照度选多少 lux？</dt><dd>可参考 GB 50034 常见房间范围（客厅 / 餐厅 100–300、厨房 / 书房 300–750、卫生间 100–200 lux，具体以现行标准与设计核定为准）。本页内置速查值（客厅 100、书房 300、厨房 150 等）只是示例默认，可在“自定义照度”手动覆盖后重算。</dd>
 </dl>
 </div>
 </section>
@@ -314,6 +315,7 @@ function applyLightPreset(kind){
   activeRoom = p.room;
   renderRoomTypes();
   document.getElementById('length').value = p.l;
+  var cl=document.getElementById('customLux'); if(cl) cl.value='';
   document.getElementById('width').value = p.w;
   document.getElementById('height').value = p.h;
   document.getElementById('lumens').value = p.lm;
@@ -354,6 +356,8 @@ function calc(){
  const length = +document.getElementById('length').value;
  const width = +document.getElementById('width').value;
  const lumens = +document.getElementById('lumens').value;
+ const customLuxRaw = String((document.getElementById('customLux')||{}).value||'').trim();
+ const customLux = customLuxRaw===''?null:+customLuxRaw;
  const cu = +document.getElementById('cu').value;
  const mf = +document.getElementById('mf').value;
  if(!isFinite(length)||!isFinite(width)||length<=0||width<=0){
@@ -362,8 +366,11 @@ function calc(){
  if(!isFinite(lumens)||lumens<=0||!isFinite(cu)||cu<=0||cu>1||!isFinite(mf)||mf<=0||mf>1){
   emptyHint(['光通量 >0 且 CU/MF 在 0.1–1']); __lightClearOutputs(); __lightLast=null; return null;
  }
+ if(customLux!==null&&(!isFinite(customLux)||customLux<=0)){
+  emptyHint(['自定义照度 >0 或留空']); __lightClearOutputs(); __lightLast=null; return null;
+ }
  const area = length * width;
- const lux = ROOM_LUX[activeRoom];
+ const lux = customLux!==null ? customLux : ROOM_LUX[activeRoom];
  const totalLumens = area * lux / (cu * mf);
 
  const __g2=Math.round(totalLumens);document.getElementById('total-lumens').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
