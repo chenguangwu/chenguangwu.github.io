@@ -189,15 +189,28 @@ function __wsCsvDownload(name,rows){
   try{const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);}catch(e){}
 }
 function saveHist(key,obj){
-  try{const arr=JSON.parse(localStorage.getItem(key)||'[]');arr.unshift(obj);localStorage.setItem(key,JSON.stringify(arr.slice(0,8)));if(!localStorage.getItem(key))return false;renderHist(key);return true;}catch(e){return false;}
+  try{
+    const arr=JSON.parse(localStorage.getItem(key)||'[]');arr.unshift(obj);
+    const payload=JSON.stringify(arr.slice(0,8));localStorage.setItem(key,payload);
+    const back=JSON.parse(localStorage.getItem(key)||'[]');
+    if(!Array.isArray(back)||back[0]!==obj)return false;
+    renderHist(key);return true;
+  }catch(e){return false;}
 }
 function renderHist(key){
   const el=document.getElementById('histBox');if(!el)return;
-  let arr=[];try{arr=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){}
-  if(!arr.length){el.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
-  el.innerHTML=arr.map(x=>'<div class="history-item"><span>'+x+'</span></div>').join('');
+  const en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+  let arr=[];let corrupt=false;
+  try{var raw=localStorage.getItem(key);var parsed=raw?JSON.parse(raw):[];if(!Array.isArray(parsed))corrupt=true;else arr=parsed;}catch(e){corrupt=true;}
+  if(corrupt){
+    try{var rawBad=localStorage.getItem(key);if(rawBad&&!localStorage.getItem(key+'_corrupt_backup'))localStorage.setItem(key+'_corrupt_backup',rawBad);}catch(e){}
+    el.innerHTML='<div class="history-empty">'+(en?'History data is corrupted. The original data has been kept as a backup; clear history or record again.':'历史记录格式异常（旧数据可能损坏），原数据已另存备份，可清空后重新记录。')+'</div>';
+    return;
+  }
+  if(!arr.length){el.innerHTML='<div class="history-empty">'+(en?'No calculation records':'暂无计算记录')+'</div>';return;}
+  el.innerHTML=arr.map(x=>'<div class="history-item"><span>'+String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span></div>').join('');
 }
-function clearHist(){try{localStorage.removeItem(HIST_KEY);}catch(e){}renderHist(HIST_KEY);}
+function clearHist(){try{localStorage.removeItem(HIST_KEY);const left=localStorage.getItem(HIST_KEY);renderHist(HIST_KEY);if(left!==null&&window.ToolBox)ToolBox.showToast('清除历史失败（存储不可用），旧记录可能仍在。','warning');}catch(e){renderHist(HIST_KEY);if(window.ToolBox)ToolBox.showToast('清除历史失败（存储不可用）。','warning');}}
 const HIST_KEY='tb_history_winter_feed_syrup';
 function densityFor(f){return 1+0.4*f+0.25*f*f*f;} // 20°C 经验拟合，非精确物性表
 function fmtKg(v){
@@ -218,7 +231,7 @@ function fmtL(v){
   return v.toFixed(1)+' L';
 }
 function fmtMoney(v){if(!isFinite(v))return '—';var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();return (Math.abs(v)<1?v.toFixed(3):v.toFixed(2))+(en?' CNY':' 元');}
-function applyPreset(type){const m={standard:[10,6,2,6,0.4,7],weak:[6,4,1,6,0.35,7],strong:[15,8,2.5,6,0.5,7]};const p=m[type]||m.standard;['n','vol','ratio','price','daily','days'].forEach((id,i)=>document.getElementById(id).value=p[i]);calcTool();}
+function applyPreset(type){const m={standard:[10,6,2,6,0.4,7],weak:[6,4,1,6,0.35,7],strong:[15,8,2.5,6,0.5,7]};const p=m[type]||m.standard;['n','vol','ratio','price','daily','days'].forEach((id,i)=>document.getElementById(id).value=p[i]);document.getElementById('rhoMeasured').value='';calcTool({saveHistory:false});}
 function calcData(){
   var raw={};['n','vol','ratio','price','daily','days'].forEach(function(id){raw[id]=document.getElementById(id).value.trim();});
   if(Object.keys(raw).some(function(id){return raw[id]==='';})) return {valid:false,msg:'请完整填写蜂群数量、每群补饲量、糖水比、白糖单价、每日消耗与计划天数'};
@@ -240,7 +253,9 @@ function calcData(){
   return {valid:true,n,vol,ratio,price,daily,days,f,rho,modelRho,rhoMeasured,usedMeasured:rhoRaw!=='' ,totalL,totalKg,sugar,water,cost,feedDays,perColonySugar,perDaySugar,planNeed,gapPer,gapTotal};
 }
 function fillRatioTable(){
-  const t=document.getElementById('ratioTable');if(!t)return;const rs=[1,1.5,2,2.5];t.innerHTML=rs.map(r=>{const f=r/(r+1),rho=densityFor(f),kg=10*rho,s=kg*f,w=kg-s;return '<tr><td>'+r.toFixed(1)+':1</td><td>'+(f*100).toFixed(1)+'%</td><td>'+s.toFixed(1)+'</td><td>'+w.toFixed(1)+'</td><td>'+(r<=1?'奖励/弱群':'越冬')+'</td></tr>';}).join('');
+  const t=document.getElementById('ratioTable');if(!t)return;
+  const en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+  const rs=[1,1.5,2,2.5];t.innerHTML=rs.map(r=>{const f=r/(r+1),rho=densityFor(f),kg=10*rho,s=kg*f,w=kg-s;return '<tr><td>'+r.toFixed(1)+':1</td><td>'+(f*100).toFixed(1)+'%</td><td>'+s.toFixed(1)+'</td><td>'+w.toFixed(1)+'</td><td>'+(en?(r<=1?'Stimulation / weak colony':'Overwintering'):(r<=1?'奖励/弱群':'越冬'))+'</td></tr>';}).join('');
 }
 function __wsDrawChart(d,en){
   d=d&&typeof d==='object'?d:{};
@@ -281,8 +296,8 @@ function calcTool(opts){
   var gapTotal=d.gapTotal;
   if(gapPer>0){
     var g1='';
-    if(en){g1=' plan '+d.days+' days at '+d.daily+' L/colony/day needs '+(d.daily*d.days).toFixed(1)+' L/colony, but only '+fmtL(d.vol)+'/colony is prepared, a shortfall of <strong>'+fmtL(gapPer)+'/colony</strong> ('+fmtL(gapTotal)+' total). Increase feed, prepare more, or shorten the plan.';}
-    else{g1='计划 '+d.days+' 天按每日 '+d.daily+' L/群需糖浆 '+(d.daily*d.days).toFixed(1)+' L/群，当前仅备 '+fmtL(d.vol)+'/群，缺口 <strong>'+fmtL(gapPer)+'/群</strong>（合计 '+fmtL(gapTotal)+'）。请增加补饲量、延长备料或缩短计划天数。';}
+    if(en){g1=' plan '+d.days+' days at '+d.daily+' L/colony/day needs '+fmtL(d.planNeed)+'/colony, but only '+fmtL(d.vol)+'/colony is prepared, a shortfall of <strong>'+fmtL(gapPer)+'/colony</strong> ('+fmtL(gapTotal)+' total). Increase feed, prepare more, or shorten the plan.';}
+    else{g1='计划 '+d.days+' 天按每日 '+d.daily+' L/群需糖浆 '+fmtL(d.planNeed)+' /群，当前仅备 '+fmtL(d.vol)+'/群，缺口 <strong>'+fmtL(gapPer)+'/群</strong>（合计 '+fmtL(gapTotal)+'）。请增加补饲量、延长备料或缩短计划天数。';}
     html+='<div class="tip-box tip-warn" style="margin-top:8px;"><strong>'+(en?'Plan and supplies do not match:':'计划与备料不匹配：')+'</strong>'+g1+'</div>';
   } else if(gapPer<0){
     var g2='';
@@ -307,6 +322,7 @@ function calcTool(opts){
 }
 function resetForm(){['n','vol','ratio','price','daily','days'].forEach((id,i)=>document.getElementById(id).value=[10,6,2,6,0.4,7][i]);document.getElementById('rhoMeasured').value='';calcTool({saveHistory:false,sample:true});}
 fillRatioTable();renderHist(HIST_KEY);calcTool({saveHistory:false,sample:true});
+try{document.addEventListener('toolbox:langchange',function(){try{fillRatioTable();calcTool({saveHistory:false});}catch(e){}});}catch(e){}
 </script>
 
 <section class="deep-dive" data-deep-dive="1">

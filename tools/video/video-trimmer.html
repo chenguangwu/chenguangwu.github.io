@@ -437,11 +437,22 @@ function renderSegments() {
   let info = '';
   if (segments.length) {
     const total = segments.reduce((sum, s) => sum + (s.end - s.start), 0);
+    const sorted = [...segments].sort((a,b)=>a.start-b.start);
+    const merged = [];
+    sorted.forEach(function(s){
+      if(!merged.length || s.start > merged[merged.length-1].end) merged.push({start:s.start,end:s.end});
+      else merged[merged.length-1].end = Math.max(merged[merged.length-1].end, s.end);
+    });
+    const unique = merged.reduce((sum,m)=>sum+(m.end-m.start),0);
+    const hasOverlap = total - unique > 0.0005;
     info = `
       <p>片段数: <strong>${segments.length}</strong></p>
-      <p>总时长: <strong>${fmt(total)}</strong></p>
+      <p>总输出时长（各片段相加）: <strong>${fmt(total)}</strong></p>
+      <p>源视频唯一覆盖时长（合并重叠）: <strong>${fmt(unique)}</strong></p>
       <p>原始视频: <strong>${loadedDuration ? fmt(loadedDuration) : '-'}</strong></p>
-      <p>保留比例: <strong>${loadedDuration ? ((total / loadedDuration) * 100).toFixed(1) + '%' : '未加载视频'}</strong></p>
+      <p>输出/源时长比: <strong>${loadedDuration ? ((total / loadedDuration) * 100).toFixed(1) + '%' + (total > loadedDuration + 0.0005 ? '（超过 100%，因含重叠或重复片段）' : '') : '未加载视频'}</strong></p>
+      <p>唯一覆盖率: <strong>${loadedDuration ? ((unique / loadedDuration) * 100).toFixed(1) + '%' : '未加载视频'}</strong></p>
+      ${hasOverlap ? '<p style="color:var(--warning);">⚠ 检测到重叠/重复片段：输出总时长包含重复部分，源视频唯一覆盖率按合并后区间计算；不会自动删除您的片段安排。</p>' : ''}
     `;
   }
   document.getElementById('total-info').innerHTML = info;
@@ -467,7 +478,16 @@ function exportSegments() {
     text += `ffmpeg -i input.mp4 -ss ${fmt(s.start)} -to ${fmt(s.end)} -c copy clip_${i + 1}.mp4\n\n`;
   });
   const total = segments.reduce((sum, s) => sum + (s.end - s.start), 0);
-  text += `# 总时长: ${fmt(total)}\n`;
+  const merged = [];
+  sorted.forEach(function(s){
+    if(!merged.length || s.start > merged[merged.length-1].end) merged.push({start:s.start,end:s.end});
+    else merged[merged.length-1].end = Math.max(merged[merged.length-1].end, s.end);
+  });
+  const unique = merged.reduce((sum,m)=>sum+(m.end-m.start),0);
+  text += `# 输出总时长（各片段相加）: ${fmt(total)}\n`;
+  text += `# 源视频唯一覆盖时长（合并重叠）: ${fmt(unique)}\n`;
+  if(total - unique > 0.0005) text += `# 注意: 存在重叠/重复片段，输出总时长含重复部分；保留比例/输出比与源视频唯一覆盖率不同。\n`;
+  if(loadedDuration) text += `# 输出/源时长比: ${((total/loadedDuration)*100).toFixed(1)}% · 唯一覆盖率: ${((unique/loadedDuration)*100).toFixed(1)}%\n`;
   ToolBox.downloadText(`video-cuts-${Date.now()}.txt`, text);
 }
 

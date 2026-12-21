@@ -258,11 +258,6 @@
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="单项/总额 ×100%">Item/total ×100%</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">cost breakdown</td>
         </tr>
-        <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="人均分担">Per-person share</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="总额/分摊人数">Total/number of contributors</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">cost sharing</td>
-        </tr>
       </tbody>
     </table>
   </div>
@@ -326,6 +321,7 @@ function addItem(){
     ToolBox.showToast(i18nText('toast.msg924'), 'warning');
     return;
   }
+  __budgetInvalidateUndo();
   items.push({id:Date.now(), name:name, cat:cat, amt:Math.round(amt*100)/100});
   saveStorage();
   document.getElementById('newName').value = '';
@@ -335,6 +331,7 @@ function addItem(){
 }
 
 function delItem(id){
+  __budgetInvalidateUndo();
   items = items.filter(function(i){return i.id !== id;});
   saveStorage();
   render();
@@ -343,6 +340,7 @@ function delItem(id){
 function clearAll(){
   if(items.length === 0) return;
   if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all budget items?":"确认清空所有预算项目？"))) return;
+  __budgetInvalidateUndo();
   items = [];
   saveStorage();
   render();
@@ -351,9 +349,12 @@ function clearAll(){
 
 var UNDO_KEY = 'funeral_budget_planner_undo';
 function __budgetUndoBtn(show){ var b=document.getElementById('funeral-budget-undo-btn'); if(b) b.style.display=show?'inline-flex':'none'; }
+function __budgetInvalidateUndo(){ try{ localStorage.removeItem(UNDO_KEY); }catch(e){} __budgetUndoBtn(false); }
 function undoPreset(){
   var u=null; try{ u=JSON.parse(localStorage.getItem(UNDO_KEY)||'null'); }catch(e){}
   if(!u||!Array.isArray(u)){ ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No preset to undo':'没有可撤销的预设'),'info'); return; }
+  var enU=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  if(!confirm(enU?'Undo will replace the current budget list with the pre-preset snapshot and discard any later edits. Continue?':'撤销预设会用载入前的快照替换当前预算列表，载入后所做的修改将丢失。确定继续？')) return;
   items=u; saveStorage(); render(); localStorage.removeItem(UNDO_KEY); __budgetUndoBtn(false);
   ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Preset undone; previous budget restored':'已撤销预设，恢复原预算'),'info');
 }
