@@ -135,7 +135,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入测得值与参考标准值，求相对偏倚。">Compute relative bias (%) as (x − x_ref)/x_ref × 100% to evaluate the relative level of measurement deviation.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">相对偏倚% = (测得值x − 参考值x_ref) ÷ x_ref × 100；另输出绝对偏倚 = x − x_ref、测得值/参考值比值 = x ÷ max(x_ref, 1e−12)（防除零）。校验：测得值与参考值均为必填有效数值（必填校验壳拦截）。判据：偏倚% 为正表示结果偏高、为负偏低，绝对值越小说明与参考值越一致，比值恰为 1 时无偏。</div>
+      <div class="formula-eq">相对偏倚% = (测得值 x − 参考值 x_ref) ÷ x_ref × 100%；另输出绝对偏倚 = x − x_ref、测得值/参考值比值 = x ÷ x_ref（参考值不能为 0，也不再使用 max(x_ref, 1e−12) 截断负值或极小值）。校验：测得值与参考值均为必填有效有限数值，x_ref = 0 时拒绝并清空明细、图表且不写历史。符号约定：x_ref &gt; 0 时偏倚% 为正表示测得值偏高、为负偏低；x_ref &lt; 0 时正号表示测得值比参考值更接近 0，须结合参考值符号解释。本页只计算以参考值为分母的相对偏倚，不是以过程变差或公差为分母的 %GRR/P/T 指标，也不内置「&lt;10% 可接受」判据；比值恰为 1 时无偏。</div>
       <p class="formula-desc">输入测得值与参考标准值，求相对偏倚。</p>
     </div>
 
@@ -301,41 +301,55 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __biasReadRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+function __biasReadNum(id){var raw=__biasReadRaw(id);if(raw==='')return {empty:true,num:NaN};var v=Number(raw);return {empty:false,num:isFinite(v)?v:NaN};}
+function __biasValidate(){
+  var a=__biasReadNum('x'), b=__biasReadNum('xref');
+  if(a.empty||b.empty) return {msg:'请填写测得值 x 与参考值 x_ref 后再计算。'};
+  if(!isFinite(a.num)||!isFinite(b.num)) return {msg:'测得值与参考值须为合法数值。'};
+  if(b.num===0) return {msg:'参考值 x_ref 不能为 0（相对偏倚以参考值为分母）。'};
+  return {msg:'',x:a.num,xref:b.num,biasp:(a.num-b.num)/b.num*100,ratio:a.num/b.num};
+}
+function __biasFmt(x,n){if(!isFinite(x))return '—';if(Math.abs(x)<1e-12)return (0).toFixed(n);return x.toFixed(n);}
+function __biasClearAux(){['bias_percentTable','bpChart','bpTable'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});}
+function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['x', 'xref'],["测得值 x", "参考值 x_ref"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const x=num('x'),xref=num('xref');
-            const biasp=(x-xref)/xref*100;
-            const __g2=dataGrid([
-                [biasp.toFixed(2),'相对偏倚 (%)'],
-                [(x-xref).toFixed(4), '绝对偏倚'],
-                [(x/Math.max(xref,1e-12)).toFixed(5), '测量值与参考值之比'],
-                [(xref).toFixed(4), '参考值']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('x').value = '10.2';
-      document.getElementById('xref').value = '10';
-      calcTool();}
+  var v=__biasValidate();
+  if(v.msg){ToolBox.setResult('result','<p style="color:var(--danger)">'+v.msg+'</p>');__biasClearAux();return;}
+  var x=v.x,xref=v.xref;
+  var dir=xref>0?'（正号表示测得值高于参考值）':'（参考值为负：正号表示测得值比参考值更接近 0，方向解释须结合参考值符号）';
+  var __g2=dataGrid([
+    [v.biasp.toFixed(2),'相对偏倚 (%)'],
+    [(x-xref).toFixed(4),'绝对偏倚'],
+    [v.ratio.toFixed(5),'测得值/参考值之比 (x÷x_ref)'],
+    [xref.toFixed(4),'参考值'],
+    [dir,'方向说明']
+  ]);
+  ToolBox.setResult('result',__g2);
+}
+function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function resetForm(){document.getElementById('x').value = '10.2';document.getElementById('xref').value = '10';calcTool();}
 calcTool();
 
 function __bias_percentNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __bias_percentExtras(){
     function __bias_percentRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var x=num('x'),xref=num('xref');
-    var biasp=(x-xref)/xref*100;
-    if (!isFinite(__bias_percentNum('x')) || !isFinite(__bias_percentNum('xref'))) return;
+    var v=__biasValidate();
+    if(v.msg){ __biasClearAux(); return; }
+    var x=v.x,xref=v.xref,biasp=v.biasp;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#bias_percentTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['相对偏倚 (%)', biasp.toFixed(2)],
             ['绝对偏倚', (x-xref).toFixed(4)],
-            ['测量值与参考值之比', (x/Math.max(xref,1e-12)).toFixed(5)],
-            ['参考值', (xref).toFixed(4)],
+            ['测得值/参考值之比 (x÷x_ref)', v.ratio.toFixed(5)],
+            ['参考值', xref.toFixed(4)],
         ]
     });
     TBKit.history.record({x:__bias_percentRaw('x'), xref:__bias_percentRaw('xref'), biasp:biasp});
-    function __bias_percentRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
+    function __bias_percentRestore(rec){for(var k in rec){if(k==='biasp')continue;var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#bias_percentHist',function(rec){ __bias_percentRestore(rec); calcTool(); });
     TBKit.util.diffBox('#bias_percentDiff',['biasp']);
 }
@@ -400,29 +414,31 @@ else document.addEventListener('DOMContentLoaded', __bias_percentBoot);
 </section>
 <script>
 function __bpSweep(){
-  var x=num('x'), xr=num('xref');
-  if(!isFinite(x)||!isFinite(xr)||Math.abs(xr)<1e-12)return null;
-  var labels=[],data=[],rows=[];
+  var v=__biasValidate();
+  if(v.msg) return null;
+  var x=v.x,xr=v.xref,labels=[],data=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var i=0;i<mults.length;i++){
     var rr=xr*mults[i], pct=(x-rr)/rr*100;
-    labels.push((Math.round(rr*1000)/1000).toFixed(3));
-    data.push(Math.round(pct*1000)/1000);
-    rows.push([(Math.round(rr*1000)/1000).toFixed(3), (Math.round((x-rr)*10000)/10000).toFixed(4), (Math.round(pct*1000)/1000).toFixed(3)]);
+    labels.push(rr.toFixed(3));
+    data.push(pct);
+    rows.push([rr.toFixed(3), (x-rr).toFixed(4), pct.toFixed(3)]);
   }
   return {labels:labels,data:data,rows:rows};
 }
 function __bpChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__bpSweep(); if(!s)return;
+  var s=__bpSweep(); var c=document.getElementById('bpChart');
+  if(!s){if(c)c.innerHTML='';return;}
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  TBKit.chart.line('#bpChart',{title:en?'Relative Bias vs Reference Value (Bias% = (x − x_ref)/x_ref)':'相对偏倚随参考值变化 (Bias% = (x − x_ref)/x_ref)',labels:s.labels,series:[{name:en?'Bias (%)':'相对偏倚 (%)',data:s.data}]});
+  TBKit.chart.line('#bpChart',{title:en?'Relative bias vs reference value':'相对偏倚随参考值变化',labels:s.labels,series:[{name:en?'Relative bias (%)':'相对偏倚 (%)',data:s.data}]});
 }
 function __bpTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__bpSweep(); if(!s)return;
+  var s=__bpSweep(); var t=document.getElementById('bpTable');
+  if(!s){if(t)t.innerHTML='';return;}
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  TBKit.matrix.table('#bpTable',{head:en?['Reference x_ref','Absolute bias','Bias (%)']:['参考值 x_ref','绝对偏倚','相对偏倚 (%)'],rows:s.rows});
+  TBKit.matrix.table('#bpTable',{head:en?['Reference value','Absolute bias','Relative bias (%)']:['参考值','绝对偏倚','相对偏倚 (%)'],rows:s.rows});
 }
 
 function __bpShow(which){

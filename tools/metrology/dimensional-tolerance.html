@@ -246,22 +246,41 @@
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __dtolRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+function __dtolRead(id){var raw=__dtolRaw(id);if(raw==='')return {empty:true,num:NaN};var v=Number(raw);return {empty:false,num:isFinite(v)?v:NaN};}
+function __dtolParse(){
+  var rn=__dtolRead('nom'), re=__dtolRead('es'), ri=__dtolRead('ei');
+  if(rn.empty||re.empty||ri.empty) return {msg:'请填写基本尺寸 nom、上偏差 ES 与下偏差 EI 后再计算。'};
+  if(!isFinite(rn.num)||!isFinite(re.num)||!isFinite(ri.num)) return {msg:'基本尺寸与上下偏差须为合法数值。'};
+  if(!(rn.num>0)) return {msg:'⚠ 基本尺寸须大于 0，且上偏差 ES 不能小于下偏差 EI。'};
+  if(re.num<ri.num) return {msg:'⚠ 基本尺寸须大于 0，且上偏差 ES 不能小于下偏差 EI。'};
+  return {msg:'',nom:rn.num,es:re.num,ei:ri.num};
+}
+function __dtolFmt(x){
+  if(!isFinite(x)) return '—';
+  if(Math.abs(x)<1e-12) return '0';
+  var d=Math.min(8,Math.max(3,Math.ceil(-Math.log10(Math.abs(x)))+3));
+  d=Math.min(8,Math.max(d,Math.ceil(-Math.log10(Math.abs(x)))+2));
+  return x.toFixed(8).replace(/\.?0+$/,'');
+}
+function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __dtolClearAux(){
+  ['dimensional_toleranceTable','dtolChart','dtolTable'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+}
 function calcTool(){
-            if(!isFinite(__dimensional_toleranceNum('nom')) || !isFinite(__dimensional_toleranceNum('es')) || !isFinite(__dimensional_toleranceNum('ei'))){
-                ToolBox.setResult('result','<p style="color:var(--text-muted);">请填写基本尺寸 nom、上偏差 ES 与下偏差 EI 后再计算。</p>');
-                var __t=document.getElementById('dimensional_toleranceTable'); if(__t) __t.innerHTML='';
-                return;
-            }
-            const n=num('nom'),es=num('es'),ei=num('ei');
-            if(!(n>0)||es<ei){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 基本尺寸须大于 0，且上偏差 ES 不能小于下偏差 EI。</p>');return;}
-            const __g1=dataGrid([
-                [(es-ei).toFixed(3),'公差 (mm)'],
-                [(n+es).toFixed(3),'最大极限尺寸 (mm)'],
-                [(n+ei).toFixed(3),'最小极限尺寸 (mm)'],
-                [((es+ei)/2).toFixed(3), '公差带中心偏差 (mm)'],
-                [(n+(es+ei)/2).toFixed(3), '公差带中值尺寸 (mm)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+  var v=__dtolParse();
+  if(v.msg){ToolBox.setResult('result','<p style="color:var(--danger)">'+v.msg+'</p>');__dtolClearAux();return;}
+  var n=v.nom,es=v.es,ei=v.ei;
+  var __g1=dataGrid([
+    [__dtolFmt(es-ei),'公差 (mm)'],
+    [__dtolFmt(n+es),'最大极限尺寸 (mm)'],
+    [__dtolFmt(n+ei),'最小极限尺寸 (mm)'],
+    [__dtolFmt((es+ei)/2),'公差带中心偏差 (mm)'],
+    [__dtolFmt(n+(es+ei)/2),'公差带中值尺寸 (mm)']
+  ]);
+  ToolBox.setResult('result',__g1);
+}
+function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function resetForm(){document.getElementById('nom').value = '50';
       document.getElementById('es').value = '0.025';
       document.getElementById('ei').value = '0.0';
@@ -272,21 +291,21 @@ function __dimensional_toleranceNum(id){var e=document.getElementById(id);var v=
 function __dimensional_toleranceExtras(){
     function __dimensional_toleranceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var n=num('nom'),es=num('es'),ei=num('ei');
-    if (!isFinite(__dimensional_toleranceNum('nom')) || !isFinite(__dimensional_toleranceNum('es')) || !isFinite(__dimensional_toleranceNum('ei'))) return;
-    if(!(n>0)||es<ei){ var __tt=document.getElementById('dimensional_toleranceTable'); if(__tt) __tt.innerHTML=''; return; }
+    var v=__dtolParse();
+    if(v.msg){ __dtolClearAux(); return; }
+    var n=v.nom,es=v.es,ei=v.ei;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#dimensional_toleranceTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['公差 (mm)', (es-ei).toFixed(3)],
-            ['最大极限尺寸 (mm)', (n+es).toFixed(3)],
-            ['最小极限尺寸 (mm)', (n+ei).toFixed(3)],
-            ['公差带中心偏差 (mm)', ((es+ei)/2).toFixed(3)],
-            ['公差带中值尺寸 (mm)', (n+(es+ei)/2).toFixed(3)],
+            ['公差 (mm)', __dtolFmt(es-ei)],
+            ['最大极限尺寸 (mm)', __dtolFmt(n+es)],
+            ['最小极限尺寸 (mm)', __dtolFmt(n+ei)],
+            ['公差带中心偏差 (mm)', __dtolFmt((es+ei)/2)],
+            ['公差带中值尺寸 (mm)', __dtolFmt(n+(es+ei)/2)],
         ]
     });
-    TBKit.history.record({nom:__dimensional_toleranceRaw('nom'), es:__dimensional_toleranceRaw('es'), ei:__dimensional_toleranceRaw('ei'), n:n});
+    TBKit.history.record({nom:__dimensional_toleranceRaw('nom'), es:__dimensional_toleranceRaw('es'), ei:__dimensional_toleranceRaw('ei'), n:v.nom});
     function __dimensional_toleranceRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#dimensional_toleranceHist',function(rec){ __dimensional_toleranceRestore(rec); calcTool(); });
     TBKit.util.diffBox('#dimensional_toleranceDiff',['n']);
@@ -300,7 +319,7 @@ function __dimensional_tolerancePresets(){
     TBKit.preset.bar('#dimensional_tolerancePresets',[
         {label:'默认',labelEn:'Default',values:{nom:'50', es:'0.025', ei:'0.0'}},
         {label:'示例 2×',labelEn:'Example 2×',values:{nom:'100', es:'0.05', ei:'0'}},
-        {label:'示例 0.5×',labelEn:'Example 0.5×',values:{nom:'25', es:'0.0125', ei:'0'}},
+        {label:'精密示例',labelEn:'Precision example',values:{nom:'25', es:'0.0125', ei:'0'}},
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
@@ -352,28 +371,28 @@ else document.addEventListener('DOMContentLoaded', __dimensional_toleranceBoot);
 </section>
 <script>
 function __dtolSweep(){
-  var n=num('nom'), es=num('es'), ei=num('ei');
-  if(!isFinite(n)||!isFinite(es)||!isFinite(ei))return null;
-  var base=Math.abs(es)>1e-12?es:0.025;
-  var labels=[],d1=[],d2=[],rows=[];
-  var mults=[1,0.75,0.5,0.25,0,-0.5,-1];
-  for(var i=0;i<mults.length;i++){
-    var e=base*mults[i], tol=es-e, mid=n+(es+e)/2;
-    labels.push((Math.round(e*10000)/10000).toFixed(4));
-    d1.push(Math.round(tol*10000)/10000); d2.push(Math.round(mid*1000)/1000);
-    rows.push([(Math.round(e*10000)/10000).toFixed(4), (Math.round(tol*10000)/10000).toFixed(4), (Math.round(mid*1000)/1000).toFixed(3)]);
+  var v=__dtolParse();
+  if(v.msg) return null;
+  var labels=[],d1=[],d2=[],rows=[],step=(v.es-v.ei)/4;
+  for(var i=0;i<=4;i++){
+    var e=v.ei+step*i, tol=v.es-e, mid=v.nom+(v.es+e)/2;
+    labels.push(__dtolFmt(e));
+    d1.push(Math.round(tol*1e8)/1e8); d2.push(Math.round(mid*1e8)/1e8);
+    rows.push([__dtolFmt(e), __dtolFmt(tol), __dtolFmt(mid)]);
   }
   return {labels:labels,d1:d1,d2:d2,rows:rows};
 }
 function __dtolChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__dtolSweep(); if(!s)return;
+  var s=__dtolSweep(); var c=document.getElementById('dtolChart');
+  if(!s){if(c)c.innerHTML='';return;}
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  TBKit.chart.line('#dtolChart',{title:en?'Tolerance vs Lower Deviation (T = es − ei)':'公差随下偏差变化 (T = es − ei)',labels:s.labels,series:[{name:en?'Tolerance (mm)':'公差 (mm)',data:s.d1},{name:en?'Median size (mm)':'公差带中值 (mm)',data:s.d2}]});
+  TBKit.chart.line('#dtolChart',{title:en?'Tolerance and median size across valid lower deviation range (T = es − ei)':'有效下偏差范围内公差与公差带中值 (T = es − ei)',labels:s.labels,series:[{name:en?'Tolerance (mm)':'公差 (mm)',data:s.d1},{name:en?'Median size (mm)':'公差带中值 (mm)',data:s.d2}]});
 }
 function __dtolTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__dtolSweep(); if(!s)return;
+  var s=__dtolSweep(); var t=document.getElementById('dtolTable');
+  if(!s){if(t)t.innerHTML='';return;}
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   TBKit.matrix.table('#dtolTable',{head:en?['Lower deviation ei (mm)','Tolerance (mm)','Median size (mm)']:['下偏差 ei (mm)','公差 (mm)','公差带中值 (mm)'],rows:s.rows});
 }

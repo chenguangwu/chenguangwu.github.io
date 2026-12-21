@@ -195,9 +195,9 @@ const CASES = [
       "xref": "42"
     },
     "expect": [
-      "量值与参考值之比 42.0000 参考值"
+      "相对偏倚 (%) 0.0000 绝对偏倚 1.00000 测得值/参考值之比 (x÷x_ref) 42.0000 参考值"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\",\"xref\":\"42\"}，输出区含「量值与参考值之比 42.0000 参考值」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\",\"xref\":\"42\"}，输出区含「相对偏倚 (%) 0.0000 绝对偏倚 1.00000 测得值/参考值之比 (x÷x_ref) 42.0000 参考值」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "metrology/calibration-uncertainty",
@@ -218,9 +218,9 @@ const CASES = [
       "ei": "42"
     },
     "expect": [
-      "42\n42\n42\n0.000 公差 (mm) 84.000"
+      "0 公差 (mm) 84 最大极限尺寸 (mm) 84 最小极限尺寸 (mm) 42"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"nom\":\"42\",\"es\":\"42\",\"ei\":\"42\"}，输出区含「42\n42\n42\n0.000 公差 (mm) 84.000」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"nom\":\"42\",\"es\":\"42\",\"ei\":\"42\"}，输出区含「0 公差 (mm) 84 最大极限尺寸 (mm) 84 最小极限尺寸 (mm) 42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "metrology/combined-uncertainty",
@@ -240,9 +240,9 @@ const CASES = [
       "dt": "42"
     },
     "expect": [
-      "单位/Δt) 0.0000 总漂移量 1"
+      "0.0000 漂移率 (测量单位/天) 0.0000 总漂移量 不适用（零漂移） 单位漂移所需时间（天）"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"x1\":\"42\",\"x2\":\"42\",\"dt\":\"42\"}，输出区含「单位/Δt) 0.0000 总漂移量 1」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"x1\":\"42\",\"x2\":\"42\",\"dt\":\"42\"}，输出区含「0.0000 漂移率 (测量单位/天) 0.0000 总漂移量 不适用（零漂移） 单位漂移所需时间（天）」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "metrology/effective-dof-welch",
@@ -343,9 +343,9 @@ const CASES = [
       "lc": "42"
     },
     "expect": [
-      "限误差 (±) -21.0000 下限 0.023810 分度值倒数 10.500"
+      "21 读数极限误差 (±，半分度 lc/2) -21 下限 0.023810 分度值倒数 5.25 极限误差的四分之一（lc÷8） 31.5 分度值的四分之三（3lc/4） 63 1.5 倍分度值"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"lc\":\"42\"}，输出区含「限误差 (±) -21.0000 下限 0.023810 分度值倒数 10.50…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"lc\":\"42\"}，输出区含「21 读数极限误差 (±，半分度 lc/2) -21 下限 0.023810 分度值倒数 5.25 极限误差的四分之一（lc÷8） 31.5 分度值的四分之三（3lc/4） 63 1.5 倍分度值」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "metrology/ndc-number",
@@ -582,6 +582,26 @@ const CASES = [
   { slug: "metrology/guard-band-95", inputs: { U: "0.5" }, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/detector-139.html','utf8');var ok=h.indexOf('OIML D10:2007')>=0&&h.indexOf('ILAC-G24:2022')>=0&&h.indexOf('ILAC-G8')>=0&&h.indexOf('ISO/IEC 17025')>=0&&h.indexOf('未规定统一的 6/12')>=0&&h.indexOf('不等同于合格判定')>=0&&h.indexOf('为什么不能直接用固定系数定周期')>=0;document.getElementById('__tbProbe').textContent='TB769 '+((ok)?'OK':'BAD');"], expect: ["TB769 OK"], ref: "第769批：校准周期页明确 OIML D10:2007 / ILAC-G24:2022 未规定固定 6/12 基础周期与系数，距上次校准≥示例周期仅为示例提醒、不等同合格判定，并指向 ILAC-G8 / ISO/IEC 17025 决策规则。" },
   { slug: "metrology/flatness-deviation", inputs: { hmax: "0.018", hmin: "-0.012" }, clicks: ["var h1=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/flatness-deviation.html','utf8');var h2=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/roundness-deviation.html','utf8');var ok=h1.indexOf('ISO 12781')>=0&&h1.indexOf('随高度零点平移而变')>=0&&h1.indexOf('非标准公差等级')>=0&&h1.indexOf('测点极差近似（非严格最小区域法）')>=0&&h2.indexOf('ISO 12181')>=0&&h2.indexOf('非 ISO 12181 参数')>=0&&h2.indexOf('非标准公差等级')>=0&&h2.indexOf('测点极差近似（非严格最小区域圆评定）')>=0;document.getElementById('__tbProbe').textContent='TB770 '+((ok)?'OK':'BAD');"], expect: ["TB770 OK"], ref: "第770批：平面度/圆度页明确仅极差近似、ppm 为演示口径且平面度随零点平移、等级表为经验示例非标准等级，并补充 ISO 12781 / ISO 12181 严格评定与滤波取样要求。" },
   { slug: "metrology/ndc-number", inputs: { PV: "6.5", GRR: "0.8" }, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/ndc-number.html','utf8')+globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/grr-percent.html','utf8')+globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/precision-tolerance-ratio.html','utf8');var ok=h.indexOf('AIAG MSA 第4版惯例')>=0&&h.indexOf('向下取整/截去小数')>=0&&h.indexOf('NDC 2–4')>=0&&h.indexOf('实为 P/T 比/%Tolerance')>=0&&h.indexOf('总变异 TV=√(GRR²+PV²)')>=0&&h.indexOf('PTR&lt;0.10（&lt;10%）可接受')>=0&&h.indexOf('不能与公差口径混用')>=0;document.getElementById('__tbProbe').textContent='TB771 '+((ok)?'OK':'BAD');"], expect: ["TB771 OK"], ref: "第771批：NDC/GRR/PTR 三页补全 AIAG MSA 4th 口径：NDC 向下取整与 2–4 有条件、GRR 公差口径实为 P/T 非 %SV、PTR 阈值统一为 <0.10/0.10–0.30/>0.30 并声明行业适用边界。" },
+  // ---- metrology 二次真实复核（第??批）：精度、无效态清理、零分母、零漂移、负参考值 ----
+  { slug: "metrology/dimensional-tolerance", inputs: { nom: "25", es: "0.0004", ei: "0" }, expect: ["0.0004 公差 (mm)", "25.0004 最大极限尺寸 (mm)", "0.0004 公差带中心偏差 (mm)"], ref: "高精度偏差 0.0004 mm 不得被 toFixed(3) 吞成 0.000；按输入精度显示。" },
+  { slug: "metrology/dimensional-tolerance", inputs: { nom: "50", es: "-0.01", ei: "0.01" }, expect: ["⚠ 基本尺寸须大于 0，且上偏差 ES 不能小于下偏差 EI。"], ref: "ES<EI 主结果拒绝。" },
+  { slug: "metrology/dimensional-tolerance", inputs: { nom: "50", es: "-0.01", ei: "0.01" }, clicks: ["document.getElementById('dtolChart').innerHTML='OLD';document.getElementById('dtolTable').innerHTML='OLD';calcTool();var c=document.getElementById('dtolChart').innerHTML===''&&document.getElementById('dtolTable').innerHTML===''&&document.getElementById('result').innerHTML.indexOf('上偏差 ES 不能小于下偏差 EI')>=0;document.getElementById('__tbProbe').textContent='DTOLCLEAR '+(c?'OK':'BAD');"], expect: ["DTOLCLEAR OK"], ref: "无效 ES<EI 时扫描图/扫描表必须清空，不能保留旧图或重绘。" },
+  { slug: "metrology/least-count-error", inputs: { lc: "0.0001" }, expect: ["0.00005 读数极限误差", "0.0000125 极限误差的四分之一"], ref: "极限误差=lc/2=0.00005；其四分之一=lc/8=0.0000125（旧版错算 lc×0.25=0.000025 且四位小数吞精度）。" },
+  { slug: "metrology/least-count-error", inputs: { lc: "0" }, expect: ["分度值须大于 0。"], ref: "lc=0 必须拒绝，不得绘制明细/图表或写历史。" },
+  { slug: "metrology/least-count-error", inputs: { lc: "0.01" }, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/least-count-error.html','utf8');var ok=h.indexOf('lc*0.25')<0&&h.indexOf('lc÷8')>=0&&h.indexOf('质量单位')>=0&&h.indexOf('分辨力')>=0&&h.indexOf('最大允许误差')>=0;document.getElementById('__tbProbe').textContent='LCE '+(ok?'OK':'BAD');"], expect: ["LCE OK"], ref: "源码守卫：移除 lc×0.25 错式，补 lc÷8、质量单位区分、分辨力与最大允许误差说明。" },
+  { slug: "metrology/drift-rate", inputs: { x1: "42", x2: "42", dt: "42" }, expect: ["不适用（零漂移）", "0.0000 漂移率 (测量单位/天)"], ref: "零漂移时单位漂移所需时间为不适用，不再用 drift||1 伪造 1 天。" },
+  { slug: "metrology/drift-rate", inputs: { x1: "10", x2: "12", dt: "0" }, expect: ["时间间隔 Δt 须大于 0（天）。"], ref: "Δt=0 必须拒绝并清空明细/图表，不得写无效历史。" },
+  { slug: "metrology/drift-rate", inputs: { x1: "10", x2: "12", dt: "-3" }, expect: ["时间间隔 Δt 须大于 0（天）。"], ref: "负 Δt 必须拒绝。" },
+  { slug: "metrology/drift-rate", inputs: { x1: "0", x2: "0.001", dt: "1000" }, expect: ["0.000001000 漂移率", "1000000.0000 单位漂移所需时间"], ref: "极小非零漂移率 1e-6 单位/天不得被四位小数显示成 0.0000。" },
+  { slug: "metrology/bias-percent", inputs: { x: "-9", xref: "-10" }, expect: ["-10.00 相对偏倚", "0.90000 测得值/参考值之比"], ref: "负参考值：(-9+10)/(-10)×100=-10.00%，比值 -9/-10=0.90000，不能用 max(xref,1e-12) 放大成 -9e12。" },
+  { slug: "metrology/bias-percent", inputs: { x: "10", xref: "0" }, expect: ["参考值 x_ref 不能为 0"], ref: "零参考值必须拒绝并清空明细/图表，不得产生 Infinity 或无效历史。" },
+  { slug: "metrology/bias-percent", inputs: { x: "-9", xref: "-10" }, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/bias-percent.html','utf8');var ok=h.indexOf('Math.max(xref,1e-12)')<0&&h.indexOf('不是以过程变差或公差为分母')>=0&&h.indexOf('不内置「&lt;10% 可接受」判据')>=0&&h.indexOf('参考值为负')>=0;document.getElementById('__tbProbe').textContent='BIAS '+(ok?'OK':'BAD');"], expect: ["BIAS OK"], ref: "源码守卫：去除 max 截断、区分参考值偏倚与过程变差/公差口径、移除 <10% 套用判据。" },
+  { slug: "metrology/guard-band-95", inputs: { kind: "u", U: "0.5" }, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/guard-band-95.html','utf8');var ok=h.indexOf('防误收')<0&&h.indexOf('≤2.5% shared risk')<0&&h.indexOf('保护带 = 规格限 − 接收限')>=0&&h.indexOf('不计算误判率或合格性')>=0;document.getElementById('__tbProbe').textContent='GB95 '+(ok?'OK':'BAD');"], expect: ["GB95 OK"], ref: "源码守卫：参考表不再写 U=2u_c 防误收或 shared-risk ≤2.5%，与正文不推断决策规则/风险水平的口径一致。" },
+  { slug: "metrology/std-dev-type-a", inputs: { s: "1", n: "4" }, expect: ["0.5000 A 类标准不确定度 u_A"], ref: "n=4 最小合法示例：u_A=1/2=0.5000。" },
+  { slug: "metrology/std-dev-type-a", inputs: { s: "2", n: "9" }, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/std-dev-type-a.html','utf8');var ok=h.indexOf(\"n:'4.5'\")<0&&h.indexOf(\"n:'4'\")>=0&&h.indexOf('function __sdaSweep(){\\n  var v=__tbValidate();')>=0;document.getElementById('__tbProbe').textContent='SDA '+(ok?'OK':'BAD');"], expect: ["SDA OK"], ref: "源码守卫：移除 n=4.5 非法预设；扫描改用 __tbValidate 并在无效时清空图表/数据表。" },
+  { slug: "metrology/type-b-uncertainty", inputs: { a: "0", k: "1.732" }, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metrology/type-b-uncertainty.html','utf8');var ok=h.indexOf(\"a>0?((a/k)/a*100).toFixed(2):'—'\")>=0&&h.indexOf(\"['占比 (%)', ((a/k)/a*100).toFixed(2)]\")<0;document.getElementById('__tbProbe').textContent='TB0 '+(ok?'OK':'BAD');"], expect: ["TB0 OK"], ref: "源码守卫：a=0 时动态明细占比也必须是 —，不能出现 0/0=NaN。" },
+  { slug: "metrology/detector-139", inputs: { v1: "3", v2: "3", v3: "3", v4: "12" }, expect: ["提示：距上次校准已超出示例周期"], ref: "复核：固定系数仅示例，12 个月边界仍给出超期参考提示。" }
+
 ];
 
 

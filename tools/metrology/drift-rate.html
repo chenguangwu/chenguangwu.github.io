@@ -135,7 +135,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入前后测得值与时间间隔，求漂移率。">Compute drift rate as (x₂ − x₁)/Δt from two readings and the elapsed time to assess instrument stability during periodic verification.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">仪器漂移率：drift = (末次值 x₂ − 初始值 x₁) ÷ 时间间隔 Δt（每天）；联动卡：总漂移量 = x₂ − x₁、单位漂移所需时间 = 1 ÷ (|drift| 或 1)。校验：x₁、x₂、Δt 三项非空合法数值守卫。判据：无固定分级，漂移率保留 4 位小数，绝对值越小仪器越稳定。</div>
+      <div class="formula-eq">仪器漂移率：drift = (末次值 x₂ − 初始值 x₁) ÷ 时间间隔 Δt（Δt 须为大于 0 的天数）；输出漂移率以「测量单位/天」标注，联动卡：总漂移量 = x₂ − x₁、单位漂移所需时间 = 1 ÷ |drift|（零漂移时不适用，显示「—/不适用」）。校验：x₁、x₂ 与 Δt 须为合法数值，Δt 必须大于 0；无效时清空明细与图表且不写历史。显示：一般保留 4 位小数，极小非零值按有效位显示，避免被舍入成 0。判据：无固定分级，漂移率绝对值越小仪器越稳定。</div>
       <p class="formula-desc">输入前后测得值与时间间隔，求漂移率。</p>
     </div>
 
@@ -305,40 +305,60 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __driftReadRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+function __driftReadNum(id){var raw=__driftReadRaw(id);if(raw==='')return {empty:true,num:NaN};var v=Number(raw);return {empty:false,num:isFinite(v)?v:NaN};}
+function __driftValidate(){
+  var a=__driftReadNum('x1'), b=__driftReadNum('x2'), c=__driftReadNum('dt');
+  if(a.empty||b.empty||c.empty) return {msg:'请填写初始值 x₁、末次值 x₂ 与时间间隔 Δt（天）。'};
+  if(!isFinite(a.num)||!isFinite(b.num)||!isFinite(c.num)) return {msg:'初始值、末次值与时间间隔须为合法数值。'};
+  if(c.num<=0) return {msg:'时间间隔 Δt 须大于 0（天）。'};
+  return {msg:'',x1:a.num,x2:b.num,dt:c.num,drift:(b.num-a.num)/c.num};
+}
+function __driftFmt(x){
+  if(!isFinite(x))return '—';
+  if(Math.abs(x)<1e-12)return '0.0000';
+  var ax=Math.abs(x);
+  if(ax>=1e-4)return x.toFixed(4);
+  var d=Math.min(10,Math.ceil(-Math.log10(ax))+3);
+  return x.toFixed(d);
+}
+function __driftTimeFmt(x){return isFinite(x)?__driftFmt(x):'—';}
+function __driftClearAux(){['drift_rateTable','drChart','drTable'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});}
+function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['x1', 'x2', 'dt'],["初始值 x₁", "末次值 x₂", "时间间隔 Δt (天)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const x1=num('x1'),x2=num('x2'),dt=num('dt');
-            const drift=(x2-x1)/dt;
-            const __g2=dataGrid([
-                [drift.toFixed(4),'漂移率 (单位/Δt)'],
-                [(x2-x1).toFixed(4), '总漂移量'],
-                [(1/Math.abs(drift||1)).toFixed(4), '单位漂移所需时间']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('x1').value = '10';
-      document.getElementById('x2').value = '10.5';
-      document.getElementById('dt').value = '30';
-      calcTool();}
+  var v=__driftValidate();
+  if(v.msg){ToolBox.setResult('result','<p style="color:var(--danger)">'+v.msg+'</p>');__driftClearAux();return;}
+  var x1=v.x1,x2=v.x2,dt=v.dt,drift=v.drift;
+  var tUnit=drift!==0?__driftFmt(1/Math.abs(drift)):'不适用（零漂移）';
+  var __g2=dataGrid([
+    [__driftFmt(drift),'漂移率 (测量单位/天)'],
+    [__driftFmt(x2-x1),'总漂移量'],
+    [tUnit,'单位漂移所需时间（天）']
+  ]);
+  ToolBox.setResult('result',__g2);
+}
+function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function resetForm(){document.getElementById('x1').value = '10';document.getElementById('x2').value = '10.5';document.getElementById('dt').value = '30';calcTool();}
 calcTool();
 
 function __drift_rateNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __drift_rateExtras(){
     function __drift_rateRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var x1=num('x1'),x2=num('x2'),dt=num('dt');
-    var drift=(x2-x1)/dt;
-    if (!isFinite(__drift_rateNum('x1')) || !isFinite(__drift_rateNum('x2')) || !isFinite(__drift_rateNum('dt'))) return;
+    var v=__driftValidate();
+    if(v.msg){ __driftClearAux(); return; }
+    var x1=v.x1,x2=v.x2,dt=v.dt,drift=v.drift;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#drift_rateTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['漂移率 (单位/Δt)', drift.toFixed(4)],
-            ['总漂移量', (x2-x1).toFixed(4)],
-            ['单位漂移所需时间', (1/Math.abs(drift||1)).toFixed(4)],
+            ['漂移率 (测量单位/天)', __driftFmt(drift)],
+            ['总漂移量', __driftFmt(x2-x1)],
+            ['单位漂移所需时间（天）', drift!==0?__driftFmt(1/Math.abs(drift)):(en?'N/A (zero drift)':'不适用（零漂移）')],
         ]
     });
     TBKit.history.record({x1:__drift_rateRaw('x1'), x2:__drift_rateRaw('x2'), dt:__drift_rateRaw('dt'), drift:drift});
-    function __drift_rateRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
+    function __drift_rateRestore(rec){for(var k in rec){if(k==='drift')continue;var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#drift_rateHist',function(rec){ __drift_rateRestore(rec); calcTool(); });
     TBKit.util.diffBox('#drift_rateDiff',['drift']);
 }
@@ -403,29 +423,31 @@ else document.addEventListener('DOMContentLoaded', __drift_rateBoot);
 </section>
 <script>
 function __drSweep(){
-  var x1=num('x1'), x2=num('x2'), dt=num('dt');
-  if(!isFinite(x1)||!isFinite(x2)||!isFinite(dt)||dt<=0)return null;
-  var labels=[],data=[],rows=[];
+  var v=__driftValidate();
+  if(v.msg) return null;
+  var x1=v.x1,x2=v.x2,dt=v.dt,labels=[],data=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var i=0;i<mults.length;i++){
     var tt=dt*mults[i], d=(x2-x1)/tt;
-    labels.push((Math.round(tt*100)/100).toFixed(2));
-    data.push(Math.round(d*100000)/100000);
-    rows.push([(Math.round(tt*100)/100).toFixed(2), (Math.round(d*100000)/100000).toFixed(5), (Math.round((x2-x1)*10000)/10000).toFixed(4)]);
+    labels.push(__driftFmt(tt));
+    data.push(d);
+    rows.push([__driftFmt(tt), __driftFmt(d), __driftFmt(x2-x1)]);
   }
   return {labels:labels,data:data,rows:rows};
 }
 function __drChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__drSweep(); if(!s)return;
+  var s=__drSweep(); var c=document.getElementById('drChart');
+  if(!s){if(c)c.innerHTML='';return;}
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  TBKit.chart.line('#drChart',{title:en?'Drift Rate vs Time Interval (drift = (x₂ − x₁)/Δt)':'漂移率随时间间隔变化 (drift = (x₂ − x₁)/Δt)',labels:s.labels,series:[{name:en?'Drift rate':'漂移率',data:s.data}]});
+  TBKit.chart.line('#drChart',{title:en?'Drift rate vs time interval (measured unit/day)':'漂移率随时间间隔变化（测量单位/天）',labels:s.labels,series:[{name:en?'Drift rate':'漂移率',data:s.data}]});
 }
 function __drTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__drSweep(); if(!s)return;
+  var s=__drSweep(); var t=document.getElementById('drTable');
+  if(!s){if(t)t.innerHTML='';return;}
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  TBKit.matrix.table('#drTable',{head:en?['Interval Δt','Drift rate','Total drift']:['时间间隔 Δt','漂移率','总漂移量'],rows:s.rows});
+  TBKit.matrix.table('#drTable',{head:en?['Interval (day)','Drift rate (unit/day)','Total drift']:['时间间隔 (天)','漂移率 (测量单位/天)','总漂移量'],rows:s.rows});
 }
 
 function __drShow(which){

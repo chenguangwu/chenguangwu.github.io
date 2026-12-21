@@ -142,7 +142,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="读数误差约 ± 分度值/2。">Estimate the reading error introduced by ±half of the least count for instruments such as vernier calipers and micrometers.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">分度值极限误差（本页代码口径）：极限误差 = ±分度值÷2（读数按半分度估读）；联动量：下限 = −分度值÷2、分度值倒数 = 1÷max(分度值,10⁻¹²)、1/4 分度 = ×0.25、3/4 分度 = ×0.75、1.5 倍分度 = ×1.5。校验：空值即提示，须大于 0。判据：无固定分级，附常用量具分度值对照——钢直尺 0.5、游标卡尺 0.02、千分尺 0.01、电子天平 0.0001。</div>
+      <div class="formula-eq">分度值极限误差（本页代码口径）：极限误差 = ±分度值÷2（读数按半分度估读）；联动量：下限 = −分度值÷2、分度值倒数 = 1÷max(分度值,10⁻¹²)、极限误差的四分之一 = lc÷8（因为极限误差 = lc/2）、3/4 分度 = ×0.75、1.5 倍分度 = ×1.5。注意：半分度模型只是读数规则估算，不等于器具最大允许误差。校验：空值即提示，须大于 0。判据：无固定分级，附常用量具分度值对照——钢直尺 0.5、游标卡尺 0.02、千分尺 0.01、电子天平 0.0001。</div>
       <p class="formula-desc">读数误差约 ± 分度值/2。</p>
     </div>
 
@@ -212,7 +212,7 @@
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
         <li>目视估读通常 ±0.5 分度。</li>
-        <li>数显量具无此误差。</li>
+        <li>数显量具通常没有指针估读误差，但仍有有限分辨力（最小显示位）带来的不确定度，应按分辨力另行评定 B 类分量。</li>
       </ul>
     </div>
   </div>
@@ -252,66 +252,84 @@
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __lceRead(){var e=document.getElementById('lc');var raw=e?String(e.value==null?'':e.value).trim():'';if(raw==='')return {empty:true};var v=Number(raw);return {empty:false,num:v};}
+function __lceEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+function __lceValidate(){
+  var r=__lceRead();
+  if(r.empty) return {msg:__lceEn()?'Enter the least count before calculating.':'请填写分度值后再计算。'};
+  if(!isFinite(r.num)) return {msg:__lceEn()?'Least count must be a valid number.':'分度值须为合法数值。'};
+  if(r.num<=0) return {msg:__lceEn()?'Least count must be greater than 0.':'分度值须大于 0。'};
+  return {msg:'',lc:r.num};
+}
+function __lceFmt(x,places){
+  if(!isFinite(x))return '—';
+  if(Math.abs(x)<1e-15)return '0';
+  var s=x.toFixed(places==null?8:places).replace(/\.?0+$/,'');
+  return s===''?'0':s;
+}
+function __lceClearAux(){
+  ['least_count_errorTable','least_count_errorChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+}
+function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const __en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-            const __raw=function(id){const e=document.getElementById(id);return e?String(e.value||'').trim():'';};
-            if(__raw('lc')===''){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Enter the least count before calculating.':'请填写分度值后再计算。')+'</p>');return;}
-            const lc0=Number(__raw('lc'));
-            if(!Number.isFinite(lc0)||lc0<=0){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Least count must be greater than 0.':'分度值须大于 0。')+'</p>');return;}
-            const lc=lc0;
-            const __g1=dataGrid([
-                [(lc/2).toFixed(4),'读数极限误差 (±)'],
-                [(-lc/2).toFixed(4),'下限'],
-                [(1/Math.max(lc,1e-12)).toFixed(6), '分度值倒数'],
-                [(lc*0.25).toFixed(6), '极限误差的四分之一'],
-                [(lc*0.75).toFixed(6), '分度值的四分之三'],
-                [(lc*1.5).toFixed(6), '1.5 倍分度值']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
-function resetForm(){document.getElementById('lc').value = '0.02';
-      calcTool();}
+  var v=__lceValidate();
+  if(v.msg){ToolBox.setResult('result','<p style="color:var(--danger);">'+v.msg+'</p>');__lceClearAux();return;}
+  var lc=v.lc;
+  var __g1=dataGrid([
+    [__lceFmt(lc/2),'读数极限误差 (±，半分度 lc/2)'],
+    [__lceFmt(-lc/2),'下限'],
+    [(1/lc).toFixed(6),'分度值倒数'],
+    [__lceFmt(lc/8),'极限误差的四分之一（lc÷8）'],
+    [__lceFmt(lc*0.75),'分度值的四分之三（3lc/4）'],
+    [__lceFmt(lc*1.5),'1.5 倍分度值']
+  ]);
+  ToolBox.setResult('result',__g1);
+}
+function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function resetForm(){document.getElementById('lc').value = '0.02';calcTool();}
 calcTool();
 
 function __least_count_errorNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __least_count_errorExtras(){
     function __least_count_errorRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var lc=num('lc');
-    if (!isFinite(__least_count_errorNum('lc'))) return;
-    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+    var v=__lceValidate();
+    if(v.msg){ __lceClearAux(); return; }
+    var lc=v.lc, en=__lceEn();
     TBKit.matrix.table('#least_count_errorTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['读数极限误差 (±)', (lc/2).toFixed(4)],
-            ['下限', (-lc/2).toFixed(4)],
-            ['分度值倒数', (1/Math.max(lc,1e-12)).toFixed(6)],
-            ['极限误差的四分之一', (lc*0.25).toFixed(6)],
-            ['分度值的四分之三', (lc*0.75).toFixed(6)],
-            ['1.5 倍分度值', (lc*1.5).toFixed(6)],
+            ['读数极限误差 (±，半分度 lc/2)', __lceFmt(lc/2)],
+            ['下限', __lceFmt(-lc/2)],
+            ['分度值倒数', (1/lc).toFixed(6)],
+            ['极限误差的四分之一（lc÷8）', __lceFmt(lc/8)],
+            ['分度值的四分之三（3lc/4）', __lceFmt(lc*0.75)],
+            ['1.5 倍分度值', __lceFmt(lc*1.5)],
         ]
     });
     var __lce=[
-      [en?'Steel ruler':'钢直尺', 0.5],
-      [en?'Vernier caliper':'游标卡尺', 0.02],
-      [en?'Micrometer':'千分尺', 0.01],
-      [en?'Screw micrometer':'螺旋测微器', 0.001],
-      [en?'Digital height gauge':'数显高度规', 0.01],
-      [en?'Analytical balance (0.1 mg)':'电子天平 (0.1 mg)', 0.0001],
+      {name:en?'Steel ruler':'钢直尺', unit:'mm', val:0.5, disp:'0.5 mm'},
+      {name:en?'Vernier caliper':'游标卡尺', unit:'mm', val:0.02, disp:'0.02 mm'},
+      {name:en?'Micrometer':'千分尺', unit:'mm', val:0.01, disp:'0.01 mm'},
+      {name:en?'Screw micrometer':'螺旋测微器', unit:'mm', val:0.001, disp:'0.001 mm'},
+      {name:en?'Digital height gauge':'数显高度规', unit:'mm', val:0.01, disp:'0.01 mm'},
+      {name:en?'Analytical balance':'电子天平', unit:'mg', val:0.1, disp:'0.1 mg（质量单位，不等于 0.1 mm）'},
     ];
     TBKit.matrix.table('#least_count_errorRef',{
-      head: en?['Instrument','Least count','Limit error (±)']:['量具','分度值','极限误差 (±)'],
+      head: en?['Instrument','Least count (with unit)','Half least count (same unit)','Note']:['量具','分度值（含单位）','半分度参考（同单位）','说明'],
       rows: __lce.map(function(g){
-        var cmp = (Math.abs(g[1]-lc)<1e-12) ? (en?'◀ current':'◀ 当前') : '';
-        return [g[0], g[1], +(g[1]/2).toFixed(6), cmp];
+        var cmp = (g.unit==='mm' && Math.abs(g.val-lc)<1e-12) ? (en?'◀ current':'◀ 当前') : '';
+        return [g.name, g.disp, __lceFmt(g.val/2)+' '+g.unit, cmp];
       })
     });
-    var __lceX=[0.0001,0.001,0.01,0.02,0.1,0.5,1],__lceY=__lceX.map(function(v){return +(v/2).toFixed(6);});
+    var __lceX=[0.0001,0.001,0.01,0.02,0.1,0.5,1],__lceY=__lceX.map(function(v){return v/2;});
     TBKit.chart.line('#least_count_errorChart',{
+      title: en?'Half least count vs least count (mm; balance in mg excluded)':'半分度参考随分度值变化（mm；电子天平以 mg 计不混入）',
       labels: __lceX.map(String),
-      series:[{name: en?'Limit error (±)':'极限误差 (±)', data:__lceY}]
+      series:[{name: en?'Half least count (±lc/2, mm)':'半分度参考 (±lc/2, mm)', data:__lceY}]
     });
     TBKit.history.record({lc:__least_count_errorRaw('lc'), result: lc/2});
-    function __least_count_errorRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
+    function __least_count_errorRestore(rec){for(var k in rec){if(k==='result')continue;var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#least_count_errorHist',function(rec){ __least_count_errorRestore(rec); calcTool(); });
 }
 function __least_count_errorExport(){
