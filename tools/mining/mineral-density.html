@@ -345,7 +345,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __mineral_density_last=0,__mineral_density_skip=false;
+var __mineral_density_last=0,__mineral_density_skip=false,__mineral_density_pending=0;
 function __mineral_densitySnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -394,16 +394,26 @@ function __mineral_densityRender(keys,rk,en){
             __mineral_density_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__mineral') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                if(rec.__mineral&&MINERALS[rec.__mineral]) cur=rec.__mineral;
+                var missingMineral=!(rec.__mineral&&MINERALS[rec.__mineral]);
+                if(!missingMineral) cur=rec.__mineral;
                 renderMinerals();
                 calc();
+                if(missingMineral){
+                    var box=document.getElementById('result');
+                    if(box){
+                        var warn=document.createElement('p');
+                        warn.className='tip-box tip-warn';
+                        warn.textContent=(en?'This old record did not save its mineral type; the current mineral is kept for reference only and may not match the original record.':'该旧历史记录未保存原矿种，当前沿用所选矿种作参考，可能并非原记录矿种，请核对后重新计算。');
+                        box.insertBefore(warn,box.firstChild);
+                    }
+                }
             }catch(e2){}
             __mineral_density_skip=false;
         });
@@ -428,7 +438,17 @@ function __mineral_densityExtras(){
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__mineral_density_last<1000) return;
+    if(now-__mineral_density_last<1000){
+        if(!__mineral_density_pending){
+            __mineral_density_pending=setTimeout(function(){
+                __mineral_density_pending=0;
+                __mineral_density_last=0;
+                try{ __mineral_densityExtras(); }catch(e){}
+            },1000-(now-__mineral_density_last)+20);
+        }
+        return;
+    }
+    __mineral_density_last=now;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){

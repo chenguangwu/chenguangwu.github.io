@@ -231,9 +231,7 @@ const CASES = [
 },
 {
   "slug": "nutrition/self-assess-5",
-  "inputs": {
-    "g1": "1"
-  },
+  "inputs": {"g1":"1","g2":"2","g3":"2","g4":"2","g5":"2","g6":"2","g7":"2","g8":"2"},
   "expect": [
     "94%"
   ],

@@ -510,17 +510,26 @@ function swap() {
 
 function clearAll() {
   document.getElementById('src-text').value = '';
-  document.getElementById('tgt-text').value = '';
+  invalidateTranslation();
 }
 
+window.__trValid = false;
+function invalidateTranslation() {
+  window.__trValid = false;
+  document.getElementById('tgt-text').value = '';
+}
 function copyResult() {
   const text = document.getElementById('tgt-text').value;
-  if (!text) return;
+  if (!window.__trValid || !text) {
+    if (ToolBox && ToolBox.showToast) ToolBox.showToast(isEnUi() ? 'Translate first; the previous result is no longer valid after changing the text or language pair.' : '请先完成翻译；修改原文或语言对后旧译文已失效。', 'warning');
+    return;
+  }
   if (ToolBox && ToolBox.copyText) ToolBox.copyText(text);
   else navigator.clipboard.writeText(text);
 }
 
 function autoTrans() {
+  invalidateTranslation();
   clearTimeout(window._t);
   window._t = setTimeout(trans, 300);
 }
@@ -620,6 +629,7 @@ function refreshPairInfo() {
 function trans() {
   const src = document.getElementById('src-lang').value;
   const tgt = document.getElementById('tgt-lang').value;
+  window.__trValid = false;
   refreshPairInfo();
   const text = document.getElementById('src-text').value.trim();
   if (!text) {
@@ -646,15 +656,21 @@ function trans() {
   // 仅补齐标点时输出与原文实质相同，说明没有命中任何词条；不能把原文回显当成译文
   const norm = function(v) { return String(v).replace(/[。.!！？?，,；;：:\s]/g, ''); };
   if (result && norm(result) === norm(text)) result = null;
-  document.getElementById('tgt-text').value = result || (isEnUi()
-    ? `[No entry found for "${text}" in the local dictionary. Try Chinese–English.]`
-    : `[词典中未找到“${text}”，试试中英互译]`);
+  if (result) {
+    document.getElementById('tgt-text').value = result;
+    window.__trValid = true;
+  } else {
+    document.getElementById('tgt-text').value = isEnUi()
+      ? `[No entry found for "${text}" in the local dictionary. Try Chinese–English.]`
+      : `[词典中未找到“${text}”，试试中英互译]`;
+  }
 }
 
 renderPresets();
 renderQuick();
-document.getElementById('src-lang').addEventListener('change', refreshPairInfo);
-document.getElementById('tgt-lang').addEventListener('change', refreshPairInfo);
+function onPairChange(){ invalidateTranslation(); refreshPairInfo(); if (document.getElementById('src-text').value.trim()) trans(); }
+document.getElementById('src-lang').addEventListener('change', onPairChange);
+document.getElementById('tgt-lang').addEventListener('change', onPairChange);
 refreshPairInfo();
 </script><script>
 (function(){
@@ -666,7 +682,9 @@ refreshPairInfo();
   var hist = load(HKEY), favs = load(FKEY);
   var LANG_EN={zh:'Chinese',en:'English',ja:'Japanese',ko:'Korean',fr:'French',de:'German',ru:'Russian',es:'Spanish'};
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function fmtTime(t){ var d=new Date(t); function q(x){return (x<10?'0':'')+x;} return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes()); }
+  function recTime(r){ if(!r) return NaN; if(typeof r.time==='number'&&isFinite(r.time)) return r.time; if(typeof r.t==='number'&&isFinite(r.t)) return r.t; return NaN; }
+  function recTgt(r){ if(!r) return ''; return typeof r.t==='string'?r.t:'?'; }
+  function fmtTime(t){ if(!isFinite(t)) return EN()?'Time unknown':'时间未知'; var d=new Date(t); function q(x){return (x<10?'0':'')+x;} return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes()); }
   function cur(){ return { s:document.getElementById('src-lang').value, t:document.getElementById('tgt-lang').value, src:document.getElementById('src-text').value.trim(), tgt:document.getElementById('tgt-text').value.trim() }; }
   function langPair(s,t){ var f=EN()?(LANG_EN[s]||s):s, g=EN()?(LANG_EN[t]||t):t; return f+' → '+g; }
 
@@ -680,13 +698,13 @@ refreshPairInfo();
 
   window.__trRecord = function(){
     var c=cur();
-    if(!c.src||!c.tgt||c.tgt.charAt(0)==='[') return;
+    if(!window.__trValid||!c.src||!c.tgt||c.tgt.charAt(0)==='[') return;
     var exist=-1;
     for(var i=0;i<hist.length;i++){
       if(hist[i].src===c.src && hist[i].tgt===c.tgt && hist[i].s===c.s && hist[i].t===c.t){ exist=i; break; }
     }
     if(exist>=0) hist.splice(exist,1);
-    hist.unshift({t:Date.now(),s:c.s,t:c.t,src:c.src.slice(0,300),tgt:c.tgt.slice(0,300)});
+    hist.unshift({time:Date.now(),s:c.s,t:c.t,src:c.src.slice(0,300),tgt:c.tgt.slice(0,300)});
     hist=hist.slice(0,100); save(HKEY,hist);
     __trRenderHist();
   };
@@ -715,7 +733,7 @@ refreshPairInfo();
           document.getElementById('src-text').value=arr[i].src;
           window.trans();
         } else if(act==='fav' && arr[i]){
-          var d={t:Date.now(),s:arr[i].s,t:arr[i].t,src:arr[i].src,tgt:arr[i].tgt};
+          var d={time:Date.now(),s:arr[i].s,t:arr[i].t,src:arr[i].src,tgt:arr[i].tgt};
           var dup=favs.some(function(f){ return f.src===d.src&&f.tgt===d.tgt&&f.s===d.s&&f.t===d.t; });
           if(!dup){ favs.unshift(d); save(FKEY,favs); __trRenderFav(); }
         } else if(act==='del'){
@@ -736,7 +754,7 @@ refreshPairInfo();
     } else {
       var h='<div style="overflow-x:auto;"><table class="tbk-matrix"><thead><tr><th>'+T('时间','Time')+'</th><th>'+T('语言对','Pair')+'</th><th>'+T('原文','Source')+'</th><th>'+T('译文','Translation')+'</th><th>'+T('操作','Actions')+'</th></tr></thead><tbody>';
       list.forEach(function(r,i){
-        h+='<tr><td>'+esc(fmtTime(r.t))+'</td><td>'+esc(langPair(r.s,r.t))+'</td><td>'+esc(r.src)+'</td><td>'+esc(r.tgt)+'</td>'+rowBtns(i,'hist')+'</tr>';
+        h+='<tr><td>'+esc(fmtTime(recTime(r)))+'</td><td>'+esc(langPair(r.s,recTgt(r)))+'</td><td>'+esc(r.src)+'</td><td>'+esc(r.tgt)+'</td>'+rowBtns(i,'hist')+'</tr>';
       });
       h+='</tbody></table></div>';
       box.innerHTML=h;
@@ -758,7 +776,7 @@ refreshPairInfo();
     } else {
       var h='<div style="overflow-x:auto;"><table class="tbk-matrix"><thead><tr><th>'+T('时间','Time')+'</th><th>'+T('语言对','Pair')+'</th><th>'+T('原文','Source')+'</th><th>'+T('译文','Translation')+'</th><th>'+T('操作','Actions')+'</th></tr></thead><tbody>';
       favs.forEach(function(r,i){
-        h+='<tr><td>'+esc(fmtTime(r.t))+'</td><td>'+esc(langPair(r.s,r.t))+'</td><td>'+esc(r.src)+'</td><td>'+esc(r.tgt)+'</td>'+rowBtns(i,'fav')+'</tr>';
+        h+='<tr><td>'+esc(fmtTime(recTime(r)))+'</td><td>'+esc(langPair(r.s,recTgt(r)))+'</td><td>'+esc(r.src)+'</td><td>'+esc(r.tgt)+'</td>'+rowBtns(i,'fav')+'</tr>';
       });
       h+='</tbody></table></div>';
       box.innerHTML=h;
@@ -768,8 +786,8 @@ refreshPairInfo();
 
   window.__trFavAdd = function(){
     var c=cur();
-    if(!c.tgt||c.tgt.charAt(0)==='[') return;
-    var d={t:Date.now(),s:c.s,t:c.t,src:c.src.slice(0,300),tgt:c.tgt.slice(0,300)};
+    if(!window.__trValid||!c.tgt||c.tgt.charAt(0)==='[') { if(ToolBox&&ToolBox.showToast) ToolBox.showToast(T('请先完成有效翻译再收藏。','Complete a valid translation before saving a favorite.'),'warning'); return; }
+    var d={time:Date.now(),s:c.s,t:c.t,src:c.src.slice(0,300),tgt:c.tgt.slice(0,300)};
     var dup=favs.some(function(f){ return f.src===d.src&&f.tgt===d.tgt&&f.s===d.s&&f.t===d.t; });
     if(dup) return;
     favs.unshift(d); save(FKEY,favs);
@@ -786,7 +804,7 @@ refreshPairInfo();
     var arr = which==='fav'?favs:hist;
     var head=[en?'Time':'时间', en?'Pair':'语言对', en?'Source':'原文', en?'Translation':'译文'];
     var rows=[head].concat(arr.map(function(r){
-      return [fmtTime(r.t), langPair(r.s,r.t), r.src, r.tgt];
+      return [fmtTime(recTime(r)), langPair(r.s,recTgt(r)), r.src, r.tgt];
     }));
     var t=document.getElementById('__trHidden');
     if(!t){ t=document.createElement('table'); t.id='__trHidden'; t.style.display='none'; document.body.appendChild(t); }
