@@ -384,7 +384,7 @@ const CASES = [
 },
 {
   "slug": "telecom/proxy-routing-test",
-  "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/telecom/proxy-routing-test.html','utf8');var ok=src.indexOf('infer possible proxy routing mode')<0&&src.indexOf('Probe domestic and global site groups')<0&&src.indexOf('no proxy mode or routing rules are inferred')>=0&&src.indexOf('Fixed-site favicon load observations only')>=0;document.getElementById('__tbProbe').textContent='PROXYDESC '+(ok?'OK':'BAD');"],
+  "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/telecom/proxy-routing-test.html','utf8');var ok=src.indexOf('infer possible proxy routing mode')<0&&src.indexOf('Probe domestic and global site groups')<0&&src.indexOf('no proxy mode or routing rule is inferred')>=0&&src.indexOf('Fixed-site favicon load observations only')>=0;document.getElementById('__tbProbe').textContent='PROXYDESC '+(ok?'OK':'BAD');"],
   "expect": ["PROXYDESC OK"],
   "ref": "代理分流英文描述：desc-en 与 override 统一为固定站点 favicon 加载观测、不读取系统代理且不推断代理模式或分流规则，移除旧版 infer possible proxy routing mode 承诺。"
 }

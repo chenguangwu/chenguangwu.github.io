@@ -20,12 +20,12 @@ const CASES = [
 {
   "slug": "music/instrument-tuning",
   "inputs": {
-    "baseFreq": "660"
+    "baseFreq": "442"
   },
   "expect": [
-    "1047.685"
+    "基准 A4 = 442 Hz"
   ],
-  "ref": "auto-restore"
+  "ref": "基准 A4 改为合法且非默认的 442 Hz：页面 400–460 Hz 校验通过，结果须显示基准 A4 = 442 Hz；默认 440 不命中。"
 },
 {
   "slug": "express/insurance-fee",
@@ -35,7 +35,7 @@ const CASES = [
   "expect": [
     "500.00"
   ],
-  "ref": "auto-restore"
+  "ref": "基准 A4 改为合法且非默认的 442 Hz：页面 400–460 Hz 校验通过，结果须显示基准 A4 = 442 Hz；默认 440 不命中。"
 },
 {
   "slug": "travel/luggage-size",
@@ -55,7 +55,7 @@ const CASES = [
   "expect": [
     "请输入200-320mm之间的脚长"
   ],
-  "ref": "auto-restore"
+  "ref": "基准 A4 改为合法且非默认的 442 Hz：页面 400–460 Hz 校验通过，结果须显示基准 A4 = 442 Hz；默认 440 不命中。"
 },
 {
   "slug": "daily-goods/shoe-size",

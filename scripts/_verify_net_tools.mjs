@@ -116,7 +116,7 @@ for (const [slug, id] of pages) {
   w.eval(js);
   const good = w.__ntAnalyze('t4', 'A: ✅ 可达 10ms\nB: ✅ 可达 10ms\n汇总: 2/2 可达', false);
   const bad = w.__ntAnalyze('t4', 'A: ❌ 不可达\nB: ❌ 不可达\n汇总: 0/2 可达', false);
-  check('解读器判别力（不同输入不同判断）', good !== bad && /全部可达/.test(good) && /全部不可达/.test(bad));
+  check('解读器判别力（不同输入不同判断）', good !== bad && /全部加载成功/.test(good) && /全部未加载/.test(bad));
   const empty = w.__ntAnalyze('t4', '', false);
   check('解读器空输入不臆测', empty === '');
   // 英文态：英文结果文本不得输出中文

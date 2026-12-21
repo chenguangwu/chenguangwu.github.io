@@ -205,10 +205,10 @@ def main():
         ux_dir = os.path.join(ROOT, ".workbuddy", "ux")
         os.makedirs(ux_dir, exist_ok=True)
         ind_path = os.path.join(ux_dir, f"baseline_{only}.json")
-        with open(ind_path, "w", encoding="utf-8") as f:
+        with open(ind_path, "w", encoding="utf-8", newline="\n") as f:
             json.dump(out, f, ensure_ascii=False, indent=1)
     else:
-        with open(out_path, "w", encoding="utf-8") as f:
+        with open(out_path, "w", encoding="utf-8", newline="\n") as f:
             json.dump(out, f, ensure_ascii=False, indent=1)
 
     # --slug：输出该分类逐页薄弱清单（供批次选页）
