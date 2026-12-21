@@ -148,7 +148,7 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#1D4ED8;--tool-accent-dark:#1D4ED8;">
     <h2 data-zh="⚖️ 船舶排水与当前载荷估算">Vessel Displacement &amp; Deadweight Calculator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入船舶垂线间长、型宽、首/中/尾吃水、方形系数与水密度，计算排水量、TPC、MTC、纵倾与当前载荷">Compute displacement and DWT from dimensions and draft.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入船舶垂线间长、型宽、首/中/尾吃水、方形系数与水密度，计算当前吃水状态下的排水量、TPC、MTC、纵倾与当前载荷估算（非 DWT）">Compute displacement, TPC, MTC, trim and current-load estimate at the entered draft (not design DWT).</p>
     <div class="formula-box">
       <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">船舶静水力与纵倾计算<br>平均吃水 T_mean = (首吃水 + 6×中吃水 + 尾吃水) ÷ 8<br>方形系数 Cb 须在 (0,1]；水线面系数 Cw 须在 (0,1]，仅留空时按 (2Cb+1)/3 估算（0/负数/越界均报错，不静默截断或替换）<br>排水量 Δ = Cb × LBP × 型宽 × T_mean × 水密度（吨）<br>水线面面积 Aw = Cw × LBP × 型宽<br>每厘米吃水吨 TPC = Aw × ρ ÷ 100（t/cm）<br>纵稳心高 BMl = Cw²L² ÷ (12·Cb·T)；GML 默认取 BM_L 估算，可填实际静水力 GML 覆盖<br>每厘米纵倾力矩 MTC = Δ × GML ÷ (100 × LBP)（t·m/cm）<br>改变 1cm 纵倾需首尾移动重量 = MTC ÷ 移动距离（默认 LBP）<br>纵倾 = 尾吃水 − 首吃水（正值尾倾）<br>中部变形 = (首+尾)/2 − 中吃水，>0.01m 中拱、<−0.01m 中垂<br>当前载荷估算 = 排水量 − 空船重量（不是设计或允许最大载重吨 DWT）<br>约束：LBP、型宽、吃水、Cb、水密度均须 > 0</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：(Tf+Ta)÷2−Tm；Cb 须在 (0,1] 否则报错；Cw×Cw×L×L×L×B÷12">Key formulas: (Tf+Ta)÷2−Tm; Cb must be in (0,1] or rejected; Cw×Cw×L×L×L×B÷12</p>
@@ -208,7 +208,7 @@
       <li>排水量 Δ = Cb·L·B·T_mean·ρ（吨）</li>
       <li>TPC = Aw·ρ/100（t/cm），Aw=Cw·L·B</li>
       <li>MTC = Δ·GML/(100·L)（t·m/cm），GML≈BM_L=Cw²·L²/(12·Cb·T_mean)</li>
-      <li>纵倾 = Ta−Tf（正值=尾倾）；DWT=Δ−空船重量</li>
+      <li>纵倾 = Ta−Tf（正值=尾倾）；当前载荷估算 = 当前吃水排水量 Δ − 空船重量（t）；不是设计/最大载重吨 DWT</li>
       <li>本工具纯前端运行，结果为估算值，仅供参考</li>
   </ul>
 </div>
@@ -282,7 +282,7 @@ function calc(){
   '</tbody></table>';
   if(dwt!==null){
     if(lightExceeds){html+='<div class="tip-box tip-error">空船重量大于当前排水量，无法得到非负载荷；请核对吃水或空船重量，本页不输出载荷估算。</div>';}
-    else{html+='<div class="tip-box tip-success">当前载荷估算 = 当前排水量 − 空船重量 = '+fmt(disp,0)+' − '+fmt(light,0)+' = '+fmt(dwt,0)+' t；这是所输入吃水状态下的载荷，不等于设计/最大当前载荷估算。</div>';}
+    else{html+='<div class="tip-box tip-success">当前载荷估算 = 当前排水量 − 空船重量 = '+fmt(disp,0)+' − '+fmt(light,0)+' = '+fmt(dwt,0)+' t；这是所输入吃水状态下的载荷，不等于设计或最大载重吨 DWT。</div>';}
   }else{
     html+='<div class="tip-box tip-info">填写“空船重量”后可估算当前载荷；如需当前载荷估算，须使用满载/对应载重线静水力资料。</div>';
   }
@@ -330,8 +330,14 @@ function restoreHistory(idx){
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     var h=list[idx];if(!h)return;
-    for(var i=0;i<=8;i++){document.getElementById('v'+i).value=h.s['v'+i];}
-    calc();ToolBox.showToast(i18nText(), 'info');
+    var missing=[];
+    for(var i=0;i<=10;i++){
+      var id='v'+i, el=document.getElementById(id);
+      if(!h.s || !Object.prototype.hasOwnProperty.call(h.s,id)){missing.push(i===9?'GML':(i===10?'移动距离':id)); if(el) el.value=({v7:'',v8:'12000',v9:'',v10:''})[id]||'';}
+      else if(el) el.value=h.s[id];
+    }
+    calc();
+    ToolBox.showToast(missing.length?'旧记录缺少字段：'+missing.join('、')+'，已显式恢复为空或默认值，请核对后重算。':i18nText(), missing.length?'warning':'info');
   }catch(e){}
 }
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(), 'info');}catch(e){}}
@@ -357,7 +363,7 @@ function __calc_76ResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0, 2000);
+    return t;
 }
 function __calc_76Score(t){
     var s=String(t||'');
@@ -440,18 +446,30 @@ function __calc_76Extras(){
 function __calc_76Export(){
     if (typeof TBKit === 'undefined') return;
     try{
-        var box=document.querySelector('#calc_76Table');
-        if(!box||!box.querySelector('tr')){
-            var snap=__calc_76Snap(); var keys=Object.keys(snap);
-            var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-            __calc_76Render(keys,en?'Result':'结果',en);
-        }
+        var res=document.getElementById('res');
+        if(!res||!res.querySelector('.data-card')){ ToolBox.showToast('当前没有有效计算结果可导出，请先修正输入。','warning'); return; }
+        var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+        var rows=[];
+        res.querySelectorAll('.data-card').forEach(function(card){
+            var v=(card.querySelector('.num')||{}).textContent||'';
+            var l=(card.querySelector('.label')||{}).textContent||'';
+            rows.push([l.trim(),v.trim()]);
+        });
+        res.querySelectorAll('table tbody tr').forEach(function(tr){
+            var cells=[];tr.querySelectorAll('td,th').forEach(function(td){cells.push((td.textContent||'').trim());});
+            if(cells.length)rows.push(cells);
+        });
+        var host=document.getElementById('calc_76CurrentExport');
+        if(!host){host=document.createElement('div');host.id='calc_76CurrentExport';host.style.display='none';document.body.appendChild(host);}
+        var h='<table><thead><tr><th>'+(en?'Item':'项目')+'</th><th>'+(en?'Value':'数值')+'</th><th>'+(en?'Note':'说明')+'</th></tr></thead><tbody>';
+        rows.forEach(function(r){h+='<tr><td>'+ToolBox.escHtml(r[0])+'</td><td>'+ToolBox.escHtml(r[1]||'')+'</td><td>'+ToolBox.escHtml(r[2]||'')+'</td></tr>';});
+        host.innerHTML=h+'</tbody></table>';
+        TBKit.util.exportTable('#calc_76CurrentExport table','calc-76-current-detail.csv');
     }catch(e){}
-    try { TBKit.util.exportTable('#calc_76Table','calc-76.csv'); } catch(e){}
 }
 function __calc_76Presets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#calc_76Presets',[{label:'默认参数',labelEn:'Default',values:{'v0':'180', 'v1':'28', 'v2':'9.5', 'v3':'9.7', 'v4':'9.9', 'v5':'0.72', 'v6':'1.025', 'v8':'12000'}},{"label":"小规模","labelEn":"Small scale","values":{"v0":"90"}},{"label":"大规模","labelEn":"Large scale","values":{"v0":"270"}},{"label":"极端工况","labelEn":"Extreme case","values":{"v0":"360"}}],function(){ calc(); });
+    TBKit.preset.bar('#calc_76Presets',[{label:'默认参数',labelEn:'Default',values:{'v0':'180','v1':'28','v2':'9.5','v3':'9.7','v4':'9.9','v5':'0.72','v6':'1.025','v7':'','v8':'12000','v9':'','v10':''}},{"label":"小规模","labelEn":"Small scale","values":{"v0":"90"}},{"label":"大规模","labelEn":"Large scale","values":{"v0":"270"}},{"label":"极端工况","labelEn":"Extreme case","values":{"v0":"360"}}],function(){ calc(); });
 }
 var __calc_76_f0=(typeof calc==='function')?calc:null;
 if(__calc_76_f0){
@@ -533,7 +551,7 @@ else document.addEventListener('DOMContentLoaded', __calc_76Boot);
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p>依据船舶主尺度与吃水，计算排水量、当前载荷（DWT）、每厘米吃水吨数（TPC）、每厘米纵倾力矩（MTC）及纵倾与中部变形，适用于船舶水尺计重与配载估算。纯前端运行，数据不上传。</p>
+    <p>依据船舶主尺度与吃水，计算排水量、当前载荷估算（非 DWT）、每厘米吃水吨数（TPC）、每厘米纵倾力矩（MTC）及纵倾与中部变形，适用于船舶水尺计重与配载估算。纯前端运行，数据不上传。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>“均值的均值”吃水修正</li>

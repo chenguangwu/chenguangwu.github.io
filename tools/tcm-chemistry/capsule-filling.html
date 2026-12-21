@@ -587,12 +587,11 @@ function __capsule_fillingSnap(){
     return out;
 }
 function __capsule_fillingResText(){
-    var r=document.querySelector('.result-box');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0, 2000);
+    var r=document.getElementById('result'), f=document.getElementById('fillResult');
+    var parts=[];
+    if(r){var t=(r.textContent||'').replace(/\s+/g,' ').trim(); if(t&&t!=='--'&&t!=='—'&&t!=='-'&&!/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t))parts.push(t);}
+    if(f){var t2=(f.textContent||'').replace(/\s+/g,' ').trim(); if(t2&&t2!=='--'&&t2!=='—'&&t2!=='-'&&!/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t2))parts.push(t2);}
+    return parts.join(' | ');
 }
 function __capsule_fillingScore(t){
     var s=String(t||'');
@@ -629,7 +628,7 @@ function __capsule_fillingRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                calcAngle();
+                calcAngle(); calcFill();
             }catch(e2){}
             __capsule_filling_skip=false;
         });
@@ -675,14 +674,18 @@ function __capsule_fillingExtras(){
 function __capsule_fillingExport(){
     if (typeof TBKit === 'undefined') return;
     try{
-        var box=document.querySelector('#capsule_fillingTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__capsule_fillingSnap(); var keys=Object.keys(snap);
-            var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-            __capsule_fillingRender(keys,en?'Result':'结果',en);
-        }
+        var res=__capsule_fillingResText();
+        if(!res){ToolBox.showToast('当前没有有效计算结果可导出，请先修正输入。','warning');return;}
+        var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+        var r1=(document.getElementById('result').textContent||'').replace(/\s+/g,' ').trim();
+        var r2=(document.getElementById('fillResult').textContent||'').replace(/\s+/g,' ').trim();
+        var rows=[[en?'Flowability result':'流动性结果',r1],[en?'Capsule filling result':'胶囊填充结果',r2]];
+        var snap=__capsule_fillingSnap();Object.keys(snap).forEach(function(k){rows.push([en?'Input ':'输入 '+k,snap[k]]);});
+        var host=document.getElementById('capsule_fillingCurrentExport');
+        if(!host){host=document.createElement('div');host.id='capsule_fillingCurrentExport';host.style.display='none';document.body.appendChild(host);}
+        TBKit.matrix.table('#capsule_fillingCurrentExport',{head:[en?'Item':'项目',en?'Value':'数值'],rows:rows});
+        TBKit.util.exportTable('#capsule_fillingCurrentExport','capsule-filling-current-detail.csv');
     }catch(e){}
-    try { TBKit.util.exportTable('#capsule_fillingTable','capsule-filling.csv'); } catch(e){}
 }
 function __capsule_fillingPresets(){
     if (typeof TBKit === 'undefined') return;
@@ -694,6 +697,10 @@ function __capsule_fillingPresets(){
 var __capsule_filling_f0=(typeof calcAngle==='function')?calcAngle:null;
 if(__capsule_filling_f0){
     calcAngle=function(){ var __r=__capsule_filling_f0.apply(null,arguments); try{ __capsule_fillingExtras(); }catch(e){} return __r; };
+}
+var __capsule_filling_fill0=(typeof calcFill==='function')?calcFill:null;
+if(__capsule_filling_fill0){
+    calcFill=function(){ var __r2=__capsule_filling_fill0.apply(null,arguments); try{ __capsule_fillingExtras(); }catch(e){} return __r2; };
 }
 function __capsule_fillingBoot(){ try{ __capsule_fillingPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __capsule_fillingBoot();

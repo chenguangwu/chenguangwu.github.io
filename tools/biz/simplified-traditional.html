@@ -687,7 +687,7 @@ function __simplified_traditionalResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0, 2000);
+    return t;
 }
 function __simplified_traditionalScore(t){
     var s=String(t||'');
@@ -724,11 +724,13 @@ function __simplified_traditionalRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                if(rec.__dir==='t2s'||rec.__dir==='s2t') currentDir=rec.__dir;
-                if(rec.__region&&REGION_NAMES[rec.__region]) currentRegion=rec.__region;
+                var oldMissing=[];
+                if(rec.__dir==='t2s'||rec.__dir==='s2t'){currentDir=rec.__dir;}else{oldMissing.push('转换方向');}
+                if(rec.__region&&REGION_NAMES[rec.__region]){currentRegion=rec.__region;}else{oldMissing.push('地区模式');}
                 var __rs=document.getElementById('region');if(__rs)__rs.value=currentRegion;
                 updateDirUI();
                 convert();
+                if(oldMissing.length){ToolBox.showToast('旧记录未保存：'+oldMissing.join('、')+'，已沿用当前设置；请核对方向和地区后重新转换。','warning');}
             }catch(e2){}
             __simplified_traditional_skip=false;
         });
@@ -776,14 +778,21 @@ function __simplified_traditionalExtras(){
 function __simplified_traditionalExport(){
     if (typeof TBKit === 'undefined') return;
     try{
-        var box=document.querySelector('#simplified_traditionalTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__simplified_traditionalSnap(); var keys=Object.keys(snap);
-            var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-            __simplified_traditionalRender(keys,en?'Result':'结果',en);
-        }
+        var src=document.getElementById('input'), out=document.getElementById('result');
+        var inputText=src?src.value:'', resultText=out?out.textContent:'';
+        if(!inputText.trim()||!resultText.trim()||resultText===src.value&&currentDir!=='t2s'){ToolBox.showToast('当前没有有效转换结果可导出。','warning');return;}
+        var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+        var rows=[
+          [en?'Direction':'转换方向', currentDir==='s2t'?(en?'Simplified → Traditional':'简体 → 繁体'):(en?'Traditional → Simplified':'繁体 → 简体')],
+          [en?'Region / wording mode':'地区 / 用词模式', REGION_NAMES[currentRegion]||currentRegion],
+          [en?'Input (full text)':'输入全文', inputText],
+          [en?'Result (full text)':'结果全文', resultText]
+        ];
+        var host=document.getElementById('simplified_traditionalCurrentExport');
+        if(!host){host=document.createElement('div');host.id='simplified_traditionalCurrentExport';host.style.display='none';document.body.appendChild(host);}
+        TBKit.matrix.table('#simplified_traditionalCurrentExport',{head:[en?'Item':'项目',en?'Value':'数值'],rows:rows});
+        TBKit.util.exportTable('#simplified_traditionalCurrentExport','simplified-traditional-current-detail.csv');
     }catch(e){}
-    try { TBKit.util.exportTable('#simplified_traditionalTable','simplified-traditional.csv'); } catch(e){}
 }
 function __simplified_traditionalPresets(){
     if (typeof TBKit === 'undefined') return;
