@@ -81,18 +81,18 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "为什么 20% LEL 就要报警？",
+      "name": "读数为 0 就是安全吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "20% LEL 是早期预警阈值，此时虽未达爆炸下限，但说明已有持续泄漏，须及时排查避免累积至爆炸范围。"
+        "text": "不是。单一测点零读数不能排除泄漏或局部积聚，还受检测位置、仪器状态、氧含量与环境条件影响，须由专业人员现场核验。"
       }
     },
     {
       "@type": "Question",
-      "name": "不同气种极限差很多吗？",
+      "name": "为什么不再给出通风/切断等固定指令？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "差很大：天然气 5~15%、LPG 2~10%、氢气 4~75%、人工煤气 12.5~74%，判级必须选对气种，误选会严重低估风险。"
+        "text": "只凭气体种类与一个浓度无法判断现场条件，报警、联动与处置须按现行标准和现场实际情况由专业人员决定。"
       }
     }
   ]
@@ -136,7 +136,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入燃气类型与泄漏浓度，判断爆炸风险等级">Select gas type and enter leak volume concentration to judge explosion risk against flammable limits for leak emergency assessment.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">爆炸风险按浓度与爆炸极限对照：浓度低于爆炸下限 LEL 为安全、介于 LEL 与爆炸上限 UEL 之间为爆炸危险区、高于 UEL 为富燃不爆（仍须通风）；常用爆炸极限为天然气 5% 至 15%、液化石油气 2% 至 10%、人工煤气 12.5% 至 74%、氢气 4% 至 75%；浓度达到 LEL 的 25% 即应报警、切断气源并开窗通风，严禁开关电器与使用明火。</div>
+      <div class="formula-eq">输入体积浓度 c（0~100%，含 0；负值或>100%报错）与所列爆炸极限作参考对照：占 LEL 比例 = c ÷ LEL × 100%。所列固定参考值：天然气 5%~15%、液化石油气 2%~10%、人工煤气 12.5%~74%、氢气 4%~75%（待专业核验）。结果仅代表该测点读数对照，零读数不证明现场安全，页面不提供现场处置操作指令。</div>
   
 </div>
 
@@ -154,7 +154,7 @@
     <div id="concentration_8Diff"></div>
     <div id="concentration_8Chart"></div>
     <div id="concentration_8Hist"></div>
-    <div class="info-box">💡 可燃气体检测仪报警设定：20% LEL 预警，60% LEL 高报并联动切断。</div>
+    <div class="info-box">💡 所列 LEL/UEL 与报警联动阈值仅为待核验参考；单一测点输入读数不能判定现场安全，实际报警设定与处置须由燃气安全专业人员按现行标准确认。</div>
     <div class="tool-notes" style="--tool-accent:#D97706;">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -190,29 +190,32 @@
 </div>
 <script>
 function calc(){
+  lastResult='';var __rb=document.getElementById('resRefBar');if(__rb)__rb.innerHTML='';
   if(!checkNum(['conc'])){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">请输入有效浓度</div>';return;}
   var type=sel('type'),c=num('conc');
   var data={NG:{lel:5,uel:15,name:'天然气'},LPG:{lel:2,uel:10,name:'液化石油气'},CO:{lel:12.5,uel:74,name:'人工煤气'},H2:{lel:4,uel:75,name:'氢气'}}[type];
+  setInvalid('conc',!(c>=0&&c<=100));
+  if(!(c>=0&&c<=100)){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">体积浓度须在 0~100% 之间（可含 0，不能为负或超过 100%）；非法读数不评估、不写入历史。</div>';return;}
   var pct=c/data.lel*100;
   var grade,cls,action;
-  if(c>=data.lel&&c<=data.uel){grade='爆炸危险';cls='grade-fail';action='浓度处于爆炸范围内，极易引爆！立即切断气源、通风排气、严禁明火与电器开关，撤离人员并报警。';}
-  else if(pct>=25){grade='高度危险';cls='grade-fail';action='浓度接近爆炸下限，风险极高！立即通风排气、切断气源，严禁明火，组织人员撤离。';}
-  else if(pct>=10){grade='危险';cls='grade-pass';action='浓度较高，存在爆炸风险。加强通风、查找泄漏源、禁止明火与动火作业。';}
-  else if(pct>0){grade='警戒';cls='grade-good';action='检测到泄漏，保持通风，排查泄漏点，关注浓度变化。';}
-  else{grade='安全';cls='grade-excellent';action='浓度正常，未检测到可燃气体泄漏。';}
+  if(c>=data.lel&&c<=data.uel){grade='位于所列爆炸范围';cls='grade-fail';action='输入读数位于下方所列爆炸极限范围内（极限值仅为固定参考，待专业核验）。存在爆炸危险，请立即远离并联系燃气公司/应急部门，由专业人员检测处置。';}
+  else if(pct>=25){grade='接近爆炸下限';cls='grade-fail';action='输入读数占所列 LEL 的 '+pct.toFixed(1)+'%，按该参考值风险较高；请远离火源并联系专业人员检测处置。该判断不能替代现场检测与安全评估。';}
+  else if(pct>=10){grade='高于警戒参考';cls='grade-pass';action='输入读数占所列 LEL 的 '+pct.toFixed(1)+'%，仅作参考对照；请保持通风并联系专业人员排查，不得仅凭本页指挥现场操作。';}
+  else if(pct>0){grade='低于警戒参考（仅读数）';cls='grade-good';action='检测到非零输入读数，占所列 LEL 的 '+pct.toFixed(1)+'%，仅代表该测点、该时刻的输入读数；仍可能存在局部积聚，须由专业人员结合现场条件核实。';}
+  else{grade='零读数（不能判定安全）';cls='grade-good';action='当前测点读数为 0%，仅代表该测点、该时刻的输入读数，不能证明现场无泄漏或整体安全；需结合检测位置、仪器状态、氧含量与环境条件判断。';}
   var cards=[
-    {n:data.lel+'%',l:'爆炸下限 LEL'},
-    {n:data.uel+'%',l:'爆炸上限 UEL'},
+    {n:data.lel+'%',l:'爆炸下限参考值 LEL（待核验）'},
+    {n:data.uel+'%',l:'爆炸上限参考值 UEL（待核验）'},
     {n:pct.toFixed(1)+'%',l:'占 LEL 比例'},
-    {n:'<span class="grade-tag '+cls+'">'+grade+'</span>',l:'风险等级'}
+    {n:'<span class="grade-tag '+cls+'">'+grade+'</span>',l:'输入读数对照（非现场安全判定）'}
   ];
-  var html=grid(cards)+'<div class="ref-card" style="margin-top:10px;"><h4>处置建议</h4><p>'+action+'</p></div>';
-  html+='<div class="tip-box tip-info" style="margin-top:8px;">'+data.name+'爆炸极限 '+data.lel+'%~'+data.uel+'%，浓度达到 LEL 的 20% 即应报警，60% 应切断电源。</div>';
-  const __g2=html;try{ if(typeof pct==='number'&&isFinite(pct)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:pct,unit:'%LEL',bands:[{"lo":0,"hi":10,"label":{"zh":"警戒","en":"Alert"},"color":"#84CC16"},{"lo":10,"hi":25,"label":{"zh":"危险","en":"Dangerous"},"color":"#92400E"},{"lo":25,"hi":null,"label":{"zh":"高度危险","en":"Highly dangerous"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
-  document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  var html=grid(cards)+'<div class="ref-card" style="margin-top:10px;"><h4>读数说明（非现场操作指令）</h4><p>'+action+'</p></div>';
+  html+='<div class="tip-box tip-info" style="margin-top:8px;">'+data.name+'的爆炸极限 '+data.lel+'%~'+data.uel+'% 为固定参考值，不同气源、温度、压力、氧含量与仪器条件均可能影响；报警设定、联动逻辑与现场处置须由燃气安全专业人员按现行标准和现场条件确认。本页不提供通风、切断电源等现场操作指令。</div>';
+  document.getElementById('res').innerHTML=html;
   lastResult=data.name+' 浓度'+c+'% 占LEL'+pct.toFixed(1)+'% '+grade;
   saveHistory(data.name+' 浓度'+c+'% '+grade);
 }
+
 var lastResult='';
 function num(id){var el=document.getElementById(id);if(!el)return NaN;var v=parseFloat(el.value);return v;}
 function sel(id){var el=document.getElementById(id);return el?el.value:'';}
@@ -382,19 +385,19 @@ else document.addEventListener('DOMContentLoaded', __concentration_8Boot);
 </style>
 <section class="deep-dive" data-deep-dive="1">
 <div class="card">
-<h2>📚 深度解析：燃气泄漏爆炸极限风险判断</h2>
+<h2>📚 深度解析：燃气体积浓度与爆炸极限对照（非现场安全判定）</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li>泄漏应急处置：现场检测仪读数快速判级</li>
-<li>密闭空间/管沟通风前的<a class="term-link" href="/tools/pr/risk-assessment.html">风险评估</a></li>
-<li>燃气公司巡检与居民报警的初步分级</li>
+<li>将检测仪读数与所列爆炸极限作参考对照</li>
+<li>查看读数占 LEL 比例</li>
+<li>提示零读数不能证明现场安全</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">输入燃气类型与体积浓度 c，查爆炸极限 LEL/UEL：占 LEL 比例 pct=c/LEL×100%。c 在 [LEL,UEL] 内为爆炸危险；pct≥25 高度危险、≥10 危险、&gt;0 警戒；达到 LEL 的 20% 应报警、60% 应切断电源。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">天然气（LEL 5%、UEL 15%）浓度 1.0% → 占 LEL 20.0%，属危险级（加强通风、查找泄漏源、禁明火）；若升至 5% 即进入爆炸范围，须立即撤离报警。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">输入燃气类型与体积浓度 c（0~100%，含 0；负值或&gt;100%报错不评估）。占 LEL 比例=c/LEL×100%。c 在所列 [LEL,UEL] 内标为位于爆炸范围；pct≥25 标为接近爆炸下限；≥10 为高于警戒参考；&gt;0 为低于警戒参考（仅读数）；c=0 为零读数（不能判定安全）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">天然气（所列参考 LEL 5%、UEL 15%）浓度 1.0% → 占所列 LEL 20.0%，仅作参考对照；读数 0% 仅代表该测点、该时刻输入，不证明现场无泄漏。所列极限与报警联动阈值待专业核验，页面不提供现场处置操作指令。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>为什么 20% LEL 就要报警？</dt><dd>20% LEL 是早期预警阈值，此时虽未达爆炸下限，但说明已有持续泄漏，须及时排查避免累积至爆炸范围。</dd>
-<dt>不同气种极限差很多吗？</dt><dd>差很大：天然气 5~15%、LPG 2~10%、氢气 4~75%、人工煤气 12.5~74%，判级必须选对气种，误选会严重低估风险。</dd>
+<dt>读数为 0 就是安全吗？</dt><dd>不是。单一测点零读数不能排除泄漏或局部积聚，还受检测位置、仪器状态、氧含量与环境条件影响，须由专业人员现场核验。</dd>
+<dt>为什么不再给出通风/切断等固定指令？</dt><dd>只凭气体种类与一个浓度无法判断现场条件，报警、联动与处置须按现行标准和现场实际情况由专业人员决定。</dd>
 </dl>
 </div>
 </section>

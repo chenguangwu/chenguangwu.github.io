@@ -84,18 +84,18 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "选型 Cv 为什么乘 1.3？",
+      "name": "为什么临界工况不输出型号？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "留流量波动与阀芯磨损裕量，避免长期满开度运行导致调节不稳与寿命下降。"
+        "text": "简单液体 Cv 公式在临界压比下不适用，压差口径、绝压/表压、压缩性与厂家流量曲线都会改变选型，必须由专业人员复核。"
       }
     },
     {
       "@type": "Question",
-      "name": "临界流动是什么意思？",
+      "name": "规格分档是工程选型吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "压比过低时下游流速达音速，简单 Cv 公式失效，须用气体膨胀（如 Fliegner）公式校核实际流通能力。"
+        "text": "不是。亚临界时仅按 1.3 倍计算 Cv 做规格候选参考，未校核绝压/表压口径、单位、压缩性、临界流与厂家曲线。"
       }
     }
   ]
@@ -137,7 +137,7 @@
     <h2 data-zh="🚀 调压器选型计算">🚀 Regulator Selection Calculation</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入进出口压力、流量与出口压力，计算调压器规格">Calculate differential pressure and flow coefficient Cv from regulator inlet and outlet pressure, flow and gas density, and recommend regulator size for regulator-station selection.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">相对密度 SG = 燃气密度 ÷ 1.29；Cv = 流量 ÷ √(压差 ÷ SG)；选型 Cv = 计算值 × 1.3；压比 P₂/P₁ ≤ 0.528 为临界流动需专项校核</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">相对密度 SG = 燃气密度 ÷ 1.29；Cv = 流量 ÷ √(压差 ÷ SG)；亚临界时选型 Cv 参考 = 计算值 × 1.3；压比 P₂/P₁ ≤ 0.528 属临界区，仅展示简化 Cv，不输出规格型号</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：Q÷√(dP÷SG)；rho÷1.29；Cv×1.3">Key formulas: Q÷√(dP÷SG); rho÷1.29; Cv×1.3</p>
     </div>
     <div class="input-row"><div><label for="pin">进口压力（kPa）</label><input type="number" id="pin" class="calc-input" value="300" step="any" oninput="calc()" enterkeyhint="done" aria-label="进口压力" placeholder="如 300"></div><div><label for="pout">出口压力（kPa）</label><input type="number" id="pout" class="calc-input" value="3" step="any" oninput="calc()" enterkeyhint="done" aria-label="出口压力" placeholder="如 3"></div><div><label for="flow">流量（m³/h）</label><input type="number" id="flow" class="calc-input" value="100" step="any" oninput="calc()" enterkeyhint="done" aria-label="流量" placeholder="如 100"></div><div><label for="density">燃气密度（kg/m³）</label><input type="number" id="density" class="calc-input" value="0.7" step="0.01" oninput="calc()" enterkeyhint="done" aria-label="燃气密度" placeholder="如 0.7"></div></div>
@@ -153,7 +153,7 @@
     <div id="pressure_6Diff"></div>
     <div id="pressure_6Chart"></div>
     <div id="pressure_6Hist"></div>
-    <div class="info-box">💡 气体 Cv 简化：Cv = Q/√(ΔP/SG)；选型 Cv 取 1.3 倍裕量；压比≤0.528 为临界流动。</div>
+    <div class="info-box">💡 气体 Cv 简化：Cv = Q/√(ΔP/SG)；亚临界时仅按 1.3 倍给规格候选参考；压比≤0.528 属临界区，不输出型号，须专业复核绝压/表压口径、单位、压缩性与厂家曲线。</div>
     <div class="tool-notes" style="--tool-accent:#D97706;">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -260,17 +260,31 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['pin', 'pout', 'flow', 'density'],["进口压力（kPa）", "出口压力（kPa）", "流量（m³/h）", "燃气密度（kg/m³）"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+  lastResult='';var __rb=document.getElementById('resRefBar');if(__rb)__rb.innerHTML='';
 if(!checkNum(['pin','pout','flow','density'])){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">请输入有效数值</div>';return;}
   var pin=num('pin'),pout=num('pout'),Q=num('flow'),rho=num('density');
+  setInvalid('pin',!(pin>0));setInvalid('pout',!(pout>0));setInvalid('flow',!(Q>0));setInvalid('density',!(rho>0));
+  if(!(pin>0)||!(pout>0)||!(Q>0)||!(rho>0)){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">进口压力与出口压力须为正值（同一压力口径，kPa），流量与燃气密度须大于 0；本页不输出型号，也不写入历史。</div>';return;}
+  if(pin<=pout){setInvalid('pout',true);document.getElementById('res').innerHTML='<div class="tip-box tip-warn">出口压力须低于进口压力（ΔP&gt;0）；当前压差为零或负值，简化 Cv 模型不适用，不输出型号，也不写入历史。</div>';return;}
   var dP=pin-pout;
   var SG=rho/1.29;
   var Cv=Q/Math.sqrt(dP/SG);
   var selCv=Cv*1.3;
   var ratio=pout/pin;
   var crit=ratio<=0.528;
-  var flowCap;
-  if(crit){flowCap='临界/亚临界流动，需按气体膨胀公式校核';}else{flowCap='亚临界流动，计算有效';}
+  if(crit){
+    var cf=[
+      {n:dP.toFixed(1),l:'压差 (kPa)'},
+      {n:Cv.toFixed(2),l:'计算 Cv'},
+      {n:selCv.toFixed(2),l:'选型 Cv (1.3倍)'},
+      {n:SG.toFixed(3),l:'相对密度 SG'}
+    ];
+    var critHtml=grid(cf)+'<div class="tip-box tip-warn" style="margin-top:10px;">压比 P2/P1='+ratio.toFixed(3)+'≤0.528，处于临界流动区：上述 Cv 仅为简化公式数值，不适用于型号选择，本页不输出规格型号，也不写入历史。请按气体膨胀公式、可压缩性、压力口径/单位换算与厂家流量系数曲线由燃气设备专业人员复核。</div>';
+    document.getElementById('res').innerHTML=critHtml;
+    lastResult='压差'+dP.toFixed(1)+'kPa 简化Cv='+Cv.toFixed(2)+'；临界压比，不输出型号';
+    return;
+  }
+  var flowCap='亚临界压比下的简化演示（未含气体压缩性与厂家曲线，需专业复核）';
   var size;
   if(selCv<5){size='DN15 小型调压器';}
   else if(selCv<20){size='DN25 调压器';}
@@ -283,8 +297,8 @@ if(!checkNum(['pin','pout','flow','density'])){document.getElementById('res').in
     {n:selCv.toFixed(2),l:'选型 Cv (1.3倍)'},
     {n:SG.toFixed(3),l:'相对密度 SG'}
   ];
-  var html=grid(cards)+'<div class="ref-card" style="margin-top:10px;"><h4>调压器规格推荐</h4><p>'+size+'</p><p>'+flowCap+'</p></div>';
-  html+='<div class="tip-box tip-info" style="margin-top:8px;">气体 Cv 简化公式：Cv = Q / √(ΔP/SG)。选型 Cv 取计算值 1.3 倍裕量，压比 P2/P1='+ratio.toFixed(3)+'。</div>';
+  var html=grid(cards)+'<div class="ref-card" style="margin-top:10px;"><h4>规格候选参考（非工程选型）</h4><p>'+size+'（仅按简化 Cv 分档的候选）</p><p>'+flowCap+'</p></div>';
+  html+='<div class="tip-box tip-info" style="margin-top:8px;">气体 Cv 简化公式：Cv = Q / √(ΔP/SG)。选型 Cv 取计算值 1.3 倍裕量，压比 P2/P1='+ratio.toFixed(3)+'。本页未区分/校核绝压与表压、单位换算、气体压缩性、临界流动与厂家流量系数曲线，结果仅作估算，最终选型须由燃气设备专业人员复核。</div>';
   const __g3=html;document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   lastResult='Cv='+Cv.toFixed(2)+' 选型'+selCv.toFixed(2)+' '+size;
   saveHistory('P1='+pin+' P2='+pout+' Q='+Q+' Cv='+Cv.toFixed(2));
@@ -459,19 +473,19 @@ else document.addEventListener('DOMContentLoaded', __pressure_6Boot);
 </style>
 <section class="deep-dive" data-deep-dive="1">
 <div class="card">
-<h2>📚 深度解析：调压器压差与 Cv 选型</h2>
+<h2>📚 深度解析：调压器压差与 Cv 估算</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li>燃气调压站/箱式调压器规格选型</li>
-<li>进出口压力与流量确定 Cv</li>
-<li>临界/亚临界流动校核</li>
+<li>按进出口压力与流量估算压差和 Cv</li>
+<li>对照临界压比条件</li>
+<li>亚临界工况规格分档参考（非工程选型）</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">压差 ΔP=进口-出口；相对密度 SG=密度÷1.29；计算 Cv=流量÷√(ΔP/SG)；选型 Cv 取计算值 1.3 倍；压比 P2/P1≤0.528 为临界流动须按气体膨胀公式校核。按选型 Cv 查 DN15~DN80。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">P1=300kPa、P2=3kPa、流量 100 m³/h、ρ=0.7：ΔP=297kPa、SG=0.543、Cv=100/√(297/0.543)=4.27，选型 Cv=5.56；压比 0.01≤0.528 属临界流动，查表落 DN25 调压器。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">压差 ΔP=进口压力−出口压力；相对密度 SG=密度÷1.29；计算 Cv=流量÷√(ΔP/SG)。输入须满足进出口压力、流量与密度&gt;0 且进口&gt;出口，否则不计算、不输出型号。压比 P2/P1≤0.528 时仅展示简化 Cv 数值并明确不输出型号，须按可压缩流体公式专业复核。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">进口 300kPa、出口 3kPa、流量 100 m³/h、ρ=0.7：ΔP=297kPa、SG=0.543、Cv≈4.27；压比 0.01≤0.528 属临界区，本页只给简化 Cv 值、不推荐规格，须由调压器专业人员按厂家曲线与气体膨胀公式校核。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>选型 Cv 为什么乘 1.3？</dt><dd>留流量波动与阀芯磨损裕量，避免长期满开度运行导致调节不稳与寿命下降。</dd>
-<dt>临界流动是什么意思？</dt><dd>压比过低时下游流速达音速，简单 Cv 公式失效，须用气体膨胀（如 Fliegner）公式校核实际流通能力。</dd>
+<dt>为什么临界工况不输出型号？</dt><dd>简单液体 Cv 公式在临界压比下不适用，压差口径、绝压/表压、压缩性与厂家流量曲线都会改变选型，必须由专业人员复核。</dd>
+<dt>规格分档是工程选型吗？</dt><dd>不是。亚临界时仅按 1.3 倍计算 Cv 做规格候选参考，未校核绝压/表压口径、单位、压缩性、临界流与厂家曲线。</dd>
 </dl>
 </div>
 </section>

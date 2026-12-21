@@ -84,10 +84,10 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "压降占大气压多少算正常？",
+      "name": "为什么不判断压降百分比是否合格？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "中压管网末端压降一般要求 <3%~5%，本例 0.25% 余量充足；若 >5% 须放大管径或降压损。"
+        "text": "合规性取决于实际工作压力、允许末端压力与规范要求；页面没有这些输入，固定除以大气压或套用 5% 阈值会误导，须由燃气工程人员按规范确认。"
       }
     },
     {
@@ -95,7 +95,7 @@
       "name": "局部阻力怎么估？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "按弯头/阀门/三通当量局部阻力系数 Σk 累加，复杂管网用等效长度法更准确。"
+        "text": "按弯头、阀门、三通等局部阻力系数 Σk 累加；复杂管网宜用等效长度法或专业水力计算软件复核。"
       }
     }
   ]
@@ -142,7 +142,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入管径、流量、管长，计算摩擦与局部压力降">Calculate velocity, Reynolds number, friction and local pressure drop and total drop from pipe diameter, flow, length, roughness and local resistance for hydraulic checking.</p>
     <div class="formula-box">
       <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">流速 v = 流量 ÷ 3600 ÷ 管截面积 (m/s)；Re = v × D ÷ ν；λ = 64 ÷ Re（层流）或 0.11 × (k ÷ D + 68 ÷ Re)^0.25（湍流）；ΔP = λ × (L ÷ D) × ρv² ÷ 2 + Σζ × ρv² ÷ 2</div>
-      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：dpTotal÷101325×100；0.11×(term)^0.25；k÷1000÷Dm+68÷Re">Key formulas: dpTotal÷101325×100; 0.11×(term)^0.25; k÷1000÷Dm+68÷Re</p>
+      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：k÷1000÷Dm+68÷Re；dpTotal（固定 ν=1.5e-5，未判断合规）">Key formulas: k÷1000÷Dm+68÷Re; dpTotal (fixed ν=1.5e-5, no compliance judgment)</p>
     </div>
     <div class="input-row"><div><label for="diameter">管道内径（mm）</label><input type="number" id="diameter" class="calc-input" value="100" step="any" oninput="calc()" enterkeyhint="done" aria-label="管道内径" placeholder="如 100"></div><div><label for="flow">流量（m³/h）</label><input type="number" id="flow" class="calc-input" value="100" step="any" oninput="calc()" enterkeyhint="done" aria-label="流量" placeholder="如 100"></div><div><label for="length">管道长度（m）</label><input type="number" id="length" class="calc-input" value="200" step="any" oninput="calc()" enterkeyhint="done" aria-label="管道长度" placeholder="如 200"></div><div><label for="rough">绝对粗糙度（mm）</label><input type="number" id="rough" class="calc-input" value="0.02" step="0.001" oninput="calc()" enterkeyhint="done" aria-label="绝对粗糙度" placeholder="如 0.02"></div><div><label for="klocal">局部阻力系数和</label><input type="number" id="klocal" class="calc-input" value="5" step="0.1" oninput="calc()" enterkeyhint="done" aria-label="局部阻力系数和" placeholder="如 5"></div><div><label for="density">燃气密度（kg/m³）</label><input type="number" id="density" class="calc-input" value="0.7" step="0.01" oninput="calc()" enterkeyhint="done" aria-label="燃气密度" placeholder="如 0.7"></div></div>
     <div class="toolbar">
@@ -158,7 +158,7 @@
     <div id="pressure_7Diff"></div>
     <div id="pressure_7Chart"></div>
     <div id="pressure_7Hist"></div>
-    <div class="info-box">💡 达西公式 ΔP=λ·(L/D)·(ρv²/2)；λ 用 Haaland 公式；低压管道总压降宜<5%。</div>
+    <div class="info-box">💡 达西公式 ΔP=λ·(L/D)·(ρv²/2)；λ 用 Haaland 公式；固定 ν=1.5e-5。页面未输入工作压力与允许末端压力，不判断压降是否合规，须燃气工程人员按规范确认。</div>
     <div class="tool-notes" style="--tool-accent:#D97706;">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -252,9 +252,12 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['diameter', 'flow', 'length', 'rough', 'klocal', 'density'],["管道内径（mm）", "流量（m³/h）", "管道长度（m）", "绝对粗糙度（mm）", "局部阻力系数和", "燃气密度（kg/m³）"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-if(!checkNum(['diameter','flow','length','rough','klocal','density'])){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">请输入有效数值</div>';return;}
+  lastResult='';var __rb=document.getElementById('resRefBar');if(__rb)__rb.innerHTML='';var __tb=document.getElementById('pressure_7Table');if(__tb)__tb.innerHTML='';var __ch=document.getElementById('pressure_7Chart');if(__ch)__ch.innerHTML='';
+  if(!checkNum(['diameter','flow','length','rough','klocal','density'])){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">请输入有效数值</div>';return;}
   var D=num('diameter'),Q=num('flow'),L=num('length'),k=num('rough'),kl=num('klocal'),rho=num('density');
+  setInvalid('diameter',!(D>0));setInvalid('flow',!(Q>=0));setInvalid('length',!(L>0));setInvalid('rough',!(k>=0));setInvalid('klocal',!(kl>=0));setInvalid('density',!(rho>0));
+  if(!(D>0)||!(Q>=0)||!(L>0)||!(k>=0)||!(kl>=0)||!(rho>0)){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">管径、管长与密度须大于 0，流量、粗糙度与局部阻力系数和须 ≥0；负数或非法输入不计算。</div>';return;}
+  if(Q===0){var zc=[{n:'0.00',l:'流速 (m/s)'},{n:'0',l:'雷诺数 Re'},{n:'0.00',l:'总压降 (kPa)'},{n:'静止工况（流量为 0），压降为 0；不进行流态或压降合规判断',l:'工况说明'}];document.getElementById('res').innerHTML=grid(zc)+'<div class="tip-box tip-info" style="margin-top:10px;">零流量时无流动摩擦与局部压降；本页不判断供气余压或低压管道合规性。</div>';lastResult='零流量静止工况：总压降 0.00 kPa，不判断供气余压或合规性';return;}
   var Dm=D/1000;
   var area=Math.PI/4*Dm*Dm;
   var v=Q/3600/area;
@@ -267,12 +270,6 @@ if(!checkNum(['diameter','flow','length','rough','klocal','density'])){document.
   var dpF=lambda*(L/Dm)*dyn;
   var dpL=kl*dyn;
   var dpTotal=dpF+dpL;
-  var pct=dpTotal/101325*100;
-  var grade,cls;
-  if(pct<1){grade='压降很小';cls='grade-excellent';}
-  else if(pct<3){grade='压降正常';cls='grade-good';}
-  else if(pct<5){grade='压降偏大';cls='grade-pass';}
-  else{grade='压降过大';cls='grade-fail';}
   var cards=[
     {n:v.toFixed(2),l:'流速 (m/s)'},
     {n:Re.toFixed(0),l:'雷诺数 Re'},
@@ -280,13 +277,12 @@ if(!checkNum(['diameter','flow','length','rough','klocal','density'])){document.
     {n:(dpF/1000).toFixed(2),l:'摩擦压降 (kPa)'},
     {n:(dpL/1000).toFixed(2),l:'局部压降 (kPa)'},
     {n:(dpTotal/1000).toFixed(2),l:'总压降 (kPa)'},
-    {n:'<span class="grade-tag '+cls+'">'+grade+'</span>',l:'压降评估'}
+    {n:'不判断是否合规',l:'压降评估（无工作压力输入）'}
   ];
-  var html=grid(cards)+'<div class="tip-box tip-info" style="margin-top:10px;">达西公式 ΔP=λ·(L/D)·(ρv²/2)；局部压降 ΔP=Σζ·(ρv²/2)。低压燃气管道总压降宜小于 5%（'+(101325*0.05/1000).toFixed(1)+'kPa）。</div>';
-  const __g3=html;try{ if(typeof pct==='number'&&isFinite(pct)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:pct,unit:'',bands:[{"lo":0,"hi":1,"label":{"zh":"压降很小","en":"Very small drop"},"color":"#065F46"},{"lo":1,"hi":3,"label":{"zh":"压降正常","en":"Normal drop"},"color":"#84CC16"},{"lo":3,"hi":null,"label":{"zh":"压降偏大","en":"Large drop"},"color":"#92400E"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
-  document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  lastResult='流速'+v.toFixed(2)+'m/s 总压降'+(dpTotal/1000).toFixed(2)+'kPa '+grade;
-  saveHistory('D='+D+'mm Q='+Q+'m³/h L='+L+'m 压降'+(dpTotal/1000).toFixed(2)+'kPa '+grade);
+  var html=grid(cards)+'<div class="tip-box tip-info" style="margin-top:10px;">达西公式 ΔP=λ·(L/D)·(ρv²/2)；局部压降 ΔP=Σζ·(ρv²/2)；湍流摩擦系数按 Haaland 公式估算并固定取运动黏度 ν=1.5×10⁻⁵ m²/s（需按温度与气质核对）。本页未输入工作压力、允许末端压力或压力口径，不判断供气余压、压力等级或低压管道合规性；允许压降须由燃气工程人员结合现行规范确认。</div>';
+  document.getElementById('res').innerHTML=html;
+  lastResult='流速'+v.toFixed(2)+'m/s 总压降'+(dpTotal/1000).toFixed(2)+'kPa（未判断供气余压或合规性）';
+  saveHistory('D='+D+'mm Q='+Q+'m³/h L='+L+'m 压降'+(dpTotal/1000).toFixed(2)+'kPa（未判断合规性）');
 }
 var lastResult='';
 function num(id){var el=document.getElementById(id);if(!el)return NaN;var v=parseFloat(el.value);return v;}
@@ -458,19 +454,19 @@ else document.addEventListener('DOMContentLoaded', __pressure_7Boot);
 </style>
 <section class="deep-dive" data-deep-dive="1">
 <div class="card">
-<h2>📚 深度解析：燃气管道水力压降</h2>
+<h2>📚 深度解析：燃气管道水力压降估算</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li>中低压燃气管网水力计算与管径校核</li>
-<li>流速/<a class="term-link" href="/tools/aerospace/reynolds-number.html">雷诺数</a>/摩擦与局部阻力评估</li>
-<li>压降占比是否满足末端压力要求</li>
+<li>按管径、流量、长度与粗糙度估算沿程与局部压降</li>
+<li>查看<a class="term-link" href="/guides/flow-velocity-guide.html">流速与雷诺数</a>以判断流态</li>
+<li>在缺少工作压力时仅作压降估算，不做合规判定</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">流速 v=流量÷3600÷截面积；雷诺数 Re=v·D/ν（ν≈1.5e-5）；层流 λ=64/Re，紊流 λ=0.11·(k/(1000D)+68/Re)^0.25；摩擦压降=λ·(L/D)·(ρv²/2)，局部压降=Σk·(ρv²/2)，总压降=二者之和。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">D=100mm、Q=100m³/h、L=200m、粗糙度 0.02、Σk=5、ρ=0.7：v=3.54m/s、Re=23579（紊流）、λ=0.026、摩擦压降 0.227kPa、局部 0.022kPa、总 0.249kPa，仅占大气压 0.25%，压降很小。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">流速 v=流量÷3600÷截面积；<a class="term-link" href="/tools/aerospace/reynolds-number.html">雷诺数</a> Re=v·D/ν（固定 ν=1.5e-5）；层流 λ=64/Re，紊流 λ=0.11·(k/(1000D)+68/Re)^0.25；摩擦压降=λ·(L/D)·(ρv²/2)，局部压降=Σk·(ρv²/2)，总压降=二者之和。流量为 0 时输出静止零压降。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">D=100mm、Q=100m³/h、L=200m、粗糙度 0.02、Σk=5、ρ=0.7：v≈3.54m/s、Re≈23579（紊流）、λ≈0.026、摩擦压降约 0.227kPa、局部约 0.022kPa、总压降约 0.249kPa。页面未输入工作压力与允许末端压力，因此不判断压降是否合规。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>压降占大气压多少算正常？</dt><dd>中压管网末端压降一般要求 &lt;3%~5%，本例 0.25% 余量充足；若 &gt;5% 须放大管径或降压损。</dd>
-<dt>局部阻力怎么估？</dt><dd>按弯头/阀门/三通当量局部阻力系数 Σk 累加，复杂管网用等效长度法更准确。</dd>
+<dt>为什么不判断压降<a class="term-link" href="/tools/life/percentage-calculator.html">百分比</a>是否合格？</dt><dd>合规性取决于实际工作压力、允许末端压力与规范要求；页面没有这些输入，固定除以大气压或套用 5% 阈值会误导，须由燃气工程人员按规范确认。</dd>
+<dt>局部阻力怎么估？</dt><dd>按弯头、阀门、三通等局部阻力系数 Σk 累加；复杂管网宜用等效长度法或专业水力计算软件复核。</dd>
 </dl>
 </div>
 </section>
