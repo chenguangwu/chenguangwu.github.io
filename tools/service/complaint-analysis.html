@@ -304,7 +304,7 @@ function parseStopwords(){
   raw.split(/[,，]/).forEach(function(w){w=w.trim().toLowerCase();if(w)out[w]=true;});
   return out;
 }
-function catDisplay(cat){ return cat===UNCLASSIFIED?'其他（未分类）':cat; }
+function catDisplay(cat){ return cat===UNCLASSIFIED?(__complaintEn()?'Other (unclassified)':'其他（未分类）'):cat; }
 function catCountKey(cat){ return cat===UNCLASSIFIED?'__unclassified':cat; }
 function setManualCat(i,val){
   var txt=document.getElementById('complaintText').value;
@@ -379,7 +379,7 @@ function calc(){
     var pct=total>0?c.count/total*100:0;
     var barPct=c.count/maxCount*100;
     var color=(c.key===UNCLASSIFIED?'#6B7280':(CAT_COLORS[c.key]||'#6B7280'));
-    distHtml+='<div class="bar-row"><div class="bar-lbl" style="width:110px;">'+__e(c.name)+'</div><div class="bar-bg"><div class="bar-fill" style="width:'+barPct+'%;background:'+color+';">'+c.count+' ('+pct.toFixed(1)+'%)</div></div></div>';
+    distHtml+='<div class="bar-row"><div class="bar-lbl" style="width:110px;">'+__e(catDisplay(c.key))+'</div><div class="bar-bg"><div class="bar-fill" style="width:'+barPct+'%;background:'+color+';">'+c.count+' ('+pct.toFixed(1)+'%)</div></div></div>';
   });
   if(!sortedCats.length) distHtml='<p style="color:var(--text-muted);">暂无数据</p>';
   document.getElementById('distChart').innerHTML=distHtml;
@@ -424,16 +424,16 @@ function calc(){
     var pct=total>0?c.count/total*100:0;
     var prio=c.count>=total*0.3?'<span class="grade-tag grade-fail">高</span>':c.count>=total*0.15?'<span class="grade-tag grade-pass">中</span>':'<span class="grade-tag grade-good">低</span>';
     var color=(c.key===UNCLASSIFIED?'#6B7280':(CAT_COLORS[c.key]||'#6B7280'));
-    return '<tr><td><span class="cat-tag" style="background:'+color+'20;color:'+color+';">'+__e(c.name)+'</span></td><td>'+c.count+'</td><td>'+pct.toFixed(1)+'%</td><td>'+prio+'</td></tr>';
+    return '<tr><td><span class="cat-tag" style="background:'+color+'20;color:'+color+';">'+__e(catDisplay(c.key))+'</span></td><td>'+c.count+'</td><td>'+pct.toFixed(1)+'%</td><td>'+prio+'</td></tr>';
   }).join('');
   body.innerHTML=__g4;
 
   if(lineBody){
-    var opts='<option value="">自动</option>'+catNames.map(function(c){return '<option value="'+__e(c)+'">'+__e(c)+'</option>';}).join('')+'<option value="'+UNCLASSIFIED+'">其他（未分类）</option>';
+    var opts='<option value="">自动</option>'+catNames.map(function(c){return '<option value="'+__e(c)+'">'+__e(c)+'</option>';}).join('')+'<option value="'+UNCLASSIFIED+'">'+__e(catDisplay(UNCLASSIFIED))+'</option>';
     lineBody.innerHTML=classified.map(function(c,i){
       var selected=c.manual?manualCats[i]:'';
       var selHtml=opts.replace('value="'+__e(selected)+'"','value="'+__e(selected)+'" selected');
-      return '<tr><td style="max-width:420px;white-space:normal;">'+__e(c.text)+'</td><td>'+__e(c.cat)+'</td><td><select onchange="setManualCat('+i+',this.value)" aria-label="人工修正第 '+(i+1)+' 条">'+selHtml+'</select></td></tr>';
+      return '<tr><td style="max-width:420px;white-space:normal;">'+__e(c.text)+'</td><td>'+__e(catDisplay(c.cat))+'</td><td><select onchange="setManualCat('+i+',this.value)" aria-label="人工修正第 '+(i+1)+' 条">'+selHtml+'</select></td></tr>';
     }).join('');
   }
 }
@@ -462,7 +462,7 @@ function copyReport(){
   out.push(en?'Complaint Analysis Report':'投诉分析报告');
   out.push((en?'Total complaints: ':'投诉总数：')+r.total+(en?'':'条'));
   r.sortedCats.forEach(function(c){
-    var cn=c.name;
+    var cn=catDisplay(c.key);
     var pct=(r.total>0?c.count/r.total*100:0).toFixed(1);
     out.push('- '+cn+': '+c.count+(en?' ('+pct+'%)':' 条（'+pct+'%）'));
   });
@@ -482,13 +482,13 @@ function __complaintExportCurrent(){
   rows.push([en?'Total complaints':'投诉总数', r.total]);
   rows.push([en?'Category':'类别', en?'Count':'数量', en?'Share':'占比']);
   r.sortedCats.forEach(function(c){
-    rows.push([c.name, c.count, (c.count/r.total*100).toFixed(1)+'%']);
+    rows.push([catDisplay(c.key), c.count, (c.count/r.total*100).toFixed(1)+'%']);
   });
   rows.push([]);
   rows.push([en?'Original text':'原文', en?'Auto category':'自动类别', en?'Final category':'最终类别', en?'Manual corrected':'人工修正']);
   r.classified.forEach(function(c){
     var auto=c.auto.length?c.auto.join(' / '):(en?'Other (unclassified)':'其他（未分类）');
-    var final=c.cat===UNCLASSIFIED?(en?'Other (unclassified)':'其他（未分类）'):c.cat;
+    var final=catDisplay(c.cat);
     rows.push([c.text, auto, final, c.manual?(en?'Yes':'是'):(en?'No':'否')]);
   });
   if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.exportCsv==='function'){

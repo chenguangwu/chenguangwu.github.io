@@ -193,7 +193,8 @@
     <div class="tip-box tip-info" style="margin-top:12px;">
       <strong>CSAT计算</strong>：CSAT% = (4星+5星人数) / 总评价人数 × 100%<br>
       <strong>NPS参考（星级代理）</strong>：NPS = (推荐者%-贬损者) × 100，推荐者=5星，贬损者=1~2星；以星级反推，非标准 NPS 推荐意愿问卷<br>
-      CSAT衡量当前满意度，NPS（星级代理）衡量由星级反推的推荐倾向，两者结合只反映当前单期体验；本页不做多期趋势线，跨期比较需另行记录不同周期的结果。
+      CSAT衡量当前满意度，NPS（星级代理）衡量由星级反推的推荐倾向，两者结合只反映当前单期体验；本页不做多期趋势线，跨期比较需另行记录不同周期的结果。<br>
+      <strong>口径提示</strong>：等级阈值（≥90 优秀 / ≥75 良好 / ≥50 合格）与贬损者占比 &gt;20% 的风险提醒为示例口径，并非行业统一标准；5星占比只是星级代理推荐者口径，不应与标准 NPS 问卷混用。
     </div>
   </div>
 
@@ -245,9 +246,9 @@
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Customer satisfaction</td>
         </tr>
         <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="促进者占比">Promoters</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="promoters=s5/totalx100">promoters=s5/totalx100</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">NPS metric</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="5星占比（星级代理推荐者口径）">5-star share (star-based proxy)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="5星占比=s5/total×100；仅作代理，非标准NPS推荐意愿题">5-star share=s5/total×100; proxy only, not the standard NPS recommendation question</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="星级代理示例口径，非标准NPS">Star-based proxy example, not standard NPS</td>
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="满意度口径">Satisfied</td>
@@ -477,34 +478,28 @@ function __csat_scoreSnap(){
     return out;
 }
 function __csat_scoreResText(){
-    var r=document.querySelector('.result-box');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0, 2000);
-}
-function __csat_scoreScore(t){
-    var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
+    var counts=readCounts();
+    if(!counts) return '';
+    var s5=counts[0],s4=counts[1],s3=counts[2],s2=counts[3],s1=counts[4];
+    var total=s1+s2+s3+s4+s5;
+    if(total<=0) return '';
+    var csat=(s4+s5)/total*100;
+    var nps=(s5/total*100)-((s1+s2)/total*100);
+    var avg=(s1*1+s2*2+s3*3+s4*4+s5*5)/total;
+    return '总评价 '+total+'；CSAT '+csat.toFixed(1)+'%；NPS（星级代理） '+nps.toFixed(0)+'；平均星级 '+avg.toFixed(2)+'；5星 '+s5+'，4星 '+s4+'，3星 '+s3+'，2星 '+s2+'，1星 '+s1;
 }
 function __csat_scoreTime(t){
     var d=new Date(t);
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
-function __csat_scoreRender(keys,rk,en){
+function __csat_scoreRender(keys,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间',en?'5-star':'5星',en?'4-star':'4星',en?'3-star':'3星',en?'2-star':'2星',en?'1-star':'1星','CSAT (%)',en?'NPS (star proxy)':'NPS（星级代理）',en?'Avg stars':'平均星级'];
         var rows=arr.map(function(it){
-            var row=[__csat_scoreTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
-            return row;
+            var d=it.d||{};
+            return [__csat_scoreTime(it.t),d.s5||'',d.s4||'',d.s3||'',d.s2||'',d.s1||'',d.csat||'--',d.npsProxy||'--',d.avgScore||'--'];
         });
         TBKit.matrix.table('#csat_scoreTable',{head:head,rows:rows});
         TBKit.util.diffBox('#csat_scoreDiff');
@@ -512,7 +507,7 @@ function __csat_scoreRender(keys,rk,en){
             __csat_score_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k==='结果'||k==='Result'||k==='__tbScore'||k==='csat'||k==='npsProxy'||k==='avgScore'||k==='total') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -523,14 +518,8 @@ function __csat_scoreRender(keys,rk,en){
             }catch(e2){}
             __csat_score_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__csat_scoreTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#csat_scoreChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
+        var ch=document.getElementById('csat_scoreChart');
+        if(ch) ch.innerHTML='<p style="color:var(--text-muted);font-size:13px;">'+(en?'History records are only for reviewing past inputs and metrics; this page does not plot a cross-period trend line.':'历史记录仅用于回看当次输入与指标；本页不生成跨期趋势线。')+'</p>';
     }catch(e3){}
 }
 function __csat_scoreExtras(){
@@ -539,8 +528,16 @@ function __csat_scoreExtras(){
     var snap=__csat_scoreSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
+    var counts=readCounts();
+    if(!counts) return;
+    var s5=counts[0],s4=counts[1],s3=counts[2],s2=counts[3],s1=counts[4];
+    var total=s1+s2+s3+s4+s5;
+    if(total<=0) return;
     var res=__csat_scoreResText();
     if(!res) return;
+    var csat=(s4+s5)/total*100;
+    var npsProxy=(s5/total*100)-((s1+s2)/total*100);
+    var avgScore=(s1*1+s2*2+s3*3+s4*4+s5*5)/total;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var rk=en?'Result':'结果';
     var now=Date.now();
@@ -552,27 +549,61 @@ function __csat_scoreExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same) return;
     }
     __csat_score_last=now;
     var rec={};
-    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    for(var j=0;j<keys.length;j++) rec[keys[j]]=snap[keys[j]];
     rec[rk]=res;
-    rec.__tbScore=__csat_scoreScore(res);
+    rec.csat=csat.toFixed(1);
+    rec.npsProxy=npsProxy.toFixed(0);
+    rec.avgScore=avgScore.toFixed(2);
+    rec.total=String(total);
     TBKit.history.record(rec);
-    __csat_scoreRender(keys,rk,en);
+    __csat_scoreRender(keys,en);
 }
 function __csat_scoreExport(){
     if (typeof TBKit === 'undefined') return;
+    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+    var counts=readCounts();
+    if(!counts){ ToolBox.showToast(en?'Enter 0 or positive integer counts for each star level before exporting':'请先填写 0 或正整数星级人数再导出', 'warning'); return; }
+    var s5=counts[0],s4=counts[1],s3=counts[2],s2=counts[3],s1=counts[4];
+    var total=s1+s2+s3+s4+s5;
+    if(total<=0){ ToolBox.showToast(en?'Enter at least one rating before exporting':'请至少输入一条评价后再导出', 'warning'); return; }
+    var csat=(s4+s5)/total*100;
+    var npsProxy=(s5/total*100)-((s1+s2)/total*100);
+    var avgScore=(s1*1+s2*2+s3*3+s4*4+s5*5)/total;
+    var rows=[];
+    rows.push([en?'CSAT Score Report (current result)':'CSAT评分报告（当前结果）']);
+    rows.push([en?'Metric':'指标',en?'Value':'数值']);
+    rows.push([en?'Total ratings':'总评价数',total]);
+    rows.push(['CSAT (%)',csat.toFixed(1)]);
+    rows.push([en?'NPS (star-based proxy, not standard NPS)':'NPS（星级代理，非标准NPS）',npsProxy.toFixed(0)]);
+    rows.push([en?'Average stars':'平均星级',avgScore.toFixed(2)]);
+    rows.push([]);
+    rows.push([en?'Star level':'星级',en?'Count':'人数',en?'Share':'占比']);
+    rows.push(['5-star / 5星',s5,(s5/total*100).toFixed(1)+'%']);
+    rows.push(['4-star / 4星',s4,(s4/total*100).toFixed(1)+'%']);
+    rows.push(['3-star / 3星',s3,(s3/total*100).toFixed(1)+'%']);
+    rows.push(['2-star / 2星',s2,(s2/total*100).toFixed(1)+'%']);
+    rows.push(['1-star / 1星',s1,(s1/total*100).toFixed(1)+'%']);
+    rows.push([]);
+    rows.push([en?'Note':'说明',en?'Grade thresholds (>=90 excellent / >=75 good / >=50 pass) and >20% detractor warning are example conventions, not a universal standard.':'等级阈值（≥90优秀/≥75良好/≥50合格）与贬损者>20%提醒为示例口径，非行业统一标准。']);
+    rows.push([]);
+    rows.push([en?'History (up to 10 records, for reviewing past inputs only; no cross-period CSAT trend)':'历史记录（最近10条，仅供回看历史输入，不构成跨期CSAT趋势）']);
+    rows.push([en?'Time':'时间',en?'5-star':'5星',en?'4-star':'4星',en?'3-star':'3星',en?'2-star':'2星',en?'1-star':'1星','CSAT (%)',en?'NPS (star proxy)':'NPS（星级代理）',en?'Avg stars':'平均星级']);
     try{
-        var box=document.querySelector('#csat_scoreTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__csat_scoreSnap(); var keys=Object.keys(snap);
-            var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-            __csat_scoreRender(keys,en?'Result':'结果',en);
-        }
+        var arr=TBKit.history.list().slice(0,10);
+        arr.forEach(function(it){
+            var d=it.d||{};
+            rows.push([__csat_scoreTime(it.t),d.s5||'',d.s4||'',d.s3||'',d.s2||'',d.s1||'',d.csat||'--',d.npsProxy||'--',d.avgScore||'--']);
+        });
     }catch(e){}
-    try { TBKit.util.exportTable('#csat_scoreTable','csat-score.csv'); } catch(e){}
+    try{
+        if(TBKit.util&&typeof TBKit.util.exportCsv==='function') TBKit.util.exportCsv('csat-score.csv',rows);
+        else if(TBKit.export&&typeof TBKit.export.csv==='function') TBKit.export.csv('csat-score.csv',rows);
+        else if(typeof TBKit.util.exportTable==='function') TBKit.util.exportTable('#csat_scoreTable','csat-score.csv');
+    }catch(e2){}
 }
 function __csat_scorePresets(){
     if (typeof TBKit === 'undefined') return;

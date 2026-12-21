@@ -209,7 +209,7 @@ const CASES = [
 },
 {
   "slug": "service/complaint-analysis",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/service/complaint-analysis.html','utf8');var n=h.split('__e(c.name)').length-1;var ok=h.indexOf('function __e(')>=0&&n>=2&&h.indexOf('cat===RESERVED_CAT')>=0&&h.indexOf('+c.name+')<0;document.getElementById('__tbProbe').textContent='CXSS '+((ok)?'OK':'BAD '+n);"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/service/complaint-analysis.html','utf8');var ok=h.indexOf('function __e(')>=0&&h.indexOf('__e(catDisplay(c.cat))')>=0&&h.indexOf('__e(catDisplay(c.key))')>=0&&h.indexOf('cat===RESERVED_CAT')>=0&&h.indexOf('+c.cat+')<0;document.getElementById('__tbProbe').textContent='CXSS '+((ok)?'OK':'BAD '+n);"],
   "expect": ["CXSS OK"],
   "ref": "自定义分类名必须经 __e 转义后进入分布图与明细表；行业验证器的 ToolBox.escHtml 是恒等桩，无法在 DOM 断言转义结果，故改为源码探针：__e 定义存在、分布/明细两处使用 __e(c.name)、无裸 +c.name+，且“其他”保留名被跳过。"
 },
@@ -279,6 +279,25 @@ const CASES = [
   "clicks": ["tickets=[{id:'T001',resp:5,solve:60,status:'resolved'}];renderList();updateTicket(0,'resp','-5');var src=String(__response_timeExport),ex=String(__response_timeExtras),rp=String(__response_timeRender);var ok=tickets[0].resp===-5&&/invalid/.test(src)&&/__tickets/.test(ex)&&/JSON.parse/.test(rp);document.getElementById('__tbProbe').textContent='RTNEG '+(ok?'OK':'BAD '+tickets[0].resp);"],
   "expect": ["RTNEG OK"],
   "ref": "第303批：负时长保留为负值并在导出中标 invalid（不与空值混同）；历史写入完整工单数组并在回放时解析，旧记录提示不完整。"
+},
+{
+  "slug": "service/csat-score",
+  "inputs": {"s5":"50","s4":"30","s3":"12","s2":"5","s1":"3"},
+  "clicks": ["var rows=null,prev=globalThis.TBKit;globalThis.TBKit={util:{isEn:function(){return true;},exportCsv:function(f,r){rows=r;},exportTable:function(){}},history:{list:function(){return [{t:Date.now(),d:{s5:'1'}}];}}};try{__csat_scoreExport();}finally{globalThis.TBKit=prev;}var s=rows?JSON.stringify(rows):'';var ok=s.indexOf('CSAT (%)')>=0&&s.indexOf('80.0')>=0&&s.indexOf('Total ratings')>=0&&s.indexOf('History')>=0&&s.indexOf('cross-period')>=0;document.getElementById('__tbProbe').textContent='CSATEXP '+((ok)?'OK':'BAD '+s.slice(0,160));"],
+  "expect": ["CSATEXP OK"],
+  "ref": "CSAT 导出改为当前有效结果的完整指标+五档人数+单独标识历史，不再只导出历史表；示例100条 CSAT=80.0%。"
+},
+{
+  "slug": "service/script-template",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/service/script-template.html','utf8');var ok=h.indexOf('button type=\"button\" class=\"script-card\"')>=0&&h.indexOf(':focus-visible')>=0&&h.indexOf('<div class=\"script-card\"')<0;document.getElementById('__tbProbe').textContent='STBTN '+(ok?'OK':'BAD');"],
+  "expect": ["STBTN OK"],
+  "ref": "话术卡片改为原生 button，可 Tab 聚焦并用 Enter/Space 触发 useScript。"
+},
+{
+  "slug": "service/complaint-analysis",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/service/complaint-analysis.html','utf8');var ok=catDisplay('__unclassified')==='其他（未分类）'&&h.indexOf('__e(catDisplay(c.cat))')>=0&&h.indexOf('__e(catDisplay(c.key))')>=0;document.getElementById('__tbProbe').textContent='CUNCL '+(ok?'OK':'BAD '+catDisplay('__unclassified'));"],
+  "expect": ["CUNCL OK"],
+  "ref": "未分类投诉在图表和明细只显示「其他（未分类）」，不暴露内部键 __unclassified。"
 }
 ];
 async function main() {
