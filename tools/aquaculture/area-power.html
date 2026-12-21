@@ -238,7 +238,9 @@ function calc(save){
     '<div class="data-card"><div class="num">'+units+'</div><div class="label">建议台数（台）</div></div>'+
     '<div class="data-card"><div class="num">'+perMu.toFixed(2)+'</div><div class="label">每亩折算功率（kW/亩，按 '+iv.duration+'h）</div></div>'+
     '</div>'+
-    '<p style="margin-top:10px;font-size:13px;color:var(--text-muted);">台数按单台功率向上取整，增氧机应合理分布于池塘四周与中央。静态提升需氧量按溶氧差估算；填写生物量与耗氧率后才计入运行期间持续耗氧。氧转移效率为现场假设值（默认 1.5），受水温、水深、设备与堵塞影响，不能替代厂家性能曲线与现场溶氧监测。</p>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    '<p style="margin-top:10px;font-size:13px;color:var(--text-muted);">台数按单台功率向上取整，增氧机应合理分布于池塘四周与中央。静态提升需氧量按溶氧差估算；填写生物量与耗氧率后才计入运行期间持续耗氧。氧转移效率为现场假设值（默认 1.5），受水温、水深、设备与堵塞影响，不能替代厂家性能曲线与现场溶氧监测。</p>'+
+    ((!iv.hasResp && ((document.getElementById('biomass').value.trim()!=='') !== (document.getElementById('respRate').value.trim()!=='')))?'<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ 只填写了「养殖生物量」与「现场耗氧率」中的一项，本次计算未计入持续耗氧；请两项都填写或都留空。</div>':'')+
+    '';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   if(save===true) saveHistory();
 }
 function copyRes(){
@@ -300,13 +302,15 @@ function restoreHistory(idx){
     document.getElementById('species').value=h.species;
     document.getElementById('delta').value=h.delta;
     document.getElementById('unitpw').value=h.unitpw;
-    if(h.duration!=null)document.getElementById('duration').value=h.duration;
-    document.getElementById('biomass').value=h.biomass==null?'':h.biomass;
-    document.getElementById('respRate').value=h.respRate==null?'':h.respRate;
-    document.getElementById('eff').value=h.eff==null?'1.5':h.eff;
+    var missing=[];
+    if(h.duration==null){missing.push('曝气时长');}else{document.getElementById('duration').value=h.duration;}
+    if(!Object.prototype.hasOwnProperty.call(h,'biomass')){missing.push('生物量');document.getElementById('biomass').value='';}else{document.getElementById('biomass').value=h.biomass==null?'':h.biomass;}
+    if(!Object.prototype.hasOwnProperty.call(h,'respRate')){missing.push('耗氧率');document.getElementById('respRate').value='';}else{document.getElementById('respRate').value=h.respRate==null?'':h.respRate;}
+    if(!Object.prototype.hasOwnProperty.call(h,'eff')){missing.push('氧转移效率');document.getElementById('eff').value='1.5';}else{document.getElementById('eff').value=h.eff==null?'1.5':h.eff;}
     ['biomass','respRate','eff'].forEach(function(id){setInvalid(document.getElementById(id),false);});
     calc();
-    ToolBox.showToast(i18nText('toast.history_restored'),'info');
+    if(missing.length){ToolBox.showToast('该旧记录缺少字段：'+missing.join('、')+'；已对缺失项显式恢复为空或默认 1.5，请补填后重新计算。','warning');}
+    else{ToolBox.showToast(i18nText('toast.history_restored'),'info');}
   }catch(e){}
 }
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText('toast.history_cleared'),'info');}catch(e){}}
