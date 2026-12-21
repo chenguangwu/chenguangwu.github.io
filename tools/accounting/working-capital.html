@@ -118,7 +118,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入流动资产与流动负债，求营运资金。">Compute net working capital from current assets and current liabilities for cash flow planning and liquidity management.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">营运资金（本页代码口径）：营运资金=流动资产−流动负债（万元）；联动量：流动比率=流动资产÷max(流动负债,10⁻⁹)、营运资金占流动资产比=营运资金÷max(流动资产,10⁻⁹)×100（%）、两者合计。校验：无强校验，空值按 0 兜底。判据：无固定分级，营运资金为正表示短期偿债有余量、为负存在缺口。</div>
+      <div class="formula-eq">营运资金（本页代码口径）：营运资金=流动资产−流动负债（万元）；联动量：流动比率=流动资产÷流动负债（流动负债为 0 时显示不适用）、营运资金占流动资产比=营运资金÷流动资产×100（流动资产为 0 时显示不适用）、两者合计。校验：两项均必填、空白不等于 0、不得为负且不能同时为 0；不使用 max 或按 0 兜底。判据：无固定分级，营运资金为正表示账面流动资产覆盖流动负债的净额，不等于可自由调度现金；为负表示存在缺口。</div>
       <p class="formula-desc">输入流动资产与流动负债，求营运资金。</p>
     </div>
 
@@ -204,11 +204,11 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">企业所得税预缴</span><span class="rt-desc">输入季度利润总额与适用税率，快速估算当季应预缴企业所得税，辅助企业按季申报与资金安排</span></span>
+      <span class="rt-info"><span class="rt-name">企业所得税简化估算</span><span class="rt-desc">按当前期间收入、成本费用、可弥补亏损与适用税率做静态估算；</span></span>
     </a>
     <a href="calc-1.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">输入不含税价或含税价与适用税率，快速换算含税金额并自动计算增值税额，适用于一般纳税人开票与计税</span></span>
+      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">增值税价税分离估算器，输入不含税金额或含税金额与适用税率，换算不含税金额、单笔销项税额与价税合计；</span></span>
     </a>
     <a href="assessor-risk-11.html" class="related-tool-card">
       <span class="rt-icon">📋</span>
@@ -293,6 +293,7 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function __ratio(a,b,dec){if(!isFinite(a)||!isFinite(b)||b===0)return'—';return (a/b).toFixed(dec);}
 function calcTool(){
+              ['working_capitalTable','working_capitalChart','working_capitalDiff'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
               var __ig=__tbInputGuard(['CA', 'CL'],["流动资产 (万元)", "流动负债 (万元)"]);if(__ig){ToolBox.setResult("result",__ig);return;}
 const CA=num('CA'),CL=num('CL');
             if(!(CA>=0)||!(CL>=0)){ToolBox.setResult('result','<p style="color:var(--danger)">流动资产与流动负债不得为负。</p>');return;}
@@ -336,7 +337,7 @@ calcTool();
 <li>扩张或接大单前，测算营运资金是否充足，避免资金链紧张。</li>
 <li>监控营运资金随季节与账期波动，安排短期融资。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">计算营运资金</div><div class="dd-ex-body">某公司流动资产 800 万元、流动负债 400 万元，营运资金=800−400=400 万元，即短期可自由调度、用于日常周转的净资金。</div></div>
+<div class="dd-example"><div class="dd-ex-title">计算营运资金</div><div class="dd-ex-body">某公司流动资产 800 万元、流动负债 400 万元，营运资金=800−400=400 万元，即账面流动资产超过流动负债的净额，并非可自由调度的现金（其中可能包含存货与应收账款等）。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>营运资金为正就一定安全吗？</dt><dd>正营运资金说明流动资产覆盖流动负债，但若大量是滞销存货或难收应收，实际流动性仍可能紧张，需结合速动资产看。</dd>
@@ -351,10 +352,11 @@ function __working_capitalNum(id){var e=document.getElementById(id);var v=e?pars
 function __working_capitalExtras(){
     function __working_capitalRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
+    var __rca=__working_capitalRaw('CA'),__rcl=__working_capitalRaw('CL');
     var CA=num('CA'),CL=num('CL');
     var WC=CA-CL;
-    if (!isFinite(__working_capitalNum('CA')) || !isFinite(__working_capitalNum('CL')) || CA<0 || CL<0) {
-        ['working_capitalTable','working_capitalChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+    if (__rca.trim()===''||__rcl.trim()===''||!isFinite(__working_capitalNum('CA')) || !isFinite(__working_capitalNum('CL')) || CA<0 || CL<0 || (CA===0&&CL===0)) {
+        ['working_capitalTable','working_capitalChart','working_capitalDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
         return;
     }
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();

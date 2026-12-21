@@ -110,7 +110,7 @@
     <h2 data-zh="🔮 财务（分析/决策/预测）模型">🔮 Financial Analysis, Decision and Forecasting Model</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="分析/决策/预测">Model financial analysis, decision-making and forecasting: enter historical financial data to obtain trend readouts and scenario estimates.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">最小二乘趋势 y = a + b·x（x 为期次序号）；R² = 1 − 残差平方和 ÷ 总偏差平方和，序列为常量时显示“不适用”；CAGR = (末期值 ÷ 首期值)^(1 ÷ (n−1)) − 1，首期≤0 时显示“不适用”；斜率为 0 时判“平稳趋势”。每行须为「数值」或「期间,数值」，非法行逐行报错，期间名按文本转义。</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">最小二乘趋势 y = a + b·x（x 按期次序号 1..n 取值）；期间标签只用于展示、不参与计算，所有输入期间均按等间隔处理，非等间隔数据不得直接据此外推。R² = 1 − 残差平方和 ÷ 总偏差平方和，序列为常量时显示“不适用”；CAGR = (末期值 ÷ 首期值)^(1 ÷ (n−1)) − 1，首期≤0 时显示“不适用”；斜率为 0 时判“平稳趋势”。每行须为「数值」或「期间,数值」，非法行逐行报错，期间名按文本转义；平方和等中间量溢出时明确报错，不输出 Infinity/NaN。输入的完整序列与结果会保存到本机浏览器 localStorage 历史，可在历史区删除或清除浏览器数据。</div>
   <p>按最小二乘拟合线性趋势 y = a + b·x（x 为期次序号），斜率 b 表示每期的平均增减量。</p>
   <p>下期预测值 = a + b·(n+1)；拟合优度 R² 越接近 1，说明线性趋势越明显。</p>
   <p>复合增长率 CAGR =（末期值 ÷ 首期值）^(1/(n−1)) − 1，与移动平均一起用于交叉判断趋势。</p>
@@ -228,6 +228,12 @@ var m=Math.min(3,n),ma=0;
 for(var i=n-m;i<n;i++)ma+=arr[i].v;
 ma=ma/m;
 var cagr=(arr[0].v>0&&arr[n-1].v>0&&n>1)?(Math.pow(arr[n-1].v/arr[0].v,1/(n-1))-1)*100:null;
+var __numCheck=[sy,sx,sxy,sxx,den,b,a,next,ybar,sstot,ssres,ma];
+if(cagr!==null)__numCheck.push(cagr);
+if(r2!==null)__numCheck.push(r2);
+var __fitBad=false;
+arr.forEach(function(o,i){var f=a+b*(i+1);if(!isFinite(f)||!isFinite(o.v-f))__fitBad=true;});
+if(__fitBad||__numCheck.some(function(x){return typeof x!=='number'||!isFinite(x);})){document.getElementById("res").innerHTML='<p style="color:var(--danger)">'+(__en?'⚠ Values are too large or the sequence causes intermediate overflow (Infinity/NaN); reduce the magnitude or check the values.':'⚠ 数值量级过大或序列导致中间量溢出（Infinity/NaN），请缩小数值量级或检查输入。')+'</p>';return;}
 var trend=__en?(b>0?'rising trend':(b<0?'falling trend':'flat trend (slope 0, no clear rise or fall)')):(b>0?'上升趋势':(b<0?'下降趋势':'平稳趋势（斜率 0，无明显上升或下降）'));
 var rows='';
 arr.forEach(function(o,i){var x=i+1,fit=a+b*x;rows+='<tr><td>'+__esc(o.name)+'</td><td>'+o.v.toFixed(2)+'</td><td>'+fit.toFixed(2)+'</td><td>'+(o.v-fit).toFixed(2)+'</td></tr>';});
@@ -236,7 +242,7 @@ const __g2='<p>'+(__en?'Periods: ':'期数：')+'<strong>'+n+'</strong>'+(__en?'
 '<p>'+(__en?'Next forecast: ':'下期预测值：')+'<strong>'+next.toFixed(2)+'</strong>'+(__en?'　R²: ':'　拟合优度 R²：')+'<strong>'+(r2===null?(__en?'Not applicable (constant series)':'不适用（序列为常量）'):r2.toFixed(4))+'</strong></p>'+
 '<p>'+(__en?'Trailing moving average ('+m+' periods): ':'末期移动平均（'+m+'期）：')+'<strong>'+ma.toFixed(2)+'</strong>'+(__en?'　CAGR: ':'　复合增长率：')+'<strong>'+(cagr===null?(__en?'Not applicable (start or end value ≤ 0, or too few periods)':'不适用（首期或末期≤0，或期数不足）'):cagr.toFixed(2)+'%')+'</strong></p>'+
 '<p>'+(__en?'Trend: ':'趋势判断：')+'<strong>'+trend+(__en?' (slope '+b.toFixed(2)+' per period)':'（斜率 '+b.toFixed(2)+'/期）')+'</strong></p>'+
-'<p style="font-size:13px;color:var(--text-muted);">'+(__en?'Least-squares fit y = a + b·x (x is the period index); R² closer to 1 means a clearer linear trend. Extrapolation reflects only the linear continuation of the historical sample, not a guarantee of the future.':'按最小二乘拟合 y = a + b·x（x 为期次序号）；R² 越接近 1 说明线性趋势越明显。外推预测只反映历史样本的线性延续，不代表未来必然发生。')+'</p>'+
+'<p style="font-size:13px;color:var(--text-muted);">'+(__en?'Least-squares fit y = a + b·x (x is the period index); R² closer to 1 means a clearer linear trend. Extrapolation reflects only the linear continuation of the historical sample, not a guarantee of the future.':'按最小二乘拟合 y = a + b·x（x 为期次序号）；R² 越接近 1 说明线性趋势越明显。外推预测按等间隔期次线性延续历史样本，不代表未来必然发生；期间标签不参与计算（如 2020、2021、2025 仍按 x=1,2,3 处理）。输入序列与结果会保存到本机浏览器 localStorage 历史。')+'</p>'+
 '<table><thead><tr><th>'+(__en?'Period':'期间')+'</th><th>'+(__en?'Actual':'实际值')+'</th><th>'+(__en?'Fitted':'拟合值')+'</th><th>'+(__en?'Residual':'残差')+'</th></tr></thead><tbody>'+rows+'</tbody></table>';
 document.getElementById("res").innerHTML=__g2;
 }
@@ -256,11 +262,11 @@ function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
   <div class="related-tools-grid">
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">企业所得税预缴</span><span class="rt-desc">输入季度利润总额与适用税率，快速估算当季应预缴企业所得税，辅助企业按季申报与资金安排</span></span>
+      <span class="rt-info"><span class="rt-name">企业所得税简化估算</span><span class="rt-desc">按当前期间收入、成本费用、可弥补亏损与适用税率做静态估算；</span></span>
     </a>
     <a href="calc-1.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">输入不含税价或含税价与适用税率，快速换算含税金额并自动计算增值税额，适用于一般纳税人开票与计税</span></span>
+      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">增值税价税分离估算器，输入不含税金额或含税金额与适用税率，换算不含税金额、单笔销项税额与价税合计；</span></span>
     </a>
     <a href="analysis-cost-5.html" class="related-tool-card">
       <span class="rt-icon">💰</span>

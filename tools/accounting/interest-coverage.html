@@ -118,7 +118,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入 EBIT 与利息费用，求利息保障倍数。">Compute the interest coverage ratio as EBIT divided by interest expense to measure the margin of safety for creditors.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">利息保障倍数（本页代码口径）：倍数=EBIT÷利息费用（两项单位均为万元）；联动量：EBIT 减利息=EBIT−利息费用、利息占 EBIT 比=1÷max(倍数,10⁻⁹)（倍数为 0 时分母兜底）、保障倍数百分数=倍数×100。校验：两字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，倍数与 EBIT 成正比、与利息费用成反比，倍数 ≤1 表示经营利润不足以覆盖利息支出。</div>
+      <div class="formula-eq">利息保障倍数（本页代码口径）：倍数=EBIT÷利息费用（两项单位均为万元）；联动量：EBIT 减利息=EBIT−利息费用、利息占 EBIT 比=1÷倍数（倍数为 0 时显示「—」，不使用 max 兜底）、保障倍数百分数=倍数×100。校验：两字段经输入守卫必填且须为合法数值、利息费用须大于 0（利息为 0 时倍数无定义），否则提示并中止。判据：无固定分级，倍数与 EBIT 成正比、与利息费用成反比；倍数小于 1 表示经营利润不足以覆盖利息，等于 1 表示恰好覆盖但无余量；EBIT 为负的期间倍数解释需谨慎。</div>
       <p class="formula-desc">输入 EBIT 与利息费用，求利息保障倍数。</p>
     </div>
 
@@ -192,11 +192,11 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">企业所得税预缴</span><span class="rt-desc">输入季度利润总额与适用税率，快速估算当季应预缴企业所得税，辅助企业按季申报与资金安排</span></span>
+      <span class="rt-info"><span class="rt-name">企业所得税简化估算</span><span class="rt-desc">按当前期间收入、成本费用、可弥补亏损与适用税率做静态估算；</span></span>
     </a>
     <a href="calc-1.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">输入不含税价或含税价与适用税率，快速换算含税金额并自动计算增值税额，适用于一般纳税人开票与计税</span></span>
+      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">增值税价税分离估算器，输入不含税金额或含税金额与适用税率，换算不含税金额、单笔销项税额与价税合计；</span></span>
     </a>
     <a href="assessor-risk-11.html" class="related-tool-card">
       <span class="rt-icon">📋</span>
@@ -273,12 +273,17 @@ const EBIT=num('EBIT'),int=num('int');
             if(!(int>0)){ToolBox.setResult('result','<p style="color:var(--danger)">利息费用必须大于 0；零利息时利息保障倍数无定义。</p>');return;}
             __interest_coverageOk=true;
             const ic=EBIT/int;
-            const __g2=dataGrid([
-                [ic.toFixed(2),'利息保障倍数'],
-                [(EBIT-int).toFixed(2), 'EBIT 减利息 (万元)'],
-                [ic===0?'—':(1/ic).toFixed(4), '利息占 EBIT 比'],
-                [(ic*100).toFixed(1), '保障倍数百分数']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            const __en=!!(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+            let __g2=dataGrid([
+                [ic.toFixed(2),__en?'Interest coverage ratio':'利息保障倍数'],
+                [(EBIT-int).toFixed(2),__en?'EBIT minus interest (10k CNY)':'EBIT 减利息 (万元)'],
+                [ic===0?'—':(1/ic).toFixed(4),__en?'Interest as a multiple of EBIT (1/ratio)':'利息占 EBIT 比（1/倍数）'],
+                [(ic*100).toFixed(1),__en?'Coverage ratio as a percentage':'保障倍数百分数']
+            ]);
+            if(ic===1)__g2+='<p style="margin-top:8px;font-size:13px;color:var(--text-muted);">'+(__en?'Coverage ratio = 1: EBIT exactly covers interest with no buffer; it is not a shortfall.':'倍数=1：EBIT 恰好覆盖利息支出，无余量，但不等同于数学上不足。')+'</p>';
+            else if(ic<1)__g2+='<p style="margin-top:8px;font-size:13px;color:var(--warning);">'+(__en?'Coverage ratio < 1: EBIT is insufficient to cover interest expense.':'倍数<1：EBIT 不足以覆盖利息支出。')+'</p>';
+            if(EBIT<0)__g2+='<p style="margin-top:8px;font-size:13px;color:var(--text-muted);">'+(__en?'EBIT is negative: interpret the coverage ratio and its reciprocal with caution; they do not represent normal debt-servicing capacity.':'EBIT 为负：倍数与倒数解释需谨慎，不代表正常付息能力。')+'</p>';
+            ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('EBIT').value = '200';
       document.getElementById('int').value = '40';
@@ -316,12 +321,12 @@ calcTool();
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>利息保障倍数低于多少算危险？</dt><dd>一般认为低于 1.5 倍风险明显上升，低于 1 倍则经营利润已不足以付息；但周期行业波动大，应看长期均值。</dd>
-<dt>分子用 EBIT 还是 EBITDA？</dt><dd>用 EBIT 更保守（已含折旧摊销的付现压力）；部分行业用 EBITDA 覆盖（因折旧非付现），但会高估付息能力。</dd>
+<dt>分子用 EBIT 还是 EBITDA？</dt><dd>EBIT 已扣除折旧摊销，但折旧摊销通常为非现金费用，因此 EBIT 覆盖倍数不等于现金付息能力；EBITDA 加回折旧摊销，可能高估付息能力，需结合资本开支、营运资金与现金流判断。</dd>
 </dl>
 </div>
 </section>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "利息保障倍数低于多少算危险？", "acceptedAnswer": {"@type": "Answer", "text": "一般认为低于 1.5 倍风险明显上升，低于 1 倍则经营利润已不足以付息；但周期行业波动大，应看长期均值。"}}, {"@type": "Question", "name": "分子用 EBIT 还是 EBITDA？", "acceptedAnswer": {"@type": "Answer", "text": "用 EBIT 更保守（已含折旧摊销的付现压力）；部分行业用 EBITDA 覆盖（因折旧非付现），但会高估付息能力。"}}]}</script>
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "利息保障倍数低于多少算危险？", "acceptedAnswer": {"@type": "Answer", "text": "一般认为低于 1.5 倍风险明显上升，低于 1 倍则经营利润已不足以付息；但周期行业波动大，应看长期均值。"}}, {"@type": "Question", "name": "分子用 EBIT 还是 EBITDA？", "acceptedAnswer": {"@type": "Answer", "text": "EBIT 已扣除折旧摊销，但折旧摊销通常为非现金费用，因此 EBIT 覆盖倍数不等于现金付息能力；EBITDA 加回折旧摊销，可能高估付息能力，需结合资本开支、营运资金与现金流判断。"}}]}</script>
 <script>
 function __interest_coverageNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __interest_coverageExtras(){
@@ -334,10 +339,15 @@ function __interest_coverageExtras(){
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#interest_coverageTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
+        rows: en?[
+            ['Interest coverage ratio', ic.toFixed(2)],
+            ['EBIT minus interest (10k CNY)', (EBIT-int).toFixed(2)],
+            ['Interest as a multiple of EBIT (1/ratio)', ic===0?'—':(1/ic).toFixed(4)],
+            ['Coverage ratio as a percentage', (ic*100).toFixed(1)],
+        ]:[
             ['利息保障倍数', ic.toFixed(2)],
             ['EBIT 减利息 (万元)', (EBIT-int).toFixed(2)],
-            [ic===0?'—':(1/ic).toFixed(4), '利息占 EBIT 比'],
+            ['利息占 EBIT 比（1/倍数）', ic===0?'—':(1/ic).toFixed(4)],
             ['保障倍数百分数', (ic*100).toFixed(1)],
         ]
     });

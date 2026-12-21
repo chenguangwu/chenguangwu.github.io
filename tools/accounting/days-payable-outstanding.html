@@ -118,7 +118,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入应付账款与年营业成本，求 DPO。">Compute DPO from accounts payable and annual cost of goods sold to understand and plan the payment cycle.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">应付账款周转天数：DPO = 应付账款 ÷ 营业成本 × 365（天）；联动卡：周转率 = 营业成本 ÷ max(应付,1)（次/年）、应付占成本比 = 应付 ÷ max(成本,1)、折合月数 = DPO ÷ 30。校验：两项非空守卫（分母按 1 兜底防除零）。判据：无固定分级，DPO 越长对供应商资金的占用越久。</div>
+      <div class="formula-eq">应付账款周转天数：DPO = 应付账款 ÷ 营业成本 × 365（天）；联动卡：周转率 = 营业成本 ÷ 应付账款（次/年，应付为 0 时显示不适用）、应付占成本比 = 应付 ÷ 营业成本（成本为 0 时显示不适用）、折合月数 = DPO ÷ 30。校验：两项均必填且非空，应付账款不得为负、营业成本须大于 0；分母直接使用实际值，不使用 max 兜底。判据：无固定分级，DPO 越长对供应商资金的占用越久。</div>
       <p class="formula-desc">输入应付账款与年营业成本，求 DPO。</p>
     </div>
 
@@ -192,11 +192,11 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">企业所得税预缴</span><span class="rt-desc">输入季度利润总额与适用税率，快速估算当季应预缴企业所得税，辅助企业按季申报与资金安排</span></span>
+      <span class="rt-info"><span class="rt-name">企业所得税简化估算</span><span class="rt-desc">按当前期间收入、成本费用、可弥补亏损与适用税率做静态估算；</span></span>
     </a>
     <a href="calc-1.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">输入不含税价或含税价与适用税率，快速换算含税金额并自动计算增值税额，适用于一般纳税人开票与计税</span></span>
+      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">增值税价税分离估算器，输入不含税金额或含税金额与适用税率，换算不含税金额、单笔销项税额与价税合计；</span></span>
     </a>
     <a href="assessor-risk-11.html" class="related-tool-card">
       <span class="rt-icon">📋</span>
@@ -312,7 +312,7 @@ calcTool();
 <li>对比 DSO 与 DIH，评估整体现金周期是否被供应商账期对冲。</li>
 <li>监控付款周期异常拉长，预警供应链关系或现金流压力。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">计算应付账款周转天数</div><div class="dd-ex-body">某公司期末应付账款 200 万元，年度营业成本 2400 万元，DPO=200÷(2400/365)=200÷6.575≈30.4 天，即平均 30 天支付一次供应商货款。</div></div>
+<div class="dd-example"><div class="dd-ex-title">计算应付账款周转天数</div><div class="dd-ex-body">某公司期末应付账款 200 万元、年度营业成本 2400 万元，若仅以期末余额作近似（严谨口径应使用期间平均应付账款，且应付与采购/成本期间需匹配），DPO≈200÷(2400/365)=30.4 天；该值只是粗略近似，不能直接等同于真实平均付款天数。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>DPO 越长越好吗？</dt><dd>适当长可占用无息资金、改善现金周期，但过长会损害供应商关系、可能影响供货与折扣，需在谈判力与信用之间平衡。</dd>
@@ -369,7 +369,9 @@ else document.addEventListener('DOMContentLoaded', __days_payable_outstandingBoo
 function __dpoChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar)return;
   var AP=num('AP'),cogs=num('cogs');
-  if(!isFinite(AP)||!isFinite(cogs)||cogs<=0)return;
+  var __box=document.getElementById('days_payable_outstandingChart');
+  var __rawAP=(document.getElementById('AP')||{}).value,__rawC=(document.getElementById('cogs')||{}).value;
+  if(String(__rawAP||'').trim()===''||String(__rawC||'').trim()===''||!isFinite(AP)||!isFinite(cogs)||AP<0||cogs<=0){if(__box)__box.innerHTML='';return;}
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   TBKit.chart.bar('#days_payable_outstandingChart',{title:en?'AP vs COGS':'应付账款 vs 销货成本',labels:[en?'AP':'应付账款',en?'COGS':'销货成本'],series:[{name:en?'Amount (万元)':'金额 (万元)',data:[AP,cogs]}]});
 }

@@ -118,7 +118,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="资产负债率 = 总负债 / 总资产。">Compute the debt-to-asset ratio from total liabilities and total assets to gauge leverage and long-term solvency.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">资产负债率：资产负债率 = 总负债 ÷ 总资产 × 100（%）；联动量：权益比率 = (1−总负债÷总资产)×100（%）、权益乘数 = 总资产 ÷ (总资产−总负债)（权益为 0 时显示不适用）、所有者权益 = 总资产−总负债（元）。校验：总负债、总资产两项必填守卫，总资产作为分母不得为 0。判据：无固定分级，负债率与权益比率互补（两者之和为 100%），负债率越高长期偿债压力越大。</div>
+      <div class="formula-eq">资产负债率：资产负债率 = 总负债 ÷ 总资产 × 100（%）；联动量：权益比率 = (1−总负债÷总资产)×100（%）、权益乘数 = 总资产 ÷ (总资产−总负债)（权益为 0 时显示不适用）、所有者权益 = 总资产−总负债（元）。校验：总负债、总资产两项必填守卫，总资产作为分母不得为 0。判据：无固定分级，负债率与权益比率互补（两者之和为 100%），负债率越高长期偿债压力越大；总负债大于总资产时所有者权益为负（资不抵债），权益乘数与权益比率需谨慎解读。</div>
       <p class="formula-desc">资产负债率 = 总负债 / 总资产。</p>
     </div>
 
@@ -199,11 +199,11 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">企业所得税预缴</span><span class="rt-desc">输入季度利润总额与适用税率，快速估算当季应预缴企业所得税，辅助企业按季申报与资金安排</span></span>
+      <span class="rt-info"><span class="rt-name">企业所得税简化估算</span><span class="rt-desc">按当前期间收入、成本费用、可弥补亏损与适用税率做静态估算；</span></span>
     </a>
     <a href="calc-1.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">输入不含税价或含税价与适用税率，快速换算含税金额并自动计算增值税额，适用于一般纳税人开票与计税</span></span>
+      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">增值税价税分离估算器，输入不含税金额或含税金额与适用税率，换算不含税金额、单笔销项税额与价税合计；</span></span>
     </a>
     <a href="assessor-risk-11.html" class="related-tool-card">
       <span class="rt-icon">📋</span>
@@ -277,12 +277,15 @@ function calcTool(){
               var __ig=__tbInputGuard(['tl', 'ta'],["总负债 (元)", "总资产 (元)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const tl=num('tl'),ta=num('ta');
             if(!(ta>0)||!(tl>=0)){ToolBox.setResult('result','<p style="color:var(--danger)">总资产必须大于 0，总负债不得为负。</p>');return;}
-            const __g2=dataGrid([
-                [(tl/ta*100).toFixed(2),'资产负债率 (%)'],
-                [((1-tl/ta)*100).toFixed(2),'权益比率 (%)'],
-                [ta===tl?'—':(ta/(ta-tl)).toFixed(4), '权益乘数'],
-                [(ta-tl).toFixed(2), '所有者权益 (元)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            const __en=!!(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+            let __g2=dataGrid([
+                [(tl/ta*100).toFixed(2),__en?'Debt-to-asset ratio (%)':'资产负债率 (%)'],
+                [((1-tl/ta)*100).toFixed(2),__en?'Equity ratio (%)':'权益比率 (%)'],
+                [ta===tl?'—':(ta/(ta-tl)).toFixed(4),__en?'Equity multiplier':'权益乘数'],
+                [(ta-tl).toFixed(2),__en?'Total equity (CNY)':'所有者权益 (元)']
+            ]);
+            if(tl>ta)__g2+='<p style="margin-top:8px;font-size:13px;color:var(--danger);">'+(__en?'Total equity is negative (liabilities exceed assets). Equity multiplier and equity ratio must be read with caution and are not comparable to ordinary positive-equity leverage.':'所有者权益为负（资不抵债）：权益乘数与权益比率需谨慎解读，不能按常规正权益杠杆类比。')+'</p>';
+            ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('tl').value = '3000000';
       document.getElementById('ta').value = '8000000';
@@ -338,27 +341,36 @@ function __debt_to_assetExtras(){
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#debt_to_assetTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
+        rows: en?[
+            ['Debt-to-asset ratio (%)', (tl/ta*100).toFixed(2)],
+            ['Equity ratio (%)', ((1-tl/ta)*100).toFixed(2)],
+            ['Equity multiplier', ta===tl?'—':(ta/(ta-tl)).toFixed(4)],
+            ['Total equity (CNY)', (ta-tl).toFixed(2)],
+            ['Negative equity (insolvency)', tl>ta?'Yes — interpret leverage with caution':'No'],
+        ]:[
             ['资产负债率 (%)', (tl/ta*100).toFixed(2)],
             ['权益比率 (%)', ((1-tl/ta)*100).toFixed(2)],
-            [ta===tl?'—':(ta/(ta-tl)).toFixed(4), '权益乘数'],
+            ['权益乘数', ta===tl?'—':(ta/(ta-tl)).toFixed(4)],
             ['所有者权益 (元)', (ta-tl).toFixed(2)],
+            ['所有者权益为负（资不抵债）', tl>ta?'是：杠杆指标需谨慎解读':'否'],
         ]
     });
     // 杠杆风险分级（阈值参考财考通用口径）
     var __dtaRatio=tl/ta*100;
     var __dtaLv, __dtaCls, __dtaAdvice;
-    if(__dtaRatio<40){ __dtaLv=en?'Low leverage':'低杠杆'; __dtaCls='tip-success'; __dtaAdvice=en?'Capital structure is conservative with strong debt-servicing capacity; suitable for expansion financing when opportunities arise.':'资本结构保守，偿债能力强；出现优质投资机会时可适度增加负债提升股东回报。'; }
-    else if(__dtaRatio<60){ __dtaLv=en?'Moderate':'适中'; __dtaCls='tip-info'; __dtaAdvice=en?'Leverage is within the common range; keep monitoring interest coverage and short-term debt maturity structure.':'杠杆处于常见区间；持续监控利息保障倍数与短期债务到期结构。'; }
-    else if(__dtaRatio<70){ __dtaLv=en?'Elevated':'偏高'; __dtaCls='tip-warning'; __dtaAdvice=en?'Financial flexibility is narrowing; control new borrowing and strengthen cash-flow forecasting.':'财务弹性收窄；宜控制新增借款并加强现金流预测。'; }
-    else { __dtaLv=en?'High risk':'高风险'; __dtaCls='tip-danger'; __dtaAdvice=en?'Above the common alert line of 70%; refinancing and solvency pressure increase. Consider deleveraging.':'已超过 70% 常用警戒线，再融资与偿债压力上升，宜考虑去杠杆。'; }
+    var __dtaNote = en?'Illustrative bands only (not a rating or credit conclusion); verify against industry data, cash flow and debt maturities.':'仅为示意档位对照（非评级或授信结论）；需结合权威行业数据、现金流与债务期限核验。';
+    if(__dtaRatio<40){ __dtaLv=en?'Below 40% illustrative line':'低于 40% 示意线'; __dtaCls='tip-info'; __dtaAdvice=en?'Below the illustrative 40% line only; this is not proof of strong debt-servicing capacity.':'仅低于 40% 示意线，不能据此认定偿债能力强或可直接增加负债。'; }
+    else if(__dtaRatio<60){ __dtaLv=en?'40%–60% illustrative band':'40%–60% 示意区间'; __dtaCls='tip-info'; __dtaAdvice=en?'Within the illustrative middle band; review capital structure and cash-flow coverage rather than drawing a standalone conclusion.':'处于示意中间区间；应结合资本结构与现金流覆盖进一步核查，不能单凭该值下结论。'; }
+    else if(__dtaRatio<70){ __dtaLv=en?'60%–70% illustrative band':'60%–70% 示意区间'; __dtaCls='tip-warning'; __dtaAdvice=en?'Above the illustrative 60% line; examine refinancing and liquidity conditions, without treating the band as a universal threshold.':'高于 60% 示意线；建议核查再融资与流动性条件，但该档位不是通用阈值。'; }
+    else { __dtaLv=en?'Above 70% illustrative line':'高于 70% 示意线'; __dtaCls='tip-warning'; __dtaAdvice=en?'Above the illustrative 70% line; assess solvency, covenants and cash flow with a professional. Not a universal default threshold.':'高于 70% 示意线；应结合偿债能力、债务契约与现金流由专业人员评估；70% 并非通用警戒线。'; }
+    __dtaAdvice += en?'<br>'+__dtaNote:'<br>'+__dtaNote;
     var __dtaRisk=document.getElementById('debt_to_assetRisk');
     if(__dtaRisk){
         __dtaRisk.innerHTML='<div class="tip-box '+__dtaCls+'" style="margin:0;"><strong>'+__dtaRatio.toFixed(2)+'% · '+__dtaLv+'</strong><div style="margin-top:6px;font-size:13px;line-height:1.7;">'+__dtaAdvice+'</div></div>';
     }
     var __dtaColor=__dtaRatio<40?'#22c55e':(__dtaRatio<60?'#1D4ED8':(__dtaRatio<70?'#92400E':'#B91C1C'));
     TBKit.chart.gauge('#debt_to_assetGauge',{
-        title: en?'Debt-to-asset ratio (risk scale)':'资产负债率（风险刻度）',
+        title: en?'Debt-to-asset ratio (illustrative bands)':'资产负债率（示意档位，非评级）',
         value: +__dtaRatio.toFixed(2), min: 0, max: 100,
         color: __dtaColor, label: __dtaLv
     });
@@ -374,13 +386,13 @@ function __debt_to_assetExtras(){
     ];
     var __dtaBenchRows=__dtaBench.map(function(b){
         var cmp;
-        if(__dtaRatio<b[2]) cmp=(en?'Below range by ':'低于区间 ')+(b[2]-__dtaRatio).toFixed(2)+' pt';
-        else if(__dtaRatio>b[3]) cmp=(en?'Above range by ':'高于区间 ')+(__dtaRatio-b[3]).toFixed(2)+' pt';
-        else cmp=en?'Within typical range':'处于典型区间';
+        if(__dtaRatio<b[2]) cmp=(en?'Below illustrative range by ':'低于示意区间 ')+(b[2]-__dtaRatio).toFixed(2)+' pt';
+        else if(__dtaRatio>b[3]) cmp=(en?'Above illustrative range by ':'高于示意区间 ')+(__dtaRatio-b[3]).toFixed(2)+' pt';
+        else cmp=en?'Within illustrative range':'处于示意区间';
         return [en?b[1]:b[0], b[2]+'% – '+b[3]+'%', cmp];
     });
     TBKit.matrix.table('#debt_to_assetBench',{
-        head: en?['Industry','Typical range','Current position']:['行业','典型区间','当前值定位'],
+        head: en?['Industry','Illustrative range (not authoritative)','Current position']:['行业','示意区间（非权威统计，需核验）','当前值定位'],
         rows: __dtaBenchRows
     });
     TBKit.history.record({tl:__debt_to_assetRaw('tl'), ta:__debt_to_assetRaw('ta'), result: tl/ta*100});

@@ -119,7 +119,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入经营现金流与年度债务偿付额，求 DSCR。">Compute DSCR from operating cash flow and annual debt service to assess loan repayment capacity.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">偿债保障倍数：DSCR = 经营现金流 OCF ÷ 债务偿付额；联动量：盈余现金 = OCF − 偿付额（万元）、偿债负担率 = 1 ÷ DSCR（DSCR ≤ 0 时显示「—」）、覆盖率百分数 = DSCR × 100（%）。校验：两项非空、偿付额须大于 0。判据：无固定分级，DSCR 越高偿债能力越强。</div>
+      <div class="formula-eq">偿债保障倍数：DSCR = 经营现金流 OCF ÷ 债务偿付额（简化比值）；联动量：偿债后算术差额 = OCF − 偿付额（万元，并非可自由支配的“盈余现金”）、偿债负担率 = 1 ÷ DSCR（DSCR ≤ 0 时显示「—」）、覆盖率百分数 = DSCR × 100（%）。校验：两项非空、偿付额须大于 0。分子分母须为同一期间口径，并明确利息是否已从 OCF 中扣除：若 OCF 已扣利息，偿付额中不要再重复计入同一利息；资本开支、受限资金、合同调整项与税费等也会改变实际可偿债现金。判据：无固定分级，DSCR 越高覆盖倍数越高，但 1.2~1.5 等数值不是通用授信标准。</div>
       <p class="formula-desc">输入经营现金流与年度债务偿付额，求 DSCR。</p>
     </div>
 
@@ -193,11 +193,11 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">企业所得税预缴</span><span class="rt-desc">输入季度利润总额与适用税率，快速估算当季应预缴企业所得税，辅助企业按季申报与资金安排</span></span>
+      <span class="rt-info"><span class="rt-name">企业所得税简化估算</span><span class="rt-desc">按当前期间收入、成本费用、可弥补亏损与适用税率做静态估算；</span></span>
     </a>
     <a href="calc-1.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">输入不含税价或含税价与适用税率，快速换算含税金额并自动计算增值税额，适用于一般纳税人开票与计税</span></span>
+      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">增值税价税分离估算器，输入不含税金额或含税金额与适用税率，换算不含税金额、单笔销项税额与价税合计；</span></span>
     </a>
     <a href="assessor-risk-11.html" class="related-tool-card">
       <span class="rt-icon">📋</span>
@@ -274,12 +274,14 @@ const OCF=num('OCF'),ds=num('ds');
             __debt_service_coverageOk=true;
             const DSCR=OCF/ds;
             const burden=DSCR>0?(1/DSCR).toFixed(4):'—';
+            const __en=!!(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
             const __g2=dataGrid([
-                [DSCR.toFixed(2),'偿债保障倍数 DSCR'],
-                [(OCF-ds).toFixed(2), '盈余现金 (万元)'],
-                [burden, '偿债负担率'],
-                [(DSCR*100).toFixed(1), '覆盖率百分数']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+                [DSCR.toFixed(2),__en?'Debt service coverage ratio (simplified)':'偿债保障倍数 DSCR（简化比值）'],
+                [(OCF-ds).toFixed(2),__en?'Arithmetic difference after debt service (10k CNY)':'偿债后算术差额 (万元)'],
+                [burden,__en?'Debt burden ratio (1/DSCR)':'偿债负担率（1/DSCR）'],
+                [(DSCR*100).toFixed(1),__en?'Coverage percentage':'覆盖率百分数']
+            ])+'<p style="margin-top:8px;font-size:13px;color:var(--text-muted);">'+(__en?'Simplified ratio based on user-entered OCF and debt service. Match periods and confirm whether interest is already deducted in OCF; capital expenditures, restricted cash and loan-covenant adjustments can change actual debt-service capacity. No universal 1.2–1.5 credit threshold is asserted.':'按用户输入的 OCF 与偿付额计算的简化比值。请确保分子分母期间一致，并确认利息是否已在 OCF 中扣除；资本开支、受限资金与贷款合同调整项会改变实际偿债现金，1.2~1.5 不是通用授信标准。')+'</p>';
+            ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('OCF').value = '150';
       document.getElementById('ds').value = '60';
@@ -309,15 +311,15 @@ calcTool();
 <h2>📚 深度解析：由经营现金流与债务偿付额求保障倍数</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li>银行贷款审批的核心指标，DSCR≥1.2~1.5 才易获授信。</li>
+<li>可用于内部观察覆盖倍数，但 1.2~1.5 等数值并非通用授信标准，须按具体贷款机构与合同条款核验。</li>
 <li>项目融资或发债时，向投资人证明还本付息能力。</li>
 <li>企业自身监控，DSCR 下滑时提前安排再融资或缩减开支。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">计算偿债保障倍数</div><div class="dd-ex-body">某公司年度经营现金流 600 万元，当年本金+利息偿付额 400 万元，DSCR=600/400=1.5，即经营现金流是债务偿付额的 1.5 倍，偿债安全边际尚可。</div></div>
+<div class="dd-example"><div class="dd-ex-title">计算偿债保障倍数</div><div class="dd-ex-body">某公司同一期间经营现金流 600 万元、债务偿付额 400 万元，DSCR=600/400=1.5，仅表示在该输入口径下经营现金流是偿付额的 1.5 倍；未考虑资本开支、受限资金、合同调整项及期间/利息口径差异，不构成偿债安全保证或授信标准。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>DSCR 小于 1 意味着什么？</dt><dd>DSCR&lt;1 表示经营现金流不足以覆盖当期债务本息，需动用现金储备或再融资，长期如此将面临违约风险。</dd>
-<dt>分子为什么用经营现金流而非净利润？</dt><dd>经营现金流是真实可用来还债的现金，净利润含折旧等非付现项目且可被应计项目操纵；用现金流更稳健。</dd>
+<dt>分子为什么用经营现金流而非净利润？</dt><dd>经营现金流通常比净利润更接近现金口径，但并不等同于“真实可用来还债的现金”：仍需扣除资本开支、受限资金及合同约定调整项，并确认期间与利息口径匹配；净利润含折旧等非付现项目且可能受应计项目影响。</dd>
 </dl>
 </div>
 </section>
@@ -329,12 +331,12 @@ calcTool();
 .opt-result-interpret code{background:var(--result-bg,#f6f6f6);padding:1px 5px;border-radius:5px;font-size:12.5px;}</style>
 <section class="opt-result-interpret"><div class="ir-card">
 <h2>📊 结果解读</h2>
-<h3>指标含义</h3><p>债务偿付保障倍数 DSCR = 经营净现金流量 ÷ (利息+本金偿付)。<code>≥1</code> 现金流可覆盖债务；<code>&lt;1</code> 缺口需外部融资；常用安全线 ≥1.2。</p>
+<h3>指标含义</h3><p>债务偿付保障倍数 DSCR = 经营净现金流量 ÷ (利息+本金偿付)。<code>≥1</code> 现金流可覆盖债务；<code>&lt;1</code> 缺口需外部融资；1.2~1.5 仅为部分场景的经验参考，不是通用授信或安全线标准。</p>
 <h3>用途</h3><p>银行授信与偿债风险评估；倍数越高偿债能力越强。</p>
 <h3>注意</h3><p>现金流口径（息税前/息税前折旧摊销前）影响结果；应结合行业与期限结构判断。</p>
 </div></section>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "DSCR 小于 1 意味着什么？", "acceptedAnswer": {"@type": "Answer", "text": "DSCR<1 表示经营现金流不足以覆盖当期债务本息，需动用现金储备或再融资，长期如此将面临违约风险。"}}, {"@type": "Question", "name": "分子为什么用经营现金流而非净利润？", "acceptedAnswer": {"@type": "Answer", "text": "经营现金流是真实可用来还债的现金，净利润含折旧等非付现项目且可被应计项目操纵；用现金流更稳健。"}}]}</script>
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "DSCR 小于 1 意味着什么？", "acceptedAnswer": {"@type": "Answer", "text": "DSCR<1 表示经营现金流不足以覆盖当期债务本息，需动用现金储备或再融资，长期如此将面临违约风险。"}}, {"@type": "Question", "name": "分子为什么用经营现金流而非净利润？", "acceptedAnswer": {"@type": "Answer", "text": "经营现金流通常比净利润更接近现金口径，但并不等同于“真实可用来还债的现金”：仍需扣除资本开支、受限资金及合同约定调整项，并确认期间与利息口径匹配；净利润含折旧等非付现项目且可能受应计项目影响。"}}]}</script>
 <script>
 function __debt_service_coverageNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __debt_service_coverageExtras(){
@@ -347,10 +349,15 @@ function __debt_service_coverageExtras(){
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#debt_service_coverageTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['偿债保障倍数 DSCR', DSCR.toFixed(2)],
-            ['盈余现金 (万元)', (OCF-ds).toFixed(2)],
-            ['偿债负担率', DSCR>0?(1/DSCR).toFixed(4):'—'],
+        rows: en?[
+            ['Debt service coverage ratio (simplified)', DSCR.toFixed(2)],
+            ['Arithmetic difference after debt service (10k CNY)', (OCF-ds).toFixed(2)],
+            ['Debt burden ratio (1/DSCR)', DSCR>0?(1/DSCR).toFixed(4):'—'],
+            ['Coverage percentage', (DSCR*100).toFixed(1)],
+        ]:[
+            ['偿债保障倍数 DSCR（简化比值）', DSCR.toFixed(2)],
+            ['偿债后算术差额 (万元)', (OCF-ds).toFixed(2)],
+            ['偿债负担率（1/DSCR）', DSCR>0?(1/DSCR).toFixed(4):'—'],
             ['覆盖率百分数', (DSCR*100).toFixed(1)],
         ]
     });

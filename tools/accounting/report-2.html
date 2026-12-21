@@ -111,7 +111,7 @@
     <h2 data-zh="🧾 账务（凭证/账簿/报表）编制">🧾 Bookkeeping and Financial Statement Preparation</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="仅科目余额借贷试算；不生成凭证、账簿或财务报表。">Trial balance checker (legacy name retained): sum account balances, compare total debits and credits, and mark the largest account. No voucher, ledger or financial statement is generated; amounts are compared to the cent and results are for checking only.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">试算平衡判据：Σ 借方余额 = Σ 贷方余额，金额精确到分；借方合计（分）与贷方合计（分）完全相等方视为试算平衡（不等于可结账）；差额不为 0 说明漏记、方向记反或金额错误。每行须为「科目,借方余额,贷方余额」三列，科目名按文本转义；金额须为有限非负数，非法行逐行报错，不得以 0 替代；同一科目借贷余额不得同时非零。</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">试算平衡判据：Σ 借方余额 = Σ 贷方余额，金额精确到分；借方合计（分）与贷方合计（分）完全相等方视为试算平衡（不等于可结账）；差额不为 0 说明漏记、方向记反或金额错误。每行须为「科目,借方余额,贷方余额」三列，科目名按文本转义；金额须为有限非负数，非法行逐行报错，不得以 0 替代；同一科目借贷余额不得同时非零。原始科目余额表仅在当前页面内存展示，不写入本地历史；刷新页面即清空。</div>
   <p>试算平衡：Σ借方余额 = Σ贷方余额；差额为 0 仅说明借贷合计相等，不能证明凭证完整、科目分类正确或期末调整已做。</p>
   <p>各科目按余额方向填列：资产、成本费用类通常记借方，负债、权益、收入类通常记贷方。</p>
   <p>工具同时给出占借方合计的比例与借、贷方的最大科目，便于快速核对科目余额表。</p>
@@ -257,11 +257,11 @@ function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">企业所得税预缴</span><span class="rt-desc">输入季度利润总额与适用税率，快速估算当季应预缴企业所得税，辅助企业按季申报与资金安排</span></span>
+      <span class="rt-info"><span class="rt-name">企业所得税简化估算</span><span class="rt-desc">按当前期间收入、成本费用、可弥补亏损与适用税率做静态估算；</span></span>
     </a>
     <a href="calc-1.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">输入不含税价或含税价与适用税率，快速换算含税金额并自动计算增值税额，适用于一般纳税人开票与计税</span></span>
+      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">增值税价税分离估算器，输入不含税金额或含税金额与适用税率，换算不含税金额、单笔销项税额与价税合计；</span></span>
     </a>
     <a href="analysis-cost-5.html" class="related-tool-card">
       <span class="rt-icon">💰</span>
@@ -389,29 +389,25 @@ function __report_2Extras(){
     if (__report_2_skip) return;
     var snap=__report_2Snap();
     var keys=Object.keys(snap);
-    if(!keys.length) return;
     var res=__report_2ResText();
-    if(!res) return;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-    var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__report_2_last<1000) return;
-    var last=null;
-    try{ last=TBKit.history.last(); }catch(e){}
-    if(last){
-        var same=true;
-        for(var i=0;i<keys.length;i++){
-            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
-        }
-        if(same&&String(last[rk])===String(res)) return;
+    if(!keys.length||!res||__report_2Score(res)===0){
+        var tbl=document.getElementById('report_2Table'); if(tbl) tbl.innerHTML='';
+        var df=document.getElementById('report_2Diff'); if(df) df.innerHTML='';
+        var ch=document.getElementById('report_2Chart'); if(ch) ch.innerHTML='';
+        var hist=document.getElementById('report_2Hist'); if(hist) hist.innerHTML='';
+        return;
     }
-    __report_2_last=now;
-    var rec={};
-    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
-    rec.__tbScore=__report_2Score(res);
-    TBKit.history.record(rec);
-    __report_2Render(keys,rk,en);
+    var rk=en?'Result':'结果';
+    var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+    var row=[__report_2Time(Date.now())];
+    for(var i=0;i<keys.length;i++) row.push(snap[keys[i]]);
+    row.push(en?'Current':'当前'); row.push(res);
+    // 科目余额表可能包含敏感账务数据：仅在当前页面内存展示，不写入本地历史。
+    TBKit.matrix.table('#report_2Table',{head:head,rows:[row]});
+    TBKit.util.diffBox('#report_2Diff');
+    var ch2=document.getElementById('report_2Chart'); if(ch2) ch2.innerHTML='';
+    var hist2=document.getElementById('report_2Hist'); if(hist2) hist2.innerHTML='';
 }
 function __report_2Export(){
     if (typeof TBKit === 'undefined') return;

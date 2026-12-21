@@ -196,11 +196,11 @@
     </a>
     <a href="calc-2.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">企业所得税预缴</span><span class="rt-desc">输入季度利润总额与适用税率，快速估算当季应预缴企业所得税，辅助企业按季申报与资金安排</span></span>
+      <span class="rt-info"><span class="rt-name">企业所得税简化估算</span><span class="rt-desc">按当前期间收入、成本费用、可弥补亏损与适用税率做静态估算；</span></span>
     </a>
     <a href="calc-1.html" class="related-tool-card">
       <span class="rt-icon">🧾</span>
-      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">输入不含税价或含税价与适用税率，快速换算含税金额并自动计算增值税额，适用于一般纳税人开票与计税</span></span>
+      <span class="rt-info"><span class="rt-name">增值税计算</span><span class="rt-desc">增值税价税分离估算器，输入不含税金额或含税金额与适用税率，换算不含税金额、单笔销项税额与价税合计；</span></span>
     </a>
     <a href="assessor-risk-11.html" class="related-tool-card">
       <span class="rt-icon">📋</span>
@@ -285,9 +285,15 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function __ratio(a,b,dec){if(!isFinite(a)||!isFinite(b)||b===0)return'—';return (a/b).toFixed(dec);}
 function calcTool(){
+              window.__ocfOk=false;
+              ['operating_cash_flowTable','operating_cash_flowChart','operating_cash_flowDiff'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
               var __ig=__tbInputGuard(['NI', 'DA', 'dWC'],["净利润 (万元)", "折旧摊销 (万元)", "营运资本增加 (万元)"]);if(__ig){ToolBox.setResult("result",__ig);return;}
-const NI=num('NI'),DA=num('DA'),dWC=num('dWC');
-            const OCF=NI+DA-dWC;
+              const __rawN=(document.getElementById('NI')||{}).value,__rawD=(document.getElementById('DA')||{}).value,__rawW=(document.getElementById('dWC')||{}).value;
+              const NI=num('NI'),DA=num('DA'),dWC=num('dWC');
+              if(String(__rawN||'').trim()===''||String(__rawD||'').trim()===''||String(__rawW||'').trim()===''||![NI,DA,dWC].every(Number.isFinite)){ToolBox.setResult('result','<p style="color:var(--danger)">请填写有效的净利润、折旧摊销与营运资本增加额；空白不等于 0。</p>');return;}
+              if(NI===0&&DA===0&&dWC===0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 输入不能全为 0：请至少填写一项非零数值。</p>');return;}
+              window.__ocfOk=true;
+              const OCF=NI+DA-dWC;
             const __g1=dataGrid([
                 [OCF.toFixed(2),'经营现金流 OCF 简化估算 (万元)'],
                 [__ratio(OCF,NI,4), '现金流/净利 比'],
@@ -323,7 +329,7 @@ calcTool();
 <h2>📚 深度解析：由净利润、折旧摊销与营运资本变动求 OCF</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li>用间接法将净利润还原为经营活动的真实现金流入。</li>
+<li>用间接法对经营活动现金流做三项简化估算（仅含净利润、折旧摊销与营运资本增加），不等同完整现金流量表。</li>
 <li>评估企业主业的自我造血能力，判断能否靠经营覆盖投资与偿债。</li>
 <li>监控应计利润与现金流背离，预警盈利质量下滑。</li>
 </ul>
@@ -341,6 +347,8 @@ calcTool();
 function __operating_cash_flowNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __operating_cash_flowExtras(){
     function __operating_cash_flowRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
+    ['operating_cash_flowTable','operating_cash_flowChart','operating_cash_flowDiff'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+    if(!window.__ocfOk) return;
     if (typeof TBKit === 'undefined') return;
     var NI=num('NI'),DA=num('DA'),dWC=num('dWC');
     if (!isFinite(__operating_cash_flowNum('NI')) || !isFinite(__operating_cash_flowNum('DA')) || !isFinite(__operating_cash_flowNum('dWC'))) return;
@@ -380,12 +388,15 @@ else document.addEventListener('DOMContentLoaded', __operating_cash_flowBoot);
 </script>
 <script>
 function __ocfChart(){
+  var box=document.getElementById('operating_cash_flowChart');
+  if(!box)return;
+  if(!window.__ocfOk){box.innerHTML='';return;}
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar)return;
   var NI=num('NI'),DA=num('DA'),dWC=num('dWC');
-  if(!isFinite(NI)||!isFinite(DA)||!isFinite(dWC))return;
+  if(!isFinite(NI)||!isFinite(DA)||!isFinite(dWC)||(NI===0&&DA===0&&dWC===0)){box.innerHTML='';return;}
   var OCF=NI+DA-dWC;
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  TBKit.chart.bar('#operating_cash_flowChart',{title:en?'OCF Breakdown':'经营现金流分解',labels:[en?'Net Income':'净利润',en?'D&A':'折旧摊销',en?'Δ Working Cap. (deduction)':'营运资金变动（减项）',en?'OCF':'经营现金流'],series:[{name:en?'Amount (万元)':'金额 (万元)',data:[Math.round(NI),Math.round(DA),Math.round(-dWC),Math.round(OCF)]}]});
+  TBKit.chart.bar('#operating_cash_flowChart',{title:en?'OCF Breakdown':'经营现金流分解',labels:[en?'Net Income':'净利润',en?'D&A':'折旧摊销',en?'Δ Working Cap. (deduction)':'营运资金变动（减项）',en?'OCF':'经营现金流'],series:[{name:en?'Amount (10k CNY)':'金额 (万元)',data:[NI,DA,-dWC,OCF]}]});
 }
 var __ocfFn=calcTool;calcTool=function(){try{__ocfFn();}catch(e){}try{__ocfChart();}catch(e){}};
 document.addEventListener('toolbox:langchange',function(){try{__ocfChart();}catch(e){}});
