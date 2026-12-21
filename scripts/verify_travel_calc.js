@@ -1091,7 +1091,7 @@ const CASES = [
 },
 {
   "slug": "travel/luggage-size",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size.html','utf8');var ok=h.indexOf('__luggage_sizeExportReference')>=0&&h.indexOf('luggage-size-reference.csv')>=0&&h.indexOf('IATA Recommended Practice 1724')>=0&&h.indexOf('核验日期')>=0&&h.indexOf('不含廉航附加包')>=0&&h.indexOf('导出完整对照表 CSV')>=0&&h.indexOf('导出当前规格 CSV')>=0;document.getElementById('__tbProbe').textContent='LUGREF '+(ok?'OK':'BAD');"]
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size.html','utf8');var ok=h.indexOf('__luggage_sizeExportReference')>=0&&h.indexOf('luggage-size-reference.csv')>=0&&h.indexOf('IATA Recommended Practice 1724')>=0&&h.indexOf('说明整理日期')>=0&&h.indexOf('航司限额核验')>=0&&h.indexOf('不含廉航附加包')>=0&&h.indexOf('导出完整对照表 CSV')>=0&&h.indexOf('导出当前规格 CSV')>=0;document.getElementById('__tbProbe').textContent='LUGREF '+(ok?'OK':'BAD');"]
   ,"expect": ["LUGREF OK"],
   "ref": "行李箱对照表导出：当前规格导出须含尺寸/规格/三边和/携带方式/适用场景与 IATA 来源、适用范围、核验日期；完整对照表导出须含 18–30 寸全部规格、全部航司随身/托运行、参考依据与核验日期，历史摘要不得混入。旧版仅导出输入键值与合并结果文本 ⇒ BAD。"
 },
@@ -1135,7 +1135,44 @@ const CASES = [
   ,{ slug: "travel/jet-lag-recovery", inputs: {"fromTz":"-5","toTz":"0","flightHours":"7","travelDate":"2026-03-15","departTime":"morning","adaptLevel":"normal"}, expect: ["+4小时"], ref: "第588批：行程日期 2026-03-15 美国已进入夏令时、欧洲尚未切换，纽约 UTC-4、伦敦 UTC+0，差值为 +4 而非固定偏移的 +5。" }
 
 
-  ,{ slug: "travel/timezone-lookup", inputs: {"input":"London"}, clicks: ["var cap='';ToolBox.downloadText=function(n,c){cap=c};validate();__timezone_lookupExport();var ok=cap.indexOf('Europe/London')>=0&&cap.indexOf('当地日期')>=0&&cap.indexOf('夏令时口径')>=0&&cap.indexOf('查询时刻')>=0;document.getElementById('__tbProbe').textContent='TZCSV588 '+(ok?'OK':'BAD '+cap.slice(0,120));"], expect: ["TZCSV588 OK"], ref: "第588批：时区导出按每个匹配逐行输出查询时刻、IANA、城市、UTC 偏移、当地日期时间与夏令时口径，不再压成一个结果字段。" }];
+  ,{ slug: "travel/timezone-lookup", inputs: {"input":"London"}, clicks: ["var cap='';ToolBox.downloadText=function(n,c){cap=c};validate();__timezone_lookupExport();var ok=cap.indexOf('Europe/London')>=0&&cap.indexOf('当地日期')>=0&&cap.indexOf('夏令时口径')>=0&&cap.indexOf('查询时刻')>=0;document.getElementById('__tbProbe').textContent='TZCSV588 '+(ok?'OK':'BAD '+cap.slice(0,120));"], expect: ["TZCSV588 OK"], ref: "第588批：时区导出按每个匹配逐行输出查询时刻、IANA、城市、UTC 偏移、当地日期时间与夏令时口径，不再压成一个结果字段。" },
+  {
+    "slug": "travel/aim-trainer",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/aim-trainer.html','utf8');var srcOk=h.indexOf(\"const remaining=fieldEl?fieldEl.querySelectorAll('.target:not(.hit)'):[];\")>=0&&h.indexOf('expired+=remaining.length')>=0&&h.indexOf(\"fieldEl.querySelectorAll('.target').forEach(t=>t.remove())\")>=0;var f=document.getElementById('field');f.querySelectorAll=function(sel){if(sel==='.target:not(.hit)')return [1,2];if(sel==='.target')return {forEach:function(){}};return [];};state='go';hits=0;expired=0;emptyClick=0;spawned=2;reactionTimes=[];startTime=Date.now()-31000;tick();var ok=srcOk&&expired===2&&String(document.getElementById('expired').textContent)==='2'&&document.getElementById('output').innerHTML.indexOf('超时 2')>=0;document.getElementById('__tbProbe').textContent='AIMEND '+(ok?'OK':'BAD');"],
+    "expect": ["AIMEND OK"],
+    "ref": "结束时仍在场的目标须计入超时并清空 DOM，避免结束后还能点击计分或残留目标；旧实现只清 interval，剩余目标未计入超时与清理。源码守卫 + tick 桩断言 expired 与输出超时数。"
+  },
+  {
+    "slug": "travel/aim-trainer",
+    "clicks": ["ToolBox.showToast=function(){};localStorage.setItem('aim_best','12');bestHits=12;resetBest();var ok=bestHits===0&&localStorage.getItem('aim_best')===null;document.getElementById('__tbProbe').textContent='AIMRESET '+(ok?'OK':'BAD');"],
+    "expect": ["AIMRESET OK"],
+    "ref": "本机最佳成绩可单独重置：重置最佳清零内存和 localStorage，不影响当前局统计。"
+  },
+  {
+    "slug": "travel/business-name-generator",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/business-name-generator.html','utf8');var ok=h.indexOf('Copy unavailable, select manually:')>=0&&h.indexOf('复制不可用，请手动选择：')>=0;document.getElementById('__tbProbe').textContent='BNFAIL '+(ok?'OK':'BAD');"],
+    "expect": ["BNFAIL OK"],
+    "ref": "剪贴板不可用且没有 toast 时也给出明确失败提示与候选文本，而不是只弹出候选导致反馈不明。"
+  },
+  {
+    "slug": "travel/luggage-size-checker",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('warnCount')<0&&h.indexOf('接近示例限额')<0&&h.indexOf('≤示例限额')>=0&&h.indexOf('Built-in unverified example limit table')>=0&&h.indexOf('判断是否符合托运或手提要求')<0;document.getElementById('__tbProbe').textContent='LUGREDUCE '+(ok?'OK':'BAD');"],
+    "expect": ["LUGREDUCE OK"],
+    "ref": "专业裁断产品缩减：移除接近超限预警、合规性表述与旧 meta 承诺，结果统一为 ≤示例限额 / ＞示例限额，导出注明未逐项核验示例限额。"
+  },
+  {
+    "slug": "travel/luggage-size",
+    "clicks": ["var cap='';ToolBox.downloadText=function(n,c){cap=c};__luggage_sizeExportReference();var ok=cap.indexOf('通用行李规则提示（不内置具名航司限额）')>=0&&cap.indexOf('类别')>=0&&cap.indexOf('说明整理日期')>=0&&cap.indexOf('航司限额核验')>=0&&cap.indexOf('未逐条核验')>=0;document.getElementById('__tbProbe').textContent='LUGNOSOURCE '+(ok?'OK':'BAD');"],
+    "expect": ["LUGNOSOURCE OK"],
+    "ref": "完整对照表导出同步产品缩减口径：不内置具名航司限额，列出通用类别、说明整理日期与航司限额未逐条核验声明。"
+  },
+  {
+    "slug": "travel/recommender-10",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/recommender-10.html','utf8');var ok=h.indexOf('麻辣鲜香，早上来一碗提神醒脑')>=0&&h.indexOf('morning')<0&&h.indexOf('const CITIES_EN=')>=0;document.getElementById('__tbProbe').textContent='TRV10LANG '+(ok?'OK':'BAD');"],
+    "expect": ["TRV10LANG OK"],
+    "ref": "中文推荐文案修正为「早上」，不再夹杂英文 morning；英文推荐内容由独立 CITIES_EN 维护。"
+  }
+];
 async function main() {
   const only = process.argv.slice(2);
   let pass = 0; const fails = []; const __legacyCases = [
