@@ -190,7 +190,7 @@
   <div class="stat-card"><div class="val" id="resR">--</div><div class="lbl">平曲线半径 R</div></div>
   <div class="stat-card"><div class="val" id="resLs">--</div><div class="lbl">缓和曲线长 Ls</div></div>
   <div class="stat-card"><div class="val" id="resLc">--</div><div class="lbl">圆曲线长 Lc</div></div>
-  <div class="stat-card"><div class="val" id="resE">--</div><div class="lbl">最大超高值</div></div>
+  <div class="stat-card"><div class="val" id="resE">--</div><div class="lbl">超高率 e</div></div>
 </div>
 
 <div class="result-box" id="result"></div> <div id="curve_calcTable"></div> <div id="curve_calcDiff"></div> <div id="curve_calcChart"></div> <div id="curve_calcHist"></div>
@@ -198,14 +198,15 @@
 <div class="formula-box">
   <strong>📐 计算公式</strong>
   <div class="formula">R = V² / (127·(e + f))</div>
-  <div class="formula" style="margin-top:8px;">Ls = V·B·Δi / p　，　Lc = π·R·α / 180</div>
-  <p>R：平曲线半径（m），V：设计速度（km/h）<br>
-  e：超高率，f：横向力系数（一般 0.10~0.16）<br>
-  127 = g×3.6² 的换算系数<br>
-  缓和曲线长 Ls 按超高过渡需要计算；圆曲线长 Lc = R×α(弧度)</p>
+  <div class="formula" style="margin-top:8px;">Ls = B·e·p（p=1/相对坡度；假设绕内侧边缘旋转、Δi=e）</div>
+  <div class="formula" style="margin-top:8px;">β = Ls/(2R)，Lc = R·(α−2β)，T=(R+p₀)·tan(α/2)+q，E=(R+p₀)·sec(α/2)−R</div>
+  <p>R：平曲线半径（m），V：设计速度（km/h），B：路面宽度（m）<br>
+  e：超高率（0–10%，可为 0），f：横向力系数（0.05–0.20）<br>
+  127 = g×3.6² 的换算系数；α 为路线总偏角（0°–180°，不含 180°）<br>
+  几何模型：对称基本型缓和曲线—圆曲线—缓和曲线。两段缓和曲线各占转角 β，圆曲线只按剩余转角 α−2β 计算；内移量 p₀=Ls²/(24R)−Ls⁴/(2688R³)，切垂距 q=Ls/2−Ls³/(240R²)。e=0 时 Ls=0，退化为纯圆曲线。</p>
 </div>
 
-<div class="tip-box tip-info">💡 一般公路最大超高 8%（高速、一级公路 8~10%，积雪寒冷地区 6%）；缓和曲线长度应取计算值与规范最小值的大者。</div>
+<div class="tip-box tip-info">💡 简化模型提示：Ls 仅按超高过渡（绕内侧边缘旋转、横坡变化 Δi=e）估算，未计入规范对缓和曲线最小长度、超高渐变率上限及排水横坡的要求；实际设计应以现行规范、道路等级、旋转轴和线形软件复核。内置最小半径仅为对照参考值，不作合规结论。</div>
 
 <div class="toolbar">
   <div id="curve_calcPresets"></div><button type="button" class="btn primary" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__curve_calcExport()">导出明细 CSV</button>
@@ -298,40 +299,59 @@ function minR(v){
 }
 function calc(){
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+  function L(zh,enS){return en?enS:zh;}
+  function num(id){var el=document.getElementById(id);if(!el)return NaN;var raw=String(el.value).trim();if(raw==='')return NaN;return Number(raw);}
+  function clearState(){window._lastResult=null;['resR','resLs','resLc','resE'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='--';});var box=document.getElementById('result');if(box)box.innerHTML='';}
+  function showError(msg){clearState();var box=document.getElementById('result');if(box)box.innerHTML='<p style="color:var(--danger)"><strong>'+msg+'</strong></p>';}
   var V=parseInt(document.getElementById('inV').value,10);
-  var e=parseFloat(document.getElementById('inE').value)/100;
-  var f=parseFloat(document.getElementById('inF').value);
-  var alpha=parseFloat(document.getElementById('inAlpha').value);
-  var B=parseFloat(document.getElementById('inB').value);
-  var p=parseFloat(document.getElementById('inP').value);
-  if(!V||!e||!f)return;
+  var ePct=num('inE'),f=num('inF'),alpha=num('inAlpha'),B=num('inB'),p=num('inP');
+  if(!isFinite(V)||V<=0){showError(L('参数错误：设计速度 V 无效。','Invalid input: design speed V is invalid.'));return;}
+  if(!isFinite(ePct)||ePct<0||ePct>10){showError(L('参数错误：超高率 e 须在 0–10% 之间（可为 0）。','Invalid input: superelevation e must be within 0–10% (0 allowed).'));return;}
+  if(!isFinite(f)||f<0.05||f>0.2){showError(L('参数错误：横向力系数 f 须在 0.05–0.20 之间。','Invalid input: lateral friction factor f must be within 0.05–0.20.'));return;}
+  if(!isFinite(alpha)||alpha<=0||alpha>=180){showError(L('参数错误：偏角 α 须大于 0° 且小于 180°。','Invalid input: deflection angle α must be greater than 0° and less than 180°.'));return;}
+  if(!isFinite(B)||B<3){showError(L('参数错误：路面宽度 B 须不小于 3 m。','Invalid input: pavement width B must be at least 3 m.'));return;}
+  if(!isFinite(p)||p<50||p>330){showError(L('参数错误：超高渐变率 p 须在 50–330 之间。','Invalid input: superelevation gradient p must be within 50–330.'));return;}
+  var e=ePct/100;
   var R=V*V/(127*(e+f));
   var rad=alpha*Math.PI/180;
-  var Lc=R*rad;
-  var Ls=B*e*p; // 超高过渡长度
+  var Ls=B*e*p;
+  var beta=Ls/(2*R);
+  if(rad<=2*beta){showError(L('参数错误：偏角 α 过小，不足以容纳两端缓和曲线（需 α > 2β）。','Invalid input: deflection angle α is too small to fit both transition spirals (need α > 2β).'));return;}
+  var Lc=R*(rad-2*beta);
+  var ps=Ls*Ls/(24*R)-Math.pow(Ls,4)/(2688*Math.pow(R,3));
+  var q=Ls/2-Math.pow(Ls,3)/(240*R*R);
+  var T=(R+ps)*Math.tan(rad/2)+q;
+  var E=(R+ps)/Math.cos(rad/2)-R;
+  var total=Lc+2*Ls;
+  var betaDeg=beta*180/Math.PI;
   var mR=minR(V);
-  var ok=R>=mR;
-  const __g1=fmt(R,1)+' m';document.getElementById('resR').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=fmt(Ls,1)+' m';document.getElementById('resLs').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  const __g3=fmt(Lc,1)+' m';document.getElementById('resLc').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  const __g4=fmt(e*100,1)+' %';document.getElementById('resE').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  const __g5=(en?'<p><strong>Design speed:</strong> '+V+' km/h</p>':'<p><strong>设计速度：</strong>'+V+' km/h</p>')+
-    (en?'<p><strong>Super elevation e:</strong> '+fmt(e*100,1)+'%</p>':'<p><strong>超高率 e：</strong>'+fmt(e*100,1)+'%</p>')+
-    (en?'<p><strong>Side friction coefficient f:</strong> '+f+'</p>':'<p><strong>横向力系数 f：</strong>'+f+'</p>')+
-    (en?'<p><strong>Horizontal curve radius R:</strong> '+fmt(R,1)+' m (V²/(127(e+f))='+V+'²/(127×'+fmt(e+f,3)+'))</p>':'<p><strong>平曲线半径 R：</strong>'+fmt(R,1)+' m（V²/(127(e+f))='+V+'²/(127×'+fmt(e+f,3)+')）</p>')+
-    (en?'<p><strong>Minimum radius required:</strong> '+mR+' m → '+(ok?'Meets':'Below; increase radius or super elevation')+'</p>':'<p><strong>最小半径要求：</strong>'+mR+' m → '+(ok?'满足':(R<mR?'不满足，需增大半径或超高':''))+'</p>')+
-    (en?'<p><strong>Transition curve length Ls:</strong> '+fmt(Ls,1)+' m (super-elevation transition)</p>':'<p><strong>缓和曲线长 Ls：</strong>'+fmt(Ls,1)+' m（超高过渡）</p>')+
-    (en?'<p><strong>Circular curve length Lc:</strong> '+fmt(Lc,1)+' m (α='+alpha+'°)</p>':'<p><strong>圆曲线长 Lc：</strong>'+fmt(Lc,1)+' m（α='+alpha+'°）</p>')+
-    (en?'<p><strong>Total curve length:</strong> '+fmt(Lc+2*Ls,1)+' m (including both transition curves)</p>':'<p><strong>曲线总长：</strong>'+fmt(Lc+2*Ls,1)+' m（含两端缓和曲线）</p>')+
-    (en?'<p><strong>Tangent length T:</strong> '+fmt(R*Math.tan(rad/2)+Ls/2,1)+' m</p>':'<p><strong>切线长 T：</strong>'+fmt(R*Math.tan(rad/2)+Ls/2,1)+' m</p>')+
-    (en?'<p><strong>External distance E:</strong> '+fmt(R*(1/Math.cos(rad/2)-1)+Ls*Ls/(24*R),2)+' m</p>':'<p><strong>外距 E：</strong>'+fmt(R*(1/Math.cos(rad/2)-1)+Ls*Ls/(24*R),2)+' m</p>');document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  window._lastResult={V:V,R:R,Ls:Ls,Lc:Lc,mR:mR,ok:ok};
+  var cmp=R>=mR;
+  document.getElementById('resR').textContent=fmt(R,1)+' m';
+  document.getElementById('resLs').textContent=fmt(Ls,1)+' m';
+  document.getElementById('resLc').textContent=fmt(Lc,1)+' m';
+  document.getElementById('resE').textContent=fmt(e*100,1)+' %';
+  var html='';
+  html+=(en?'<p><strong>Design speed:</strong> '+V+' km/h</p>':'<p><strong>设计速度：</strong>'+V+' km/h</p>');
+  html+=(en?'<p><strong>Super elevation e:</strong> '+fmt(e*100,1)+'%</p>':'<p><strong>超高率 e：</strong>'+fmt(e*100,1)+'%</p>');
+  html+=(en?'<p><strong>Side friction coefficient f:</strong> '+f+'</p>':'<p><strong>横向力系数 f：</strong>'+f+'</p>');
+  html+=(en?'<p><strong>Horizontal curve radius R:</strong> '+fmt(R,1)+' m (V²/(127(e+f))='+V+'²/(127×'+fmt(e+f,3)+'))</p>':'<p><strong>平曲线半径 R：</strong>'+fmt(R,1)+' m（V²/(127(e+f))='+V+'²/(127×'+fmt(e+f,3)+')）</p>');
+  html+=(en?'<p><strong>Reference minimum-radius table value:</strong> '+mR+' m → R '+(cmp?'≥':'<')+' table value (reference only; not a code-compliance determination)</p>':'<p><strong>最小半径对照参考值：</strong>'+mR+' m → 计算 R '+(cmp?'≥':'<')+' 参考值（仅供参考，不构成规范合规判定）</p>');
+  html+=(en?'<p><strong>Transition curve length Ls:</strong> '+fmt(Ls,1)+' m (B·e·p, rotation about inner edge with Δi=e)</p>':'<p><strong>缓和曲线长 Ls：</strong>'+fmt(Ls,1)+' m（B·e·p，假设绕内侧边缘旋转、Δi=e）</p>');
+  html+=(en?'<p><strong>Spiral angle β:</strong> '+fmt(betaDeg,2)+'° (each transition occupies β of the total deflection)</p>':'<p><strong>缓和曲线角 β：</strong>'+fmt(betaDeg,2)+'°（每端缓和曲线所占转角）</p>');
+  html+=(en?'<p><strong>Circular curve length Lc:</strong> '+fmt(Lc,1)+' m (R·(α−2β), α='+alpha+'°)</p>':'<p><strong>圆曲线长 Lc：</strong>'+fmt(Lc,1)+' m（R·(α−2β)，α='+alpha+'°）</p>');
+  html+=(en?'<p><strong>Total curve length:</strong> '+fmt(total,1)+' m (Lc+2Ls)</p>':'<p><strong>曲线总长：</strong>'+fmt(total,1)+' m（Lc+2Ls）</p>');
+  html+=(en?'<p><strong>Shift p₀:</strong> '+fmt(ps,3)+' m; <strong>tangent offset q:</strong> '+fmt(q,2)+' m</p>':'<p><strong>内移量 p₀：</strong>'+fmt(ps,3)+' m；<strong>切垂距 q：</strong>'+fmt(q,2)+' m</p>');
+  html+=(en?'<p><strong>Tangent length T:</strong> '+fmt(T,1)+' m (spiral-circle-spiral, including shift and q)</p>':'<p><strong>切线长 T：</strong>'+fmt(T,1)+' m（对称基本型，已计入内移量与切垂距）</p>');
+  html+=(en?'<p><strong>External distance E:</strong> '+fmt(E,2)+' m</p>':'<p><strong>外距 E：</strong>'+fmt(E,2)+' m</p>');
+  html+=(en?'<p style="color:var(--text-muted)"><em>Model note: symmetrical spiral-circle-spiral simplified estimate; transition length only reflects superelevation runoff (does not check code minimum Ls or gradient limits). Confirm with current standards and alignment software before design use.</em></p>':'<p style="color:var(--text-muted)"><em>模型说明：按对称基本型缓和曲线—圆曲线—缓和曲线估算；Ls 仅按超高过渡计算，未校核规范最小缓和曲线长、超高渐变率上限及排水要求，设计使用前须按现行规范与线形软件复核。</em></p>');
+  document.getElementById('result').innerHTML=html.replace(/Infinity|NaN/g,'—');
+  window._lastResult={V:V,e:ePct,f:f,alpha:alpha,B:B,p:p,R:R,Ls:Ls,betaDeg:betaDeg,Lc:Lc,T:T,E:E,total:total,mR:mR,cmp:cmp};
 }
 function copyResult(){
   if(!window._lastResult)return;
   var r=window._lastResult;
   var __en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  ToolBox.copyText(__en?'Curve result:\nDesign speed V: '+r.V+' km/h\nRadius R: '+fmt(r.R,1)+' m\nTransition Ls: '+fmt(r.Ls,1)+' m\nCircular Lc: '+fmt(r.Lc,1)+' m\nMin radius: '+r.mR+' m\nCheck: '+(r.ok?'Meets':'Below'):'弯道计算结果：\n设计速度 V: '+r.V+' km/h\n平曲线半径 R: '+fmt(r.R,1)+' m\n缓和曲线长 Ls: '+fmt(r.Ls,1)+' m\n圆曲线长 Lc: '+fmt(r.Lc,1)+' m\n最小半径要求: '+r.mR+' m\n校核: '+(r.ok?'满足':'不满足'));
+  ToolBox.copyText(__en?('Curve result (simplified spiral-circle-spiral model):\nDesign speed V: '+r.V+' km/h\nRadius R: '+fmt(r.R,1)+' m\nTransition Ls: '+fmt(r.Ls,1)+' m\nSpiral angle β: '+fmt(r.betaDeg,2)+'°\nCircular Lc: '+fmt(r.Lc,1)+' m\nTotal length: '+fmt(r.total,1)+' m\nTangent T: '+fmt(r.T,1)+' m\nExternal E: '+fmt(r.E,2)+' m\nReference min-radius table value: '+r.mR+' m (reference only, not a compliance determination)'):('弯道计算结果（对称基本型简化模型）：\n设计速度 V: '+r.V+' km/h\n平曲线半径 R: '+fmt(r.R,1)+' m\n缓和曲线长 Ls: '+fmt(r.Ls,1)+' m\n缓和曲线角 β: '+fmt(r.betaDeg,2)+'°\n圆曲线长 Lc: '+fmt(r.Lc,1)+' m\n曲线总长: '+fmt(r.total,1)+' m\n切线长 T: '+fmt(r.T,1)+' m\n外距 E: '+fmt(r.E,2)+' m\n最小半径对照参考值: '+r.mR+' m（仅供参考，不构成规范合规判定）'), i18nText('tool.copy_ok'));
 }
 function resetForm(){
   document.getElementById('inV').value='60';
@@ -492,7 +512,7 @@ function __curve_calcExtras(){
     var keys=Object.keys(snap);
     if(!keys.length) return;
     var res=__curve_calcResText();
-    if(!res) return;
+    if(!res||__curve_calcScore(res)===0) return;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var rk=en?'Result':'结果';
     var now=Date.now();
