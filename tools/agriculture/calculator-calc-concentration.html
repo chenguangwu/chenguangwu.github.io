@@ -217,18 +217,31 @@ function setInvalid(el,invalid){
 }
 // G10：输入无效时主结果已报错，但明细表还留着上一组参数的行 ⇒
 // 「导出明细 CSV」会把旧结果带走。所有无效分支统一走这里清表。
+window.__cccValid=false;
 function __calcInvalidClear(){
+  window.__cccValid=false;
   var t=document.getElementById('calculator_calc_concentrationTable'); if(t) t.innerHTML='';
 }
 var ratioMode=false,ratioTargetExact=null;
 function onTargetInput(){ratioMode=false;ratioTargetExact=null;calc();}
 function calc(){
+    window.__cccValid=false;
     var __ig=__tbInputGuard(['stock', 'target', 'volume', 'ratio'],["原药浓度 (%)", "目标浓度 (%)", "目标稀释体积 (L)", "稀释倍数 (备用)"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));__calcInvalidClear();return;}
 var stock=getNum('stock'),volume=getNum('volume');
   var ratioEl=document.getElementById('ratio');
   var ratioRaw=String(ratioEl.value).trim();
   var ratioVal=Number(ratioRaw);
-  if(ratioRaw!==''&&isFinite(ratioVal)&&ratioVal>1&&stock>0&&stock<=100){ratioMode=true;ratioTargetExact=stock/ratioVal;}
+  if(ratioRaw!==''){
+    if(!isFinite(ratioVal)||ratioVal<=1){
+      document.getElementById('res').innerHTML='<p style="color:var(--error);">稀释倍数须为大于 1 的有限数；留空则改用手工目标浓度。当前未生成配方。</p>';
+      __calcInvalidClear();return;
+    }
+    if(stock<=0||stock>100){
+      document.getElementById('res').innerHTML='<p style="color:var(--error);">原药浓度须在 0–100%（不含 0），无法由稀释倍数换算目标浓度。</p>';
+      __calcInvalidClear();return;
+    }
+    ratioMode=true;ratioTargetExact=stock/ratioVal;
+  }
   else{ratioMode=false;ratioTargetExact=null;}
   var target=ratioMode&&ratioTargetExact!==null?ratioTargetExact:getNum('target');
   if(ratioMode&&ratioTargetExact!==null){document.getElementById('target').value=ratioTargetExact.toPrecision(8);}
@@ -249,6 +262,7 @@ var stock=getNum('stock'),volume=getNum('volume');
     '<div class="data-card"><div class="num">'+waterL.toFixed(3)+'</div><div class="label">加水量 (L)</div></div>'+
     '<div class="data-card"><div class="num">约 1:'+Math.round(dilutionRatio)+'</div><div class="label">稀释倍数</div></div>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  window.__cccValid=true;
 }
 function calcByRatio(){
   var ratioRaw=document.getElementById('ratio').value.trim();
@@ -265,8 +279,10 @@ function calcByRatio(){
   ratioMode=true;ratioTargetExact=target;
   document.getElementById('target').value=target.toPrecision(8);
   calc();
+  if(!window.__cccValid)__calcInvalidClear();
 }
 function copyRes(){
+  if(!window.__cccValid){ToolBox.showToast('当前没有有效配方，请先修正输入并成功计算后再复制','warning');return;}
   var text=document.getElementById('res').innerText;
   if(!text||text.trim()===''){ToolBox.showToast(i18nText('toast.copy_target_missing'),'warning');return;}
   ToolBox.copyText(text);
@@ -391,6 +407,7 @@ function __calculator_calc_concentrationExtras(){
 }
 function __calculator_calc_concentrationExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!window.__cccValid){ToolBox.showToast('当前没有有效配方，请先修正输入并成功计算后再导出','warning');return;}
     try{
         var box=document.querySelector('#calculator_calc_concentrationTable');
         if(!box||!box.querySelector('tr')){
@@ -403,7 +420,7 @@ function __calculator_calc_concentrationExport(){
 }
 function __calculator_calc_concentrationPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#calculator_calc_concentrationPresets',[{label:'默认参数',labelEn:'Default',values:{'stock':'40', 'target':'0.1', 'volume':'15'}},
+    TBKit.preset.bar('#calculator_calc_concentrationPresets',[{label:'默认参数',labelEn:'Default',values:{'stock':'40', 'target':'0.1', 'volume':'15','ratio':''}},
   {'label':'40%→0.1% 15L','labelEn':'40 to 0.1','values':{'stock':'40','target':'0.1','volume':'15','ratio':''}},
   {'label':'高浓母液','labelEn':'Conc stock','values':{'stock':'80','target':'0.5','volume':'10','ratio':''}},
   {'label':'低浓稀释','labelEn':'Dilute','values':{'stock':'40','target':'0.05','volume':'20','ratio':''}}],function(){ calc(); });

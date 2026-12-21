@@ -362,7 +362,7 @@ function calc(){
 
   // 风速修正
   if(wind >= 5 && action === 'up'){
-    if(urgency!=='error') advice += ' 大风天气(5级以上)卷膜需谨慎，建议只开背风侧或顶部小口，避免大风损坏棚膜。';
+    if(urgency!=='error' && advice.indexOf('背风侧')===-1) advice += ' 大风天气(5级以上)卷膜需谨慎，建议只开背风侧或顶部小口，避免大风损坏棚膜。';
   } else if(wind >= 4 && action === 'up' && urgency!=='error'){
     advice += ' 风力较大(4级)，卷膜幅度减半，注意防风。';
   }
@@ -370,7 +370,12 @@ function calc(){
   // 室外条件修正：外温不低于棚内时自然通风降温有限
   var tempDiff = inTemp - outTemp;
   if(action === 'up' && outTemp >= inTemp - 1){
-    advice += ' 棚外温度('+outTemp+'℃)已接近或高于棚内，自然通风降温效果有限，应改用遮阳、风机/湿帘，避免引入热风。';
+    if(wind>=5 || inTemp>cropMax || urgency==='error'){
+      action='indoor';
+      advice = '棚外温度('+outTemp+'℃)已接近或高于棚内('+inTemp+'℃)，自然通风无法有效降温且会引入热风：关闭棚膜或仅保留背风侧极小应急缝，优先启用遮阳、风机/湿帘等室内降温，持续监测棚温与作物状态。';
+    } else {
+      advice = '棚外温度('+outTemp+'℃)已接近或高于棚内('+inTemp+'℃)，自然通风降温效果有限：如需排湿只短时开背风侧小缝并立即观察棚温，若棚温不降应关闭棚膜，改用遮阳、风机/湿帘等室内降温，避免引入热风。';
+    }
   } else if(tempDiff > 15 && action === 'up'){
     advice += ' 内外温差大('+tempDiff+'℃)，卷膜要缓慢，避免冷风直吹作物。';
   }
@@ -378,8 +383,8 @@ function calc(){
     advice += ' 本页未采集室外湿度：若外湿高于内湿，通风排湿可能无效，须以实测棚内湿度回落为准。';
   }
 
-  var actionText = action==='up'?'卷膜通风':action==='down'?'放膜保温':'保持现状';
-  var actionIcon = action==='up'?'⬆️':action==='down'?'⬇️':'✅';
+  var actionText = action==='up'?'卷膜通风':action==='down'?'放膜保温':action==='indoor'?'停止自然通风，改用室内降温':'保持现状';
+  var actionIcon = action==='up'?'⬆️':action==='down'?'⬇️':action==='indoor'?'🌫️':'✅';
   var tipType = 'tip-'+urgency;
 
   var html = '<div class="tip-box '+tipType+'" style="font-size:16px;text-align:center;padding:20px;">';

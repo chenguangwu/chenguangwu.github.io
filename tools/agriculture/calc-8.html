@@ -154,11 +154,13 @@
     </div>
     <div class="input-row">
       <div><label for="area">面积（亩）</label><input type="number" id="area" value="10" min="0" step="0.1" oninput="calc()" placeholder="如 10"></div>
-      <div><label for="buffer">缓冲系数（kg/亩/pH）</label><input type="number" id="buffer" value="100" min="0" step="any" oninput="calc()" placeholder="如 100"></div>
+      <div><label for="buffer">缓冲系数（kg/亩/pH，须实测或查缓冲曲线）</label><input type="number" id="buffer" value="" min="0" step="any" oninput="calc()" placeholder="请输入实测/查表值，如 120"></div>
+      <div style="margin-top:8px;"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal;"><input type="checkbox" id="bufferConfirmed" onchange="calc()" style="margin-top:3px;"><span>我确认该缓冲系数来自当前田块的土壤缓冲曲线（如 SMP/Adams-Evans）或本地试验，并已核对单位 kg/亩/pH、适用耕层与目标 pH 区间（示例模式除外）</span></label></div>
     </div>
 
     <div class="toolbar">
       <div id="calc_8Presets"></div>
+    <div id="calc8ExampleBar" style="display:none;margin:8px 0;padding:8px 10px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;font-size:13px;"><strong>示例模式：示例，非田块施用建议。</strong> <button type="button" class="btn" style="padding:3px 10px;font-size:12px;" onclick="exitCalc8Example()">退出示例模式并清空缓冲系数</button></div>
       <button type="button" class="btn primary" onclick="calc()">计算</button>
       <button class="btn" type="button" onclick="__calc_8Export()">导出明细 CSV</button>
       <button type="button" class="btn" onclick="copyResult()">复制结果</button>
@@ -350,36 +352,47 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function getVal(id){ var v=parseFloat(document.getElementById(id).value); return isNaN(v)?0:v; }
+window.__calc8Valid=false;
+function setCalc8Example(v){window.__calc8Example=!!v;var bar=document.getElementById('calc8ExampleBar');if(bar)bar.style.display=window.__calc8Example?'block':'none';}
+function exitCalc8Example(){setCalc8Example(false);var b=document.getElementById('buffer');if(b)b.value='';var c=document.getElementById('bufferConfirmed');if(c)c.checked=false;calc();}
 function calc(){
+    window.__calc8Valid=false;
+    var bufRaw=(document.getElementById('buffer')||{}).value; if(String(bufRaw==null?'':bufRaw).trim()===''){ToolBox.setResult('result','<p style="color:var(--danger);">请填写缓冲系数（kg/亩/pH）：该值须来自当前田块的土壤缓冲曲线或本地试验，不能用默认示例值代替。</p>');return;}
+    var isEx=!!window.__calc8Example;
+    var cf=document.getElementById('bufferConfirmed');
+    if(!isEx && (!cf || !cf.checked)){ToolBox.setResult('result','<p style="color:var(--danger);">请先勾选确认：缓冲系数来自当前田块的土壤缓冲曲线或本地试验，并已核对单位（kg/亩/pH）与适用条件；未确认前不输出正式预算。</p>');return;}
+    if(isEx && cf) cf.checked=false;
     var __ig=__tbInputGuard(['phNow', 'phTarget', 'area', 'buffer'],["当前 pH", "目标 pH", "面积（亩）", "缓冲系数（kg/亩/pH）"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 var now=getVal('phNow'), target=getVal('phTarget'), area=getVal('area'), buf=getVal('buffer');
   if(!(buf>0)||!(area>0)){ ToolBox.setResult('result','<p style="color:var(--danger);">面积与缓冲系数必须大于 0</p>'); return; }
   if(now<0||now>14||target<0||target>14){ ToolBox.setResult('result','<p style="color:var(--danger);">当前 pH 与目标 pH 应在 0–14 之间</p>'); return; }
   var diff=target-now;
-  var html='';
+  var headNote='<div class="tip-box '+(isEx?'tip-warn':'tip-info')+'" style="margin-bottom:10px;">'+(isEx?'<strong>示例模式：示例参数与结果，非田块施用建议。</strong><br>':'')+'计算条件：当前 pH '+now.toFixed(2)+' → 目标 pH '+target.toFixed(2)+'；面积 '+area+' 亩；缓冲系数 '+buf+' kg/亩/pH（'+(isEx?'示例值，未确认适用于当前田块':'用户确认来源与单位')+'）。</div>';
+  var html=headNote;
   if(Math.abs(diff)<0.05){
-    html='<div class="data-grid"><div class="data-card"><div class="num">—</div><div class="label">无需调节</div></div></div>';
+    html=headNote+'<div class="data-grid"><div class="data-card"><div class="num">—</div><div class="label">无需调节</div></div></div>';
     html+='<div class="tip-box tip-success" style="margin-top:12px;">当前 pH 已接近目标，无需额外施用改良剂。</div>';
   }else if(diff>0){
     var lime=diff*buf*area;
-    html='<div class="data-grid">';
+    html=headNote+'<div class="data-grid">';
     html+='<div class="data-card"><div class="num">'+lime.toFixed(1)+'</div><div class="label">石灰石粉（CaCO₃ 当量）用量 kg</div></div>';
     html+='<div class="data-card"><div class="num">'+(lime/1000).toFixed(2)+'</div><div class="label">石灰石粉（CaCO₃ 当量）用量 t</div></div>';
     html+='<div class="data-card"><div class="num">'+diff.toFixed(1)+'</div><div class="label">需提升 pH</div></div>';
     html+='<div class="data-card"><div class="num">'+(lime/area).toFixed(1)+'</div><div class="label">kg/亩</div></div>';
     html+='</div>';
-    html+='<div class="tip-box tip-info" style="margin-top:12px;">该数仅为 CaCO₃ 当量预算，前提是缓冲系数来自土壤缓冲曲线（SMP/Adams-Evans）或本地试验。生石灰、熟石灰中和能力不同，不能按同质量直接替代；建议分 2-3 年施用并每年复测 pH，单年不超过预算总量的 50%。</div>';
+    html+='<div class="tip-box tip-info" style="margin-top:12px;">该数仅为按线性预算模型得到的 CaCO₃ 当量估算，不是试验结论或统一处方；前提是缓冲系数确实来自当前土壤的缓冲曲线或本地试验，且同一系数可适用于当前目标 pH 区间。生石灰、熟石灰中和能力不同，不能按同质量直接替代。是否分年施用、单年比例与耕层混匀方式须由当地土肥人员结合实测与适用依据确认，本页不输出通用分施处方；施后应复测 pH。</div>';
   }else{
-    html='<div class="data-grid">';
+    html=headNote+'<div class="data-grid">';
     html+='<div class="data-card"><div class="num">'+Math.abs(diff).toFixed(1)+'</div><div class="label">需降低 pH</div></div>';
     html+='<div class="data-card"><div class="num" style="font-size:18px;">不估算</div><div class="label">硫磺具体用量（需另行检测）</div></div>';
     html+='</div>';
     html+='<div class="tip-box tip-warn" style="margin-top:12px;">硫磺与石灰石粉不是同质量等价，不能用石灰预算按固定比例折算。纯硫当量、土壤缓冲能力与硫氧化条件须由土壤检测和本地试验确定；确需降 pH 时请先小面积试施，配合有机肥并 2-4 周后复测，避免过度酸化。</div>';
   }
+  window.__calc8Valid=true;
   const __g2=html;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
 }
-function copyResult(){ ToolBox.copyText(document.getElementById('result').innerText, i18nText('toast.msg544')); }
-function resetAll(){ document.getElementById('phNow').value=5.5; document.getElementById('phTarget').value=6.5; document.getElementById('area').value=10; document.getElementById('buffer').value=100; calc(); ToolBox.showToast(i18nText('toast.reset'),'info'); }
+function copyResult(){ if(!window.__calc8Valid){var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}return /[?&]lang=en-US/i.test(location.search||'')||/^en/i.test((document.documentElement&&document.documentElement.lang)||'');})();ToolBox.showToast(en?'No valid result to copy; fill the buffer coefficient and confirm its source first.':'当前没有有效结果可复制：请填写缓冲系数并确认来源后再计算','warning');return;} ToolBox.copyText(document.getElementById('result').innerText, i18nText('toast.msg544')); }
+function resetAll(){ document.getElementById('phNow').value=5.5; document.getElementById('phTarget').value=6.5; document.getElementById('area').value=10; document.getElementById('buffer').value=''; var cf=document.getElementById('bufferConfirmed'); if(cf) cf.checked=false; setCalc8Example(false); calc(); ToolBox.showToast(i18nText('toast.reset'),'info'); }
 calc();
 document.addEventListener('DOMContentLoaded',function(){
   var headers=document.querySelectorAll('.tool-intro-header');
@@ -483,6 +496,7 @@ function __calc_8Render(keys,rk,en){
 function __calc_8Extras(){
     if (typeof TBKit === 'undefined') return;
     if (__calc_8_skip) return;
+    if (!window.__calc8Valid) return;
     var snap=__calc_8Snap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -511,6 +525,7 @@ function __calc_8Extras(){
 }
 function __calc_8Export(){
     if (typeof TBKit === 'undefined') return;
+    if (!window.__calc8Valid){ToolBox.showToast('当前没有有效结果可导出：请填写缓冲系数并确认来源后再计算（无效状态不保存、不导出）','warning');return;}
     try{
         var box=document.querySelector('#calc_8Table');
         if(!box||!box.querySelector('tr')){
@@ -526,7 +541,7 @@ function __calc_8Presets(){
     TBKit.preset.bar('#calc_8Presets',[{label:'默认参数',labelEn:'Default',values:{phNow:'5.5', phTarget:'6.5', area:'10', buffer:'100'}},
   {'label':'酸性土改良','labelEn':'Acid soil','values':{'phNow':'5.5','phTarget':'6.5','area':'10','buffer':'100'}},
   {'label':'强酸土改良','labelEn':'Strong acid','values':{'phNow':'4.8','phTarget':'6.0','area':'20','buffer':'150'}},
-  {'label':'微酸微调','labelEn':'Slight acid','values':{'phNow':'6.0','phTarget':'6.8','area':'5','buffer':'80'}}],function(){ calc(); });
+  {'label':'微酸微调','labelEn':'Slight acid','values':{'phNow':'6.0','phTarget':'6.8','area':'5','buffer':'80'}}],function(){ setCalc8Example(true); calc(); });
 }
 var __calc_8_f0=(typeof calc==='function')?calc:null;
 if(__calc_8_f0){

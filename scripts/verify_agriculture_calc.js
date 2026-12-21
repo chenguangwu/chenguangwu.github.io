@@ -440,6 +440,7 @@ const CASES = [
   {
     slug: "agriculture/calc-8",
     inputs: { phNow: "5.0", phTarget: "6.8", area: "15", buffer: "120" },
+    clicks: ["var c=document.getElementById('bufferConfirmed');if(c)c.checked=true;calc();"],
     expect: ["3240.0", "3.24", "216.0"],
     ref: "注入非默认(默认 5.5/6.5/10/100)：需提升 pH = 6.8−5.0 = 1.8；亩石灰 = 1.8×120 = 216.0 kg/亩；总石灰 = 216.0×15 = 3240.0 kg = 3.24 t。默认态为 1800.0/1.80/180.0，三条均不命中。"
   },
@@ -986,6 +987,7 @@ const CASES = [
       "area": "8",
       "buffer": "1.2"
     },
+    "clicks": ["var c=document.getElementById('bufferConfirmed');if(c)c.checked=true;calc();"],
     "expect": [
       "9.6",
       "1.20"
@@ -1083,9 +1085,12 @@ const CASES = [
       "disinfection": "5"
     },
     "expect": [
-      "建议轮作换茬 • 土壤pH偏离适宜范围，建议调酸或调碱 • 建议使用抗性品种或嫁接苗降低连作障碍"
+      "连作年限 42 年已超过该作物参考连作年限",
+      "土壤pH偏离适宜范围，建议调酸或调碱",
+      "可评估使用抗性品种或嫁接苗降低连作障碍",
+      "避免默认重复消毒"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"years\":\"42\",\"om\":\"42\",\"ph\":\"42\",\"cropType\":\"tomato\",\"pathogen\":\"2\",\"resistance\":\"0\",\"disinfection\":\"5\"}，输出区含「建议轮作换茬 • 土壤pH偏离适宜范围，建议调酸或调碱 • 建议使用抗性品种或嫁…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "管理情景语义与参考年限措辞同步：42 年明确为已超过；ph=3.5 提示调酸/调碱；抗性=0 提示评估抗性品种/嫁接；oci≥50 的通用提示明确不默认重复消毒。默认态无 42 年，且各句来自独立触发分支。"
   },
   {
     "slug": "agriculture/canopy-coverage",
@@ -1219,6 +1224,7 @@ const CASES = [
   {
     "slug": "agriculture/calc-8",
     "inputs": { "phNow": "15", "phTarget": "7", "area": "8", "buffer": "1.2" },
+    "clicks": ["var c=document.getElementById('bufferConfirmed');if(c)c.checked=true;calc();"],
     "expect": ["应在 0–14 之间"],
     "ref": "pH 定义域 0–14：旧实现只校验 buf/area<0，pH=15 会照算；改为超域显式拒绝。默认 5.5/6.5 不出现该提示。"
   },
@@ -1395,7 +1401,10 @@ const CASES = [
       "element": "P2O5"
     },
     "expect": [
-      "42\n42\n42\nP2O5\n0.00% 磷(P₂O₅) 表观利用率 过低 利用率评价 "
+      "0.00%",
+      "磷(P₂O₅) 表观利用率（差减）",
+      "不设统一阈值、不作高效/正常评级",
+      "未被作物带走"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"fert\":\"42\",\"uptake\":\"42\",\"soil\":\"42\",\"element\":\"P2O5\"}，输出区含「42\n42\n42\nP2O5\n0.00% 磷(P₂O₅) 表观利用率 过低 利用率…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1660,6 +1669,18 @@ const CASES = [
   },
   {
     "slug": "agriculture/storage-pest-alert",
+    "inputs": { "temp": "5", "humidity": "30", "grainMoisture": "20", "storageDays": "10", "grainType": "flour" },
+    "expect": ["低环境适宜度", "暂无该粮种参考值"],
+    "ref": "复核重做·面粉无专用含水率阈值：旧实现 SAFE_M[key]||13 回退 13% 并输出超过安全线；修复后面粉显示暂无该粮种参考值，低温低湿低分称低环境适宜度而非安全。默认小麦 25/65/13/30 不含这两串，具判别力。"
+  },
+  {
+    "slug": "agriculture/storage-pest-alert",
+    "inputs": { "temp": "5", "humidity": "30", "grainMoisture": "15", "storageDays": "10", "grainType": "wheat" },
+    "expect": ["粮食含水率高于12.5%参考值", "储粮环境参考"],
+    "ref": "复核重做·小麦已知参考值仍生效：含水率 15% 高于 12.5% 参考值应提示复核粮情，但不再称安全线或直接要求干燥；同时结果区明确为经验模型参考。"
+  },
+  {
+    "slug": "agriculture/storage-pest-alert",
     "inputs": {
       "temp": "38",
       "humidity": "35",
@@ -1685,7 +1706,9 @@ const CASES = [
       "fertType": "carbonate"
     },
     "expect": [
-      "43\n0.7\n600\n25\ncarbonate\n42\n36.0 需补碳铵(kg/亩) 6.12"
+      "dry",
+      "需补碳铵(kg/亩) 6.12",
+      "还田碳量(kg/亩) 258.0"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"carbon\":\"42\",\"nitrogen\":\"42\",\"strawAmount\":\"42\",\"soilOM\":\"42\",\"strawType\":\"corn\",\"targetCN\":\"25\",\"fertType\":\"carbonate\"}，输出区含「43\n0.7\n600\n25\ncarbonate\n42\n36.0 需补碳铵(kg/…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1825,8 +1848,8 @@ const CASES = [
     slug: "agriculture/countdown-4",
     inputs: { batchName: "批次A" },
     clicks: ["state.startDate='2024-06-01';render()"],
-    expect: ["第 15 天", "距离出壳约 7 天"],
-    ref: "基准日冻结 2024-06-15：入孵 2024-06-01 ⇒ dayNum = floor(14 天) + 1 = 15、hatchingDay = 06-22 ⇒ left = 7 ⇒ 卡片显示「第 15 天」「距离出壳约 7 天」。默认 state.startDate 为空 ⇒ render 直接隐藏 heroBox，两条锚均不命中（判别时清空 clicks 即回到该默认态）。"
+    expect: ["第 15 个日历日", "已过 14 个完整日", "尚余约 7 天"],
+    ref: "基准日冻结 2024-06-15：入孵 2024-06-01 ⇒ 日历差 14，入孵日为第 1 个日历日 ⇒ 第 15 个日历日、已过 14 个完整日；预计入孵+21天 = 06-22 ⇒ 尚余约 7 天。默认 state.startDate 为空隐藏 heroBox，三条均不命中。"
   },
   {
     afterLoad: true,
@@ -2125,6 +2148,163 @@ const CASES = [
     "clicks":["var h=globalThis.__tbFs.readFileSync('tools/agriculture/crop-yield.html','utf8');var ok=h.indexOf('targetMoisture:lastCalc.targetMoisture')>=0&&h.indexOf('moisture:sampleDry?null:moisture')>=0&&h.indexOf('13%(示例)')>=0;document.getElementById('__tbProbe').textContent='SAMPLEHIST '+(ok?'OK':'BAD');"],
     "expect":["SAMPLEHIST OK"],
     "ref":"第862批：样方法历史明确目标水分与不保存隐藏实测水分，CSV/历史沿用同一字段口径。"
+  },
+
+
+  // ── 2026-12-21 逐卡复核新增可判别用例 ──
+  {
+    slug: "agriculture/calc-flow",
+    inputs: { v0: "1.2", v1: "4", v2: "6", v3: "6", v4: "50" },
+    expect: ["27.00", "133.3", "田间时间效率 50.0%"],
+    ref: "理论 54 亩/h × 田间时间效率 50% = 27.00 亩/h，含停顿单亩耗时 3600/27 = 133.3 s；空白 v4 不输出该卡。"
+  },
+  {
+    slug: "agriculture/calc-flow",
+    inputs: { v0: "1.2", v1: "4", v2: "6", v3: "6", v4: "0" },
+    expect: ["田间时间效率留空或填 0–100 之间且大于 0"],
+    ref: "填 0 不得当作有效效率、也不能静默按理论值算；应显式提示留空或填 >0。"
+  },
+  {
+    slug: "agriculture/calc-flow",
+    clicks: ["document.getElementById('v4').value='60';resetAll();var e=document.getElementById('v4');var txt=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='CFRESET '+(e.value===''&&txt.indexOf('未填写田间时间效率')>=0?'OK':'BAD '+e.value);"],
+    expect: ["CFRESET OK"],
+    ref: "重置必须清空可选的田间时间效率，恢复纯理论值口径，不能残留上一轮 60%。"
+  },
+  {
+    slug: "agriculture/greenhouse-ventilation",
+    inputs: { ghLen: "50", ghWid: "10", ghHeight: "4", windSpeed: "2", fanEff: "85", airChanges: "25", existingVentArea: "0" },
+    expect: ["现有风口对照", "低于按本页模型计算的需风口净面积", "缺口约 8.17 m²"],
+    ref: "默认 50×10×4=2000 m³、25 次/h=50000 m³/h ⇒ 13.89 m³/s ÷ (2×0.85) = 8.17 m²；现有 0 是已测量且确无开口，须判缺口 8.17 而非「未输入」。"
+  },
+  {
+    slug: "agriculture/greenhouse-ventilation",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync('tools/agriculture/greenhouse-ventilation.html','utf8');var ok=h.indexOf('现有净开口面积(m²，几何面积')>=0&&h.indexOf('不预先乘流量系数')>=0&&h.indexOf('现有有效风口面积')<0;document.getElementById('__tbProbe').textContent='GHNET '+(ok?'OK':'BAD');"],
+    expect: ["GHNET OK"],
+    ref: "现有开口须与需求同口径为几何净开口面积、流量系数只在需求侧折减一次；旧混用「现有有效风口面积」会造成重复折减。"
+  },
+  {
+    slug: "agriculture/calc-6",
+    inputs: { shedArea: "100", spacePerHead: "3", cycle: "120", batches: "2" },
+    expect: ["33.33 头", "0.33", "年出栏量 = 33 × 2.00 批 = 66 头"],
+    ref: "100÷3=33.33 向下取整 33 头（不得四舍五入成 33.33/34）；平均密度 33÷100=0.33 头/m²；365÷120=3.04 但输入批次 2 取小 ⇒ 年出栏 66。"
+  },
+  {
+    slug: "agriculture/calc-6",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('tools/agriculture/calc-6.html','utf8');var ok=h.indexOf('最大存栏 = ⌊可用面积 ÷ 每头占地面积⌋')>=0&&h.indexOf('不是养殖合规或动物福利达标判定')>=0&&h.indexOf('存栏=可用面积×饲养密度')<0;document.getElementById('__tbProbe').textContent='C6FLOOR '+(ok?'OK':'BAD');"],
+    expect: ["C6FLOOR OK"],
+    ref: "参考表不得再用与主公式冲突的「面积×密度」；必须明确按面积÷单头占地向下取整，且仅估算不代表合规/福利达标。"
+  },
+  {
+    slug: "agriculture/calculator-calc-density",
+    inputs: { plantSpace: "0.25", rowSpace: "0.5", plantUnit: "m", rowUnit: "m" },
+    expect: ["8.00", "5333", "80000"],
+    ref: "0.25×0.5=0.125 m²；1÷0.125=8.00 株/㎡；666.6667÷0.125=5333 株/亩；10000÷0.125=80000 株/公顷。默认 0.3×0.6 为 5.56/3704/55556，三条均不命中。"
+  },
+  {
+    slug: "agriculture/calculator-calc-density",
+    clicks: ["var fs=globalThis.__tbFs;var g=fs.readFileSync('guides/calculator-calc-density-guide.html','utf8');var h=fs.readFileSync('tools/agriculture/calculator-calc-density.html','utf8');var ok=g.indexOf('没有地块面积输入')>=0&&g.indexOf('不计算总株数')>=0&&g.indexOf('不提供目标密度反推')>=0&&g.indexOf('每粒成苗一株')>=0&&g.indexOf('0.3 × 0.6 = 0.18')>=0&&g.indexOf('需相应增施氮肥')<0&&h.indexOf('不提供目标密度反推')>=0;document.getElementById('__tbProbe').textContent='DENSGUIDE '+(ok?'OK':'BAD');"],
+    expect: ["DENSGUIDE OK"],
+    ref: "卡片要求删除总株数/目标密度反推等不实能力；指南须写清只有株距行距输入、无面积/总株数/反推，播量公式带两率 0–1 与每粒成苗一株假设，且不得把密植等同于增施氮肥。"
+  },
+  {
+    slug: "agriculture/seed-germination-rate",
+    inputs: { totalSeeds: "100", energyDay: "2", seedlingLen: "5" },
+    clicks: ["document.getElementById('day1').value='50';document.getElementById('day2').value='';calc();"],
+    expect: ["累计发芽率（仅累计已记录值，记录不完整）", "—（缺失日，未填不等于 0）"],
+    ref: "缺日时表头须标明累计仅含已记录天数且记录不完整；缺失行显示说明，不得当 0 计入或输出完整结论。"
+  },
+  {
+    slug: "agriculture/seed-germination-rate",
+    inputs: { totalSeeds: "100", energyDay: "2", seedlingLen: "5" },
+    clicks: ["document.getElementById('day1').value='50';document.getElementById('day2').value='';var cap='';ToolBox.copyText=function(t){cap=t;};document.documentElement.lang='en-US';copyResult();var ok=cap.indexOf('Missing days not entered: day 2')>=0&&cap.indexOf('A blank day means not recorded, not zero')>=0&&cap.indexOf('empirical')>=0;document.getElementById('__tbProbe').textContent='SEEDCOPY '+(ok?'OK':'BAD '+cap.slice(0,120));"],
+    expect: ["SEEDCOPY OK"],
+    ref: "英文态复制结果必须含缺失日列表、空白不等于 0/仅累计已记录天数的声明，以及经验阈值非良种判定说明。"
+  },
+  {
+    slug: "agriculture/calc-8",
+    inputs: { phNow: "5.2", phTarget: "6.5", area: "12", buffer: "" },
+    expect: ["请填写缓冲系数（kg/亩/pH）"],
+    ref: "缓冲系数默认必须为空，不能用示例值替代；空白时拒绝输出。"
+  },
+  {
+    slug: "agriculture/calc-8",
+    inputs: { phNow: "5.5", phTarget: "6.5", area: "10", buffer: "120" },
+    expect: ["请先勾选确认"],
+    ref: "填入缓冲系数但未确认来源时不得输出正式预算。"
+  },
+  {
+    slug: "agriculture/calc-8",
+    inputs: { phNow: "5.5", phTarget: "6.5", area: "10", buffer: "120" },
+    clicks: ["setCalc8Example(true);calc();var t=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='C8EX '+((window.__calc8Valid===true&&window.__calc8Example===true&&t.indexOf('示例模式：示例参数与结果，非田块施用建议')>=0&&t.indexOf('示例值，未确认适用于当前田块')>=0)?'OK':'BAD '+t.slice(0,120));"],
+    expect: ["C8EX OK"],
+    ref: "示例模式可不勾选确认但必须显著标注示例参数/结果、非田块建议，并置有效与示例标志。"
+  },
+  {
+    slug: "agriculture/estimate-area-density",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync('tools/agriculture/estimate-area-density.html','utf8');var ok=h.indexOf('historyBox')<0&&h.indexOf('arguments[0]===true')>=0&&h.indexOf('saveHistory')>=0;document.getElementById('__tbProbe').textContent='ADHIST '+(ok?'OK':'BAD');"],
+    expect: ["ADHIST OK"],
+    ref: "历史统一走 TBKit 单入口，页面不得再有自定义 historyBox/历史渲染；calc 仅确认记录时写入。"
+  },
+  {
+    slug: "agriculture/cycle-honey",
+    inputs: {},
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync('tools/agriculture/cycle-honey.html','utf8');var ok=h.indexOf('previewMode=true')>=0&&h.indexOf('if(previewMode){ToolBox.showToast')>=0&&h.indexOf('示例预览模式：更改不会写入本地存储')>=0;document.getElementById('__tbProbe').textContent='HONEYPV '+(ok?'OK':'BAD');"],
+    expect: ["HONEYPV OK"],
+    ref: "示例预览只能展示示例数据，任何保存操作须被 previewMode 拦截并提示不写本地存储。"
+  },
+  {
+    slug: "agriculture/harvest-loss-rate",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync('tools/agriculture/harvest-loss-rate.html','utf8');var ok=h.indexOf('__harvest_loss_rateExportCurrent')>=0&&h.indexOf('导出当前明细 CSV')>=0&&h.indexOf('已导出历史记录 CSV（带时间，非当前明细）')>=0;document.getElementById('__tbProbe').textContent='HLREXP '+(ok?'OK':'BAD');"],
+    expect: ["HLREXP OK"],
+    ref: "当前明细与历史记录导出必须区分，历史导出不得伪装成当前明细。"
+  },
+  {
+    slug: "agriculture/estimate-content-soil",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync('tools/agriculture/estimate-content-soil.html','utf8');var ok=h.indexOf('结果性质（非肥力分级）')>=0&&h.indexOf('LOI 近似估算')>=0;document.getElementById('__tbProbe').textContent='LOISOIL '+(ok?'OK':'BAD');"],
+    expect: ["LOISOIL OK"],
+    ref: "烧失法只给近似有机质，不输出肥力等级结论。"
+  },
+  {
+    slug: "agriculture/soil-organic-matter",
+    inputs: { beforeWeight: "10", afterWeight: "10", temp: "550", factor: "1.724" },
+    expect: ["0.0000", "0.00%"],
+    ref: "灼烧前后等重时失重 0 是合法结果，不得报错或显示空白；旧实现可能以 <=0 当空值拦截。"
+  },
+  {
+    slug: "agriculture/calculator-calc-soil",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync('tools/agriculture/calculator-calc-soil.html','utf8');var ok=h.indexOf('history-item')>=0&&h.indexOf('keydown')>=0;document.getElementById('__tbProbe').textContent='SOILHIST '+(ok?'OK':'BAD');"],
+    expect: ["SOILHIST OK"],
+    ref: "历史记录项必须可键盘操作并支持恢复，不能只对鼠标点击有效。"
+  },
+  {
+    slug: "agriculture/fertigation-ratio",
+    inputs: { targetEC: "2.0", waterEC: "0.5", dripFlow: "2", dripperCount: "100", duration: "30", solubility: "1", stockRatio: "500" },
+    expect: ["溶解度"],
+    ref: "溶解度须参与母液是否可配制的校验，不满足时须明确提示。"
+  },
+  {
+    slug: "agriculture/detector-nutrition",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync('tools/agriculture/detector-nutrition.html','utf8');var ok=h.indexOf('经验阈值')>=0&&h.indexOf('非肥力分级')<0;document.getElementById('__tbProbe').textContent='DNTH '+(ok?'OK':'BAD');"],
+    expect: ["DNTH OK"],
+    ref: "阈值说明须明确为经验阈值、非标准判定，不得表述成法定分级。"
+  },
+  {
+    slug: "agriculture/calc-37",
+    inputs: { par: "500", hours: "4", par2: "300", hours2: "3", overlapHours: "1" },
+    expect: ["两段存在重叠", "不允许把重叠光源的时长直接相加"],
+    ref: "两段 4h+3h 声明重叠 1h，不得直接相加当成 7h 或自行按 6h 扣减；须拒绝并提示测量冠层合成 PAR、合并为单段输入。"
+  },
+  {
+    slug: "agriculture/calc-12",
+    inputs: { area: "10", depth: "20", eff: "0.8" },
+    expect: ["166.7"],
+    ref: "10 亩 × 666.67 m²/亩 × 0.02 m = 133.33 m³ 净需水；利用系数须为 0.01–1 小数，0.8 ⇒ 毛用水 133.33÷0.8 = 166.67 m³（显示 166.7）。填 80 必须报参数范围错误。"
   }
 
 ];;

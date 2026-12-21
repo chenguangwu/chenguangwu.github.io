@@ -132,6 +132,7 @@
 
   <div class="card">
     <h2 data-zh="⏱️ 采蜜期（摇蜜周期）安排">⏱️ Honey Harvest Cycle Planner</h2>
+    <div id="honeyPreviewBanner" style="display:none;margin:8px 0 12px;padding:10px 12px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;font-size:13px;"></div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="管理蜂群摇蜜周期，追踪蜂箱位置与采蜜进度，自动计算下次摇蜜日期，记录每次摇蜜产量。数据本地存储。">Plan the honey-extraction cycle for each hive from its flow period and start date, and generate a harvest schedule to keep apiary work organized.</p>
 
     <h3>➕ 添加蜂箱</h3>
@@ -193,8 +194,11 @@
     </div>
     <div class="toolbar">
       <button class="btn primary" onclick="addExtraction()">🛢️ 记录摇蜜</button>
-      <button class="btn" onclick="exportExtr()">📥 导出记录</button>
+      <button class="btn" onclick="exportExtr()">📥 导出记录 CSV</button>
+      <button class="btn" onclick="exportBackup()">💾 完整备份 JSON</button>
+      <label class="btn" style="cursor:pointer;margin:0;">📤 导入备份<input type="file" id="honeyImportFile" accept=".json,application/json" onchange="importBackupFile(event)" style="display:none;"></label>
     </div>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">「导出记录 CSV」便于查看和表格分析；完整备份/恢复蜂箱与摇蜜记录请用「完整备份 JSON」。示例蜂场为预览模式，不会覆盖本地真实数据。</p>
     <div id="extrList" style="margin-top:12px;"></div>
   </div>
 
@@ -253,8 +257,11 @@ function load() {
   try { hives = JSON.parse(localStorage.getItem(HIVES_KEY)) || []; } catch(e) { hives = []; }
   try { extractions = JSON.parse(localStorage.getItem(EXTR_KEY)) || []; } catch(e) { extractions = []; }
 }
-function saveHives() { try{ localStorage.setItem(HIVES_KEY, JSON.stringify(hives)) }catch(e){}; }
-function saveExtr() { try{ localStorage.setItem(EXTR_KEY, JSON.stringify(extractions)) }catch(e){}; }
+var previewMode=false;
+function isEnHoney(){return !!((typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())||/[?&]lang=en-US/i.test(location.search||'')||/^en/i.test((document.documentElement&&document.documentElement.lang)||''));}
+function renderPreviewBanner(){var b=document.getElementById('honeyPreviewBanner');if(!b)return;if(!previewMode){b.style.display='none';b.innerHTML='';return;}b.style.display='block';var en=isEnHoney();b.innerHTML=(en?'<strong>Sample preview:</strong> these are demonstration hives/records. Your saved local data is not overwritten. ':'<strong>示例预览：</strong>当前显示的是演示蜂箱与记录，不会覆盖本地已保存数据。 ')+'<button type="button" class="btn" style="padding:4px 10px;font-size:12px;" onclick="exitPreview()">'+(en?'Exit preview and restore my data':'退出预览并恢复我的数据')+'</button>';}
+function saveHives() { if(previewMode){ToolBox.showToast(isEnHoney()?'Sample preview: changes are not saved to local storage.':'示例预览模式：更改不会写入本地存储','info');renderPreviewBanner();return;} try{ localStorage.setItem(HIVES_KEY, JSON.stringify(hives)) }catch(e){}; }
+function saveExtr() { if(previewMode){ToolBox.showToast(isEnHoney()?'Sample preview: changes are not saved to local storage.':'示例预览模式：更改不会写入本地存储','info');renderPreviewBanner();return;} try{ localStorage.setItem(EXTR_KEY, JSON.stringify(extractions)) }catch(e){}; }
 
 function fmtDate(d) {
   if (typeof d === 'number') d = new Date(d);
@@ -285,9 +292,13 @@ function addHive() {
   ToolBox.showToast(i18nText('toast.msg578'));
 }
 
+function exitPreview(){previewMode=false;load();renderPreviewBanner();render();ToolBox.showToast(isEnHoney()?'Preview closed; local data restored.':'已退出预览并恢复本地数据');}
 function applyHoneyPreset(kind){
   if(!kind) return;
-  if((hives.length||extractions.length)&&!confirm('选择示例会清空当前蜂箱与摇蜜记录，是否继续？建议先导出记录备份。'))return;
+  if(!previewMode&&(hives.length||extractions.length)){
+    if(!confirm(isEnHoney()?'Open the sample apiary in preview mode? Your saved hives and extraction records will NOT be overwritten. You can exit preview at any time.':'示例蜂场将以「预览模式」打开，不会覆盖本地已保存的蜂箱与摇蜜记录，可随时退出预览恢复自己的数据。是否继续？'))return;
+  }
+  previewMode=true;
   var base = Date.now();
   function daysAgo(n){ return fmtDate(new Date(base - n*86400000)); }
   function mkHive(id,name,loc,cycle,startOffset){
@@ -308,13 +319,12 @@ function applyHoneyPreset(kind){
   } else if(kind==='overdue'){
     hives.push(mkHive(900005,'到期箱','阳台',7,45));
   } else { return; }
-  saveHives();
-  saveExtr();
+  renderPreviewBanner();
   ['hiveName','hiveLoc','hiveStart','extrAmount'].forEach(function(id){
     var el=document.getElementById(id); if(el) el.value='';
   });
   render();
-  ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Sample apiary data filled":"已填充示例蜂场数据"));
+  ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Sample preview loaded (not saved to local storage)":"已加载示例预览（不会覆盖本地数据）"));
 }
 
 function delHive(id) {
@@ -504,13 +514,64 @@ function renderStats() {
 }
 
 function exportExtr() {
-  if (!extractions.length) { ToolBox.showToast(i18nText('toast.msg431'), 'info'); return; }
-  var lines = [[ToolBox.csvCell('日期'), ToolBox.csvCell('蜂箱'), ToolBox.csvCell('产量(kg)')].join(',')];
-  extractions.sort(function(a, b){ return parseLocalDate(a.date) - parseLocalDate(b.date); }).forEach(function(e) {
-    lines.push([e.date, e.hiveName, e.amount].map(ToolBox.csvCell).join(','));
-  });
+  if (!extractions.length && !hives.length) { ToolBox.showToast(i18nText('toast.msg431'), 'info'); return; }
+  var en=isEnHoney();
+  var head=en?['Record type','Hive ID','Hive name','Location','Cycle (days)','Start date','Extraction date','Yield (kg)']:['记录类型','蜂箱编号','蜂箱名称','位置','流蜜周期(天)','开始日期','摇蜜日期','产量(kg)'];
+  var lines = [head.map(ToolBox.csvCell).join(',')];
+  var hmap={};hives.forEach(function(h){hmap[String(h.id)]=h;});
+  if(!extractions.length){
+    hives.forEach(function(h){lines.push([(en?'Hive (no extraction yet)':'蜂箱（暂无摇蜜记录）'),h.id,h.name,h.loc,h.cycle,h.start,'',''].map(ToolBox.csvCell).join(','));});
+  } else {
+    extractions.slice().sort(function(a, b){ return parseLocalDate(a.date) - parseLocalDate(b.date); }).forEach(function(e) {
+      var h=hmap[String(e.hiveId)]||{};
+      lines.push([(en?'Extraction':'摇蜜记录'),e.hiveId||'',e.hiveName||h.name||'',h.loc||'',h.cycle||'',h.start||'',e.date,e.amount].map(ToolBox.csvCell).join(','));
+    });
+  }
   ToolBox.downloadText('摇蜜记录_' + todayStr() + '.csv', lines.join('\n'), 'text/csv;charset=utf-8');
   ToolBox.showToast(i18nText('toast.saved'));
+}
+function _truthyDate(v){return !!(v&&parseLocalDate(String(v).slice(0,10)));}
+function exportBackup(){
+  var payload={format:'toolbox-honey-backup',version:1,exportedAt:new Date().toISOString(),hives:JSON.parse(localStorage.getItem(HIVES_KEY)||'[]'),extractions:JSON.parse(localStorage.getItem(EXTR_KEY)||'[]')};
+  ToolBox.downloadText('蜂场完整备份_'+todayStr()+'.json',JSON.stringify(payload,null,2),'application/json;charset=utf-8');
+  ToolBox.showToast(isEnHoney()?'Full backup downloaded (reads saved local data).':'已下载完整备份（读取本地已保存数据）');
+}
+function importBackupFile(ev){
+  var inp=ev&&ev.target;var f=inp&&inp.files&&inp.files[0];if(!f)return;
+  var reader=new FileReader();reader.onload=function(){
+    try{ restoreBackupText(String(reader.result||'')); }catch(e){ToolBox.showToast('导入失败：'+e.message,'error');}
+    if(inp)inp.value='';
+  };
+  reader.onerror=function(){ToolBox.showToast('读取文件失败，原数据未改动','error');if(inp)inp.value='';};
+  reader.readAsText(f,'utf-8');
+}
+function restoreBackupText(txt){
+  var data;try{data=JSON.parse(txt);}catch(e){throw new Error('不是有效 JSON');}
+  if(!data||data.format!=='toolbox-honey-backup'||!Array.isArray(data.hives)||!Array.isArray(data.extractions))throw new Error('备份格式不符（需要 toolbox-honey-backup 且包含 hives/extractions 数组）');
+  var ids={},eids={};
+  data.hives.forEach(function(h,i){
+    if(!h||h.id==null||ids[String(h.id)])throw new Error('第 '+(i+1)+' 个蜂箱缺少唯一 id');
+    ids[String(h.id)]=true;
+    if(typeof h.name!=='string'||!h.name.trim())throw new Error('第 '+(i+1)+' 个蜂箱缺少名称');
+    if(!Number.isInteger(h.cycle)||h.cycle<7||h.cycle>14)throw new Error('第 '+(i+1)+' 个蜂箱流蜜周期须为 7–14 的整数');
+    if(!_truthyDate(h.start))throw new Error('第 '+(i+1)+' 个蜂箱开始日期无效');
+  });
+  data.extractions.forEach(function(e,i){
+    if(!e||e.id==null||eids[String(e.id)])throw new Error('第 '+(i+1)+' 条摇蜜记录缺少唯一 id');
+    eids[String(e.id)]=true;
+    if(e.hiveId==null)throw new Error('第 '+(i+1)+' 条摇蜜记录缺少 hiveId');
+    if(!_truthyDate(e.date))throw new Error('第 '+(i+1)+' 条摇蜜记录日期无效');
+    if(typeof e.amount!=='number'||!isFinite(e.amount)||e.amount<0)throw new Error('第 '+(i+1)+' 条摇蜜记录产量须为非负有限数');
+  });
+  var en=isEnHoney();
+  var msg=(en?'Restore this backup? It will replace your current local hives ('+hives.length+') and extraction records ('+extractions.length+') with '+data.hives.length+' hives and '+data.extractions.length+' records. Current data is only replaced after confirmation.':'确认恢复该备份？将用 '+data.hives.length+' 个蜂箱、'+data.extractions.length+' 条摇蜜记录覆盖当前本地数据（'+hives.length+' 个蜂箱、'+extractions.length+' 条记录）。确认前不会改动原数据。');
+  if(!confirm(msg))return;
+  try{
+    localStorage.setItem(HIVES_KEY,JSON.stringify(data.hives));
+    localStorage.setItem(EXTR_KEY,JSON.stringify(data.extractions));
+  }catch(e){throw new Error('写入本地存储失败，原数据未改动');}
+  previewMode=false;load();renderPreviewBanner();render();
+  ToolBox.showToast(en?'Backup restored.':'备份已恢复');
 }
 
 function __honeyChart(){
@@ -540,7 +601,8 @@ render();
     <li>摇蜜周期建议在流蜜期为 7-14 天，非流蜜期不宜摇蜜，以免影响蜂群生存</li>
     <li>每次摇蜜后请确保蜂箱内留足存蜜，至少保留 1-2 脾蜜供蜂群食用</li>
     <li>「快速记录摇蜜」会以今天为日期记录产量，适合现场操作时使用</li>
-    <li>数据保存在浏览器本地，清除缓存会丢失，建议定期导出备份</li>
+    <li>数据保存在浏览器本地，清除缓存会丢失；请用「完整备份 JSON」保存蜂箱与摇蜜记录，再通过「导入备份」恢复。CSV 仅便于查看，不等同完整备份</li>
+      <li>点击示例蜂场会进入预览模式，不覆盖本地已保存的蜂箱与记录，可随时退出预览恢复</li>
   </ul>
 </div>
 

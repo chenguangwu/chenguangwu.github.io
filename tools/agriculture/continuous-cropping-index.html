@@ -116,12 +116,12 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="📋 连作障碍指数估算器">📋 Continuous Cropping Obstacle Index Calculator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="综合评估连作年限、作物敏感性及土壤状况，估算连作障碍风险">Score the risk of continuous-cropping obstacles from cropping years, crop sensitivity, soil pathogen load, organic matter and pH, and get a graded risk level to guide rotation and soil improvement.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="用五因子示意模型比较连作年限、作物敏感性、病原菌等级、土壤状况与管理措施情景；仅作教学演示与田间排查参考，不保证安全或作为消毒/换地决策的唯一依据">Use an illustrative five-factor model to compare cropping years, crop sensitivity, pathogen level, soil condition and management scenarios; for teaching and field screening only, not a guarantee of safety or a sole basis for disinfection or land-use decisions.</p>
 
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">障碍指数 = 年限因子 × 0.30 + 敏感性因子 × 0.20 + 病原菌密度因子 × 0.25 + 土壤状况因子 × 0.15 + 管理因子 × 0.10</div>
-      <div class="formula-desc">五因子加权（0~100）：① 年限因子 = min(连作年限 ÷ (安全年限 × 2), 1) × 100；② 敏感性因子 = 作物敏感性 ÷ 10 × 100；③ 病原菌密度因子 = 密度等级 ÷ 5 × 100；④ 土壤状况因子取有机质与 pH 分档分的均值（有机质越高、pH 6~7.5 越低分）；⑤ 管理因子按是否抗性品种与消毒处理档位取低值。指数 ≥70 重度障碍、≥50 中度、≥30 轻度、否则安全。</div>
+      <div class="formula-desc">示意模型（0~100，未获专业权威核验，仅用于教学与排查）：① 年限因子 = min(连作年限 ÷ (参考连作年限 × 2), 1) × 100；② 敏感性因子 = 作物敏感性 ÷ 10 × 100；③ 病原菌密度因子 = 密度等级 ÷ 5 × 100；④ 土壤状况因子取有机质与 pH 分档分的均值（有机质越高、pH 6~7.5 越低分）；⑤ 管理因子按是否抗性品种与消毒处理档位取低值（权重与档位值为示意设定，未经适用性核验）。指数 ≥70 重度障碍、≥50 中度、≥30 轻度、否则安全；分级只作示意，不构成安全保证或具体化学处理推荐。</div>
     </div>
 <div class="input-row">
       <label for="cropType">作物类型</label>
@@ -166,11 +166,19 @@
       </select>
     </div>
     <div class="input-row">
-      <label for="disinfection">土壤消毒处理</label>
+      <label for="disinfection">土壤消毒处理（已采取或计划采取）</label>
       <select id="disinfection" onchange="calc()">
         <option value="3">太阳能消毒</option>
         <option value="5">化学消毒</option>
-        <option value="1" selected>无处理</option>
+        <option value="1" selected>无处理/未采取</option>
+      </select>
+    </div>
+    <div class="input-row">
+      <label for="managementMode">处理时间语义（用于解读建议）</label>
+      <select id="managementMode" onchange="calc()">
+        <option value="current" selected>尚未采取/现状评估（病原数据为当前）</option>
+        <option value="observed">已采取处理（病原数据为处理后）</option>
+        <option value="planned">计划采取（情景模拟，病原数据为处理前）</option>
       </select>
     </div>
 
@@ -233,7 +241,7 @@
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="障碍指数">Obstacle Index</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="障碍指数 = 年限因子×0.30 + 敏感性因子×0.20 + 病原菌密度因子×0.25 + 土壤状况因子×0.15 + 管理因子×0.10">Obstacle Index = Tenure×0.30 + Sensitivity×0.20 + Pathogen Density×0.25 + Soil Condition×0.15 + Management×0.10</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Continuous-cropping obstacle assessment weighted model</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="本页示意五因子模型（权重与档位未经专业权威核验）">Illustrative five-factor model on this page (weights not professionally validated)</td>
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="权重合计">Weight Sum</td>
@@ -293,6 +301,8 @@ if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(
   var ph = +phRaw;
   var resistance = +document.getElementById('resistance').value;
   var disinfection = +document.getElementById('disinfection').value;
+  var mgMode=(document.getElementById('managementMode')&&document.getElementById('managementMode').value)||'current';
+  var mgModeText=mgMode==='observed'?'已采取处理（按处理后现状评估）':mgMode==='planned'?'计划采取（情景模拟，病原数据为处理前）':'尚未采取/现状评估（病原数据为当前）';
   if(!isFinite(years)||years<0||!isFinite(pathogen)||pathogen<1||pathogen>5||!isFinite(om)||om<0||om>100||!isFinite(ph)||ph<3||ph>10){
     ToolBox.setResult('result','<p style="color:var(--danger);">请输入有效参数：连作年限 ≥0，有机质 0–100%，病原菌密度 1–5，pH 3–10。</p>');lastResult=''; return;
   }
@@ -319,13 +329,17 @@ if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(
   var tipType = oci>=70?'tip-error':oci>=50?'tip-warn':oci>=30?'tip-info':'tip-success';
 
   var tips = [];
-  if(years >= crop.maxYear) tips.push('连作年限'+years+'年已超过'+crop.name+'安全年限('+crop.maxYear+'年)，建议轮作换茬');
-  if(pathogen >= 4) tips.push('病原菌密度高，建议进行土壤消毒处理');
+  if(years > crop.maxYear) tips.push('连作年限 '+years+' 年已超过该作物参考连作年限（'+crop.maxYear+' 年，经验参考、不保证安全），建议考虑轮作换茬');
+  else if(years === crop.maxYear) tips.push('连作年限 '+years+' 年已达到该作物参考连作年限（'+crop.maxYear+' 年，尚未超过；经验参考、不保证安全），建议加强监测并评估轮作');
+  var disName=disinfection==5?'化学消毒':disinfection==3?'太阳能消毒':'无处理';
+  if(mgMode==='observed' && disinfection!==1) tips.push('已记录采取'+disName+'，且病原数据按处理后现状填写：请结合处理后病原检测与田间表现评估效果；如仍偏高，优先咨询当地农技制定综合方案，不要自行重复或加大化学药剂。');
+  else if(mgMode==='planned' && disinfection!==1) tips.push('当前为计划采取'+disName+'的情景模拟（病原数据为处理前），不代表已经实施或必然有效；实施后须复测病原并核对当地法规与登记标签。');
+  else if(disinfection===1){ if(pathogen >= 4) tips.push('病原菌密度较高且目前无消毒处理：可先评估轮作非寄主、抗性品种/嫁接、增施有机质与生物菌肥等综合措施；是否消毒及方式须结合病原检测、当地法规、登记标签和专业指导决定，本页不自动推荐化学消毒。'); else if(pathogen===3) tips.push('当前无消毒处理：以监测和综合管理为主，如病原等级上升请复检并咨询专业指导。'); }
   if(om < 1.5) tips.push('土壤有机质偏低，增施有机肥改善土壤微生态');
   if(ph < 5.5 || ph > 7.5) tips.push('土壤pH偏离适宜范围，建议调酸或调碱');
-  if(resistance == 0) tips.push('建议使用抗性品种或嫁接苗降低连作障碍');
-  if(oci >= 50) tips.push('障碍风险高，强烈建议：①轮作换茬；②土壤消毒；③增施生物菌肥');
-  if(tips.length===0) tips.push('当前连作风险较低，继续保持良好的土壤管理');
+  if(resistance == 0) tips.push('可评估使用抗性品种或嫁接苗降低连作障碍（需结合当地品种适应性）');
+  if(oci >= 50) tips.push('示意风险偏高：优先综合评估轮作非寄主、抗性品种/嫁接、增施有机质与生物菌肥，并做病原检测；若考虑消毒，须由专业人员依据登记标签、当地法规与处理史评估，避免默认重复消毒。');
+  if(tips.length===0) tips.push('当前示意图评分较低，继续保持监测与良好土壤管理；评分不保证土壤无病或其他风险。');
 
   var html = '<div class="tip-box '+tipType+'" style="font-size:16px;text-align:center;padding:16px;">';
   html += '<div style="font-size:36px;font-weight:700;">'+oci.toFixed(0)+'</div>';
@@ -354,20 +368,24 @@ if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(
   html += '<div class="ref-card" style="margin-top:12px;">';
   html += '<h4>'+crop.name+'连作特性</h4>';
   html += '<p>敏感性等级：'+crop.sensitivity+'/10</p>';
-  html += '<p>安全连作年限：'+crop.maxYear+'年</p>';
+  html += '<p>参考连作年限（经验值，不保证安全）：'+crop.maxYear+'年</p>';
+  html += '<p>当前输入的处理时间语义：'+mgModeText+'；所选消毒/处理：'+(disinfection===1?'无处理/未采取':disName)+'</p>';
   html += '<p>'+crop.note+'</p>';
   html += '</div>';
 
   html += '<div class="tip-box '+tipType+'" style="margin-top:12px;">';
-  html += '<strong>防治建议：</strong><br>';
+  html += '<strong>提示（结合处理状态解读；非具体防治处方）：</strong><br>';
   for(var j=0;j<tips.length;j++){ html += '• '+tips[j]+'<br>'; }
   html += '</div>';
-  lastResult=crop.name+'连作障碍评估：\n连作年限：'+years+'年\n病原菌密度：'+pathogen+'级\n有机质：'+om+'%\npH：'+ph+'\n障碍指数：'+oci.toFixed(0)+'/100\n风险等级：'+gradeText+'\n防治建议：'+tips.join('；');
+  html += '<div class="tip-box tip-info" style="margin-top:10px;">示意模型声明：五因子权重、管理因子档位及固定取低顺序未经专业适用性核验，评分仅用于教学演示与田间排查；不构成安全保证、防治处方或具体化学处理推荐，实际措施须结合病原检测、当地法规、登记标签与专业农技意见。</div>';
+  lastResult=crop.name+'连作障碍评估：\n连作年限：'+years+'年\n病原菌密度：'+pathogen+'级\n有机质：'+om+'%\npH：'+ph+'\n处理时间语义：'+mgModeText+'\n所选处理：'+(disinfection===1?'无处理/未采取':disName)+'\n障碍指数：'+oci.toFixed(0)+'/100（示意）\n风险等级：'+gradeText+'\n提示：'+tips.join('；');
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
 function copyResult(){
-  if(!lastResult){ToolBox.showToast('当前没有有效评估结果，请先修正输入并成功计算后再复制','warning');return;}
-  ToolBox.copyText(lastResult,'tool.copy_ok');
+  var en=false;try{en=(window.I18n&&I18n.get&&I18n.get()==='en-US')||/[?&]lang=en/i.test(location.search||'')||/^en/i.test(document.documentElement.lang||'');}catch(e){}
+  var box=document.getElementById('result');var txt=en&&box?(box.innerText||'').trim():lastResult;
+  if(!txt){ToolBox.showToast(en?'No valid assessment to copy; correct the inputs and calculate first.':'当前没有有效评估结果，请先修正输入并成功计算后再复制','warning');return;}
+  ToolBox.copyText(txt,'tool.copy_ok');
 }
 calc();
 </script>
@@ -467,7 +485,8 @@ document.addEventListener('DOMContentLoaded',function(){
       }
     }
   ]
-}</script>
+}
+</script>
 <script>
 var __continuous_cropping_index_last=0,__continuous_cropping_index_skip=false;
 function __continuous_cropping_indexSnap(){

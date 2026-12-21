@@ -114,7 +114,7 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#65A30D;--tool-accent-dark:#65A30D;">
     <h2 data-zh="🌾 土壤pH值调节计算器（加硫或石灰）">🌾 Soil pH Adjustment Calculator (Sulfur or Lime)</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入当前土壤 pH、目标 pH、土壤质地与调节面积，判断应用石灰石粉（升 pH）还是硫磺（降 pH），只给调节方向与计划范围，不输出可直接施用的 kg 用量。">Enter current and target soil pH, soil texture and area to estimate the lime (to raise pH) or sulfur (to lower pH) needed.</p>    <div class="formula-box">
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入当前土壤 pH、目标 pH、土壤质地、面积与耕层深度，判断应用石灰石粉（升 pH）还是硫磺（降 pH），只给调节方向与计划范围，不输出可直接施用的 kg 用量。">Enter current and target soil pH, soil texture, area and rooting depth to see whether lime (to raise pH) or sulfur (to lower pH) is indicated. This page gives direction and planning scope only; it does not estimate a kg application rate.</p>    <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">调节方向由 ΔpH 决定：目标高于当前考虑石灰石粉（CaCO₃ 当量），目标低于当前考虑硫磺（纯 S）；具体用量须由缓冲曲线或田间试验确定，本页不输出可直接施用的 kg 数</div>
       <div class="formula-desc">ΔpH = 目标 − 当前；|ΔpH|<0.05 视为无需调节。石灰石粉与硫磺不是同质量等价：石灰石粉以 CaCO₃ 当量计，硫磺以纯 S 计，二者当量、土壤缓冲能力、硫氧化条件与区域适应性均须由土壤检测（SMP/Adams-Evans 缓冲曲线）或本地田间试验确认。本工具仅给调节方向与计划范围，不输出可直接施用的具体用量；大面积施用前请分小区试施并复测 pH。</div>
@@ -218,37 +218,56 @@ function resetAll(){
   calc();
   ToolBox.showToast(i18nText('toast.reset'),'info');
 }
+function soilIsEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+function soilLang(){var en=soilIsEn();var tw=false;try{tw=/zh-TW|zh-Hant|tw/i.test((document.documentElement&&document.documentElement.lang)||'')||/[?&]lang=zh-TW/i.test(location.search||'');}catch(e){}return en?'en-US':(tw?'zh-TW':'zh-CN');}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}}
 function saveHistory(){
   try{
     var c=Number(document.getElementById('phCurrent').value),t=Number(document.getElementById('phTarget').value),a=Number(document.getElementById('area').value),d=Number(document.getElementById('depth').value);
-    if(!(document.getElementById('phCurrent').value!==''&&document.getElementById('phTarget').value!==''&&document.getElementById('area').value!==''&&document.getElementById('depth').value!==''&&isFinite(c)&&isFinite(t)&&isFinite(a)&&isFinite(d)&&c>=3&&c<=10&&t>=3&&t<=10&&a>=0&&d>=0)){ToolBox.showToast('请先填写有效的 pH、面积与耕层深度，再保存方案。','warning');return;}
+    var en=soilIsEn();
+    if(!(document.getElementById('phCurrent').value!==''&&document.getElementById('phTarget').value!==''&&document.getElementById('area').value!==''&&document.getElementById('depth').value!==''&&isFinite(c)&&isFinite(t)&&isFinite(a)&&isFinite(d)&&c>=3&&c<=10&&t>=3&&t<=10&&a>=0&&d>=0)){ToolBox.showToast(en?'Enter valid pH, area and rooting depth before saving.':'请先填写有效的 pH、面积与耕层深度，再保存方案。','warning');return;}
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={cur:getNum('phCurrent'),target:getNum('phTarget'),soil:document.getElementById('soilType').value,area:getNum('area'),depth:getNum('depth'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={cur:getNum('phCurrent'),target:getNum('phTarget'),soil:document.getElementById('soilType').value,area:getNum('area'),depth:getNum('depth'),ts:now.getTime()};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
     renderHistory();
-  }catch(e){}
+    ToolBox.showToast(en?'Plan saved.':'方案已保存','info');
+  }catch(e){ToolBox.showToast(soilIsEn()?'Could not save (storage unavailable).':'保存失败（本地存储不可用）','warning');}
+}
+function soilFmtTime(h,lang,en){
+  if(h&&typeof h.ts==='number'&&isFinite(h.ts)){
+    try{return new Date(h.ts).toLocaleString(lang,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});}catch(e){}
+  }
+  var t=(h&&h.time!=null)?String(h.time):'';
+  if(!t)return en?'Time unknown (legacy record)':(lang==='zh-TW'?'時間未知（舊紀錄）':'时间未知（旧记录）');
+  return t+(en?' (legacy record, date unavailable)':(lang==='zh-TW'?'（舊紀錄，無日期）':'（旧记录，无日期）'));
 }
 function renderHistory(){
   var box=document.getElementById('historyBox');
   if(!box)return;
+  var en=soilIsEn(),lang=soilLang();
+  var soilMap=en?{sandy:'Sandy',loam:'Loam',clay:'Clay',organic:'Organic soil'}:{sandy:'砂土',loam:'壤土',clay:'黏土',organic:'有机质土'};
+  var soilZh={sandy:'砂土',loam:'壤土',clay:'黏土',organic:'有机质土'};
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    if(list.length===0){box.innerHTML='<div class="history-empty">暂无保存方案</div>';return;}
-    var soilMap={sandy:'砂土',loam:'壤土',clay:'黏土',organic:'有机质土'};
+    if(list.length===0){box.innerHTML='<div class="history-empty">'+(en?'No saved plans yet':(lang==='zh-TW'?'暫無儲存方案':'暂无保存方案'))+'</div>';return;}
     var html='<div class="history-list">';
     list.forEach(function(h,idx){
-      html+='<div class="history-item" role="button" tabindex="0" data-idx="'+idx+'" aria-label="恢复方案：pH '+ToolBox.escHtml(h.cur)+'→'+ToolBox.escHtml(h.target)+'">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">pH '+h.cur+'→'+h.target+' '+soilMap[h.soil]+' '+h.area+'㎡</div></div>'+
-        '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
+      var soilName=soilMap[h.soil]||h.soil||'';
+      var summary='pH '+ToolBox.escHtml(h.cur)+' → '+ToolBox.escHtml(h.target)+' · '+ToolBox.escHtml(soilName)+' · '+ToolBox.escHtml(h.area)+'㎡'+(en?' · depth ':' · depth ')+ToolBox.escHtml(h.depth)+'cm';
+      if(!en){summary='pH '+ToolBox.escHtml(h.cur)+' → '+ToolBox.escHtml(h.target)+' · '+ToolBox.escHtml(soilZh[h.soil]||soilName)+' · '+ToolBox.escHtml(h.area)+'㎡ · '+(lang==='zh-TW'?'深度':'深度')+' '+ToolBox.escHtml(h.depth)+'cm';}
+      var timeText=soilFmtTime(h,lang,en);
+      var label=(en?'Restore plan: ':(lang==='zh-TW'?'還原方案：':'恢复方案：'))+'pH '+h.cur+'→'+h.target+', '+(en?soilName:soilZh[h.soil]||soilName)+', '+h.area+'㎡, '+(en?'depth ':'深度 ')+h.depth+'cm, '+timeText;
+      html+='<button type="button" class="history-item" data-idx="'+idx+'" aria-label="'+ToolBox.escHtml(label)+'" style="display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;cursor:pointer;background:var(--card-bg,#fff);color:inherit;border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:10px 12px;margin-bottom:8px;font:inherit;">'+
+        '<span><span class="time" style="display:block;font-size:12px;color:var(--text-muted);">'+ToolBox.escHtml(timeText)+'</span><span class="summary" style="display:block;margin-top:2px;">'+summary+'</span></span>'+
+        '<span style="font-size:12px;color:var(--primary);white-space:nowrap;margin-left:8px;">'+(en?'Restore':(lang==='zh-TW'?'還原':'恢复'))+'</span></button>';
     });
     html+='</div>';
     const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
+  }catch(e){box.innerHTML='<div class="history-empty">'+(en?'Failed to read saved plans':(lang==='zh-TW'?'讀取紀錄失敗':'读取记录失败'))+'</div>';}
 }
 function restoreHistory(idx){
   try{
@@ -260,8 +279,8 @@ function restoreHistory(idx){
     document.getElementById('area').value=h.area;
     document.getElementById('depth').value=h.depth;
     calc();
-    ToolBox.showToast(i18nText('toast.history_restored'),'info');
-  }catch(e){}
+    ToolBox.showToast(soilIsEn()?'Plan restored.':(soilLang()==='zh-TW'?'方案已還原':'方案已恢复'),'info');
+  }catch(e){ToolBox.showToast(soilIsEn()?'Failed to restore plan (storage unavailable).':'恢复方案失败（本地存储不可用）','warning');}
 }
 function clearHistory(){
   try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText('toast.history_cleared'),'info');}catch(e){}
@@ -273,10 +292,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var item=e.target.closest('[data-idx]');
     if(item)restoreHistory(parseInt(item.getAttribute('data-idx'),10));
   });
-  document.getElementById('historyBox').addEventListener('keydown',function(e){
-    var item=e.target.closest&&e.target.closest('[data-idx]');
-    if(item&&(e.key==='Enter'||e.key===' ')){e.preventDefault();restoreHistory(parseInt(item.getAttribute('data-idx'),10));}
-  });
+  try{var mo=new MutationObserver(function(){renderHistory();});mo.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}catch(e){}
 });
 calc();
 
@@ -425,7 +441,7 @@ else document.addEventListener('DOMContentLoaded', __calculator_calc_soilBoot);
         <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
       </tr></thead>
       <tbody>
-        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="加硫降 pH">Elemental S to lower pH</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="石膏/硫磺用量经验值：每降 0.5 pH 需硫磺约 30–75 g/m²（依土壤质地）">S rate by texture</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="《土壤学》教材 / Mehlich 缓冲法">Soil fertility texts</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="加硫降 pH">Elemental S to lower pH</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="降 pH 方向为硫磺（纯 S）；具体用量须由土壤缓冲曲线、硫氧化条件与本地田间试验确定，本页不输出经验 kg 用量">Direction is elemental S; amount requires buffer curve, oxidation conditions and local field trials; no empirical kg rate is output here</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="本页仅作方向与计划范围说明，不引用为施用量依据">Direction and planning scope only; not an application-rate source</span></td></tr>
         <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="加石灰升 pH">Lime to raise pH</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="石灰需要量由缓冲曲线（ SMP/Adams-Evans 法）确定">Lime rate via buffer pH</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Adams &amp; Evans 1962 / SMP 1961">Adams-Evans 1962</span></td></tr>
         <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="中性 pH 基准">Neutral pH reference</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="多数大田作物适宜 pH 6.0–7.5；茶园 4.5–5.5">Crop-specific pH ranges</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="NY/T 391 绿色食品 产地环境质量">NY/T 391-2021</span></td></tr>
 

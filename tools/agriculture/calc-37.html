@@ -118,10 +118,10 @@
 <div class="formula-box">
   <div class="formula-title">计算公式</div>
   <div class="formula-eq">DLI（每日光积分, mol/m²/日）= Σ(各时段平均 PAR × 该时段时长) × 3.6 ÷ 1000</div>
-  <p class="formula-desc" data-zh="PAR 须是该光照时段内的平均值（μmol/m²/s），不是正午瞬时值；3.6÷1000 为 μmol→mol 的小时积分换算。只有一个时段时直接相乘；填第二时段则两段分别积分后相加，两段时长合计不超过 24 h。">PAR must be the average over that photoperiod, not an instantaneous noon reading; 3.6÷1000 converts hourly μmol to mol. With one segment the values multiply directly; a second segment is integrated separately and summed, with total hours not exceeding 24.</p>
+  <p class="formula-desc" data-zh="PAR 须是该光照时段内的平均值（μmol/m²/s），不是正午瞬时值；3.6÷1000 为 μmol→mol 的小时积分换算。两段必须代表互不重叠的时间区间；若自然光与补光同时照射，请在植物冠层同一位置测量合成 PAR 后合并为一个时段输入，不要把两个光源的时长直接相加。">PAR must be the average over that photoperiod, not an instantaneous noon reading; 3.6÷1000 converts hourly μmol to mol. The two segments must cover non-overlapping time intervals; if natural light and supplemental light shine at the same time, measure the combined PAR at the same canopy position and enter it as one segment—do not add the two source durations directly.</p>
 </div>
 
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">按光照时段内的平均光合有效辐射 PAR 与时长计算每日光积分 DLI；可再填一个时段分别积分后相加，避免把正午瞬时 PAR 当作全天平均值。</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">按互不重叠光照时段的平均光合有效辐射 PAR 与时长计算每日光积分 DLI；若两段重叠请改用冠层同一位置的合成 PAR 合并为一段，不能把两个光源的时长直接相加。</p>
 
     <div class="input-row">
       <div><label for="par">时段 1 平均 PAR (μmol/m²/s)</label><input type="number" id="par" value="300" step="1" min="0" oninput="calc()" enterkeyhint="done" aria-label="时段 1 平均光合有效辐射 PAR" placeholder="如 300"></div>
@@ -129,7 +129,10 @@
     </div>
     <div class="input-row">
       <div><label for="par2">时段 2 平均 PAR（可选）</label><input type="number" id="par2" value="" step="1" min="0" oninput="calc()" enterkeyhint="done" aria-label="时段 2 平均光合有效辐射 PAR" placeholder="留空表示不分段"></div>
-      <div><label for="hours2">时段 2 时长（可选）</label><input type="number" id="hours2" value="" step="0.5" min="0" max="24" oninput="calc()" enterkeyhint="done" aria-label="时段 2 光照时长" placeholder="两段合计不超过 24 h"></div>
+      <div><label for="hours2">时段 2 时长（可选）</label><input type="number" id="hours2" value="" step="0.5" min="0" max="24" oninput="calc()" enterkeyhint="done" aria-label="时段 2 光照时长" placeholder="两段不重叠、合计不超过 24 h"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="overlapHours">两段重叠时长 (小时，若不重叠填 0)</label><input type="number" id="overlapHours" value="0" step="0.5" min="0" max="24" oninput="calc()" enterkeyhint="done" aria-label="两段光照时段重叠时长" placeholder="不重叠填 0；重叠须合并为单段"></div>
     </div>
 
     <div class="toolbar">
@@ -144,7 +147,8 @@
       <ul>
         <li>PAR 可通过光合有效辐射计或补光灯说明书获取</li>
         <li>输入必须是该时段内的平均 PAR，不能直接把晴天正午瞬时值（常达 1000–1500 μmol/m²/s）乘以全天时长；阴天平均约 100–300</li>
-        <li>光强随时间变化明显时，建议按上午/下午或实测分段填写，两段分别积分后相加</li>
+        <li>两个时段必须互不重叠；若自然光与补光同时照射，请在冠层同一位置测量合成 PAR 作为一个时段输入，重叠时长填大于 0 时本页会拒绝计算</li>
+        <li>光强随时间变化明显时，可按互不重叠的上午/下午或实测时段分段填写，两段分别积分后相加</li>
         <li>DLI 单位也可写作 mol·m⁻²·d⁻¹，作物适宜区间随品种、生长阶段与温度/CO₂ 条件而异</li>
         <li>本工具纯前端运行，数据不会上传到服务器</li>
       </ul>
@@ -164,21 +168,29 @@ function readInputs(){
   var hoursRaw=document.getElementById('hours').value.trim();
   var par2Raw=document.getElementById('par2').value.trim();
   var hours2Raw=document.getElementById('hours2').value.trim();
+  var ovRaw=document.getElementById('overlapHours').value.trim();
   var par=Number(parRaw),hours=Number(hoursRaw),par2=Number(par2Raw),hours2=Number(hours2Raw);
+  var overlap=ovRaw===''?0:Number(ovRaw);
   var baseBad=parRaw===''||hoursRaw===''||!isFinite(par)||!isFinite(hours)||par<0||hours<0||hours>24;
   var seg2Any=par2Raw!==''||hours2Raw!=='';
   var seg2Bad=seg2Any&&(par2Raw===''||hours2Raw===''||!isFinite(par2)||!isFinite(hours2)||par2<0||hours2<0||hours2>24);
   var totalHours=(isFinite(hours)?hours:0)+(isFinite(hours2)&&seg2Any?hours2:0);
+  var overlapBad=ovRaw!==''&&(!isFinite(overlap)||overlap<0||overlap>24);
   var totalBad=totalHours>24;
+  var overlapConflict=!overlapBad&&overlap>0;
   setInvalid(document.getElementById('par'),baseBad);
   setInvalid(document.getElementById('hours'),baseBad);
   setInvalid(document.getElementById('par2'),seg2Bad);
   setInvalid(document.getElementById('hours2'),seg2Bad||totalBad);
-  return {par:par,hours:hours,par2:seg2Any?par2:0,hours2:seg2Any?hours2:0,seg2:seg2Any,totalHours:totalHours,valid:!baseBad&&!seg2Bad&&!totalBad};
+  setInvalid(document.getElementById('overlapHours'),overlapBad||overlapConflict);
+  return {par:par,hours:hours,par2:seg2Any?par2:0,hours2:seg2Any?hours2:0,seg2:seg2Any,totalHours:totalHours,overlap:overlap,overlapBad:overlapBad,overlapConflict:overlapConflict,valid:!baseBad&&!seg2Bad&&!totalBad&&!overlapBad&&!overlapConflict};
 }
 function calc(){
   var iv=readInputs();
-  if(!iv.valid){document.getElementById('res').innerHTML='<p style="color:var(--error);">请填写时段 1 的平均 PAR 与时长（PAR ≥0、时长 0–24 h）；时段 2 可留空，若填写则两项都须完整，且两段合计不超过 24 h</p>';return;}
+  if(!iv.valid){
+    var msg=iv.overlapConflict?'两段存在重叠：若自然光与补光同时照射，请在植物冠层同一位置测量合成 PAR 并合并为一个时段输入；本页不允许把重叠光源的时长直接相加。':iv.overlapBad?'重叠时长须为 0–24 之间的有限数：不重叠填 0。':'请填写时段 1 的平均 PAR 与时长（PAR ≥0、时长 0–24 h）；时段 2 可留空，若填写则两项都须完整、两段互不重叠且合计不超过 24 h';
+    document.getElementById('res').innerHTML='<p style="color:var(--error);">'+msg+'</p>';return;
+  }
   var dli=iv.par*iv.hours*0.0036+iv.par2*iv.hours2*0.0036;
   var weighted=iv.totalHours>0?(iv.par*iv.hours+iv.par2*iv.hours2)/iv.totalHours:0;
   var suggestion;
@@ -187,10 +199,10 @@ function calc(){
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+dli.toFixed(2)+'</div><div class="label">每日光积分 DLI (mol/m²/日)</div></div>'+
     '<div class="data-card"><div class="num">'+(dli*1000).toFixed(1)+'</div><div class="label">相当于 (mmol/m²/日)</div></div>'+
-    '<div class="data-card"><div class="num">'+iv.totalHours.toFixed(1)+'</div><div class="label">合计光照时长 (h)</div></div>'+
+    '<div class="data-card"><div class="num">'+iv.totalHours.toFixed(1)+'</div><div class="label">互不重叠时长合计 (h)</div></div>'+
     '<div class="data-card"><div class="num">'+weighted.toFixed(0)+'</div><div class="label">时长加权平均 PAR (μmol/m²/s)</div></div>'+
     '</div>'+
-    (iv.seg2?'<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">已按两个时段分别积分后相加；时段 2 平均 PAR '+iv.par2+'、时长 '+iv.hours2+' h。</p>':'')+
+    (iv.seg2?'<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">已按两个互不重叠时段分别积分后相加（重叠时长 0 h）；时段 2 平均 PAR '+iv.par2+'、时长 '+iv.hours2+' h。</p>':'')+
     '<div style="margin-top:12px;padding:12px;background:rgba(101,163,13,0.08);border-radius:12px;">'+
     '<strong>'+(dli<=0?'零光照提示：':'作物适宜性参考（仅按 DLI 分档）：')+'</strong> '+suggestion+
     '</div>';
@@ -213,12 +225,13 @@ function resetAll(){
   document.getElementById('hours').value=12;
   document.getElementById('par2').value='';
   document.getElementById('hours2').value='';
-  ['par','hours','par2','hours2'].forEach(function(id){setInvalid(document.getElementById(id),false);});
+  document.getElementById('overlapHours').value=0;
+  ['par','hours','par2','hours2','overlapHours'].forEach(function(id){setInvalid(document.getElementById(id),false);});
   calc();
   ToolBox.showToast(i18nText('toast.reset'),'info');
 }
 document.addEventListener('DOMContentLoaded',function(){
-  ['par','hours','par2','hours2'].forEach(function(id){
+  ['par','hours','par2','hours2','overlapHours'].forEach(function(id){
     document.getElementById(id).addEventListener('keydown',function(e){
       if(e.key==='Enter'){e.preventDefault();calc();}
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();copyRes();}

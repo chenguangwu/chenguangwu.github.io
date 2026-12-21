@@ -143,7 +143,7 @@
 <div class="input-row">
         <div><div id="fertilizer_calculatorPresets" style="margin:8px 0;"></div>
 <label for="crop">作物类型</label><select id="crop" onchange="applyCrop()"><option value="">-- 选择作物 --</option></select></div>
-        <div><label for="period">施肥时期</label><select id="period" onchange="setPeriodShare()"><option value="base">基肥</option><option value="top">追肥</option><option value="all">全生育期</option><option value="">-- 时期未记录 --</option></select></div>
+        <div><label for="period">施肥时期</label><select id="period" onchange="setPeriodShare()"><option value="" selected>未选择/未记录</option><option value="base">基肥</option><option value="top">追肥</option><option value="all">全生育期</option></select></div>
       </div>
       <div class="input-row">
         <div><label for="share">本期分配比例(%)</label><input type="number" id="share" value="100" min="0" max="100" step="1" oninput="calc()" placeholder="如 100"><input type="hidden" id="needMode" value="preset"></div>
@@ -433,6 +433,7 @@ function applyCrop(){
   calc();
 }
 function calc(){
+    window.__fertValid=false;
     var en=__agEn();
     var cw0=document.getElementById('chartWrap');if(cw0)cw0.style.display='none';
     var __ig=__tbInputGuard(['area', 'yield', 'needN', 'needP', 'needK'],["种植面积(亩)", "目标产量(kg/亩)", "needN", "needP", "needK"]);if(__ig){const __g7=__ig;ToolBox.setResult("result",(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—')));return;}
@@ -475,6 +476,7 @@ var area=Number(String($('area').value).trim());
   $('result').innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
 $('chartWrap').style.display='block';
   drawChart(needN,needP,needK,area>0?amtN/area:0,area>0?amtP/area:0,area>0?amtK/area:0);
+  window.__fertValid=true;
   return true;
 }
 function drawChart(n,p,k,aN,aP,aK){
@@ -496,10 +498,10 @@ function drawChart(n,p,k,aN,aP,aK){
   panel(pad.top+ph+gap,en?'Commercial fertilizer (kg/mu)':'亩商品肥用量 (kg/亩)',[{l:en?'N fert':'N肥',v:aN,c:'#64b5f6'},{l:en?'P fert':'P肥',v:aP,c:'#ffb74d'},{l:en?'K fert':'K肥',v:aK,c:'#ef9a9a'}]);
   window.__tbRedraw=function(){drawChart(n,p,k,aN,aP,aK);};if(!window.__tbLangBound){window.__tbLangBound=1;window.addEventListener('toolbox:langchange',function(){if(window.__tbRedraw)window.__tbRedraw();});}
 }
-function saveHistory(){var r={time:new Date().toLocaleString('zh-CN'),crop:$('crop').options[$('crop').selectedIndex].text,cropIdx:$('crop').value,area:$('area').value,yield:$('yield').value,needN:$('needN').value,needP:$('needP').value,needK:$('needK').value,share:$('share').value,period:$('period').value,periodText:$('period').options[$('period').selectedIndex].text,fertN:$('fertN').value,fertP:$('fertP').value,fertK:$('fertK').value};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);try{ localStorage.setItem(HK,JSON.stringify(h)) }catch(e){};}
+function saveHistory(){if(!window.__fertValid)return;var r={time:new Date().toLocaleString('zh-CN'),crop:$('crop').options[$('crop').selectedIndex].text,cropIdx:$('crop').value,area:$('area').value,yield:$('yield').value,needN:$('needN').value,needP:$('needP').value,needK:$('needK').value,share:$('share').value,period:$('period').value,periodText:$('period').options[$('period').selectedIndex].text,needMode:$('needMode').value,fertN:$('fertN').value,fertP:$('fertP').value,fertK:$('fertK').value};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);try{ localStorage.setItem(HK,JSON.stringify(h)) }catch(e){};}
 function getHistory(){try{return JSON.parse(localStorage.getItem(HK)||'[]');}catch(e){return[];}}
 function renderHistory(){var h=getHistory();if(!h.length){$('historyList').innerHTML='<div class="history-empty">暂无计算历史</div>';return;}const __g10=h.map(function(r,i){return '<div class="history-item" onclick="loadHistory('+i+')"><div class="time">'+r.time+'</div><div class="summary">'+r.crop+' - '+r.area+'亩</div><div class="detail">N:'+r.needN+' P:'+r.needP+' K:'+r.needK+' kg/亩</div></div>';}).join('');$('historyList').innerHTML=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));}
-function loadHistory(i){var r=getHistory()[i];if(!r)return;if(r.cropIdx!==undefined)$('crop').value=r.cropIdx;if(r.area!==undefined)$('area').value=r.area;if(r.yield!==undefined)$('yield').value=r.yield;if(r.needN!==undefined)$('needN').value=r.needN;if(r.needP!==undefined)$('needP').value=r.needP;if(r.needK!==undefined)$('needK').value=r.needK;if(r.share!==undefined)$('share').value=r.share;if(r.period!==undefined)$('period').value=r.period;else{$('period').value='';ToolBox.showToast('旧记录未保存施肥时期，已标记为未记录');}if(r.fertN!==undefined)$('fertN').value=r.fertN;if(r.fertP!==undefined)$('fertP').value=r.fertP;if(r.fertK!==undefined)$('fertK').value=r.fertK;switchTab('calc');calc();ToolBox.showToast(i18nText('toast.loaded'));}
+function loadHistory(i){var r=getHistory()[i];if(!r)return;if(r.cropIdx!==undefined)$('crop').value=r.cropIdx;if(r.area!==undefined)$('area').value=r.area;if(r.yield!==undefined)$('yield').value=r.yield;if(r.needN!==undefined)$('needN').value=r.needN;if(r.needP!==undefined)$('needP').value=r.needP;if(r.needK!==undefined)$('needK').value=r.needK;if(r.share!==undefined)$('share').value=r.share;if(r.period!==undefined)$('period').value=r.period;else{$('period').value='';}if(r.needMode==='manual'||r.needMode==='preset'){$('needMode').value=r.needMode;}else{$('needMode').value='preset';}if(r.fertN!==undefined)$('fertN').value=r.fertN;if(r.fertP!==undefined)$('fertP').value=r.fertP;if(r.fertK!==undefined)$('fertK').value=r.fertK;switchTab('calc');calc();var en=__agEn();var miss=[];if(r.period===undefined)miss.push(en?'period':'施肥时期');if(r.needMode!=='manual'&&r.needMode!=='preset')miss.push(en?'demand mode':'需求模式');ToolBox.showToast(miss.length?(en?'Loaded; old record missing '+miss.join(' / ')+', treated as not recorded (will not auto-apply presets)':'已加载；旧记录未保存'+miss.join('、')+'，按未记录处理，不会自动套用预设'):i18nText('toast.loaded'));}
 function clearHistory(){if(confirm('清空历史?')){localStorage.removeItem(HK);renderHistory();ToolBox.showToast(i18nText('toast.cleared'));}}
 function resetForm(){$('crop').value='';$('area').value=10;$('yield').value=500;$('needN').value=12;$('needP').value=6;$('needK').value=10;$('fertN').value=0;$('fertP').value=4;$('fertK').value=8;$('period').value='';$('share').value='100';$('needMode').value='preset';calc();}
 window.addEventListener('resize',function(){if($('chartWrap').style.display!=='none')calc();});
@@ -736,6 +738,7 @@ function __fertilizer_calculatorExtras(force){
     __fertilizer_calculatorRender(keys,rk,en);
 }
 function __fertilizer_calculatorExport(){
+    if(!window.__fertValid){ToolBox.showToast(__agEn()?'No valid result to export; correct the inputs first.':'当前没有有效计算结果，请先修正输入后再导出','warning');return;}
     if (typeof TBKit === 'undefined') return;
     if (__fertilizer_calculator_timer) __fertilizer_calculatorExtras(true);
     try{

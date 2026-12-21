@@ -114,7 +114,7 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#65A30D;--tool-accent-dark:#65A30D;">
     <h2 data-zh="🔮 农机油耗估算（亩耗油）">🔮 Farm Machinery Fuel Consumption Estimator (per Unit Area)</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入作业面积、总耗油量，计算亩耗油与燃油成本；可填作业时长和油价进一步估算">Enter operation area and total fuel use to compute fuel consumption per unit area and fuel cost, with optional hours and fuel price.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入作业面积、总耗油量，计算亩耗油与燃油成本；可填作业时长和油价进一步估算。燃油成本仅指燃油费用，不含人工、折旧、维修等完整作业成本。">Enter operation area and total fuel use to compute fuel consumption per unit area and fuel cost, with optional hours and fuel price. Fuel cost covers fuel only, not labor, depreciation, repairs, or other full operating costs.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">亩耗油 = 总耗油量 ÷ 作业面积；每小时油耗 = 总耗油 ÷ 作业时长；作业效率 = 面积 ÷ 时长；燃油成本 = 总耗油 × 油价</div>
@@ -134,7 +134,7 @@
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
-    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__estimate_fuel_engine_oilExport()">导出明细 CSV</button></div><div class="result-box" id="res"></div> <div id="estimate_fuel_engine_oilTable"></div> <div id="estimate_fuel_engine_oilDiff"></div> <div id="estimate_fuel_engine_oilChart"></div> <div id="estimate_fuel_engine_oilHist"></div>
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__fuelExportCurrent()">导出当前明细 CSV</button><button class="btn" type="button" onclick="__fuelExportHistory()">导出历史 CSV</button></div><div class="result-box" id="res"></div><div id="fuelCurrentTable" style="overflow-x:auto;"></div><div id="estimate_fuel_engine_oilTable"></div> <div id="estimate_fuel_engine_oilDiff"></div> <div id="estimate_fuel_engine_oilChart"></div> <div id="estimate_fuel_engine_oilHist"></div>
     <div class="info-box">💡 公式：亩耗油 = 总耗油 ÷ 面积；每小时油耗 = 总耗油 ÷ 作业时长；总成本 = 总耗油 × 油价；亩成本 = 亩耗油 × 油价</div>
 <div class="tool-notes" style="--tool-accent:#65A30D;">
   <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
@@ -175,11 +175,15 @@ function readInputs(){
   setInvalid(document.getElementById('price'),price!==null&&(!isFinite(price)||price<0));
   return {area:area,fuel:fuel,hours:hours,price:price,valid:err==='',error:err};
 }
-var __feEn=(function(){try{if(window.__tbIsEnNow)return !!window.__tbIsEnNow();}catch(e){}try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}})();
+function __feIsEn(){try{if(window.__tbIsEnNow)return !!window.__tbIsEnNow();}catch(e){}try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}}
+var __fuelState={valid:false};
 function calc(){
+  var __feEn=__feIsEn();
+  var ct=document.getElementById('fuelCurrentTable');if(ct)ct.innerHTML='';
+  __fuelState={valid:false};
   var iv=readInputs();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+iv.error+'</p>';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(__feEn?'Please correct the highlighted inputs and try again.':iv.error)+'</p>';
     lastResult='';
     return;
   }
@@ -211,11 +215,34 @@ function calc(){
   }
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   lastResult=parts.join('\n');
+  __fuelState={valid:true,area:iv.area,fuel:iv.fuel,hours:iv.hours,price:iv.price,perMu:perMu,perHour:iv.hours!==null?perHour:null,effMu:iv.hours!==null?effMu:null,totalCost:iv.price!==null?iv.fuel*iv.price:null,perMuCost:iv.price!==null?perMu*iv.price:null};
+  renderFuelCurrentTable();
+}
+function renderFuelCurrentTable(){
+  var box=document.getElementById('fuelCurrentTable');if(!box)return;
+  if(!__fuelState.valid){box.innerHTML='';return;}
+  var en=__feIsEn();var st=__fuelState;
+  function fmt(v,d){return v===null||v===undefined?'—':Number(v).toFixed(d);}
+  var head=en?['Item','Value','Unit / Note']:['项目','数值','单位/说明'];
+  var rows=[];
+  rows.push([en?'Operation area':'作业面积',fmt(st.area,1),en?'mu':'亩']);
+  rows.push([en?'Total fuel use':'总耗油量',fmt(st.fuel,2),'L']);
+  rows.push([en?'Fuel per mu':'亩耗油',fmt(st.perMu,3),en?'L/mu':'L/亩']);
+  if(st.hours===null) rows.push([en?'Operation hours':'作业时长',en?'not provided':'未填写',en?'hourly metrics not calculated':'不计算每小时指标']);
+  else if(st.hours===0){rows.push([en?'Operation hours':'作业时长','0','h']);rows.push([en?'Fuel per hour':'每小时油耗','—',en?'not applicable at 0 h':'0 时长不适用']);rows.push([en?'Work efficiency':'作业效率','—',en?'not applicable at 0 h':'0 时长不适用']);}
+  else{rows.push([en?'Operation hours':'作业时长',fmt(st.hours,2),'h']);rows.push([en?'Fuel per hour':'每小时油耗',fmt(st.perHour,2),'L/h']);rows.push([en?'Work efficiency':'作业效率',fmt(st.effMu,2),en?'mu/h':'亩/h']);}
+  if(st.price===null) rows.push([en?'Fuel price':'油价',en?'not provided':'未填写',en?'fuel cost not calculated':'不计算燃油成本']);
+  else{rows.push([en?'Fuel price':'油价',fmt(st.price,2),en?'CNY/L':'元/L']);rows.push([en?'Total fuel cost (fuel only)':'燃油总成本（仅燃油）',fmt(st.totalCost,2),en?'CNY':'元']);rows.push([en?'Fuel cost per mu (fuel only)':'亩燃油成本（仅燃油）',fmt(st.perMuCost,2),en?'CNY/mu':'元/亩']);}
+  rows.push([en?'Scope note':'口径说明',en?'Fuel-only cost; excludes labor, depreciation and repairs; no harvest/transport loss assumed':'仅燃油费用，不含人工、折旧与维修；默认不计作业/运输损失']);
+  var h='<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;"><thead><tr>'+head.map(function(x){return '<th style="text-align:left;padding:4px 6px;border-bottom:1px solid var(--border);">'+x+'</th>';}).join('')+'</tr></thead><tbody>';
+  rows.forEach(function(r){h+='<tr>'+r.map(function(x){return '<td style="padding:4px 6px;border-bottom:1px solid var(--border);">'+ToolBox.escHtml(String(x))+'</td>';}).join('')+'</tr>';});
+  box.innerHTML=h+'</tbody></table>';
 }
 
 function copyRes(){
-  if(!lastResult){ToolBox.showToast(i18nText('toast.copy_target_missing'),'warning');return;}
-  ToolBox.copyText(lastResult);
+  var box=document.getElementById('res');
+  if(!__fuelState.valid||!box||!String(box.innerText||'').trim()){ToolBox.showToast(__feIsEn()?'No valid result to copy; correct the inputs first.':i18nText('toast.copy_target_missing'),'warning');return;}
+  ToolBox.copyText(String(box.innerText||'').trim());
 }
 function resetAll(){
   document.getElementById('area').value=20;
@@ -235,7 +262,7 @@ function saveHistory(){
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     var now=new Date();
     var perMu=iv.fuel/iv.area;
-    var item={d:{area:iv.area,fuel:iv.fuel,hours:iv.hours,price:iv.price},time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),summary:iv.area.toFixed(1)+'亩 / '+iv.fuel.toFixed(1)+'L → 亩耗油 '+perMu.toFixed(3)+' L/亩'};
+    var item={d:{area:iv.area,fuel:iv.fuel,hours:iv.hours,price:iv.price},time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>8)list=list.slice(0,8);
     localStorage.setItem(historyKey(),JSON.stringify(list));
@@ -243,16 +270,17 @@ function saveHistory(){
   }catch(e){}
 }
 function renderHistory(){
-  var box=document.getElementById('historyBox');if(!box)return;
+  var box=document.getElementById('historyBox');if(!box)return;var en=__feIsEn();
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
+    if(list.length===0){box.innerHTML='<div class="history-empty">'+(en?'No calculation records yet':'暂无计算记录')+'</div>';return;}
     var html='';
     list.forEach(function(h,i){
-      html+='<div class="history-item" data-idx="'+i+'"><div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+ToolBox.escHtml(h.summary)+'</div></div><button type="button" class="btn" data-idx="'+i+'" aria-label="恢复：'+ToolBox.escHtml(h.time)+'，'+ToolBox.escHtml(h.summary)+'" style="font-size:12px;padding:4px 10px;">恢复</button></div>';
+      var d=h.d||{};var sum=(d.area!=null&&d.fuel!=null)?(d.area.toFixed(1)+(en?' mu':' 亩')+' / '+d.fuel.toFixed(1)+' L → '+(en?'fuel per mu ':'亩耗油 ')+(d.fuel/d.area).toFixed(3)+(en?' L/mu':' L/亩')):(h.summary||'');
+      html+='<div class="history-item" data-idx="'+i+'"><div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+ToolBox.escHtml(sum)+'</div></div><button type="button" class="btn" data-idx="'+i+'" aria-label="'+(en?'Restore: ':'恢复：')+ToolBox.escHtml(h.time)+'，'+ToolBox.escHtml(sum)+'" style="font-size:12px;padding:4px 10px;">'+(en?'Restore':'恢复')+'</button></div>';
     });
     const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
+  }catch(e){box.innerHTML='<div class="history-empty">'+(en?'Failed to read records':'读取记录失败')+'</div>';}
 }
 function restoreHistory(idx){
   try{
@@ -260,8 +288,8 @@ function restoreHistory(idx){
     var h=list[idx];if(!h)return;
     document.getElementById('area').value=h.d.area;
     document.getElementById('fuel').value=h.d.fuel;
-    document.getElementById('hours').value=h.d.hours;
-    document.getElementById('price').value=h.d.price;
+    document.getElementById('hours').value=(h.d.hours==null?'':h.d.hours);
+    document.getElementById('price').value=(h.d.price==null?'':h.d.price);
     calc();ToolBox.showToast(i18nText('toast.history_restored'),'info');
   }catch(e){}
 }
@@ -372,18 +400,28 @@ function __estimate_fuel_engine_oilExtras(){
     TBKit.history.record(rec);
     __estimate_fuel_engine_oilRender(keys,rk,en);
 }
-function __estimate_fuel_engine_oilExport(){
+function __fuelExportCurrent(){
+    if (typeof TBKit === 'undefined') return;
+    calc();
+    if(!__fuelState.valid){ToolBox.showToast(__feIsEn()?'No valid result to export; correct the inputs first.':'当前没有有效计算结果，请先修正输入后再导出','warning');return;}
+    renderFuelCurrentTable();
+    if(!document.querySelector('#fuelCurrentTable table')){ToolBox.showToast(__feIsEn()?'No current detail table available to export.':'当前没有可导出的有效明细','warning');return;}
+    TBKit.util.exportTable('#fuelCurrentTable table','agriculture-fuel-current-detail.csv');
+}
+function __fuelExportHistory(){
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#estimate_fuel_engine_oilTable');
         if(!box||!box.querySelector('tr')){
             var snap=__estimate_fuel_engine_oilSnap(); var keys=Object.keys(snap);
-            var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-            __estimate_fuel_engine_oilRender(keys,en?'Result':'结果',en);
+            var en=__feIsEn();
+            if(keys.length) __estimate_fuel_engine_oilRender(keys,en?'Result':'结果',en);
         }
+        if(!box||!box.querySelector('tr')){ToolBox.showToast(__feIsEn()?'No history records to export.':'暂无可导出的历史记录','warning');return;}
+        TBKit.util.exportTable('#estimate_fuel_engine_oilTable','agriculture-fuel-history.csv');
     }catch(e){}
-    try { TBKit.util.exportTable('#estimate_fuel_engine_oilTable','estimate-fuel-engine-oil.csv'); } catch(e){}
 }
+function __estimate_fuel_engine_oilExport(){return __fuelExportCurrent();}
 function __estimate_fuel_engine_oilPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#estimate_fuel_engine_oilPresets',[{label:'默认参数',labelEn:'Default',values:{'area':'20', 'fuel':'15', 'hours':'4', 'price':'7.5'}},

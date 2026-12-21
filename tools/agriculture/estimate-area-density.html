@@ -150,12 +150,9 @@
         <li>密度单位选择“只/亩”时，面积仍按平方米输入，工具会自动换算（1 亩 ≈ 666.67 ㎡）。</li>
         <li>初始投放数量不乘成活率；预计存活数量才乘成活率。</li>
         <li>平均体重为期末体重，可选；不输入时只输出数量与密度。</li>
+        <li>仅点击「计算并保存方案」时把有效结果写入历史；输入实时预览、页面初始化和从历史恢复都不会新增记录，历史条目自动去重，避免同一方案重复保存。</li>
         <li>本工具纯前端运行，数据不会上传到服务器。</li>
       </ul>
-    </div>
-    <div style="margin-top:16px;">
-      <div class="history-header"><h3>🕘 最近计算</h3><button class="btn" type="button" style="padding:6px 12px;font-size:12px;" onclick="clearHistory()">清空</button></div>
-      <div class="history-list" id="historyBox"><div class="history-empty">暂无计算记录</div></div>
     </div>
   </div>
 </div>
@@ -208,7 +205,6 @@ function calc(record){
   html+='<div class="tip-box tip-info" style="margin-top:8px;">数量为统计期望值，保留 1 位小数；生物量按未取整的预计存活数计算。初始投放密度是入栏/放苗时密度，期末密度已扣成活损失，二者不可混用。</div>';
   document.getElementById('res').innerHTML=(typeof html==='number'?(isFinite(html)?html:'—'):String(html).replace(/Infinity|NaN/g,'—'));
   lastValid=document.getElementById('res').innerText;
-  if(record===true)saveHistory();
   return true;
 }
 function copyRes(){
@@ -226,60 +222,13 @@ function resetAll(){
   ToolBox.showToast(i18nText('toast.reset'),'info');
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}}
-function saveHistory(){
-  try{
-    var key=historyKey();
-    var list=JSON.parse(localStorage.getItem(key)||'[]');
-    var now=new Date();
-    var weightRaw=document.getElementById('weight').value.trim();
-    var item={area:getNum('area'),unit:document.getElementById('unit').value,density:getNum('density'),weight:weightRaw===''?'':getNum('weight'),survival:getNum('survival'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
-    if(list.length&&list[0].area===item.area&&list[0].unit===item.unit&&list[0].density===item.density&&String(list[0].weight)==String(item.weight)&&list[0].survival===item.survival)return;
-    list.unshift(item);
-    if(list.length>5)list=list.slice(0,5);
-    localStorage.setItem(key,JSON.stringify(list));
-    renderHistory();
-  }catch(e){}
-}
-function renderHistory(){
-  var box=document.getElementById('historyBox');
-  if(!box)return;
-  try{
-    var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
-    var unitMap={m2:'只/㎡',mu:'只/亩',ha:'只/公顷'};
-    var html='<div class="history-list">';
-    list.forEach(function(h,idx){
-      html+='<div class="history-item" data-idx="'+idx+'">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">面积='+h.area+'㎡ 初始密度='+h.density+unitMap[h.unit]+' 成活率='+h.survival+'%'+(h.weight===''||h.weight==null?'':' 体重='+h.weight+'kg')+'</div></div>'+
-        '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
-    });
-    html+='</div>';
-    const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
-}
-function restoreHistory(idx){
-  try{
-    var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    var h=list[idx];if(!h)return;
-    document.getElementById('area').value=h.area;
-    document.getElementById('unit').value=h.unit;
-    document.getElementById('density').value=h.density;
-    document.getElementById('weight').value=(h.weight==null?'':h.weight);
-    document.getElementById('survival').value=h.survival;
-    calc(false);
-    ToolBox.showToast(i18nText('toast.history_restored'),'info');
-  }catch(e){}
-}
-function clearHistory(){
-  try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText('toast.history_cleared'),'info');}catch(e){}
-}
+function saveHistory(){/* merged into TBKit history; kept as no-op for compatibility */}
+function renderHistory(){/* TBKit history UI is rendered by __estimate_area_densityRender */}
+function restoreHistory(){/* use TBKit history restore */}
+function clearHistory(){try{localStorage.removeItem('tbk_hist_'+location.pathname);renderHistory();ToolBox.showToast(i18nText('toast.history_cleared'),'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
   document.querySelectorAll('input,select').forEach(function(el){el.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();calc();}});});
-  document.getElementById('historyBox').addEventListener('click',function(e){
-    var item=e.target.closest('[data-idx]');
-    if(item)restoreHistory(parseInt(item.getAttribute('data-idx'),10));
-  });
 });
 calc(false);
 

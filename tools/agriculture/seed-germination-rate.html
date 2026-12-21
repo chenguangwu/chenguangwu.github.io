@@ -313,13 +313,13 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   html += '<p style="font-size:12px;color:var(--text-muted);">分级为本页经验阈值（≥90/80/70%），不是法定良种判定；法定质量分级须按作物适用标准（如 GB 4404 系列、GB/T 3543.4 检验规程）执行。</p>';
   html += '<div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(germinationRate,100)+'%;"></div></div>';
 
-  html += '<table style="margin-top:14px;"><thead><tr><th>天数</th><th>当日发芽数</th><th>累计发芽率</th><th>贡献GI值</th></tr></thead><tbody>';
-  var cum = 0;
+  html += '<table style="margin-top:14px;"><thead><tr><th>天数</th><th>当日发芽数</th><th>'+(rd.incomplete?'累计发芽率（仅累计已记录值，记录不完整）':'累计发芽率')+'</th><th>'+(rd.incomplete?'贡献GI值（部分天，不汇总结算）':'贡献GI值')+'</th></tr></thead><tbody>';
+  var cum = 0, seenMissing = false;
   for(var j=0;j<dailyData.length;j++){
     var d = dailyData[j];
     cum += d.count;
-    if(d.count===null){ html += '<tr><td>第'+d.day+'天</td><td>—</td><td>—</td><td>—</td></tr>'; continue; }
-    html += '<tr><td>第'+d.day+'天</td><td>'+d.count+'粒</td><td>'+((cum/total)*100).toFixed(1)+'%</td><td>'+(d.count/d.day).toFixed(2)+'</td></tr>';
+    if(d.count===null){ seenMissing=true; html += '<tr><td>第'+d.day+'天</td><td>—</td><td>—（缺失日，未填不等于 0）</td><td>—</td></tr>'; continue; }
+    html += '<tr><td>第'+d.day+'天</td><td>'+d.count+'粒</td><td>'+((cum/total)*100).toFixed(1)+'%'+(rd.incomplete?(seenMissing?'（仅累计已记录值）':''):'')+'</td><td>'+(d.count/d.day).toFixed(2)+'</td></tr>';
   }
   html += '</tbody></table>';
 
@@ -333,16 +333,64 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   html += '</div>';
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
+function __seedLang(){
+  try{var q=/[?&]lang=([^&#]+)/.exec(location.search||'');if(q){var v=decodeURIComponent(q[1]);if(/^en/i.test(v))return 'en';if(/tw/i.test(v))return 'tw';if(/^zh/i.test(v))return 'zh';}}catch(e){}
+  try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return 'en';}catch(e){}
+  try{var q2=localStorage.getItem('toolbox_lang')||'';if(/^en/i.test(q2))return 'en';if(/tw/i.test(q2))return 'tw';}catch(e){}
+  var lang=(document.documentElement&&document.documentElement.lang)||'';
+  if(/^en/i.test(lang))return 'en'; if(/tw/i.test(lang))return 'tw'; return 'zh';
+}
+function __seedErrMsg(msg,lang){
+  if(lang==='en'){
+    if(!msg) return 'Invalid input';
+    var out=[];
+    msg.split('；').forEach(function(x){
+      if(x.indexOf('请填写供试种子总数')>=0) out.push('Enter the total number of seeds tested');
+      else if(x.indexOf('供试种子总数须为正整数')>=0) out.push('Total seeds tested must be a positive integer');
+      else if(x.indexOf('发芽势天数须为')>=0) out.push('Germination energy day must be an integer within the available record days');
+      else if(x.indexOf('幼苗平均长度')>=0) out.push('Average seedling length must be a finite number ≥0; leave blank if not measured');
+      else if(x.indexOf('须为非负整数')>=0) out.push(x.replace('第','Day ').replace('天须为非负整数',' must be a nonnegative integer'));
+      else if(x.indexOf('请至少填写 1 天')>=0) out.push('Enter at least one day of germination counts; enter 0 when none germinated that day');
+      else out.push(x);
+    });
+    return out.join('; ');
+  }
+  if(lang==='tw'){
+    return String(msg||'').replace(/请填写/g,'請填寫').replace(/总数/g,'總數').replace(/整数/g,'整數').replace(/须/g,'須').replace(/发芽/g,'發芽').replace(/记录/g,'記錄').replace(/填写/g,'填寫').replace(/长度/g,'長度').replace(/测量/g,'測量').replace(/空/g,'空').replace(/为/g,'為').replace(/非负/g,'非負').replace(/至少/g,'至少').replace(/当日无发芽请明确填/g,'當日無發芽請明確填');
+  }
+  return msg;
+}
 function copyResult(){
-  var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+  var lang=__seedLang(), en=lang==='en', tw=lang==='tw';
   var rd=__seedRead();
-  if(rd.err){ ToolBox.showToast(rd.err,'warning'); return; }
-  if(rd.totalGerm>rd.total){ ToolBox.showToast(en?'Total germinated seeds exceed the test count; check daily records.':'发芽数合计超过供试种子数，请核对逐日记录','warning'); return; }
+  if(rd.err){ ToolBox.showToast(__seedErrMsg(rd.err,lang),'warning'); return; }
+  if(rd.totalGerm>rd.total){
+    ToolBox.showToast(en?'Total germinated seeds exceed the test count; check daily records.':(tw?'發芽數合計超過供試種子數，請核對逐日記錄':'发芽数合计超过供试种子数，请核对逐日记录'),'warning'); return;
+  }
+  var rate=((rd.totalGerm/rd.total)*100).toFixed(1), ge=(rd.energyComplete?((rd.energySum/rd.total)*100).toFixed(1):null), giVal=rd.gi.toFixed(2), viVal=(rd.len===null||rd.incomplete)?null:(rd.gi*rd.len).toFixed(2);
+  var missingText=rd.missing.join(en?', ': '、');
   var text;
   if(en){
-    text='Seed vigor test result:\nGermination rate: '+((rd.totalGerm/rd.total)*100).toFixed(1)+'%'+(rd.incomplete?' (incomplete record; based on recorded days)':'')+'\nGermination energy: '+(rd.energyComplete?((rd.energySum/rd.total)*100).toFixed(1)+'%':'observation window not covered; not calculated')+'\nGermination index GI: '+(rd.incomplete?'incomplete record; not calculated':rd.gi.toFixed(2))+'\nVigor index VI: '+((rd.len===null||rd.incomplete)?'seedling length missing or record incomplete; not calculated':(rd.gi*rd.len).toFixed(2));
+    text='Seed germination test result:\nGermination rate: '+rate+'%'+(rd.incomplete?' (incomplete record: based only on recorded days; not a final seed-quality conclusion)':'')
+      +'\nGermination energy (first '+rd.energyDay+' days): '+(ge!==null?ge+'%':'observation window not covered; not calculated')
+      +'\nGermination index GI: '+(rd.incomplete?'not calculated because the daily record is incomplete':giVal)
+      +'\nVigor index VI: '+(viVal!==null?viVal:(rd.len===null?'seedling length not provided; not calculated':'record incomplete; not calculated'))
+      +(rd.incomplete?'\nMissing days not entered: day '+missingText+'. A blank day means not recorded, not zero. Only recorded days are included in the rate; daily cumulative values are partial.':'')
+      +'\nNote: grade thresholds on the page are empirical (≥90/80/70%) and are not a statutory seed-quality determination.';
+  }else if(tw){
+    text='種子發芽試驗結果：\n發芽率：'+rate+'%'+(rd.incomplete?'（記錄不完整，僅按已記錄天數計算，不能作為最終種子質量結論）':'')
+      +'\n發芽勢（前'+rd.energyDay+'天）：'+(ge!==null?ge+'%':'觀察未涵蓋，未計算')
+      +'\n發芽指數 GI：'+(rd.incomplete?'記錄不完整，未計算':giVal)
+      +'\n活力指數 VI：'+(viVal!==null?viVal:(rd.len===null?'未填寫苗長，未計算':'記錄不完整，未計算'))
+      +(rd.incomplete?'\n未填寫的缺失天數：第 '+missingText+' 天；空白代表未記錄，不等於 0；累計值僅累計已記錄天數。':'')
+      +'\n註：頁面分級為經驗閾值（≥90/80/70%），不是法定良種判定；法定質量分級須按作物適用標準執行。';
   }else{
-    text='种子活力检测结果：\n发芽率：'+((rd.totalGerm/rd.total)*100).toFixed(1)+'%'+(rd.incomplete?'（记录不完整，按已记录天数）':'')+'\n发芽势：'+(rd.energyComplete?((rd.energySum/rd.total)*100).toFixed(1)+'%':'观察未覆盖，未计算')+'\n发芽指数GI：'+(rd.incomplete?'记录不完整，未计算':rd.gi.toFixed(2))+'\n活力指数VI：'+((rd.len===null||rd.incomplete)?'未填写苗长或记录不完整，未计算':(rd.gi*rd.len).toFixed(2));
+    text='种子活力检测结果：\n发芽率：'+rate+'%'+(rd.incomplete?'（记录不完整，仅按已记录天数计算，不能作为最终种子质量结论）':'')
+      +'\n发芽势（前'+rd.energyDay+'天）：'+(ge!==null?ge+'%':'观察未覆盖，未计算')
+      +'\n发芽指数GI：'+(rd.incomplete?'记录不完整，未计算':giVal)
+      +'\n活力指数VI：'+(viVal!==null?viVal:(rd.len===null?'未填写苗长，未计算':'记录不完整，未计算'))
+      +(rd.incomplete?'\n未填写的缺失天数：第 '+missingText+' 天；空白代表未记录，不等于 0；累计值仅累计已记录天数。':'')
+      +'\n说明：页面分级为经验阈值（≥90/80/70%），不是法定良种判定；法定质量分级须按作物适用标准执行。';
   }
   ToolBox.copyText(text, i18nText('msg458'));
 }

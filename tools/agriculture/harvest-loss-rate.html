@@ -121,7 +121,7 @@
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">总损失 = 理论产量 − 实际收获量；损失率 = 总损失 ÷ 理论产量 × 100%；各环节占比 = 各环节损失 ÷ 理论产量 × 100%</div>
-      <div class="formula-desc">总损失率由理论产量与实际收获量之差计算。另按割台/掉穗、脱粒/清选、夹带/抛撒、运输/仓储四环节合计「分项损失率」用于交叉校核。分级区间：&lt;3% 极低、3%–&lt;5% 正常、5%–&lt;8% 偏高、≥8% 严重（端点归属以此为准）；某环节占比超阈值时给出对应调节建议（割台高度、滚筒转速、清选风量等）。</div>
+      <div class="formula-desc">总损失率由理论产量与实际收获量之差计算。另按割台/掉穗、脱粒/清选、夹带/抛撒、运输/仓储四环节合计「分项损失率」用于交叉校核。分级区间为通用参考：&lt;3% 极低、3%–&lt;5% 正常、5%–&lt;8% 偏高、≥8% 严重（端点归属以此为准；不同作物、机械与区域规范可能不同，请结合当地农艺标准与实测校准）；某环节占比超阈值时给出对应调节建议（割台高度、滚筒转速、清选风量等）。</div>
     </div>
 <div class="input-row">
       <label for="theoryYield">理论产量(kg/亩)</label>
@@ -153,7 +153,8 @@
     <div class="toolbar" style="margin-top:16px;">
       <div id="harvest_loss_ratePresets"></div>
       <button type="button" class="btn primary" onclick="calc()">计算</button>
-      <button class="btn" type="button" onclick="__harvest_loss_rateExport()">导出明细 CSV</button>
+      <button class="btn" type="button" onclick="__harvest_loss_rateExportCurrent()">导出当前明细 CSV</button>
+<button class="btn" type="button" onclick="__harvest_loss_rateExport()">导出历史 CSV</button>
       <button type="button" class="btn" onclick="copyResult()">复制结果</button>
     </div>
 
@@ -244,7 +245,9 @@ function __lossDetail(){
   }
   return {vals:out,filled:filled};
 }
+var __hlCurrent=null;
 function calc(){
+  __hlCurrent=null;
   var theoryRaw=String(document.getElementById('theoryYield').value).trim();
   var actualRaw=String(document.getElementById('actualYield').value).trim();
   var theory = theoryRaw===''?NaN:Number(theoryRaw);
@@ -273,7 +276,7 @@ function calc(){
   ];
 
   var grade = lossRate<3?'grade-excellent':lossRate<5?'grade-good':lossRate<8?'grade-pass':'grade-fail';
-  var gradeText = lossRate<3?'损失极低':lossRate<5?'损失正常':lossRate<8?'损失偏高':'损失严重';
+  var gradeText = lossRate<3?'损失极低（参考）':lossRate<5?'损失正常（参考）':lossRate<8?'损失偏高（参考）':'损失严重（参考）';
   var tipType = lossRate<3?'tip-success':lossRate<5?'tip-info':lossRate<8?'tip-warn':'tip-error';
 
   var HL_EN=(function(){try{if(window.__tbIsEnNow)return !!window.__tbIsEnNow();}catch(e){}try{if(window.TBKit&&TBKit.util&&typeof TBKit.util.isEn==='function')return !!TBKit.util.isEn();}catch(e){}try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}})();
@@ -303,7 +306,7 @@ function calc(){
 
   html += '<p style="margin:10px 0;">损失评估：<span class="grade-tag '+grade+'">'+gradeText+'</span></p>';
   html += '<div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(lossRate*5,100)+'%;"></div></div>';
-  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:4px;">分级参考：&lt;3% 极低 | 3%–&lt;5% 正常 | 5%–&lt;8% 偏高 | ≥8% 严重</p>';
+  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:4px;">分级参考（通用参考范围，非所有作物/机械统一标准）：&lt;3% 极低 | 3%–&lt;5% 正常 | 5%–&lt;8% 偏高 | ≥8% 严重</p>';
 
   html += '<h3 style="font-size:14px;margin:16px 0 10px;">损失来源分析</h3>';
   html += '<p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">条形长度 = 该环节占已填分项合计的比例；右侧百分比 = 该环节 ÷ 理论产量（与总损失率同分母）。</p>';
@@ -321,8 +324,10 @@ function calc(){
   html += '<strong>优化建议：</strong><br>';
   for(var j=0;j<tips.length;j++){ html += '• '+tips[j]+'<br>'; }
   html += '</div>';
+  __hlCurrent={theory:theory,actual:actual,totalLoss:totalLoss,lossRate:lossRate,gradeText:gradeText,vals:detailValsCopy(D.vals),filled:D.filled,detailLoss:detailLoss,unallocated:unallocated,detailOver:detailOver,tips:tips.slice()};
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
+function detailValsCopy(a){return a.slice();}
 function copyResult(){
   var theoryRaw=String(document.getElementById('theoryYield').value).trim();
   var actualRaw=String(document.getElementById('actualYield').value).trim();
@@ -334,7 +339,10 @@ function copyResult(){
   if(D.error){ToolBox.showToast(D.error,'warning');return;}
   var lossRate=((theory-actual)/theory)*100;
   var detail=D.vals.map(function(v){return v===null?(en?'not filled':'未填'):v+'kg';}).join(' / ');
-  var txt=en?('Harvest loss assessment:\nTheoretical yield: '+theory+' kg/mu\nActual yield: '+actual+' kg/mu\nTotal loss: '+(theory-actual).toFixed(1)+' kg/mu\nLoss rate: '+lossRate.toFixed(2)+'%\nBreakdown (header/threshing/entrainment/transport): '+detail+'\nFields filled '+D.filled+'/4; unfilled fields are not treated as 0.'):('收获损失率评估：\n理论产量：'+theory+'kg/亩\n实际产量：'+actual+'kg/亩\n总损失：'+(theory-actual).toFixed(1)+'kg/亩\n损失率：'+lossRate.toFixed(2)+'%\n分项(割台/脱粒/夹带/运输)：'+detail+'\n分项填写 '+D.filled+'/4，未填项不按 0 计');
+  var detailLoss=0;for(var ci=0;ci<D.vals.length;ci++){if(D.vals[ci]!==null)detailLoss+=D.vals[ci];}
+  var totalLoss=theory-actual, unalloc=totalLoss-detailLoss, over=detailLoss>totalLoss+0.01;
+  var tail=en?(over?('\nContradiction: stage losses exceed total loss by '+(-unalloc).toFixed(1)+' kg/mu; stage attribution advice withheld.'):('\nAttributed stages: '+detailLoss.toFixed(1)+' kg/mu; unallocated difference: '+unalloc.toFixed(1)+' kg/mu.')):(over?('\n数据矛盾：分项合计超出总损失 '+(-unalloc).toFixed(1)+'kg/亩，已暂停分项归因建议。'):('\n分项合计：'+detailLoss.toFixed(1)+'kg/亩；未分配差额：'+unalloc.toFixed(1)+'kg/亩。'));
+  var txt=en?('Harvest loss assessment:\nTheoretical yield: '+theory+' kg/mu\nActual yield: '+actual+' kg/mu\nTotal loss: '+totalLoss.toFixed(1)+' kg/mu\nLoss rate: '+lossRate.toFixed(2)+'%\nBreakdown (header/threshing/entrainment/transport): '+detail+'\nFields filled '+D.filled+'/4; unfilled fields are not treated as 0.'+tail+'\nReference thresholds only: <3% / 3-<5% / 5-<8% / >=8% may differ by crop, machine and region.'):('收获损失率评估：\n理论产量：'+theory+'kg/亩\n实际产量：'+actual+'kg/亩\n总损失：'+totalLoss.toFixed(1)+'kg/亩\n损失率：'+lossRate.toFixed(2)+'%\n分项(割台/脱粒/夹带/运输)：'+detail+'\n分项填写 '+D.filled+'/4，未填项不按 0 计'+tail+'\n分级区间仅为通用参考，可能因作物、机械与地区规范而异。');
   ToolBox.copyText(txt, i18nText('toast.msg544'));
 }
 calc();
@@ -436,13 +444,10 @@ document.addEventListener('DOMContentLoaded',function(){
 var __harvest_loss_rate_last=0,__harvest_loss_rate_skip=false;
 function __harvest_loss_rateSnap(){
     var out={};
-    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
-    for(var i=0;i<els.length;i++){
-        var e=els[i];
-        var t=(e.type||'').toLowerCase();
-        if(t==='button'||t==='submit'||t==='hidden') continue;
-        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+    var ids=['theoryYield','actualYield','headerLoss','threshLoss','scatterLoss','transportLoss'];
+    for(var i=0;i<ids.length;i++){
+        var e=document.getElementById(ids[i]);
+        out[ids[i]]=e?(e.value==null?'':String(e.value).trim()):'';
     }
     return out;
 }
@@ -470,7 +475,7 @@ function __harvest_loss_rateRender(keys,rk,en){
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__harvest_loss_rateTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push((v==null||v==='')?(en?'unobserved':'未观测'):v);}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
@@ -534,17 +539,42 @@ function __harvest_loss_rateExtras(){
     TBKit.history.record(rec);
     __harvest_loss_rateRender(keys,rk,en);
 }
+function __harvest_loss_rateIsEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+function __harvest_loss_rateExportCurrent(){
+    if(typeof calc==='function') calc();
+    var en=__harvest_loss_rateIsEn();
+    if(!__hlCurrent){ToolBox.showToast(en?'No valid result to export; fix the inputs first.':'当前输入无效，无法导出明细，请先修正输入','warning');return;}
+    var c=__hlCurrent;
+    var lines=[[en?'Item':'项目',en?'Value':'数值',en?'Unit':'单位',en?'Note':'说明'].map(ToolBox.csvCell).join(',')];
+    function add(a,b,u,n){lines.push([a,b,u,n||''].map(ToolBox.csvCell).join(','));}
+    var un=en?'unobserved':'未观测';
+    add(en?'Theoretical yield':'理论产量',c.theory,'kg/mu',en?'user input':'用户输入');
+    add(en?'Actual yield':'实际产量',c.actual,'kg/mu',en?'0 allowed':'允许为 0');
+    add(en?'Total loss':'总损失',c.totalLoss.toFixed(1),'kg/mu',en?'theoretical - actual':'理论 − 实际');
+    add(en?'Total loss rate':'总损失率',c.lossRate.toFixed(2),'%',en?'reference grade: ':'参考分级：'+c.gradeText+'（通用参考）');
+    var names=en?['Header/shatter loss','Threshing/cleaning loss','Entrainment/scatter loss','Transport/storage loss']:['割台/掉穗损失','脱粒/清选损失','夹带/抛撒损失','运输/仓储损失'];
+    for(var i=0;i<4;i++) add(names[i],c.vals[i]===null?un:c.vals[i],'kg/mu',c.vals[i]===null?(en?'not filled; not treated as 0':'留空，不按 0 计'):(en?'observed':'已观测'));
+    add(en?'Observed stages':'已观测分项',c.filled+'/4','',en?'blank is not 0':'空白不等于 0');
+    add(en?'Attributed stage sum':'分项合计',c.detailLoss.toFixed(1),'kg/mu',en?'only observed stages':'仅已观测分项');
+    add(en?'Unallocated difference':'未分配差额',c.unallocated.toFixed(1),'kg/mu',c.detailOver?(en?'CONTRADICTION: stage sum exceeds total loss; attribution advice withheld':'数据矛盾：分项超出总损失，暂停归因建议'):(en?'total loss - attributed stages':'总损失 − 分项合计'));
+    if(c.tips&&c.tips.length) add(en?'Notes':'提示',c.tips.join(en?'; ':'；'),'',en?'see result panel':'同结果面板');
+    ToolBox.downloadText('harvest-loss-rate-current-detail.csv',lines.join('\n'),'text/csv;charset=utf-8');
+    ToolBox.showToast(en?'Current detail CSV exported.':'已导出当前明细 CSV');
+}
 function __harvest_loss_rateExport(){
     if (typeof TBKit === 'undefined') return;
+    var en=__harvest_loss_rateIsEn();
     try{
         var box=document.querySelector('#harvest_loss_rateTable');
         if(!box||!box.querySelector('tr')){
             var snap=__harvest_loss_rateSnap(); var keys=Object.keys(snap);
-            var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
             __harvest_loss_rateRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#harvest_loss_rateTable','harvest-loss-rate.csv'); } catch(e){}
+    try {
+        var p=TBKit.util.exportTable('#harvest_loss_rateTable','harvest-loss-rate-history.csv');
+        ToolBox.showToast(en?'History CSV exported (records marked with time).':'已导出历史记录 CSV（带时间，非当前明细）');
+    } catch(e){}
 }
 function __harvest_loss_ratePresets(){
     if (typeof TBKit === 'undefined') return;

@@ -121,7 +121,7 @@
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">体积 = 长 × 宽 × 平均高；通风量 = 体积 × 换气次数；风口面积 = 秒通风量 ÷ (进风口风速 × 风口有效流量系数%)；风机台数 = 通风量 ÷ (单台额定排风量 × 工况修正系数%)</div>
-      <div class="formula-desc">所需通风量按「体积 × 目标换气次数」计算。风口面积 = 秒通风量 ÷（进风口风速 × 风口有效流量系数），系数反映开口率、百叶/防虫网与气流收缩损失，不是风机效率。推荐风机台数按「单台额定排风量 × 工况修正系数」计算；额定值与实际工况（静压、温度、电压、老化）不同，须按厂家曲线修正。需求与地面 15%~25% 经验开启面积比较仅用于方案预判，布置、风压、风况未输入时不能据此宣称实际达标。</div>
+      <div class="formula-desc">所需通风量按「体积 × 目标换气次数」计算。需风口净开口面积 = 秒通风量 ÷（进风口风速 × 风口有效流量系数），该结果与「现有净开口面积（几何面积）」同一口径：流量系数只在需求侧折减一次，现有开口输入不要再预先乘流量系数，避免重复折减。系数反映开口率、百叶/防虫网与气流收缩损失，不是风机效率。推荐风机台数按「单台额定排风量 × 工况修正系数」计算；额定值与实际工况（静压、温度、电压、老化）不同，须按厂家曲线修正。需求与地面 15%~25% 经验开启面积比较仅用于方案预判，布置、风压、风况未输入时不能据此宣称实际达标。</div>
     </div>
 <div class="input-row">
       <label for="ghLen">温室长度(m)</label>
@@ -161,8 +161,8 @@
       <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">按实际静压、温度、电压与老化折算；单台工况排风量 = 额定 × 修正系数。</div>
     </div>
     <div class="input-row">
-      <label for="existingVentArea">现有有效风口面积(m²，可选)</label>
-      <input type="number" id="existingVentArea" value="" min="0" step="0.1" oninput="calc()" placeholder="未实测可留空">
+      <label for="existingVentArea">现有净开口面积(m²，几何面积，可选；不预先乘流量系数)</label>
+      <input type="number" id="existingVentArea" value="" min="0" step="0.1" oninput="calc()" placeholder="未实测可留空；0 表示当前无有效开口">
     </div>
 
     <div class="toolbar" style="margin-top:16px;">
@@ -273,7 +273,7 @@ function calc(){
   if(!isFinite(fanCapacity)||fanCapacity<=0)return fail('单台风机额定排风量须大于 0。');
   if(!isFinite(fanDerate)||fanDerate<=0||fanDerate>100)return fail('风机工况修正系数须在 1–100% 之间。');
   var hasExisting=existRaw!=='',existingVentArea=0;
-  if(hasExisting){existingVentArea=Number(existRaw);if(!isFinite(existingVentArea)||existingVentArea<0)return fail('现有有效风口面积须为不小于 0 的有限数；未实测请留空，0 表示当前确无有效开口。');}
+  if(hasExisting){existingVentArea=Number(existRaw);if(!isFinite(existingVentArea)||existingVentArea<0)return fail('现有净开口面积（几何面积）须为不小于 0 的有限数；未实测请留空，0 表示当前确无有效开口，不能填负数。');}
   var volume=ghLen*ghWid*ghHeight;
   var requiredAirflow=volume*airChanges;
   var airflowPerSec=requiredAirflow/3600;
@@ -314,9 +314,9 @@ function calc(){
   html+='<div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(ventArea/recMax*100,100)+'%;"></div></div>';
   html+='<p style="font-size:12px;color:var(--text-muted);">经验开启面积约 '+recMin.toFixed(0)+'~'+recMax.toFixed(0)+' m²（地面积 15%~25%）。这是需求对照，不是现场达标判定。</p>';
   if(hasExisting){
-    html+='<div class="tip-box '+(existingVentArea>=ventArea?'tip-success':'tip-warn')+'" style="margin-top:10px;"><strong>现有风口对照：</strong>已输入 '+existingVentArea.toFixed(2)+' m²，'+(existingVentArea>=ventArea?'可覆盖当前计算需求；仍需核验有效开口率、布置与风压。':'低于当前计算需求 '+ventArea.toFixed(2)+' m²，按模型需增开风口或辅以机械通风。')+'</div>';
+    html+='<div class="tip-box '+(existingVentArea>=ventArea?'tip-success':'tip-warn')+'" style="margin-top:10px;"><strong>现有风口对照（同一几何净开口口径，流量系数只在需求侧折减一次）：</strong>已输入现有净开口面积 '+existingVentArea.toFixed(2)+' m²，'+(existingVentArea>=ventArea?'不低于按本页模型计算的需风口面积；仍需核验有效开口率、布置与风压，本页不宣称实际达标。':'低于按本页模型计算的需风口净面积 '+ventArea.toFixed(2)+' m²，缺口约 '+(ventArea-existingVentArea).toFixed(2)+' m²（0 表示当前无有效开口），按模型需补足开口或辅以机械通风。')+'</div>';
   }else{
-    html+='<div class="tip-box tip-info" style="margin-top:10px;">未输入现有有效风口面积，无法判断现场是否满足；本页只给出需求与经验范围。</div>';
+    html+='<div class="tip-box tip-info" style="margin-top:10px;">未输入现有净开口面积（几何面积），无法判断现场是否满足；本页只给出需求与经验范围。留空表示未测量，与明确填 0（当前无有效开口）不同。</div>';
   }
   html+='<div class="tip-box '+tipType+'" style="margin-top:12px;">'+tipContent+'</div>';
   html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>计算口径：</strong><br>'+

@@ -119,8 +119,8 @@
 
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">有效膜宽 = (膜宽 − 搭接量) ÷ 100 (m)；铺膜行数 = ⌊地块宽(cm) ÷ 行距(cm)⌋；覆盖率 = 覆盖面积 ÷ 地块面积 × 100%；膜重 = 长度 × 膜宽(m) × 厚度(m) × 密度 0.92 g/cm³</div>
-      <div class="formula-desc">铺膜行数按地块宽度除以行距向下取整；总膜长 = 行数 × 地块长度。理论上限覆盖面积 = 总膜长 × 有效膜宽，但实际覆盖面积不超过地块面积，超出部分计为「重叠/重复覆盖」不重复计入覆盖率。地膜重量按 PE 密度约 0.92 g/cm³ 由长 × 宽 × 厚折算。理论用膜量用于采购基准；采购建议量按另设的损耗率增加，不与几何重叠混淆。</div>
+      <div class="formula-eq">有效净增膜宽 = 膜宽 − 搭接量；行距模式铺膜行数 = ⌊地块宽 ÷ 行距⌋；连续铺膜（行距=0）幅数 = 1 + ⌈(地块宽 − 膜宽) ÷ 有效净增膜宽⌉（地块宽 ≤ 膜宽时取 1 幅）；覆盖率 = 并集覆盖面积 ÷ 地块面积 × 100%；膜重 = 长度 × 膜宽(m) × 厚度(m) × 密度 0.92 g/cm³</div>
+      <div class="formula-desc">行距模式按地块宽度除以行距向下取整，假定从地块边缘按行中心排布，相邻膜带重叠 = max(0, 膜宽 − 行距)。连续铺膜模式假定从地块边缘开始，首幅用完整膜宽（首幅不与前一幅搭接），后续每幅只净增「膜宽 − 搭接量」；并集宽度 = 膜宽 + (幅数−1)×有效净增膜宽，再按地块宽度裁切，不超过地块面积。地膜重量按 PE 密度约 0.92 g/cm³ 折算。理论用膜量用于采购基准；采购建议量按另设的损耗率增加，搭接重叠已在几何并集中扣除，不与采购损耗混淆。现场边缘压膜、裁切与排布方式需按实地确认。</div>
     </div>
 <div class="input-row">
       <label for="landLen">地块长度(m)</label>
@@ -251,8 +251,8 @@ function calc(){
   var adjacentOverlap=rowMode?Math.max(0,filmWid-rowSpacing):overlap;
   var effectiveFilmWid=(filmWid-adjacentOverlap)/100;
   if(effectiveFilmWid<=0)return fail('搭接量不小于膜宽，单行净覆盖宽度为 0，请减小搭接或加宽地膜。');
-  var rows=rowMode?Math.floor((landWid*100)/rowSpacing):Math.ceil(landWid/effectiveFilmWid);
-  if(rows<1)rows=1;
+  var rows=rowMode?Math.floor((landWid*100)/rowSpacing):(landWid<=filmWid?1:1+Math.ceil((landWid-filmWid)/effectiveFilmWid-1e-9));
+  if(rows<1)return fail('地块宽度小于所填行距，无法按行距模式铺满一行；请增大行距或改用连续铺膜（行距填 0）。');
   var coveredWidCm=rowMode?(rows*filmWid-(rows-1)*adjacentOverlap):(filmWid+(rows-1)*effectiveFilmWid*100);
   var coveredWid=Math.min(landWid,coveredWidCm/100);
   var filmLength=rows*landLen;
@@ -284,7 +284,7 @@ function calc(){
   if(rowMode&&rowSpacing>=filmWid)tipContent+=' 行距（'+rowSpacing+'cm）不小于膜宽（'+filmWid+'cm），相邻膜带之间是未覆盖间隙，未扣除搭接。';
   else if(overlapRate>0)tipContent+=' 相邻膜带按几何重叠 '+adjacentOverlap.toFixed(1)+'cm 扣除，约 '+overlapRate.toFixed(1)+'% 的膜材为搭接或重复覆盖。';
   html+='<div class="tip-box '+tipType+'" style="margin-top:12px;">'+tipContent+'</div>';
-  html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>计算说明：</strong><br>铺设行数 = 地块宽度 ÷ 行距（行距 0 时按连续铺膜）<br>相邻膜带搭接 = max(0, 膜宽 − 行距)；行距 ≥ 膜宽时不扣搭接<br>地膜总长 = 行数 × 地块长度<br>理论用膜量 = 总长 × 膜宽 × 膜厚 × 密度(0.92g/cm³)<br>覆盖面积按膜带并集计算，不超过地块面积；采购建议量 = 理论用膜量 × (1 + 采购损耗率)</div>';
+  html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>计算说明：</strong><br>行距模式：铺设行数 = ⌊地块宽度 ÷ 行距⌋；相邻膜带搭接 = max(0, 膜宽 − 行距)，行距 ≥ 膜宽时不扣搭接<br>连续铺膜模式（行距=0）：首幅按完整膜宽，幅数 = 1 + ⌈(地块宽−膜宽) ÷ 有效净增膜宽⌉；并集宽度 = 膜宽 + (幅数−1)×有效净增膜宽，按地块宽裁切<br>地膜总长 = 行数 × 地块长度<br>理论用膜量 = 总长 × 膜宽 × 膜厚 × 密度(0.92g/cm³)<br>覆盖面积按膜带并集计算，不超过地块面积；采购建议量 = 理论用膜量 × (1 + 采购损耗率)</div>';
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
   lastResultText=document.getElementById('result').innerText;return true;
 }
@@ -503,9 +503,9 @@ function __mulch_coveragePresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#mulch_coveragePresets',[
       {label:'默认参数',labelEn:'Default',values:{'landLen':'100', 'landWid':'50', 'filmWid':'120', 'filmThk':'8', 'rowSpacing':'100', 'overlap':'10'}},
-      {label:'标准地膜·行距60cm·10亩',labelEn:'Standard film · 60cm rows · 10 mu',values:{'landLen':'100', 'landWid':'50', 'filmWid':'90', 'filmThk':'8', 'rowSpacing':'60', 'overlap':'10'}},
-      {label:'大棚窄膜·行距40cm·2亩',labelEn:'Greenhouse narrow film · 40cm rows · 2 mu',values:{'landLen':'50', 'landWid':'30', 'filmWid':'60', 'filmThk':'6', 'rowSpacing':'40', 'overlap':'8'}},
-      {label:'厚膜除草·行距120cm·50亩',labelEn:'Thick film · 120cm rows · 50 mu',values:{'landLen':'200', 'landWid':'100', 'filmWid':'150', 'filmThk':'12', 'rowSpacing':'120', 'overlap':'12'}}
+      {label:'标准地膜·行距60cm·100×50m(7.5亩)',labelEn:'Standard film · 60cm rows · 100×50 m (7.5 mu)',values:{'landLen':'100', 'landWid':'50', 'filmWid':'90', 'filmThk':'8', 'rowSpacing':'60', 'overlap':'10'}},
+      {label:'大棚窄膜·行距40cm·50×30m(2.25亩)',labelEn:'Greenhouse narrow film · 40cm rows · 50×30 m (2.25 mu)',values:{'landLen':'50', 'landWid':'30', 'filmWid':'60', 'filmThk':'6', 'rowSpacing':'40', 'overlap':'8'}},
+      {label:'厚膜除草·行距120cm·200×100m(30亩)',labelEn:'Thick film · 120cm rows · 200×100 m (30 mu)',values:{'landLen':'200', 'landWid':'100', 'filmWid':'150', 'filmThk':'12', 'rowSpacing':'120', 'overlap':'12'}}
     ],function(){ calc(); });
 }
 var __mulch_coverage_f0=(typeof calc==='function')?calc:null;

@@ -115,12 +115,12 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="🚀 秸秆还田量优化器">🚀 Straw Return Rate Optimizer</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="基于碳氮比(C/N)平衡计算最佳还田量与补氮量，避免缺氮风险">Optimize the amount of straw returned to the field and the supplementary nitrogen needed, based on carbon-to-nitrogen balance, to avoid nitrogen deficiency after return.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="按干物质量口径基于碳氮比(C/N)平衡估算还田碳氮量与补氮量；支持直接填干重或填鲜重+含水率折算，补氮仅为简化参考，不替代当地农艺与测土建议">Estimate returned carbon, nitrogen and supplemental nitrogen from dry-matter mass and C/N balance; enter dry matter directly or fresh mass plus moisture content. The N supplement is a simplified reference, not a substitute for local agronomy or soil testing.</p>
 
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">秸秆 C/N = 碳% ÷ 氮%；目标总氮 = 总碳 ÷ 目标C/N；补氮量 = max(0, 目标总氮 − 秸秆氮)；肥料用量 = 补氮量 ÷ 肥料含氮%</div>
-      <div class="formula-desc">秸秆还田后微生物分解会与作物争氮，故需按目标碳氮比补氮。总碳 = 还田量 × 碳含量%，目标总氮使其达到设定 C/N（常用 25）；不足部分除以所选氮肥含氮率得需补施肥料量。并按土壤有机质给出经验性还田量建议（贫瘠时增加、富集时减少）；腐解速度受温度、水分、粉碎程度和土壤微生物影响，本工具不预测确定天数。</div>
+      <div class="formula-eq">干物质量 = 鲜重 × (1 − 含水率%)；总碳 = 干物质量 × 碳含量%(干基)；总氮 = 干物质量 × 氮含量%(干基)；秸秆 C/N = 碳% ÷ 氮%；目标总氮 = 总碳 ÷ 目标C/N；补氮量 = max(0, 目标总氮 − 秸秆氮)；肥料用量 = 补氮量 ÷ 肥料含氮%</div>
+      <div class="formula-desc">页面中碳、氮百分比必须按干基填写。选择「干物质量」时，计划还田量直接作为干物质量；选择「鲜重」时必须填写含水率，先按 干重 = 鲜重 × (1 − 含水率) 折算，禁止把缺失含水率的鲜重直接当干重计算。总碳、总氮均以折算干物质量乘以干基百分比，再按目标 C/N 计算补氮量与肥料实物量。补氮是基于目标碳氮比的简化估算，未计土壤供氮、矿化、施肥方式与气候差异，实际施肥量须按当地测土配方与农艺指导核验；腐解速度受温度、水分、粉碎程度和土壤微生物影响，本工具不预测确定天数。</div>
     </div>
 <div class="input-row">
       <label for="strawType">秸秆类型</label>
@@ -134,16 +134,27 @@
       </select>
     </div>
     <div class="input-row">
-      <label for="carbon">秸秆碳含量(%)</label>
-      <input type="number" id="carbon" value="45" min="0" max="100" step="0.1" oninput="calc()" placeholder="如 45（0–100）">
+      <label for="carbon">秸秆碳含量(%，干基)</label>
+      <input type="number" id="carbon" value="45" min="0" max="100" step="0.1" oninput="calc()" placeholder="如 45（干基 0–100）">
     </div>
     <div class="input-row">
-      <label for="nitrogen">秸秆氮含量(%)</label>
-      <input type="number" id="nitrogen" value="0.5" min="0" max="10" step="0.01" oninput="calc()" placeholder="如 0.5（0–10）">
+      <label for="nitrogen">秸秆氮含量(%，干基)</label>
+      <input type="number" id="nitrogen" value="0.5" min="0" max="10" step="0.01" oninput="calc()" placeholder="如 0.5（干基 0–10）">
     </div>
     <div class="input-row">
-      <label for="strawAmount">计划还田量(kg/亩)</label>
+      <label for="amountBasis">还田量口径</label>
+      <select id="amountBasis" onchange="onBasisChange()">
+        <option value="dry" selected>干物质量（直接按干重计）</option>
+        <option value="fresh">鲜重（按含水率折算干重）</option>
+      </select>
+    </div>
+    <div class="input-row">
+      <label for="strawAmount">计划还田量(kg/亩，按所选口径)</label>
       <input type="number" id="strawAmount" value="400" min="0" step="10" oninput="calc()" placeholder="如 400">
+    </div>
+    <div class="input-row">
+      <label for="moisture">鲜重含水率(%，仅鲜重口径必填)</label>
+      <input type="number" id="moisture" value="" min="0" max="100" step="0.1" oninput="calc()" placeholder="如 25（0–<100；干重口径可留空）">
     </div>
     <div class="input-row">
       <label for="targetCN">目标碳氮比(C/N)</label>
@@ -268,8 +279,11 @@ function onStrawChange(){
   document.getElementById('strawAmount').value = s.amount;
   calc();
 }
+function onBasisChange(){calc();}
 var lastPlan='';
 function calc(){
+  var basisEl=document.getElementById('amountBasis');var basis=basisEl?basisEl.value:'dry';
+  var moistureR=String(document.getElementById('moisture').value).trim();
   var carbonR=String(document.getElementById('carbon').value).trim();
   var nitrogenR=String(document.getElementById('nitrogen').value).trim();
   var amountR=String(document.getElementById('strawAmount').value).trim();
@@ -284,10 +298,18 @@ function calc(){
   if(nitrogen<0||nitrogen>10)return fail('秸秆氮含量须在 0–10% 之间（常规秸秆远低于此上限）。');
   if(carbon+nitrogen>100)return fail('碳含量与氮含量之和不能超过 100%（两者按同一干物质质量计）。');
   if(amount<=0)return fail('计划还田量须大于 0 kg/亩。');
+  var moisture=null,dryMass=amount;
+  if(basis==='fresh'){
+    if(moistureR===''||!isFinite(+moistureR))return fail('鲜重口径必须填写含水率（0–<100%）；缺少含水率时不会把鲜重当作干重计算。');
+    moisture=+moistureR;
+    if(moisture<0||moisture>=100)return fail('鲜重含水率须在 0–<100% 之间；100% 时干物质量为 0，无法计算碳氮。');
+    dryMass=amount*(1-moisture/100);
+    if(!(dryMass>0))return fail('折算干物质量须大于 0，请检查鲜重与含水率。');
+  }
   if(!(targetCN>0)||!isFinite(targetCN))return fail('目标碳氮比须大于 0。');
   if(soilOM!==null&&(!isFinite(soilOM)||soilOM<0||soilOM>100))return fail('土壤有机质须在 0–100% 之间；不确定时可留空，留空不会按 0 生成土壤建议。');
   var fert=FERTS[fertKey];
-  var totalC=amount*carbon/100,totalN=amount*nitrogen/100;
+  var totalC=dryMass*carbon/100,totalN=dryMass*nitrogen/100;
   var cnKnown=nitrogen>0, strawCN=cnKnown?carbon/nitrogen:(carbon>0?Infinity:NaN);
   var cnText=!cnKnown?(carbon>0?'∞:1':'—'):strawCN.toFixed(1)+':1';
   var neededN=totalC/targetCN,supplementN=Math.max(0,neededN-totalN);
@@ -295,18 +317,18 @@ function calc(){
   var grade=!cnKnown?'grade-fail':strawCN<=25?'grade-good':strawCN<=50?'grade-pass':'grade-fail';
   var gradeText=!cnKnown?(carbon>0?'氮含量为 0，碳氮比无穷大':'碳、氮均为 0，无法判定'):strawCN<=25?'碳氮比适宜':strawCN<=50?'碳氮比偏高':'碳氮比过高';
   // 经验性还田量建议：方向必须与数值一致
-  var soilAdvice='',recommendedAmount=amount;
+  var soilAdvice='',recommendedAmount=dryMass;
   if(soilOM===null){
     soilAdvice='未填写土壤有机质，本次仅给出碳氮比与补氮计算，不生成基于土壤有机质的还田量建议；如需该建议请补充实测有机质含量。';
   }else if(soilOM<1.5){
     var cap=soilOM<1?800:700,step=soilOM<1?200:100;
-    if(amount<cap){recommendedAmount=Math.min(amount+step,cap);soilAdvice='土壤有机质偏低('+soilOM+'%)，可在当前 '+amount+' kg/亩基础上增加到约 '+recommendedAmount+' kg/亩，并配合深翻、灌水和补氮；该数值为经验参考，需结合当地秸秆资源与耕作制度调整。';}
-    else{recommendedAmount=amount;soilAdvice='土壤有机质偏低('+soilOM+'%)，但当前 '+amount+' kg/亩已达到或超过本页经验上限 '+cap+' kg/亩，不建议继续增加；应优先保证粉碎、深翻、水分和补氮，分年改良。';}
+    if(dryMass<cap){recommendedAmount=Math.min(dryMass+step,cap);soilAdvice='土壤有机质偏低('+soilOM+'%)，按折算干物质量 '+dryMass.toFixed(1)+' kg/亩计，可增加到约 '+recommendedAmount+' kg/亩（以下还田量建议均按干物质量），并配合深翻、灌水和补氮；该数值为经验参考，需结合当地秸秆资源与耕作制度调整。';}
+    else{recommendedAmount=dryMass;soilAdvice='土壤有机质偏低('+soilOM+'%)，按折算干物质量 '+dryMass.toFixed(1)+' kg/亩计已达到或超过本页经验上限 '+cap+' kg/亩，不建议继续增加；应优先保证粉碎、深翻、水分和补氮，分年改良。';}
   }else if(soilOM>4){
-    if(amount>200){recommendedAmount=Math.max(amount-100,200);soilAdvice='土壤有机质丰富('+soilOM+'%)，可在当前 '+amount+' kg/亩基础上减少到约 '+recommendedAmount+' kg/亩，避免过量还田；该数值为经验参考。';}
-    else{recommendedAmount=amount;soilAdvice='土壤有机质丰富('+soilOM+'%)，当前 '+amount+' kg/亩已处于或低于本页经验下限 200 kg/亩，不建议再减少；可维持并观察下茬出苗与氮素供应。';}
+    if(dryMass>200){recommendedAmount=Math.max(dryMass-100,200);soilAdvice='土壤有机质丰富('+soilOM+'%)，按折算干物质量 '+dryMass.toFixed(1)+' kg/亩计，可减少到约 '+recommendedAmount+' kg/亩（以下还田量建议均按干物质量），避免过量还田；该数值为经验参考。';}
+    else{recommendedAmount=dryMass;soilAdvice='土壤有机质丰富('+soilOM+'%)，按折算干物质量 '+dryMass.toFixed(1)+' kg/亩计已处于或低于本页经验下限 200 kg/亩，不建议再减少；可维持并观察下茬出苗与氮素供应。';}
   }else{
-    recommendedAmount=amount;soilAdvice='土壤有机质适中('+soilOM+'%)，当前还田量合理；该建议为经验值，需结合当地秸秆资源与耕作制度调整。';
+    recommendedAmount=dryMass;soilAdvice='土壤有机质适中('+soilOM+'%)，按折算干物质量 '+dryMass.toFixed(1)+' kg/亩计数额适中；该建议为经验值，需结合当地秸秆资源与耕作制度调整。';
   }
   var cnAdvice='';
   if(supplementN>0){
@@ -325,10 +347,12 @@ function calc(){
   html+='</div>';
   html+='<p style="margin:10px 0;">秸秆碳氮比评价：<span class="grade-tag '+grade+'">'+gradeText+'</span></p>';
   html+='<div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(strawCN/100*100,100)+'%;"></div></div>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:4px;">微生物常用适宜C/N：20–25:1；目标C/N由上方选择决定，补氮按当前还田量计算。</p>';
-  html+='<h3 style="font-size:14px;margin:16px 0 10px;">还田方案（按当前 '+amount+' kg/亩计算）</h3>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:4px;">微生物常用适宜C/N：20–25:1；目标C/N由上方选择决定，补氮按当前折算干物质量计算。</p>';
+  html+='<h3 style="font-size:14px;margin:16px 0 10px;">还田方案（按折算干物质量 '+dryMass.toFixed(1)+' kg/亩计算）</h3>';
   html+='<div class="ref-card">';
-  html+='<p>秸秆还田量：'+amount+' kg/亩</p>';
+  html+='<p>输入还田量：'+amount+' kg/亩（'+(basis==='fresh'?'鲜重口径，含水率 '+moisture.toFixed(1)+'%':'干物质量口径')+'）</p>';
+  html+='<p>折算干物质量：'+dryMass.toFixed(1)+' kg/亩</p>';
+  html+='<p>碳/氮百分比：'+carbon.toFixed(1)+'% / '+nitrogen.toFixed(2)+'%（均为干基）</p>';
   html+='<p>秸秆碳输入：'+totalC.toFixed(1)+' kg/亩</p>';
   html+='<p>秸秆氮输入：'+totalN.toFixed(2)+' kg/亩</p>';
   html+='<p>目标C/N比：'+targetCN+':1</p>';
@@ -336,15 +360,17 @@ function calc(){
   html+='<p>腐解速度：受温度、水分、秸秆粉碎程度、C/N和土壤微生物影响，无法仅凭C/N给出确定天数；请以田间温湿度与腐解观察为准。</p>';
   html+='</div>';
   html+='<div class="tip-box '+(soilOM!==null&&soilOM<1.5?'tip-warn':'tip-info')+'" style="margin-top:10px;">'+soilAdvice+'</div>';
-  if(recommendedAmount!==amount)html+='<div class="tip-box tip-info" style="margin-top:8px;">以上补氮量仍按当前 '+amount+' kg/亩计算；若采用建议量 '+recommendedAmount+' kg/亩，请在“计划还田量”中修改后重新计算。</div>';
+  if(Math.abs(recommendedAmount-dryMass)>1e-9)html+='<div class="tip-box tip-info" style="margin-top:8px;">以上补氮量仍按当前折算干物质量 '+dryMass.toFixed(1)+' kg/亩计算；若采用建议干物质量 '+recommendedAmount+' kg/亩，请在“计划还田量”中按所选口径修改后重新计算。</div>';
   html+='<div class="tip-box '+(supplementN>0?'tip-warn':'tip-success')+'" style="margin-top:10px;"><strong>碳氮比提示：</strong>'+cnAdvice+'</div>';
   html+='<div class="tip-box tip-info" style="margin-top:10px;"><strong>还田技术要点：</strong><br>①秸秆粉碎长度&lt;10cm，均匀撒施<br>②深翻20–25cm，使秸秆与土壤混合<br>③适量灌水，保持土壤湿润促进分解<br>④补氮后等待15–20天再播种下茬作物</div>';
   const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
   lastPlan=document.getElementById('result').innerText;
 }
 function copyResult(){
-  if(!lastPlan){ToolBox.showToast('当前没有有效还田方案，请先修正输入后再复制','warning');return;}
-  ToolBox.copyText(lastPlan,i18nText('msg432'));
+  var en=false;try{en=(window.I18n&&I18n.get&&I18n.get()==='en-US')||/[?&]lang=en/i.test(location.search||'')||/^en/i.test(document.documentElement.lang||'');}catch(e){}
+  var box=document.getElementById('result');var txt=en&&box?(box.innerText||'').trim():lastPlan;
+  if(!txt){ToolBox.showToast(en?'No valid plan to copy; correct the inputs first.':'当前没有有效还田方案，请先修正输入后再复制','warning');return;}
+  ToolBox.copyText(txt,i18nText('msg432'));
 }
 </script>
 
