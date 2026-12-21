@@ -224,33 +224,41 @@ function __e75(s){try{return ToolBox.escHtml(String(s));}catch(e){return String(
 var __a75Rows=null;
 function calc(){
 __a75Rows=null;
-var lines=document.getElementById("data").value.split("\n").map(function(s){return s.trim();}).filter(function(s){return s.length>0;});
-var rows='',n=0,tq=0,tl=0,tm=0,worst="—",worstR=0,wmk="—",wmkV=0;
-var list=[];
-lines.forEach(function(ln){
-var p=ln.split(/[,，\t ]+/);
-var name=p[0]||"",q=parseFloat(p[1]),l=parseFloat(p[2]),pr=parseFloat(p[3]);
-if(isNaN(q)||isNaN(l))return;
-if(isNaN(pr))pr=0;
-var r=q>0?l/q*100:0, amt=l*pr;
-n++;tq+=q;tl+=l;tm+=amt;
-if(r>worstR){worstR=r;worst=name;}
-if(amt>wmkV){wmkV=amt;wmk=name;}
-list.push({name:name,q:q,l:l,pr:pr,r:r,amt:amt});
+var raw=document.getElementById("data").value.split(/\r?\n/);
+var errors=[],agg={},order=[];
+raw.forEach(function(ln,idx){
+  var line=ln.trim();if(!line)return;
+  var no=idx+1;
+  var p=line.split(/[,，\t]+/).map(function(s){return s.trim();});
+  if(p.length!==4||p.some(function(s){return s==='';})){errors.push('第 '+no+' 行：须恰好 4 列「品类,入库量,损耗量,单价」');return;}
+  if(!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(p[1])||!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(p[2])||!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(p[3])){errors.push('第 '+no+' 行：入库量、损耗量、单价须为完整数字（不接受 100abc）');return;}
+  var q=Number(p[1]),l=Number(p[2]),pr=Number(p[3]);
+  if(!isFinite(q)||!isFinite(l)||!isFinite(pr)){errors.push('第 '+no+' 行：数值须为有限数');return;}
+  if(q<=0){errors.push('第 '+no+' 行：入库量须大于 0（为零时不能计算损耗率）');return;}
+  if(l<0||pr<0){errors.push('第 '+no+' 行：损耗量与单价不能为负数');return;}
+  if(l>q){errors.push('第 '+no+' 行：损耗量 '+l+' 超过入库量 '+q+'，请核对');return;}
+  var name=p[0];
+  if(!agg[name]){agg[name]={name:name,q:0,l:0,amt:0};order.push(name);}
+  agg[name].q+=q;agg[name].l+=l;agg[name].amt+=l*pr;
 });
-if(!n){document.getElementById("res").innerHTML='<p>请按「品类,入库量,损耗量,单价」逐行输入</p>';return;}
+if(errors.length){document.getElementById('res').innerHTML='<div class="tip-box tip-error"><strong>输入有误，已停止计算：</strong><br>'+errors.map(function(e){return __e75(e);}).join('<br>')+'</div>';return;}
+var list=order.map(function(k){var o=agg[k];o.r=o.l/o.q*100;o.pr=o.l>0?o.amt/o.l:0;return o;});
+if(!list.length){document.getElementById('res').innerHTML='<p>请按「品类,入库量,损耗量,单价」逐行输入</p>';return;}
 list.sort(function(a,b){return b.amt-a.amt;});
+var rows='',tq=0,tl=0,tm=0,worst="—",worstR=-1,wmk="—",wmkV=-1;
+list.forEach(function(o){tq+=o.q;tl+=o.l;tm+=o.amt;if(o.r>worstR){worstR=o.r;worst=o.name;}if(o.amt>wmkV){wmkV=o.amt;wmk=o.name;}rows+='<tr><td>'+__e75(o.name)+'</td><td>'+o.q+'</td><td>'+o.l+'</td><td>'+o.r.toFixed(2)+'%</td><td>'+o.amt.toFixed(2)+'</td></tr>';});
+var rate=tl/tq*100;
 var __a75En=!!(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-__a75Rows=[[__a75En?'Category':'品类',__a75En?'Inbound qty':'入库量',__a75En?'Loss qty':'损耗量',__a75En?'Loss rate (%)':'损耗率(%)',__a75En?'Loss amount':'损耗金额',__a75En?'Unit price':'单价']].concat(list.map(function(o){return [o.name,String(o.q),String(o.l),o.r.toFixed(2),o.amt.toFixed(2),String(o.pr)];}));
-list.forEach(function(o){rows+='<tr><td>'+__e75(o.name)+'</td><td>'+o.q+'</td><td>'+o.l+'</td><td>'+o.r.toFixed(2)+'%</td><td>'+o.amt.toFixed(2)+'</td></tr>';});
-var rate=tq>0?tl/tq*100:0;
-const __g2='<p>品类数：<strong>'+n+'</strong></p>'+
+__a75Rows=[[__a75En?'Category':'品类',__a75En?'Inbound qty':'入库量',__a75En?'Loss qty':'损耗量',__a75En?'Loss rate (%)':'损耗率',__a75En?'Loss amount':'损耗金额',__a75En?'Unit price (weighted)':'单价(加权)']].concat(list.map(function(o){return [o.name,String(o.q),String(o.l),o.r.toFixed(2),o.amt.toFixed(2),o.pr.toFixed(4)];}));
+const __g2='<p>品类数：<strong>'+list.length+'</strong></p>'+
 '<p>入库合计：<strong>'+tq+'</strong>　损耗合计：<strong>'+tl+'</strong></p>'+
 '<p>综合损耗率：<strong style="color:var(--primary);">'+rate.toFixed(2)+'%</strong></p>'+
 '<p>损耗金额合计：<strong>'+tm.toFixed(2)+'</strong> 元</p>'+
 '<p>损耗率最高项：<strong>'+__e75(worst)+'</strong>（'+worstR.toFixed(2)+'%）</p>'+
 '<p>损耗金额最高项：<strong>'+__e75(wmk)+'</strong>（'+wmkV.toFixed(2)+' 元）</p>'+
-'<table><thead><tr><th>品类</th><th>入库量</th><th>损耗量</th><th>损耗率</th><th>损耗金额（元）</th></tr></thead><tbody>'+rows+'</tbody></table>';document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+'<table><thead><tr><th>品类</th><th>入库量</th><th>损耗量</th><th>损耗率</th><th>损耗金额（元）</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+'<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">同类多条明细已合并为单一品类。综合损耗率默认各品类使用同一计量单位；若按件、公斤等不同单位混算，综合率不具备统一量纲，请分品类查看损耗率与金额。</p>';
+document.getElementById("res").innerHTML=__g2;
 }
 calc();function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
 </script>

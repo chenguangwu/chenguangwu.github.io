@@ -135,7 +135,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入生鲜商品品质参数，按行业标准判定新鲜度等级和货架期">Define cold-chain quality-control mechanisms across process, standards, and temperature checks.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">新鲜度综合得分 = 外观（0 至 3）+ 气味（0 至 3）+ 质地（0 至 3）− 温度与时间惩罚项；温度每高于适宜贮藏温度 5 ℃ 惩罚 1 分；剩余货架期 = 基准货架期 × 得分系数 ×（1 − 已存放时间 ÷ 基准货架期），温度高于 10 ℃ 时按冷藏品加速衰减再乘 0.5；综合得分不低于 7 为新鲜、4 至 6 为次鲜、低于 4 为不新鲜须下架。</div>
+      <div class="formula-eq">演示评分（非食品安全标准）：外观、气味、质地各 0–10 分，温度分按品类上限计算，综合均分=(外观+气味+质地+温度分)÷4；外观/气味/质地任一项低于4分时按本页规则直接判不合格（单项否决），否则均分≥8 一级、≥6 二级、≥4 三级、<4 不合格。剩余货架期=基准货架期×温度系数×(1−已存放时间÷基准货架期)，仅作演示估算；不能替代检验与验收。</div>
   
 </div>
 
@@ -238,9 +238,12 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var tl={'vegetable':2,'fruit':5,'meat':2,'seafood':0}[ft];
   var ms={'vegetable':72,'fruit':168,'meat':48,'seafood':24}[ft];
   var ts=t<=tl?10:t<=tl+4?5:2;
+  if([ap,od,tx].some(function(v){return !isFinite(v)||v<0||v>10;})||!isFinite(t)||t<-50||t>100||!isFinite(h)||h<0){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请输入有效的外观/气味/质地评分（0–10）及温度、存放时间；本页不按默认值替代。</p>';return;}
   var avg=(ap+od+tx+ts)/4;
-  var grade=avg>=8?'一级（新鲜）':avg>=6?'二级（较新鲜）':avg>=4?'三级（一般）':'不合格（变质风险）';
-  var color=avg>=6?'var(--success)':avg>=4?'var(--warning)':'var(--danger)';
+  var lowItems=[];if(ap<4)lowItems.push('外观');if(od<4)lowItems.push('气味');if(tx<4)lowItems.push('质地');
+  var veto=lowItems.length>0;
+  var grade=veto?'不合格（单项低于4分）':avg>=8?'一级（新鲜）':avg>=6?'二级（较新鲜）':avg>=4?'三级（一般）':'不合格（变质风险）';
+  var color=veto||avg<4?'var(--danger)':avg>=6?'var(--success)':'var(--warning)';
   var tf=t<=tl?1:t<=tl+4?0.8:0.3;
   var rs=Math.max(0,Math.round((ms-h)*tf));
   var html='<p>生鲜品类：'+ftName+'</p><p>品控标准：GB/T 31081</p>';
@@ -248,7 +251,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   html+='<p>综合评分：<strong style="font-size:22px;color:'+color+';">'+avg.toFixed(1)+'/10</strong></p>';
   html+='<p>新鲜度等级：<strong style="color:'+color+';">'+grade+'</strong></p>';
   html+='<p>预估剩余货架期：'+rs+'小时</p>';
-  html+='<div class="tip-box '+(avg>=6?'tip-success':avg>=4?'tip-warn':'tip-error')+'" style="margin-top:8px;">'+(avg>=6?'品质良好。':avg>=4?'品质下降，建议尽快销售。':'存在变质风险，建议下架。')+'</div>';
+  html+='<div class="tip-box '+(veto||avg<4?'tip-error':avg>=6?'tip-success':'tip-warn')+'" style="margin-top:8px;">'+(veto?('单项低于4分（'+lowItems.join('、')+'），按本页演示规则判不合格；请单独复核并依食品安全流程处理，本页不能替代检验。'):(avg>=6?'品质良好（演示评分）。':avg>=4?'品质下降，建议尽快销售（演示评分）。':'存在变质风险，建议下架（演示评分）。'))+'</div>';
   const __g1=html;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyReport(){ToolBox.copyText(document.getElementById('res').innerText, i18nText('msg195'));}
