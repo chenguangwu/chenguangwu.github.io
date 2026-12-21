@@ -492,8 +492,71 @@ const CASES = [
 }
 ,
 {
+  "slug": "electronics/capacitor-calculator",
+  "inputs": {"list": "<img src=x onerror=alert(1)>,100"},
+  "clicks": ["var _eo=ToolBox.escHtml;ToolBox.escHtml=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');};calc();ToolBox.escHtml=_eo;var t=String(document.getElementById('result').innerHTML);var ok=t.indexOf('<img')<0&&t.indexOf('&lt;img')>=0;document.getElementById('__tbProbe').textContent='CC5 '+(ok?'OK':'BAD:'+t.slice(0,100));"],
+  "expect": ["CC5 OK"],
+  "ref": "电容列表错误提示必须转义非法项原文；旧实现把用户输入直接拼入 innerHTML，存在注入风险。"
+},
+{
+  "slug": "electronics/capacitor-calculator",
+  "inputs": {"list": "100,abc,220"},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/electronics/capacitor-calculator.html','utf8');var ok=h.indexOf('ToolBox.escHtml(String(b.raw))')>=0;document.getElementById('__tbProbe').textContent='CC6 '+(ok?'OK':'BAD');"],
+  "expect": ["CC6 OK"],
+  "ref": "源码守卫：capacitor-calculator 的 listErrHtml 必须对非法项原文做 HTML 转义。"
+},
+{
+  "slug": "electronics/resistor-calculator",
+  "inputs": {},
+  "clicks": ["switchResMode('divider');document.getElementById('vin').value='0';document.getElementById('r1').value='1000';document.getElementById('r2').value='2000';calc();var t1=String(document.getElementById('result').innerHTML);var ok1=t1.indexOf('0.000 V')>=0&&t1.indexOf('66.7%')>=0&&__resInvalid===false;document.getElementById('vin').value='-1';calc();var t2=String(document.getElementById('result').innerHTML);var ok2=t2.indexOf('不小于 0')>=0&&t2.indexOf('0.000 V')<0&&__resInvalid===true;document.getElementById('__tbProbe').textContent='RC9 '+((ok1&&ok2)?'OK':'BAD ok1='+ok1+' ok2='+ok2+' t2='+t2.slice(0,80));"],
+  "expect": ["RC9 OK"],
+  "ref": "分压输入 0 V 是合法计算（Vout=0.000 V、分压比 66.7%）；旧实现用 readPositive 拒绝 0。负电压仍应判无效并清除旧值。"
+},
+{
+  "slug": "electronics/crystal-divider",
+  "inputs": {"xtal3": "24.5", "target": "10"},
+  "clicks": ["setMode('rev');calc();var ex=String(document.getElementById('extraInfo').innerHTML);var ok=ex.indexOf('>3（误差18.33%）')>=0&&ex.indexOf('>2（误差18.33%）')<0;document.getElementById('__tbProbe').textContent='XD5 '+(ok?'OK':'BAD:'+ex.slice(0,180));"],
+  "expect": ["XD5 OK"],
+  "ref": "反推推荐 N=3 时，明细卡片的整数分频 N 必须显示被选中的 3（18.33%）；旧实现仍按 Math.round 显示 2，与推荐方案矛盾。"
+},
+{
+  "slug": "electronics/crystal-divider",
+  "inputs": {"xtal1": "", "divider1": "2"},
+  "clicks": ["calc();var ex=String(document.getElementById('extraInfo').innerHTML);var v=String(document.getElementById('freqVal').textContent);var l=String(document.getElementById('freqLbl').textContent);var ok=ex===''&&v==='—'&&l.indexOf('有效晶振频率')>=0;document.getElementById('__tbProbe').textContent='XD6 '+(ok?'OK':'BAD ex='+ex.slice(0,40)+' v='+v+' l='+l);"],
+  "expect": ["XD6 OK"],
+  "ref": "分频模式晶振频率为空/0 时必须报有效频率并清空附加区；旧实现未校验 x，会显示 0.000 Hz 和周期。"
+},
+{
   "slug": "electronics/smt-stencil",
-  "inputs": {"padW":"3.5","padL":"2.0","reduce":"10","pitch":"0.5","transfer":"0"},
+  "inputs": {"padW": "0.5", "padL": "2", "reduce": "10", "pitch": "0.5", "transfer": "70"},
+  "clicks": ["calc();var g=String(document.getElementById('gradeTip').innerHTML);var d=String(document.getElementById('dataGrid').innerHTML);var ok=g.indexOf('宽厚比 3.75')>=0&&d.indexOf('3.75')>=0;document.getElementById('__tbProbe').textContent='SMT3 '+(ok?'OK':'BAD g='+g.slice(0,100));"],
+  "expect": ["SMT3 OK"],
+  "ref": "矩形 0.5×2、厚 0.12、缩减 10%：宽厚比按短边 0.45/0.12=3.75（旧实现同为 3.75）；作为长宽互换对照基线。"
+},
+{
+  "slug": "electronics/smt-stencil",
+  "inputs": {"padW": "2", "padL": "0.5", "reduce": "10", "pitch": "0.5", "transfer": "70"},
+  "clicks": ["calc();var g=String(document.getElementById('gradeTip').innerHTML);var d=String(document.getElementById('dataGrid').innerHTML);var cap='';ToolBox.copyText=function(x){cap=String(x);};globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){}}};copyResult();__smtExport();var tb=String(document.getElementById('smtHiddenBody').innerHTML);var ok=g.indexOf('宽厚比 3.75')>=0&&d.indexOf('3.75')>=0&&cap.indexOf('宽厚比3.75')>=0&&tb.indexOf('<td>3.75</td>')>=0;document.getElementById('__tbProbe').textContent='SMT4 '+(ok?'OK':'BAD g='+g.slice(0,80)+' cap='+cap+' tb='+tb.slice(0,120));"],
+  "expect": ["SMT4 OK"],
+  "ref": "矩形 2×0.5 与 0.5×2 是同一物理开孔：宽厚比必须同为 3.75，且计算、复制、导出统一；旧实现用 apW/t 得 15.00。"
+},
+{
+  "slug": "electronics/smt-stencil",
+  "inputs": {"padW": "0", "padL": "2", "reduce": "10", "pitch": "0.5", "transfer": "70"},
+  "clicks": ["calc();var d1=String(document.getElementById('dataGrid').innerHTML);var v1=String(document.getElementById('viz').innerHTML);var copied=false,exported=false,toast='';ToolBox.copyText=function(){copied=true;};ToolBox.showToast=function(m){toast=String(m);};ToolBox.toast=function(m){toast=String(m);};globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){exported=true;}}};copyResult();__smtExport();var tb=String(document.getElementById('smtHiddenBody').innerHTML);var ok=d1.indexOf('宽度与长度')>=0&&v1===''&&!copied&&!exported&&toast.length>0&&tb==='';document.getElementById('__tbProbe').textContent='SMT5 '+(ok?'OK':'BAD d1='+d1.slice(0,80)+' copied='+copied+' exported='+exported+' toast='+toast+' tb='+tb.slice(0,30));"],
+  "expect": ["SMT5 OK"],
+  "ref": "焊盘宽为 0 时计算清空示意与评级，复制与导出使用同一校验并拒绝输出，不把无效参数或 NaN 写进表格。"
+},
+{
+  "slug": "electronics/smt-stencil",
+  "inputs": {"padW": "0.5", "padL": "2", "reduce": "", "pitch": "0.5", "transfer": "70"},
+  "clicks": ["calc();var d=String(document.getElementById('dataGrid').innerHTML);var v=String(document.getElementById('viz').innerHTML);var ok=d.indexOf('0–50')>=0&&v==='';document.getElementById('__tbProbe').textContent='SMT6 '+(ok?'OK':'BAD d='+d.slice(0,80)+' v='+v.slice(0,30));"],
+  "expect": ["SMT6 OK"],
+  "ref": "开孔缩减比例清空不得静默当作 0 计算；必须提示 0–50% 并清空旧示意。"
+},
+{
+  "slug": "electronics/smt-stencil",
+  "inputs": {"padW": "3.5", "padL": "2.0", "reduce": "10", "pitch": "0.5", "transfer": "0"},
   "expect": ["0.68040 mm³ 理论焊膏", "0.00000 mm³ 实际焊膏"],
   "ref": "焊膏转移率 0 合法：开孔 3.15×1.80 mm、面积 5.67 mm²、钢网 0.12 mm ⇒ 理论焊膏 0.68040 mm³，实际转移 0；旧实现 `||70` 会得到 0.47628 mm³。默认 70 不命中 0.00000。"
 }
