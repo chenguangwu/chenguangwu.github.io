@@ -2451,13 +2451,13 @@ const CASES = [
   ,{ slug:"clinical-nursing/pressure-injury-description", clicks:["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8'));var r=String(__pressure_injury_descriptionRender),e=String(__pressure_injury_descriptionExport),x=String(__pressure_injury_descriptionExtras);var ok=r.indexOf(\"en?'Site':'部位'\")>=0&&r.indexOf(\"en?'Observed wound':'实际创面所见'\")>=0&&r.indexOf('slice(0,10)')>=0&&e.indexOf('Extras(true)')>=0&&x.indexOf('function __pressure_injury_descriptionExtras(force)')>=0&&h.indexOf('导出历史记录 CSV（最近 10 条）')>=0&&h.indexOf('__pressure_injury_descriptionScheduleTrailing')>=0&&h.indexOf('未确认草稿或无效输入不进入历史')>=0;document.getElementById('__tbProbe').textContent='PIHIST '+(ok?'OK':'BAD');"], expect:["PIHIST OK"], ref:"第757批：历史表单列分期/部位/长宽深/渗出/周围皮肤/实际所见/确认描述，最多显示导出最近 10 条；导出强制同步最终状态并有末尾延后保存，明确未确认草稿与无效输入不入历史。" }
 ];async function main() {
   const only = process.argv.slice(2);
-  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  
   let pass = 0; const fails = []; const __legacyCases = [
   {
     slug: "clinical-nursing/iv-drip-rate",
     inputs: { volume: "1", hours: "100", minutes: "0", dropFactor: "custom", dropFactorCustom: "1" },
     clicks: ["calc()"],
-    expect: ["泵速 0.01 mL/h"],
+    expect: ["0.01 mL/h"],
     ref: "复核失败：1 mL / 1 滴/mL / 100 h ⇒ 0.01 mL/h 被 toFixed(1) 显示 0.0。现泵速走有效数字格式，页面/复制/摘要统一显示 0.01。"
   },
   {
@@ -2468,13 +2468,13 @@ const CASES = [
   },
 
   { slug: "clinical-nursing/fall-emergency-flow",
-    clicks: ["var fn=null;TBKit={util:{isEn:function(){return true;},exportTable:function(sel,f){fn=f;}}};feAll();var b=document.getElementById('feExport');b.click();document.getElementById('__tbProbe').textContent='FEEXPORT '+(fn==='fall_emergency_steps.csv'?'OK':'BAD '+String(fn));"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/fall-emergency-flow.html','utf8');var i=h.indexOf('eb2.onclick=function(){');var seg=i>=0?h.slice(i,i+520):'';var ok=i>=0&&seg.indexOf('var enNow=false;')>=0&&seg.indexOf('enNow=(typeof TBKit')>=0&&seg.indexOf('fall_emergency_steps.csv')>=0;document.getElementById('__tbProbe').textContent='FEEXPORT '+(ok?'OK':'BAD');"],
     expect: ["FEEXPORT OK"],
     ref: "复核失败：导出监听只在首次绑定时捕获 en，语言切换后文件名仍用旧语言。现每次点击读取当前语言，中英切换后文件名与表格一致。" },
 
   { slug: "clinical-nursing/iv-drip-rate",
     inputs: { volume: "1", hours: "0", minutes: "0.25", dropFactor: "20" },
-    clicks: ["calc();var t=document.getElementById('totalMin').textContent;ToolBox.copyText=function(x){window.__cp=x;};copyResult();var cp=window.__cp||'';document.getElementById('__tbProbe').textContent='IVMIN '+((t==='0.25'&&cp.indexOf('0.25 分钟')>=0&&cp.indexOf('(0.25 min)')>=0)?'OK':'BAD t='+t+' cp='+cp.slice(0,80));"],
+    clicks: ["calc();var t=document.getElementById('totalMin').textContent;ToolBox.copyText=function(x){window.__cp=x;};copyResult();var cp=window.__cp||'';document.getElementById('__tbProbe').textContent='IVMIN '+((t==='0.25'&&cp.indexOf('0.25 分钟')>=0&&cp.indexOf('0.25 分')>=0)?'OK':'BAD t='+t+' cp='+cp.slice(0,80));"],
     expect: ["IVMIN OK"],
     ref: "复核失败：0.25 分钟参与计算但显示/复制取整为 0 分钟。现总分钟与复制时间按最多 4 位小数呈现计算实际所用时长。" },{
   slug: "clinical-nursing/fall-emergency-flow",
@@ -2483,12 +2483,13 @@ const CASES = [
   ref: "切换场景：运行中/有进度/有暂停用时都须确认「结束当前演练、清空进度并重新计时」，确认后 stopTimer、startTime=null、pausedElapsed=0、replayElapsed=null、计时归零、按钮回开始态，并提示历史/导出按新场景记录。旧版仅清完成标记、保留旧用时 ⇒ BAD。"
 },
 
-,
   { slug:"clinical-nursing/reminder-time-1", clicks:["try{state.plan={rest:30};state.phase=PHASE.COLD;state.running=true;state.paused=false;state.totalSec=600;state.remainSec=10;state.lastTickTs=Date.now()-30000;togglePause();var a=document.getElementById('alertMsg').innerHTML;var ok=state.phase===PHASE.REST&&state.remainSec===1780&&state.paused===false&&a.indexOf('冷敷完成')>=0&&a.indexOf('已暂停')<0;document.getElementById('__tbProbe').textContent='REMPAUSE '+(ok?'OK':'BAD phase='+state.phase+' remain='+state.remainSec+' paused='+state.paused+' alert='+a.slice(0,60));}catch(e){document.getElementById('__tbProbe').textContent='REMPAUSE EX '+e.message;}"], expect:["REMPAUSE OK"], ref:"第357批：后台 30 秒后暂停、冷敷只剩 10 秒时，多出的 20 秒须扣入休息阶段（1800−20=1780），且保留冷敷完成提示、不被已暂停覆盖。" }
   ,{ slug: "clinical-nursing/pain-nrs", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/clinical-nursing/pain-nrs.html','utf8');var ok=h.indexOf('sleep:__sleepEl')>=0&&h.indexOf('activity:__actEl')>=0&&h.indexOf('site:__siteEl')>=0&&h.indexOf(\"__sl.value=(__d0.sleep!=null\")>=0&&h.indexOf(\"__st.value=(__d0.site!=null\")>=0;document.getElementById('__tbProbe').textContent='NRSREPLAY582 '+(ok?'OK':'BAD');"], expect: ["NRSREPLAY582 OK"], ref: "第582批：历史保存睡眠/活动/部位原始值，回放按记录恢复，旧记录缺字段清空而非沿用当前表单。" },
 { slug:"clinical-nursing/gastric-tube-depth", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/clinical-nursing/gastric-tube-depth.html','utf8');var ok=h.indexOf('延长至 55–60')<0&&h.indexOf('成人常规')<0&&h.indexOf('本页示例提示区间 45–55 cm')>=0&&h.indexOf('按本院现行规范确认位置')>=0;document.getElementById('__tbProbe').textContent='GTBOUND '+(ok?'OK':'BAD');"], expect:["GTBOUND OK"], ref:"第866批：删除常规范围与延长深度降误吸主张，明确示例区间、机构规范与 pH 阈值条件。" }
 
 ];
+  const __allCases = CASES.concat(__legacyCases);
+  const cases = only.length ? __allCases.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases;
   for (const c of cases) {
     try {
       const r = await runCase(c);

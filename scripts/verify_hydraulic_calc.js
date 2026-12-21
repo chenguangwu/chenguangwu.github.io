@@ -1626,7 +1626,7 @@ const CASES = [
 // ---------------------------------------------------------------- main
 async function main() {
   const only = process.argv.slice(2);
-  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  
   let pass = 0; const fails = []; const __legacyCases = [
   { slug: "hydraulic/continuity-pipe",
     inputs: { A1:"0.2", v1:"1", A2:"0.1" },
@@ -1634,6 +1634,8 @@ async function main() {
     expect: ["CNTPEMPTY OK"],
     ref: "复核失败：图表只校验 A1/v1，空出口面积仍绘制。现图表在绘制前读取 A1/v1/A2 原文并校验非空、有限、面积>0，任一无效即清空曲线。" },
 ];
+  const __allCases = CASES.concat(__legacyCases);
+  const cases = only.length ? __allCases.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases;
   for (const c of cases) {
     try {
       const r = await runCase(c);

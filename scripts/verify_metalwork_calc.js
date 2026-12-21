@@ -964,13 +964,15 @@ const CASES = [
 
 async function main() {
   const only = process.argv.slice(2);
-  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  
   let pass = 0; const fails = []; const __legacyCases = [
   { slug: "metalwork/tangxue-tangdao-tanggan-jingdu-kongzhi",
     clicks: ["document.getElementById('v0').value='50';document.getElementById('v1').value='7.0000000000000001';calc();"],
     expect: ["IT 等级需为 5–10 的整数。"],
     ref: "复核失败：7.0000000000000001 经 parseFloat 舍入为 7 后通过 Number.isInteger。现按原始输入 ^[0-9]+$ 严格校验等级。" },
 ];
+  const __allCases = CASES.concat(__legacyCases);
+  const cases = only.length ? __allCases.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases;
   for (const c of cases) {
     try {
       const r = await runCase(c);

@@ -151,7 +151,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">重力 W = 质量 m × 重力加速度 g；标准重力 g = 9.80665 m/s²，工程常用 9.81 m/s²；千克力换算 W(kgf) = W(N) ÷ 9.80665；月球表面重力约为地球的 1÷6、火星约为地球的 38%。</div>
+      <div class="formula-eq">重力 W = 质量 m × 重力加速度 g；标准重力 g_n = 9.80665 m/s²（工程近似常取 9.81 m/s²）；千克力统一按标准重力换算 W(kgf) = W(N) ÷ 9.80665。m 与 g 均须为有限非负数（g=0 表示失重参考系，此时 W=0 且“相对当前重力”倍数为 N/A）。天体表面重力为近似参考值（随纬度、海拔、自转等变化），月球约 1.62 m/s²、火星约 3.71 m/s²，仅用于比较，不代表当地精确测量值。</div>
       <p class="formula-desc">物体所受地球引力。</p>
     </div>
 
@@ -319,17 +319,30 @@ function __tbInputGuardCore(_ids,_labels){
 function __tbClear(ids){for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e)e.innerHTML='';}}
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+var __WF_G0=9.80665;
+function __wfEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+function __wfMsg(zh,en){return __wfEn()?en:zh;}
+function __wfState(){
+  var en=__wfEn(),ids=['m','g'],labels=en?['Mass m (kg)','Gravitational acceleration g (m/s²)']:['质量 m (kg)','重力加速度 g (m/s²)'];
+  for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var raw=el?String(el.value==null?'':el.value).trim():'';if(raw===''||isNaN(parseFloat(raw))){return {ok:false,en:en,msg:en?('Please enter '+labels[i]+'.'):('请填写「'+labels[i]+'」后再计算。')};}}
+  var m=parseFloat(document.getElementById('m').value),g=parseFloat(document.getElementById('g').value);
+  if(!isFinite(m)||!isFinite(g))return {ok:false,en:en,msg:en?'Mass and gravitational acceleration must be finite numbers.':'质量与重力加速度须为有限数值。'};
+  if(m<0||g<0)return {ok:false,en:en,msg:en?'Mass m and gravitational acceleration g cannot be negative.':'质量 m 与重力加速度 g 不能为负值。'};
+  return {ok:true,en:en,m:m,g:g};
+}
+function __wfClearAll(){__tbClear(['weight_forceTable','weight_forcePlanets','weight_forceChart','weight_forceDiff']);}
 function calcTool(){
-            var __ig=__tbInputGuard(['m','g'],['质量 m (kg)','重力加速度 g (m/s²)']);if(__ig){__tbClear(['weight_forceTable','weight_forcePlanets','weight_forceChart']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
-            const m = num('m'), g = num('g');
-            const __g1=dataGrid([
-                [(m * g).toFixed(2), '重力 W (N)'],
-                [(m * g / 9.81).toFixed(2), 'W (kgf)'],
-                [(m*1.62).toFixed(2), '月球表面重力 (N)'],
-                [(m*3.71).toFixed(2), '火星表面重力 (N)'],
-                [(m*g/9.80665).toFixed(3), '重力 W (kgf 标准重力)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+  var st=__wfState(),en=st.en;window.__wfState=st;
+  if(!st.ok){__wfClearAll();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+st.msg+'</p>');return;}
+  var m=st.m,g=st.g,W=m*g;
+  var __g1=dataGrid([
+    [W.toFixed(2), en?'Weight W (N)':'重力 W (N)'],
+    [(W/__WF_G0).toFixed(2), en?'W (kgf, standard gravity 9.80665 m/s²)':'W (kgf，标准重力 9.80665 m/s²)'],
+    [(m*1.62).toFixed(2), en?'Approx. weight on Moon surface (N)':'月球表面重力（近似，N）'],
+    [(m*3.71).toFixed(2), en?'Approx. weight on Mars surface (N)':'火星表面重力（近似，N）']
+  ]);
+  ToolBox.setResult('result',__g1);
+}
 function resetForm(){document.getElementById('m').value = '70';
       document.getElementById('g').value = '9.8';
       calcTool();}
@@ -339,17 +352,16 @@ function __weight_forceNum(id){var e=document.getElementById(id);var v=e?parseFl
 function __weight_forceExtras(){
     function __weight_forceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var m = num('m'), g = num('g');
-    if (!isFinite(__weight_forceNum('m')) || !isFinite(__weight_forceNum('g'))) return;
-    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+    var st=window.__wfState||__wfState();
+    if(!st.ok)return;
+    var m=st.m,g=st.g,en=st.en,W=m*g,na=en?'N/A':'不适用';
     TBKit.matrix.table('#weight_forceTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['重力 W (N)', (m * g).toFixed(2)],
-            ['W (kgf)', (m * g / 9.81).toFixed(2)],
-            ['月球表面重力 (N)', (m*1.62).toFixed(2)],
-            ['火星表面重力 (N)', (m*3.71).toFixed(2)],
-            ['重力 W (kgf 标准重力)', (m*g/9.80665).toFixed(3)],
+            [en?'Weight W (N)':'重力 W (N)', W.toFixed(2)],
+            [en?'W (kgf, standard gravity 9.80665 m/s²)':'W (kgf，标准重力 9.80665 m/s²)', (W/__WF_G0).toFixed(2)],
+            [en?'Approx. weight on Moon surface (N)':'月球表面重力（近似，N）', (m*1.62).toFixed(2)],
+            [en?'Approx. weight on Mars surface (N)':'火星表面重力（近似，N）', (m*3.71).toFixed(2)],
         ]
     });
     var __wfPlanets=[
@@ -360,12 +372,13 @@ function __weight_forceExtras(){
     var __wfRows=__wfPlanets.map(function(p){
       var W=m*p[2];
       var cmp;
-      if(Math.abs(p[2]-g)/Math.max(g,1e-9)<0.005) cmp=en?'◀ current gravity':'◀ 当前重力';
-      else cmp=en?('×'+(p[2]/Math.max(g,1e-9)).toFixed(3)+' of current'):('×'+(p[2]/Math.max(g,1e-9)).toFixed(3)+' 当前');
+      if(g===0) cmp=na;
+      else if(Math.abs(p[2]-g)/g<0.005) cmp=en?'◀ current gravity':'◀ 当前重力';
+      else cmp=en?('×'+(p[2]/g).toFixed(3)+' of current'):('×'+(p[2]/g).toFixed(3)+' 当前');
       return [en?p[1]:p[0], p[2], W.toFixed(2), cmp];
     });
     TBKit.matrix.table('#weight_forcePlanets',{
-        head: en?['Body','Surface gravity (m/s²)','Weight of same mass (N)','vs current']:['天体','表面重力 (m/s²)','同质量重量 (N)','与当前对比'],
+        head: en?['Body','Approx. surface gravity (m/s²)','Weight of same mass (N)','vs current']:['天体','表面重力（近似，m/s²）','同质量重量 (N)','与当前对比'],
         rows: __wfRows
     });
     TBKit.chart.bar('#weight_forceChart',{

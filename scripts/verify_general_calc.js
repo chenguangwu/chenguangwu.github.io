@@ -4273,27 +4273,29 @@ const CASES = [
 // ---------------------------------------------------------------- main
 async function main() {
   const only = process.argv.slice(2);
-  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  
   let pass = 0; const fails = []; const __legacyCases = [
   { slug: "general/zhiliangyanshouchouyang",
-    clicks: ["calc();document.getElementById('v1').value='5000';calc();var has=lastResult!=='';document.getElementById('v1').value='50';calc();document.getElementById('__tbProbe').textContent='QACLEAR '+((!has&&lastResult==='')?'OK':'BAD has='+has+' last='+lastResult);"],
+    clicks: ["calc();var ok1=lastResult!=='';document.getElementById('v1').value='5000';calc();var ok2=lastResult===''&&document.getElementById('res').innerHTML.indexOf('样本数 n 不能大于批量 N')>=0;document.getElementById('v1').value='80';document.getElementById('v2').value='80';calc();var ok3=lastResult===''&&document.getElementById('res').innerHTML.indexOf('合格判定数 Ac 应小于样本数 n')>=0;document.getElementById('v2').value='2';document.getElementById('v3').value='81';calc();var ok4=lastResult===''&&document.getElementById('res').innerHTML.indexOf('发现不合格品数 d 不能大于样本数 n')>=0;document.getElementById('v3').value='1';calc();var ok5=lastResult!=='';document.getElementById('__tbProbe').textContent='QACLEAR '+((ok1&&ok2&&ok3&&ok4&&ok5)?'OK':'BAD '+[ok1,ok2,ok3,ok4,ok5].join(','));"],
     expect: ["QACLEAR OK"],
     ref: "复核失败：n>N/Ac>=n/d>n 三个关系错误分支只提示不清复制缓存。现所有关系错误统一 lastResult=''；有效结果后触发关系错误不能再复制旧结论。" },
 
   { slug: "general/detector-118",
     inputs: { v1:"100", v2:"100", v3:"24.8", v4:"4" },
-    clicks: ["calc();var t=document.getElementById('res').innerText;document.getElementById('__tbProbe').textContent='QAEDGE '+((t.indexOf('74.96分')>=0&&t.indexOf('D级')>=0&&t.indexOf('原始总分 74.96')>=0)?'OK':'BAD '+t.slice(0,120));"],
+    clicks: ["calc();var t=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='QAEDGE '+((t.indexOf('74.96分')>=0&&t.indexOf('D级')>=0&&t.indexOf('原始总分 74.96')>=0)?'OK':'BAD '+t.slice(0,120));"],
     expect: ["QAEDGE OK"],
     ref: "复核失败：原始 74.96 显示 75.0 却判 D。现距 60/75/85/95 阈值不足 0.05 时改用最多 6 位小数显示原始分并注明按未舍入值分级，边界可区分。" },
   {
     slug: "general/color-temp-2",
     inputs: { area: "10", lamp: "800", scene: "kitchen" },
-    clicks: ["calc();var t=document.getElementById('result').innerText;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/general/color-temp-2.html','utf8');var ok=t.indexOf('中性白')>=0&&src.indexOf('阅读/办公场景推荐中性白、其余场景推荐暖光')<0&&src.indexOf('按所选场景的推荐色温')>=0;document.getElementById('__tbProbe').textContent='CTEQ '+((ok)?'OK':'BAD');"],
+    clicks: ["calc();var t=document.getElementById('res').innerHTML;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/general/color-temp-2.html','utf8');var ok=t.indexOf('中性白')>=0&&src.indexOf('阅读/办公场景推荐中性白、其余场景推荐暖光')<0&&src.indexOf('按所选场景的推荐色温')>=0;document.getElementById('__tbProbe').textContent='CTEQ '+((ok)?'OK':'BAD');"],
     expect: ["CTEQ OK"],
     ref: "厨房预设 4000K 的结果为中性白；公式说明必须按所选色温统一判据，不得再写「阅读/办公中性白、其余暖光」与结果矛盾。默认卧室不命中中性白。"
   },
 
 ];
+  const __allCases = CASES.concat(__legacyCases);
+  const cases = only.length ? __allCases.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases;
   for (const c of cases) {
     try {
       const r = await runCase(c);

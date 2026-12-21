@@ -5695,11 +5695,11 @@ const CASES = [
 // ---------------------------------------------------------------- main
 async function main() {
   const only = process.argv.slice(2);
-  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  
   let pass = 0; const fails = []; const __legacyCases = [
   { slug: "life/stats-13",
     inputs: {},
-    clicks: ["TBKit.history.clear();document.getElementById('roster').value='张三,2\n李四,1';document.getElementById('saveRoster').checked=false;calc();__stats_13_last=0;__stats_13Extras();var a=TBKit.history.last()||{};document.getElementById('saveRoster').checked=true;calc();__stats_13_last=0;__stats_13Extras();var b=TBKit.history.last()||{};document.getElementById('__tbProbe').textContent='ROSTER '+((String(a.roster||'').indexOf('张三')<0&&String(a.roster||'').indexOf('未保存名单')>=0&&String(b.roster||'').indexOf('张三,2')>=0)?'OK':'BAD a='+(a.roster||'')+' b='+(b.roster||''));"],
+    clicks: ["var __hist=[];globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},matrix:{table:function(){}},history:{clear:function(){__hist=[];},last:function(){return __hist[__hist.length-1]||null;},record:function(r){__hist.push(r);},list:function(){return __hist;}}};var __oq=document.querySelectorAll;document.querySelectorAll=function(){return [document.getElementById('roster'),document.getElementById('price'),document.getElementById('saveRoster')];};TBKit.history.clear();document.getElementById('roster').value='张三,2'+String.fromCharCode(10)+'李四,1';document.getElementById('saveRoster').checked=false;calc();var __r0=document.getElementById('res');__r0.textContent=__r0.innerHTML.replace(/<[^>]+>/g,' ');__stats_13_last=0;__stats_13Extras();var a=TBKit.history.last()||{};document.getElementById('saveRoster').checked=true;calc();var __r1=document.getElementById('res');__r1.textContent=__r1.innerHTML.replace(/<[^>]+>/g,' ');__stats_13_last=0;__stats_13Extras();var b=TBKit.history.last()||{};document.querySelectorAll=__oq;document.getElementById('__tbProbe').textContent='ROSTER '+((String(a.roster||'').indexOf('张三')<0&&String(a.roster||'').indexOf('未保存名单')>=0&&String(b.roster||'').indexOf('张三,2')>=0)?'OK':'BAD a='+(a.roster||'')+' b='+(b.roster||''));"],
     expect: ["ROSTER OK"],
     ref: "复核失败：含名单快照直接进入本地历史。现默认关闭保存，历史以“未保存名单”替代姓名；显式勾选才保存原始名单，另有清除本地历史按钮。" }
 
@@ -5707,7 +5707,7 @@ async function main() {
 {
   "slug": "life/cycle-pruning-lawn",
   "clicks": [
-    "var mk=function(cl,start,freq){lawnClimate=cl;return {id:9,name:'t',type:'cool',start:start,cycles:{mow:freq,fertilize:freq}};};\nlawnClimate='north';var a=fmtDate(getNextDate(mk('north','2026-11-25',10),'mow'));\nvar b=fmtDate(getNextDate(mk('north','2026-11-20',10),'mow'));\nvar c=fmtDate(getNextDate(mk('south','2026-05-25',10),'mow'));\nvar d=fmtDate(getNextDate(mk('tropical','2026-05-25',10),'mow'));\nvar e=fmtDate(getNextDate(mk('north','2026-12-20',10),'fertilize'));\nvar water=fmtDate(getNextDate(mk('north','2026-11-25',10),'water'));\nlawnClimate='north';\nvar ok=a==='2027-03-01'&&b==='2026-11-30'&&c==='2026-09-01'&&d==='2026-06-04'&&e==='2027-03-01'&&water==='2026-12-05';\ndocument.getElementById('__tbProbe').textContent='LAWNDORM '+(ok?'OK':'BAD '+[a,b,c,d,e,water].join(','));"
+    "var mk=function(cl,start,freq){lawnClimate=cl;return {id:9,name:'t',type:'cool',start:start,cycles:{mow:freq,fertilize:freq,water:freq}};};\nlawnClimate='north';var a=fmtDate(getNextDate(mk('north','2026-11-25',10),'mow'));\nvar b=fmtDate(getNextDate(mk('north','2026-11-20',10),'mow'));\nvar c=fmtDate(getNextDate(mk('south','2026-05-25',10),'mow'));\nvar d=fmtDate(getNextDate(mk('tropical','2026-05-25',10),'mow'));\nvar e=fmtDate(getNextDate(mk('north','2026-12-20',10),'fertilize'));\nvar water=fmtDate(getNextDate(mk('north','2026-11-25',10),'water'));\nlawnClimate='north';\nvar ok=a==='2027-03-01'&&b==='2026-11-30'&&c==='2026-09-01'&&d==='2026-06-04'&&e==='2027-03-01'&&water==='2026-12-05';\ndocument.getElementById('__tbProbe').textContent='LAWNDORM '+(ok?'OK':'BAD '+[a,b,c,d,e,water].join(','));"
   ],
   "expect": [
     "LAWNDORM OK"
@@ -5718,7 +5718,7 @@ async function main() {
 {
   "slug": "life/countdown",
   "clicks": [
-    "var oldTZ=process.env.TZ; process.env.TZ='America/New_York';\nvar c=__cdCandidates(2027,10,7,1,30);\nvar d1=__cdCandidateOffsets?['':'']; var offs=c.map(function(t){return new Date(t).getTimezoneOffset();});\nvar ok1=c.length===2&&offs[0]===240&&offs[1]===300&&(c[1]-c[0])===3600000;\nvar ne=__cdCandidates(2027,2,14,2,30);\nprocess.env.TZ=oldTZ;\ndocument.getElementById('__tbProbe').textContent='CDDST '+(ok1&&ne.length===0?'OK':'BAD '+c.length+':'+offs.join(',')+':'+ne.length);"
+    "var oldTZ=process.env.TZ; process.env.TZ='America/New_York';\nvar c=__cdCandidates(2027,10,7,1,30);\nvar offs=c.map(function(t){return new Date(t).getTimezoneOffset();});\nvar ok1=c.length===2&&offs[0]===240&&offs[1]===300&&(c[1]-c[0])===3600000;\nvar ne=__cdCandidates(2027,2,14,2,30);\nprocess.env.TZ=oldTZ;\ndocument.getElementById('__tbProbe').textContent='CDDST '+(ok1&&ne.length===0?'OK':'BAD '+c.length+':'+offs.join(',')+':'+ne.length);"
   ],
   "expect": [
     "CDDST OK"
@@ -5726,6 +5726,8 @@ async function main() {
   "ref": "卡「倒计时-重复时刻和明细图表快照口径未说明」：America/New_York 2027-11-07 01:30 回拨重复时刻识别出两个候选（UTC-4 / UTC-5，相差 1 小时），不存在时刻 2027-03-14 02:30 返回空候选。"
 }
 ];
+  const __allCases = CASES.concat(__legacyCases);
+  const cases = only.length ? __allCases.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases;
   for (const c of cases) {
     try {
       const r = await runCase(c);

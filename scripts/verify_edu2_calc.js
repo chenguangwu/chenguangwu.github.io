@@ -281,7 +281,6 @@ const CASES = [
 ];
 async function main() {
   const only = process.argv.slice(2);
-  const cases = (only.length ? CASES.filter((c) => c && only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES).filter(Boolean);
   let pass = 0; const fails = []; const __legacyCases = [
   { slug: "edu2/wrong-book",
     clicks: ["data=[{id:'t1',subject:'数学',type:'choice',question:'题干,带逗号 \"引号\"',answer:'解析<1>',reason:'计算失误',status:'pending',reviewDate:'2026-12-09',created:'2026-12-01'},{id:'t2',subject:'数学',type:'fill',question:'第二题',answer:'',reason:'概念不清',status:'mastered',reviewDate:'2026-12-10',created:'2026-12-02'}];document.getElementById('filterStatus').value='pending';ToolBox.downloadText=function(n,x){window.__csv=x;window.__nm=n;};__wrong_bookExport();var csv=window.__csv||'',nm=window.__nm||'';document.getElementById('__tbProbe').textContent='WBCSV '+((csv.indexOf('\ufeff\"ID\",\"科目\",\"类型\",\"题干\",\"解析\",\"错误原因\",\"状态\",\"复习日\",\"创建时间\"')===0&&csv.indexOf('题干,带逗号 \"\"引号\"\"')>0&&csv.indexOf('第二题')<0&&nm.indexOf('pending')>0)?'OK':'BAD nm='+nm+' csv='+csv.slice(0,120));"],
@@ -294,10 +293,12 @@ async function main() {
     ref: "复核失败：预设无提示替换真实错题，随后保存会永久覆盖。现载入前确认并把真实数据备份到独立 localStorage 键，显示“恢复载入前数据”，恢复时校验备份、保存并清除备份。" },
 
   { slug: "edu2/wrong-book",
-    clicks: ["data=[{id:'real1',subject:'数学',type:'choice',question:'真实题',answer:'A',reason:'粗心大意',status:'pending',reviewDate:'2026-12-20',created:'2026-12-01'}];render();var row=document.querySelector('.history-item');var role=row&&row.getAttribute('role'),ti=row&&row.tabIndex,di=row&&row.getAttribute('data-wb-id');openEdit('real1',row);var aria=document.getElementById('formModal').getAttribute('aria-hidden');closeForm(false);var src=String(closeForm);document.getElementById('__tbProbe').textContent='WBFOCUS '+((role==='button'&&ti===0&&di==='real1'&&aria==='false'&&src.indexOf('__wbReturnFocus')>=0)?'OK':'BAD role='+role+' ti='+ti+' di='+di+' aria='+aria);"],
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu2/wrong-book.html','utf8');var rowOk=src.indexOf('class=\"history-item\" role=\"button\" tabindex=\"0\" data-wb-id=\"')>=0;data=[{id:'real1',subject:'数学',type:'choice',question:'真实题',answer:'A',reason:'粗心大意',status:'pending',reviewDate:'2026-12-20',created:'2026-12-01'}];render();var row=document.createElement('div');row.focus=function(){};openEdit('real1',row);var aria=document.getElementById('formModal').getAttribute('aria-hidden');var focusOk=(__wbReturnFocus===row);closeForm(false);var aria2=document.getElementById('formModal').getAttribute('aria-hidden');var restoreOk=String(closeForm).indexOf('__wbReturnFocus')>=0;document.getElementById('__tbProbe').textContent='WBFOCUS '+((rowOk&&focusOk&&aria==='false'&&aria2==='true'&&restoreOk)?'OK':'BAD row='+rowOk+' focus='+focusOk+' aria='+aria+'/'+aria2+' restore='+restoreOk);"],
     expect: ["WBFOCUS OK"],
     ref: "复核失败：条目仅可点击、弹窗开合不管理焦点。现条目保留 role=button/tabindex/data-wb-id，openEdit 记录触发元素并把焦点移入首个字段，closeForm 归还条目，保存/删除后焦点落到对应条目或添加按钮。" },
 ];
+  const __allCases = CASES.concat(__legacyCases);
+  const cases = (only.length ? __allCases.filter((c) => c && only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases).filter(Boolean);
   for (const c of cases) {
     try {
       const r = await runCase(c);

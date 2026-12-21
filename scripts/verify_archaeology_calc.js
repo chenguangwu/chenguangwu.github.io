@@ -220,7 +220,7 @@ const CASES = [
   { slug: "archaeology/dating-method", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/archaeology/dating-method.html','utf8');var ok=h.indexOf('cb.checked=false')>=0&&h.indexOf('Sampling impact')>=0;__datingCompareNames=DATA.slice(0,4).map(function(d){return d.name;});__datingToggleCompare(DATA[4].name,true);ok=ok&&__datingCompareNames.length===4;document.getElementById('__tbProbe').textContent='DATECMP '+(ok?'OK':'BAD');"], expect: ["DATECMP OK"], ref: "复核失败：选满 4 项后第 5 个复选框仍显示选中且卡片无取样影响；改为回退勾选并补卡片字段。" }
 
 
-,{ slug:"archaeology/stratigraphic-matrix", inputs:{smUnits:"A\nB\nC",smRels:"A > B\nB > C\nC > A"}, clicks:['smRender();var m=String(document.getElementById("smMatrix").innerHTML),e=String(document.getElementById("smErrors").textContent);document.getElementById("__tbProbe").textContent="SMCYC "+((e.indexOf("循环")>=0&&m.indexOf("已暂停推导关系")>=0&&m.indexOf("⇢")<0&&m.indexOf("↑")>=0)?"OK":"BAD");'], expect:["SMCYC OK"], ref:"存在循环时暂停推导闭包，矩阵只显示直接关系，避免同时呈现互斥的上下层推导。" }
+,{ slug:"archaeology/stratigraphic-matrix", inputs:{}, clicks:['try{localStorage.removeItem("tb_stratigraphic_matrix_v1");}catch(e){}var nl=String.fromCharCode(10);document.getElementById("smUnits").value="A"+nl+"B"+nl+"C";document.getElementById("smRels").value="A > B"+nl+"B > C"+nl+"C > A";smRender();var m=String(document.getElementById("smMatrix").innerHTML),e=String(document.getElementById("smErrors").textContent);document.getElementById("__tbProbe").textContent="SMCYC "+((e.indexOf("循环")>=0&&m.indexOf("已暂停推导关系")>=0&&m.indexOf("⇢")<0&&m.indexOf("↑")>=0)?"OK":"BAD");'], expect:["SMCYC OK"], ref:"存在循环时暂停推导闭包，矩阵只显示直接关系，避免同时呈现互斥的上下层推导。" }
 ,{ slug:"archaeology/stratigraphic-matrix", inputs:{}, clicks:['var nl=String.fromCharCode(10);document.getElementById("smUnits").value="X"+nl+"Y";document.getElementById("smRels").value="X > Y";var oc=window.confirm;window.confirm=function(){return true;};smSample();var loaded=document.getElementById("smUnits").value;smUndoSample();window.confirm=oc;document.getElementById("__tbProbe").textContent="SMUNDO "+((loaded.indexOf("H1")>=0&&document.getElementById("smUnits").value==="X"+nl+"Y"&&document.getElementById("smRels").value==="X > Y")?"OK":"BAD");'], expect:["SMUNDO OK"], ref:"载入示例必须确认并保留原内容，撤销后原单位与关系完整恢复；旧实现直接覆盖且无撤销。" },{ slug:"archaeology/stratigraphic-matrix", inputs:{smUnits:"A\nB",smRels:"A > B\nBAD"}, clicks:['smRender();var before=document.getElementById("smRels").value;var msg="";alert=function(m){msg+=String(m);};var ret=smWriteRels();document.getElementById("__tbProbe").textContent="SMKEEP "+((ret===false&&before===document.getElementById("smRels").value&&msg.indexOf("不能重写原文")>=0)?"OK":"BAD");'], expect:["SMKEEP OK"], ref:"存在未解析关系行时禁止重写输入框，保留待修原文；旧实现用有效关系覆盖整框，静默删除错误行。" }
 ,{ slug:"archaeology/stratigraphic-matrix", inputs:{smUnits:"A\nB\nC",smRels:"A > B\nA > B\nB > C"}, clicks:['smRender();smWriteRels();var v=document.getElementById("smRels").value;var n=v.split(String.fromCharCode(10)).filter(function(x){return x==="A > B";}).length;document.getElementById("__tbProbe").textContent="SMDUP "+((n===2&&v.indexOf("B > C")>=0)?"OK":"BAD "+v);'], expect:["SMDUP OK"], ref:"重复关系仅作警告；矩阵编辑/重写时保留重复原始行，不能把草稿静默去重删除，有效关系 B>C 仍保留。" }
 ,{ slug:"archaeology/stratigraphic-matrix", inputs:{smUnits:"A\nB",smRels:"A > B\nA > B"}, clicks:['smRender();smRemoveRel(0);var v=document.getElementById("smRels").value;document.getElementById("__tbProbe").textContent="SMDEL "+((v.trim()==="")?"OK":"BAD "+v);'], expect:["SMDEL OK"], ref:"重复关系不能导致删除失效：两条 A>B 中仅一条有效，删除有效关系时必须同步移除同对重复原始行，重解析不得再次变回有效关系。" }
@@ -233,7 +233,6 @@ const CASES = [
 ];
 async function main() {
   const only = process.argv.slice(2);
-  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   let pass = 0; const fails = []; const __legacyCases = [
   { slug: "archaeology/stats-density",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/archaeology/stats-density.html','utf8');var ok=h.indexOf('密度(件/㎡，保留2位)')<0&&h.indexOf('Density (pcs/m2, 2 dp)')<0&&h.indexOf('小非零值取有效数字')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='DENSHDR '+(ok?'OK':'BAD');"],
@@ -252,23 +251,25 @@ async function main() {
     expect: ["POTKW OK"],
     ref: "复核失败：彩陶别名分支丢弃其余关键词，搜「彩陶不存在」仍导出四项。现别名命中后保留剩余关键词继续匹配，列表与导出共用同一函数。" },
   { slug: "archaeology/stratigraphic-matrix",
-    clicks: ["var v=smValidateImport({units:['A>B','C>D','E＞F','G→H','I\nJ','正常'],relations:[['A>B','C>D']]});var rej=v.errors.filter(function(e){return e.indexOf('分隔符')>=0||e.indexOf('separator')>=0;}).length;var ok=smValidateImport({units:['A','B'],relations:[['A','B']]});document.getElementById('__tbProbe').textContent='SMIMPORT '+(rej===4&&ok.errors.length===0?'OK':'BAD rej='+rej+' okerr='+ok.errors.length);"],
+    clicks: ["var v=smValidateImport({units:['A>B','C>D','E＞F','G→H','I\\nJ','正常'],relations:[['A>B','C>D']]});var rej=v.errors.filter(function(e){return e.indexOf('分隔符')>=0||e.indexOf('separator')>=0;}).length;var ok=smValidateImport({units:['A','B'],relations:[['A','B']]});document.getElementById('__tbProbe').textContent='SMIMPORT '+(rej===5&&ok.errors.length===0?'OK':'BAD rej='+rej+' okerr='+ok.errors.length);"],
     expect: ["SMIMPORT OK"],
-    ref: "复核失败：导入 JSON 单位名含 >、＞、→ 或换行时，写入逐行文本后会被关系解析拆错；现导入校验拒绝此类名称，关系解析也同步拦截。" },
+    ref: "复核失败：导入 JSON 单位名含 >、＞、→ 或换行时，写入逐行文本后会被关系解析拆错；现导入校验拒绝此类名称（4 个分隔符 + 1 个换行共 5 条错误），关系解析也同步拦截。" },
   { slug: "archaeology/stratum-identify",
     clicks: ["var a=globalThis.__tbFs.readFileSync('tools/archaeology/stratum-identify.html','utf8');var b=globalThis.__tbFs.readFileSync('guides/stratum-identify-guide.html','utf8');var c=globalThis.__tbFs.readFileSync('i18n/tools/content_deepdive.json','utf8');var bad=a.indexOf('被打破的单位晚于打破它的单位')>=0||b.indexOf('被打破的单位晚于打破它的单位')>=0||c.indexOf('被打破的单位晚于打破它的单位')>=0;var ok=a.indexOf('打破者晚于被打破单位')>=0&&a.indexOf('灰坑 B 打破堆积 A')>=0&&b.indexOf('打破者晚于被打破单位')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STRATORDER '+((ok&&!bad)?'OK':'BAD ok='+ok+' bad='+bad);"],
     expect: ["STRATORDER OK"],
     ref: "复核失败：正文把切割先后写反。现统一为打破者晚于被打破单位，并给出灰坑 B 打破堆积 A、填土 C 晚于 B 的示例；工具页、指南、深度解析数据源均无旧口径。"
   },
   { slug: "archaeology/stratum-identify",
-    clicks: ["var h=globalThis.__tbFs.readFileSync('tools/archaeology/stratum-identify.html','utf8');var blocks=h.match(/data-tb-presets='([^']+)'/);var ok=false;if(blocks){try{var list=JSON.parse(blocks[1]);ok=list.length>=2&&list.every(function(p){return p.values&&p.values.regionFilter==='all'&&p.values.evidenceFilter==='all'&&p.values.ageFilter;});}catch(e){}}var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STRATPRESET '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync('tools/archaeology/stratum-identify.html','utf8');var m=h.match(/TBKit\.preset\.bar\([^;]+\);/);var ok=!!m&&(m[0].match(/regionFilter/g)||[]).length>=4&&(m[0].match(/evidenceFilter/g)||[]).length>=4;var cap=null;globalThis.TBKit={preset:{bar:function(host,list,after){cap={host:host,list:list,after:after};}}};__stratum_identifyPresets();var ok2=!!cap&&cap.list.length>=4&&cap.list.every(function(p){return p.values&&p.values.search!==undefined&&p.values.ageFilter&&p.values.regionFilter==='all'&&p.values.evidenceFilter==='all';});if(ok2){var vals=cap.list[0].values;for(var k in vals){document.getElementById(k).value=vals[k];}cap.after(cap.list[0]);}var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STRATPRESET '+((ok&&ok2)?'OK':'BAD ok='+ok+' ok2='+ok2);"],
     expect: ["STRATPRESET OK"],
-    ref: "复核失败：预设只改搜索/时代，残留地域或证据筛选导致空结果。现默认与仰韶两个预设都完整重置 search/ageFilter/regionFilter/evidenceFilter，点击后四项同时生效。"
+    ref: "复核失败：预设只改搜索/时代，残留地域或证据筛选导致空结果。现默认与各时代预设都完整重置 search/ageFilter/regionFilter/evidenceFilter，运行时点击默认预设后四项同时归零。"
   }
   ,{ slug:"archaeology/dating-method", inputs:{search:"",grpFilter:"isotopeRadiation"}, clicks:["render();"], expect:["共 5 种方法","电子自旋共振","裂变径迹法"], ref:"第394批：同位素与辐射损伤组合预设必须同时返回钾氩/氩氩/铀系（isotope）与 ESR/裂变径迹（radiation）；旧预设只设 isotope ⇒ 漏掉辐射损伤两类。" }
   ,{ slug:"archaeology/dating-method", inputs:{search:"",grpFilter:"all",materialFilter:"木材"}, clicks:["render();"], expect:["碳-14测年","树木年代学"], ref:"第394批：碳-14 的 kind=有机质，但木材样品也适用；木材筛选须同时列出碳-14 与树木年代学，旧 KIND_GROUPS 有机质未映射木材 ⇒ 漏碳-14。" }
 ];
 
+  const __allCases = CASES.concat(__legacyCases);
+  const cases = only.length ? __allCases.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases;
   for (const c of cases) {
     try {
       const r = await runCase(c);

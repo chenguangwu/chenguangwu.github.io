@@ -144,7 +144,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">冲量 J = 力 F × 作用时间 Δt（N·s，即动量变化量 Δp 的等价口径）；联动卡：J×1000（N·ms）、J ÷ 9.80665（kgf·s）、F ÷ max(Δt, 10⁻⁹)（N/s 参考卡，除零兜底 10⁻⁹）。校验：空值或非数值输入会提示并中止计算，不按 0 参与计算；仅做非空与数值检查，不做范围校验。判据：力或作用时间越大冲量越大，N·s 与 kgf·s 两卡恒按 9.80665 倍联动。</div>
+      <div class="formula-eq">冲量 J = 力 F × 作用时间 Δt（N·s，即动量变化量 Δp 的等价口径）；联动卡：J×1000（N·ms）、J ÷ 9.80665（kgf·s）、F ÷ Δt（N/s 参考卡，仅当 Δt>0 时定义；Δt=0 时该比值不适用，显示“不适用”而非用极小分母替代）。校验：空值或非数值输入会提示并中止计算；作用时间 Δt 须为非负有限数，Δt<0 直接报错；作用力 F 可正可负（按选定正方向带符号，正负方向相反），须为有限数。判据：恒力冲量大小随作用时间和力的大小增大，N·s 与 kgf·s 两卡恒按 9.80665 倍联动；该比值不是冲量核心指标，仅供参考。</div>
       <p class="formula-desc">力在时间上的累积等于动量变化。</p>
     </div>
 
@@ -235,7 +235,7 @@
 <script>
 function __tbInputGuard(_ids,_labels){
   var __r=__tbInputGuardCore(_ids,_labels);
-  if(__r){var __t=document.getElementById('impulseTable');if(__t)__t.innerHTML='';}
+  if(__r){var __t=document.getElementById('impulseTable');if(__t)__t.innerHTML='';var __c=document.getElementById('impChart');if(__c)__c.innerHTML='';}
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
@@ -262,16 +262,29 @@ function __tbInputGuardCore(_ids,_labels){
 function __tbClear(ids){for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e)e.innerHTML='';}}
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __impEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+function __impIdx(){var en=__impEn();var inds=['impulseTable','impMap','impChart','impulseDiff'];var idx={};for(var i=0;i<inds.length;i++){var b=document.getElementById(inds[i]+'Body');if(b)idx[inds[i]]=b;}var tb=document.getElementById('impulseTable');if(tb)idx.impulseTable=idx.impulseTable||tb;return en?{en:true,index:idx}:{en:false,idx:idx};}
+function __impulseState(){
+  var en=__impEn(),ids=['F','dt'],labels=en?['Force F (N)','Duration Δt (s)']:['力 F (N)','作用时间 Δt (s)'];
+  for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var raw=el?String(el.value==null?'':el.value).trim():'';if(raw===''||isNaN(parseFloat(raw))){return {ok:false,en:en,msg:en?('Please enter '+labels[i]+'.'):('请填写「'+labels[i]+'」后再计算。')};}}
+  var F=parseFloat(document.getElementById('F').value),dt=parseFloat(document.getElementById('dt').value);
+  if(!isFinite(F)||!isFinite(dt))return {ok:false,en:en,msg:en?'Force and duration must be finite numbers.':'力与作用时间须为有限数值。'};
+  if(dt<0)return {ok:false,en:en,msg:en?'Duration Δt cannot be negative.':'作用时间 Δt 不能为负值。'};
+  return {ok:true,en:en,F:F,dt:dt};
+}
 function calcTool(){
-            var __ig=__tbInputGuard(['F','dt'],['力 F (N)','作用时间 Δt (s)']);if(__ig){__tbClear(['impulseTable','impChart']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
-            const F = num('F'), dt = num('dt');
-            const __g1=dataGrid([
-                [(F * dt).toFixed(2), '冲量 J (N·s)'],
-                [(F*dt*1000).toFixed(1), '冲量 (N·ms 牛毫秒)'],
-                [(F*dt/9.80665).toFixed(4), '冲量 (kgf·s 千克力秒)'],
-                [(F/Math.max(dt,1e-9)).toFixed(4), '力与作用时间之比 (N/s)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+  var st=__impulseState(),en=st.en;window.__impState=st;
+  if(!st.ok){__tbClear(['impulseTable','impChart','impulseDiff']);ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+st.msg+'</p>');return;}
+  var F=st.F,dt=st.dt,J=F*dt;
+  var ratio=dt===0?(en?'N/A':'不适用'):(F/dt).toFixed(4);
+  var __g1=dataGrid([
+    [J.toFixed(2), en?'Impulse J (N·s)':'冲量 J (N·s)'],
+    [(J*1000).toFixed(1), en?'Impulse (N·ms)':'冲量 (N·ms 牛毫秒)'],
+    [(J/9.80665).toFixed(4), en?'Impulse (kgf·s)':'冲量 (kgf·s 千克力秒)'],
+    [ratio, en?'Force / duration (N/s, N/A when Δt=0)':'力与作用时间之比 (N/s，Δt=0 不适用)']
+  ]);
+  ToolBox.setResult('result',__g1);
+}
 function resetForm(){document.getElementById('F').value = '100';
       document.getElementById('dt').value = '0.5';
       calcTool();}
@@ -281,19 +294,20 @@ function __impulseNum(id){var e=document.getElementById(id);var v=e?parseFloat(e
 function __impulseExtras(){
     function __impulseRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var F = num('F'), dt = num('dt');
-    if (!isFinite(__impulseNum('F')) || !isFinite(__impulseNum('dt'))) return;
-    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+    var st=window.__impState||__impulseState();
+    if(!st.ok)return;
+    var F=st.F,dt=st.dt,en=st.en,J=F*dt;
+    var ratio=dt===0?(en?'N/A':'不适用'):(F/dt).toFixed(4);
     TBKit.matrix.table('#impulseTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['冲量 J (N·s)', (F * dt).toFixed(2)],
-            ['冲量 (N·ms 牛毫秒)', (F*dt*1000).toFixed(1)],
-            ['冲量 (kgf·s 千克力秒)', (F*dt/9.80665).toFixed(4)],
-            ['力与作用时间之比 (N/s)', (F/Math.max(dt,1e-9)).toFixed(4)],
+            [en?'Impulse J (N·s)':'冲量 J (N·s)', J.toFixed(2)],
+            [en?'Impulse (N·ms)':'冲量 (N·ms 牛毫秒)', (J*1000).toFixed(1)],
+            [en?'Impulse (kgf·s)':'冲量 (kgf·s 千克力秒)', (J/9.80665).toFixed(4)],
+            [en?'Force / duration (N/s, N/A when Δt=0)':'力与作用时间之比 (N/s，Δt=0 不适用)', ratio],
         ]
     });
-    TBKit.history.record({F:__impulseRaw('F'), dt:__impulseRaw('dt'), result: F*dt});
+    TBKit.history.record({F:__impulseRaw('F'), dt:__impulseRaw('dt'), result: J});
     function __impulseRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#impulseHist',function(rec){ __impulseRestore(rec); calcTool(); });
 }
@@ -358,7 +372,7 @@ else document.addEventListener('DOMContentLoaded', __impulseBoot);
 <script>
 function __impSweep(){
   var F=num('F');
-  if(!isFinite(F)||F<=0)return null;
+  var st=window.__impState;if(!st||!st.ok||!isFinite(F))return null;
   var labels=[], dJ=[], dR=[];
   var dts=[0.01,0.05,0.1,0.2,0.5,1,2,5];
   for(var k=0;k<dts.length;k++){
@@ -371,9 +385,9 @@ function __impSweep(){
 }
 function __impChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__impSweep(); if(!s)return;
+  var s=__impSweep(); if(!s){var host=document.getElementById('impChart');if(host)host.innerHTML='';return;}
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  TBKit.chart.line('#impChart',{title:en?'Impulse vs Duration (linear J=FΔt / inverse F/Δt)':'冲量随作用时间线性增长（对偶：力/时间比反比）',labels:s.labels,series:[{name:en?'Impulse J (N·s)':'冲量 J (N·s)',data:s.dJ},{name:en?'Force/duration ratio (N/s)':'力与时间比 (N/s)',data:s.dR}]});
+  TBKit.chart.line('#impChart',{title:en?'Ideal constant-force impulse vs duration (J=FΔt; ratio F/Δt defined for Δt>0; current inputs)':'恒定力冲量随作用时间变化（J=FΔt；力/时间比仅 Δt>0 有定义；按当前输入）',labels:s.labels,series:[{name:en?'Impulse J (N·s)':'冲量 J (N·s)',data:s.dJ},{name:en?'Force/duration ratio (N/s, reference only)':'力与时间比 (N/s，仅参考)',data:s.dR}]});
 }
 
 function __impShow(which){

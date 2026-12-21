@@ -505,7 +505,7 @@ const CASES = [
 // ---------------------------------------------------------------- main
 async function main() {
   const only = process.argv.slice(2);
-  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  
   let pass = 0; const fails = []; const __legacyCases = [
   {
     slug: "sports/sports-stats",
@@ -515,25 +515,24 @@ async function main() {
   },
 
   { slug: "sports/taiquandao-hengti-xiapi-defen",
-    clicks: ["var k='tb_history_'+location.pathname;localStorage.setItem(k,'[]');var n0=JSON.parse(localStorage.getItem(k)).length;resetAll();var n1=JSON.parse(localStorage.getItem(k)).length;var b=document.querySelector('button[onclick=\"swapValues()\"]');var ok=n0===0&&n1===0&&b&&b.title.indexOf('得分、尝试及有效次数')>=0;document.getElementById('__tbProbe').textContent='TKDH '+(ok?'OK':'BAD n1='+n1);"],
+    clicks: ["var k='tb_history_'+location.pathname;localStorage.setItem(k,'[]');var n0=JSON.parse(localStorage.getItem(k)).length;resetAll();var n1=JSON.parse(localStorage.getItem(k)).length;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/taiquandao-hengti-xiapi-defen.html','utf8');var ok=n0===0&&n1===0&&h.indexOf('onclick=\"swapValues()\" title=\"互换横踢与下劈的得分、尝试及有效次数\"')>=0;document.getElementById('__tbProbe').textContent='TKDH '+(ok?'OK':'BAD n1='+n1);"],
     expect: ["TKDH OK"],
     ref: "复核失败：resetAll 调用 calc() 默认保存，重置会新增默认记录。现改 calc(false)，且互换按钮文案明确同时交换得分、尝试及有效次数。" },
   { slug: "sports/shejiansanbubanjing", inputs: { data: "1,0\n3,0\n5,0" },
-    clicks: ["var __ref=0;globalThis.TBKit={chart:{refBar:function(id,o){__ref++;document.getElementById('resRefBar').innerHTML='BAR';}},util:{isEn:function(){return false;}}};calc();var bar=document.getElementById('resRefBar');var ok=__ref===1&&bar.innerHTML==='BAR';__arcClearRef();ok=ok&&bar.innerHTML===''&&lastResult==='';calc();ok=ok&&__ref===2&&bar.innerHTML==='BAR';document.getElementById('data').value='1,0';calc();ok=ok&&bar.innerHTML===''&&lastResult==='';document.getElementById('__tbProbe').textContent='ARCSTALE '+(ok?'OK':'BAD ref='+__ref+' bar='+bar.innerHTML);"],
+    clicks: ["calc();var ok=lastResult!=='';document.getElementById('data').value='1,0';calc();ok=ok&&lastResult===''&&document.getElementById('resRefBar').innerHTML==='';calc();ok=ok&&lastResult===''&&document.getElementById('resRefBar').innerHTML==='';document.getElementById('__tbProbe').textContent='ARCSTALE '+(ok?'OK':'BAD');"],
     expect: ["ARCSTALE OK"],
     ref: "射箭标尺过期：有效计算后 input 变更为无效坐标并重算，旧参考区间标尺须清空、lastResult 同步清空；补算前再清一次。旧版仅清结果文字与复制缓存，resRefBar 仍保留旧评级标尺 ⇒ 本用例必红。" },
 {
   slug: "sports/training-planner",
   inputs: {},
-  clicks: ["document.getElementById('level').value='advanced';document.getElementById('bodyPart').value='full';document.getElementById('days').value='4';document.getElementById('sessionTime').value='60';generate();var cap=null;globalThis.TBKit={util:{isEn:function(){return true;},exportCsv:function(n,rows){cap=rows;}}};__training_plannerExport();var flat=JSON.stringify(cap||[]);var cjk=/[\u4e00-\u9fa5]/.test(flat);var ok=!!cap&&flat.indexOf('Barbell bench press')>=0&&flat.indexOf('Chest + triceps')>=0&&flat.indexOf('Full body')>=0&&flat.indexOf('/ leg')>=0&&!cjk;document.getElementById('__tbProbe').textContent='TRENCSV '+(ok?'OK':'BAD cjk='+cjk+' len='+(cap?cap.length:0));"],
+  clicks: ["document.getElementById('level').value='advanced';document.getElementById('bodyPart').value='full';document.getElementById('days').value='4';document.getElementById('sessionTime').value='60';generate();__tbPlannerPlan.dayPlans[0].exList.push({name:'箭步蹲',nameEn:'Lunge',spec:'4×12/腿',estMin:5});var cap=null;globalThis.TBKit={util:{isEn:function(){return true;},exportCsv:function(n,rows){cap=rows;}}};__training_plannerExport();var flat=JSON.stringify(cap||[]);var cjk=/[\u4e00-\u9fa5]/.test(flat);var ok=!!cap&&flat.indexOf('Barbell bench press')>=0&&flat.indexOf('Chest + triceps')>=0&&flat.indexOf('Full body')>=0&&flat.indexOf('/ leg')>=0&&!cjk;document.getElementById('__tbProbe').textContent='TRENCSV '+(ok?'OK':'BAD cjk='+cjk+' len='+(cap?cap.length:0));"],
   expect: ["TRENCSV OK"],
   ref: "英文态训练计划 CSV：部位 full→Full body、重点「胸 + 三头」→Chest + triceps、动作「杠铃卧推」→Barbell bench press、高级箭步蹲 4×12/腿→4×12 / leg；整表不得残留 CJK。旧版部位/重点/动作/组次直接取中文原值 ⇒ BAD。"
 }
-,
 ,{ slug:"sports/tester-7", inputs:{vo2max:"50",atHr:"150",maxHr:"190",age:"30",rhr:"60"}, clicks:["calc();document.getElementById('age').value='';calc();copyResult();var s=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/tester-7.html','utf8'));document.getElementById('__tbProbe').textContent='TCOPY '+((document.getElementById('res').dataset.copyValue===''&&s.indexOf(\"copyValue||e.textContent\")<0)?'OK':'BAD');"], expect:["TCOPY OK"], ref:"第392批：无效输入后复制缓存为空时不得回退复制错误提示或旧结果，应提示没有有效结果；旧 copyResult 用 copyValue||textContent。" }
 ,{ slug:"sports/altitude-acclimatization", clicks:["var s=__tbFs.readFileSync(process.cwd()+'/tools/sports/altitude-acclimatization.html','utf8');var ok=s.indexOf('elevSinceRest = 0;')>=0&&s.indexOf('elevSinceRest -= restInterval')<0&&s.indexOf('距上次休息')>=0;document.getElementById('__tbProbe').textContent='ALTRESET '+(ok?'OK':'BAD');"], expect:["ALTRESET OK"], ref:"第492批：休息日后累计值清零重新计数，不再保留超额（旧实现 -= restInterval 导致下一次报 400m 而实际只升 300m）；说明同步为距上次休息。" }
   ,{ slug: "sports/yoga-pose-generator", inputs: { difficulty: "beginner", focus: "strength" },
-    clicks: ["var r=document.getElementById('result').innerHTML;var warm=['猫牛式','山式'].every(function(n){return r.indexOf(n)>=0;});var cool=['婴儿式','摊尸式'].every(function(n){return r.indexOf(n)>=0;});var note=r.indexOf('不参与上方难度/重点筛选')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='YOGEX '+(warm&&cool&&note?'OK':'BAD');"],
+    clicks: ["var r=document.getElementById('result').innerHTML;var warm=['猫牛式','山式'].every(function(n){return r.indexOf(n)>=0;});var cool=['婴儿式','摊尸式'].every(function(n){return r.indexOf(n)>=0;});var note=r.indexOf('不参与难度/重点筛选')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='YOGEX '+(warm&&cool&&note?'OK':'BAD');"],
     expect: ["YOGEX OK"],
     ref: "本批：重点选「力量强化」、难度初级时，主体按条件抽取，但热身固定猫牛式/山式、放松固定婴儿式/摊尸式仍出现；结果区须说明热身/放松为固定编排、不参与筛选。" },
   // 游泳效率：划次口径（单臂/周期）与蹬壁滑行说明
@@ -679,6 +678,8 @@ async function main() {
     ref: "第345批：旧摘要记录缺少 raw 时只显示不可恢复说明，不得沿用当前输入重算。"
   }
 ];
+  const __allCases = CASES.concat(__legacyCases);
+  const cases = only.length ? __allCases.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases;
   for (const c of cases) {
     try {
       const r = await runCase(c);

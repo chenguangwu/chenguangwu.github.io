@@ -1138,8 +1138,7 @@ const CASES = [
   ,{ slug: "travel/timezone-lookup", inputs: {"input":"London"}, clicks: ["var cap='';ToolBox.downloadText=function(n,c){cap=c};validate();__timezone_lookupExport();var ok=cap.indexOf('Europe/London')>=0&&cap.indexOf('当地日期')>=0&&cap.indexOf('夏令时口径')>=0&&cap.indexOf('查询时刻')>=0;document.getElementById('__tbProbe').textContent='TZCSV588 '+(ok?'OK':'BAD '+cap.slice(0,120));"], expect: ["TZCSV588 OK"], ref: "第588批：时区导出按每个匹配逐行输出查询时刻、IANA、城市、UTC 偏移、当地日期时间与夏令时口径，不再压成一个结果字段。" }];
 async function main() {
   const only = process.argv.slice(2);
-  const cases = (only.length ? CASES.filter((c) => c && only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES).filter(Boolean);
-  let pass = 0; const fails = []; const __legacyCases = [,
+  let pass = 0; const fails = []; const __legacyCases = [
 {
   "slug": "travel/passport-validator",
   "clicks": [
@@ -1151,6 +1150,8 @@ async function main() {
   "ref": "卡「护照格式检查-存量明文历史迁移」：旧版历史记录的 input 字段与结果摘要中的护照号在加载/渲染/导出前自动脱敏清除并回写本地存储，同时保留时间、非敏感结论与分数；源数组与容错旧记录均覆盖。"
 }
 ];
+  const __allCases = CASES.concat(__legacyCases);
+  const cases = (only.length ? __allCases.filter((c) => c && only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases).filter(Boolean);
   for (const c of cases) {
     try {
       const r = await runCase(c);

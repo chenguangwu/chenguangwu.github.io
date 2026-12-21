@@ -85,7 +85,7 @@
       "name": "和弹力公式关系？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "弹力 F=kx 是势能导数；储能为面积积分 Ep=½kx²。结果按标准力学公式实时计算，供物理学习、作业演算与工程估算参考；涉及安全或实际工程请以专业规范与实测数据为准。"
+        "text": "势能对位移的导数 dU/dx=kx 是维持该形变所需的准静态外力（与位移同向）；弹簧对物体的恢复力为 F_rest=−kx（与位移反向）。二者大小相等、方向相反。结果按标准力学公式实时计算，供物理学习、作业演算与工程估算参考；涉及安全或实际工程请以专业规范与实测数据为准。"
       }
     },
     {
@@ -151,7 +151,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">弹性势能 U = ½ × k × x²，k 为弹簧劲度系数（N/m）、x 为形变量（m）；弹力 F = k × x；势能与形变量平方成正比，形变量加倍则势能变为四倍（如 k = 200 N/m、x = 0.1 m 时 F = 20 N、U = 1 J）。</div>
+      <div class="formula-eq">弹性势能 U = ½ × k × x²，k 为弹簧劲度系数（N/m，须非负；k=0 表示无弹性恢复的理想退化情形）、x 为相对平衡位置的带方向位移（m，拉伸为正、压缩为负）；准静态外力 F_ext = kx 与位移同向，弹簧恢复力 F_rest = −kx 与之反向（如 k = 200 N/m、x = 0.1 m 时恢复力为 −20 N、势能 U = 1 J）。势能与位移平方成正比，位移加倍则势能变为四倍。</div>
       <p class="formula-desc">弹簧形变储存的弹性势能。</p>
     </div>
 
@@ -249,7 +249,7 @@
 <script>
 function __tbInputGuard(_ids,_labels){
   var __r=__tbInputGuardCore(_ids,_labels);
-  if(__r){var __t=document.getElementById('spring_potentialTable');if(__t)__t.innerHTML='';}
+  if(__r){['spring_potentialTable','spring_potentialScan','spring_potentialRef','spring_potentialChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
@@ -276,16 +276,27 @@ function __tbInputGuardCore(_ids,_labels){
 function __tbClear(ids){for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e)e.innerHTML='';}}
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __spEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+function __springState(){
+  var en=__spEn(),ids=['k','x'],labels=en?['Stiffness k (N/m)','Displacement x (m)']:['劲度系数 k (N/m)','形变量 x (m)'];
+  for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var raw=el?String(el.value==null?'':el.value).trim():'';if(raw===''||isNaN(parseFloat(raw))){return {ok:false,en:en,msg:en?('Please enter '+labels[i]+'.'):('请填写「'+labels[i]+'」后再计算。')};}}
+  var k=parseFloat(document.getElementById('k').value),x=parseFloat(document.getElementById('x').value);
+  if(!isFinite(k)||!isFinite(x))return {ok:false,en:en,msg:en?'Stiffness and displacement must be finite numbers.':'劲度系数与位移须为有限数值。'};
+  if(k<0)return {ok:false,en:en,msg:en?'Stiffness k cannot be negative for an ordinary linear spring.':'普通线性弹簧的劲度系数 k 不能为负；k=0 仅表示无弹性恢复的理想退化情形。'};
+  return {ok:true,en:en,k:k,x:x};
+}
 function calcTool(){
-            var __ig=__tbInputGuard(['k','x'],['劲度系数 k (N/m)','形变量 x (m)']);if(__ig){__tbClear(['spring_potentialTable','spring_potentialScan','spring_potentialRef','spring_potentialChart']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
-            const k = num('k'), x = num('x');
-            const __g1=dataGrid([
-                [(0.5 * k * x * x).toFixed(3), '弹性势能 U (J)'],
-                [(k*x).toFixed(3), '对应弹力 F (N)'],
-                [(k*x*x).toFixed(4), '劲度与位移平方之积 (J)'],
-                [(0.5*k*x*x*1000).toFixed(4), '弹性势能 (mJ 毫焦)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-        }
+  var st=__springState(),en=st.en;window.__springState=st;
+  if(!st.ok){__tbClear(['spring_potentialTable','spring_potentialScan','spring_potentialRef','spring_potentialChart','spring_potentialDiff']);ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+st.msg+'</p>');return;}
+  var k=st.k,x=st.x;
+  var __g1=dataGrid([
+    [(0.5*k*x*x).toFixed(3), en?'Elastic potential energy U (J)':'弹性势能 U (J)'],
+    [(-k*x).toFixed(3), en?'Spring restoring force F_rest = -kx (N)':'弹簧恢复力 F_rest = −kx (N)'],
+    [(k*x).toFixed(3), en?'Quasi-static external force F_ext = kx (N)':'准静态外力 F_ext = kx (N)'],
+    [(0.5*k*x*x*1000).toFixed(4), en?'Elastic potential energy (mJ)':'弹性势能 (mJ 毫焦)']
+  ]);
+  ToolBox.setResult('result',__g1);
+}
 function resetForm(){document.getElementById('k').value = '200';
       document.getElementById('x').value = '0.1';
       calcTool();}
@@ -295,28 +306,29 @@ function __spring_potentialNum(id){var e=document.getElementById(id);var v=e?par
 function __spring_potentialExtras(){
     function __spring_potentialRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var k = num('k'), x = num('x');
-    if (!isFinite(__spring_potentialNum('k')) || !isFinite(__spring_potentialNum('x'))) return;
-    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+    var st=window.__springState||__springState();
+    if(!st.ok)return;
+    var k=st.k,x=st.x,en=st.en,U=0.5*k*x*x;
     TBKit.matrix.table('#spring_potentialTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['弹性势能 U (J)', (0.5 * k * x * x).toFixed(3)],
-            ['对应弹力 F (N)', (k*x).toFixed(3)],
-            ['劲度与位移平方之积 (J)', (k*x*x).toFixed(4)],
-            ['弹性势能 (mJ 毫焦)', (0.5*k*x*x*1000).toFixed(4)],
+            [en?'Elastic potential energy U (J)':'弹性势能 U (J)', U.toFixed(3)],
+            [en?'Spring restoring force F_rest = -kx (N)':'弹簧恢复力 F_rest = −kx (N)', (-k*x).toFixed(3)],
+            [en?'Quasi-static external force F_ext = kx (N)':'准静态外力 F_ext = kx (N)', (k*x).toFixed(3)],
+            [en?'Stiffness × displacement² (J)':'劲度与位移平方之积 (J)', (k*x*x).toFixed(4)],
+            [en?'Elastic potential energy (mJ)':'弹性势能 (mJ 毫焦)', (U*1000).toFixed(4)],
         ]
     });
     var __spScan=[0.25,0.5,1,2,4];
     var __spScanRows=__spScan.map(function(f){
-      var x2=x*f, F=k*x2, U2=0.5*k*x2*x2;
+      var x2=x*f, Fext=k*x2, U2=0.5*k*x2*x2;
       var cmp;
       if(Math.abs(f-1)<1e-9) cmp=en?'◀ current displacement':'◀ 当前位移';
       else cmp=en?('×'+(f*f).toFixed(2)+' of current U'):('×'+(f*f).toFixed(2)+' 当前势能');
-      return [en?('×'+f+' x'):('×'+f+' 位移'), +x2.toFixed(4), +F.toFixed(3), +U2.toFixed(4), cmp];
+      return [en?('×'+f+' x'):('×'+f+' 位移'), +x2.toFixed(4), +Fext.toFixed(3), +(-Fext).toFixed(3), +U2.toFixed(4), cmp];
     });
     TBKit.matrix.table('#spring_potentialScan',{
-        head: en?['Displacement','x (m)','Force F (N)','Energy U (J)','vs current U']:['形变量','x (m)','弹力 F (N)','势能 U (J)','与当前势能比'],
+        head: en?['Displacement','x (m)','External F_ext = kx (N)','Restoring F_rest = -kx (N)','Energy U (J)','vs current U']:['形变量','x (m)','准静态外力 F_ext=kx (N)','恢复力 F_rest=−kx (N)','势能 U (J)','与当前势能比'],
         rows: __spScanRows
     });
     TBKit.chart.bar('#spring_potentialChart',{
@@ -334,15 +346,15 @@ function __spring_potentialExtras(){
       ['汽车减震器','Car shock absorber',25000,45000],
     ];
     var __spRefRows=__spRef.map(function(s){
-      var km=(s[2]+s[3])/2, F=km*x, U2=0.5*km*x*x;
+      var km=(s[2]+s[3])/2, Fext=km*x, U2=0.5*km*x*x;
       var cmp=(k>=s[2]&&k<=s[3])?(en?'◀ current spring in this range':'◀ 当前弹簧处于该区间'):'';
-      return [en?s[1]:s[0], s[2]+' – '+s[3], +F.toFixed(3), +U2.toFixed(4), cmp];
+      return [en?s[1]:s[0], s[2]+' – '+s[3], +Fext.toFixed(3), +(-Fext).toFixed(3), +U2.toFixed(4), cmp];
     });
     TBKit.matrix.table('#spring_potentialRef',{
-        head: en?['Spring type','Stiffness range k (N/m)','Force at current x (N)','Energy at current x (J)','Note']:['弹簧类型','劲度系数范围 (N/m)','按当前 x 的弹力 (N)','按当前 x 的势能 (J)','备注'],
+        head: en?['Spring type','Stiffness range k (N/m)','External F_ext at current x (N)','Restoring F_rest at current x (N)','Energy at current x (J)','Note']:['弹簧类型','劲度系数范围 (N/m)','按当前 x 的准静态外力 F_ext=kx (N)','按当前 x 的恢复力 F_rest=−kx (N)','按当前 x 的势能 (J)','备注'],
         rows: __spRefRows
     });
-    TBKit.history.record({k:__spring_potentialRaw('k'), x:__spring_potentialRaw('x'), result: 0.5*k*x*x});
+    TBKit.history.record({k:__spring_potentialRaw('k'), x:__spring_potentialRaw('x'), result: U});
     function __spring_potentialRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#spring_potentialHist',function(rec){ __spring_potentialRestore(rec); calcTool(); });
 }
@@ -402,7 +414,7 @@ document.addEventListener('toolbox:langchange', function(){ try{ calcTool(); }ca
 <div class="dd-example"><div class="dd-ex-title">使用示例</div><div class="dd-ex-body">示例：k=200 N/m、x=0.1 m，Ep=0.5×200×0.01=1 J。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>和弹力公式关系？</dt><dd>弹力 F=kx 是势能导数；储能为面积积分 Ep=½kx²。结果按标准力学公式实时计算，供物理学习、作业演算与工程估算参考；涉及安全或实际工程请以专业规范与实测数据为准。</dd>
+<dt>和弹力公式关系？</dt><dd>势能对位移的导数 dU/dx=kx 是维持该形变所需的准静态外力（与位移同向）；弹簧对物体的恢复力为 F_rest=−kx（与位移反向）。二者大小相等、方向相反。结果按标准力学公式实时计算，供物理学习、作业演算与工程估算参考；涉及安全或实际工程请以专业规范与实测数据为准。</dd>
 <dt>压缩拉伸一样吗？</dt><dd>公式仅含 x²，压缩与拉伸储能相同，方向不同不影响能量。结果按标准力学公式实时计算，供物理学习、作业演算与工程估算参考；涉及安全或实际工程请以专业规范与实测数据为准。</dd>
 <dt>超过弹性限度？</dt><dd>超出后非线性，½kx² 不再准确，且可能永久变形。结果按标准力学公式实时计算，供物理学习、作业演算与工程估算参考；涉及安全或实际工程请以专业规范与实测数据为准。</dd>
 </dl>

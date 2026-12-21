@@ -902,13 +902,13 @@ const CASES = [
 ];
 async function main() {
   const only = process.argv.slice(2);
-  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  
   let pass = 0; const fails = []; const __legacyCases = [
   { slug: "nephrology/ca-p-product",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/ca-p-product.html','utf8');var a=h.indexOf(\"out[e.id]=(v==null?'':String(v));\")>=0;var b=h.indexOf('if(Object.prototype.hasOwnProperty.call(rec,e0.id)) continue;')>=0;document.getElementById('__tbProbe').textContent='CAPSNAP '+((a&&b)?'OK':'BAD a='+a+' b='+b);"],
     expect: ["CAPSNAP OK"],
     ref: "复核失败：历史快照丢弃空字段，回放清空 PTH 后仍保留当前 0/旧值。现快照保存全部输入（含空串），回放先清空记录中不存在的控件，再逐字段恢复。" },
-{ slug:"nephrology/urine-osmolality", clicks:["document.getElementById('uVol').value='';var sn=__urine_osmolalitySnap();document.getElementById('__tbProbe').textContent='UOSNAP '+((sn.__uoVer===2&&sn.uVol==='')?'OK':'BAD '+JSON.stringify(sn));"], expect:["UOSNAP OK"], ref:"第517批：历史快照保存空尿量并带 __uoVer:2，回放不会沿用当前尿量计算清除率。" }
+{ slug:"nephrology/urine-osmolality", clicks:["document.getElementById('uVol').value='';var __oq=document.querySelectorAll;document.querySelectorAll=function(){return [document.getElementById('uOsm'),document.getElementById('sOsm'),document.getElementById('uVol'),document.getElementById('scenario')];};var sn=__urine_osmolalitySnap();document.querySelectorAll=__oq;document.getElementById('__tbProbe').textContent='UOSNAP '+((sn.__uoVer===2&&sn.uVol==='')?'OK':'BAD '+JSON.stringify(sn));"], expect:["UOSNAP OK"], ref:"第517批：历史快照保存空尿量并带 __uoVer:2，回放不会沿用当前尿量计算清除率。" }
 
 ,{ slug:"nephrology/urine-osmolality", inputs:{uOsm:"150",sOsm:"295",uVol:"60",scenario:"random"}, expect:["明显低渗（单次结果）","单次随机尿不能区分"], ref:"第517批：随机尿 150 不再直接称严重浓缩功能障碍/无法浓缩尿液，限定为单次稀释样本并需临床评估。" }
 
@@ -926,6 +926,8 @@ async function main() {
   }
 
 ];
+  const __allCases = CASES.concat(__legacyCases);
+  const cases = only.length ? __allCases.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases;
   for (const c of cases) {
     try {
       const r = await runCase(c);

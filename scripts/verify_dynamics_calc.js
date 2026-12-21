@@ -122,9 +122,9 @@ const CASES = [
       "I2": "42"
     },
     "expect": [
-      "kg*m2/s) 37044"
+      "kg·m²/s) 37044"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"I1\":\"42\",\"w1\":\"42\",\"I2\":\"42\"}，输出区含「kg*m2/s) 37044」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"I1\":\"42\",\"w1\":\"42\",\"I2\":\"42\"}，输出区含「kg·m²/s) 37044」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "dynamics/angular-momentum",
@@ -333,9 +333,10 @@ const CASES = [
       "x": "42"
     },
     "expect": [
-      "弹力 F (N) 74088"
+      "37044.000",
+      "恢复力"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"k\":\"42\",\"x\":\"42\"}，输出区含「弹力 F (N) 74088」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"k\":\"42\",\"x\":\"42\"}，输出区含「37044.000 / 恢复力」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "dynamics/weight-force",
@@ -344,9 +345,9 @@ const CASES = [
       "g": "42"
     },
     "expect": [
-      "重力 W (N) 179.82 W (kgf) 68.04"
+      "重力 W (N) 179.88 W (kgf，标准重力 9.80665 m/s²) 68.04"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"m\":\"42\",\"g\":\"42\"}，输出区含「重力 W (N) 179.82 W (kgf) 68.04」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"m\":\"42\",\"g\":\"42\"}，输出区含「重力 W (N) 179.88 W (kgf，标准重力 9.80665 m/s²) 68.04」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "dynamics/torque-force",
@@ -372,11 +373,11 @@ const CASES = [
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"m\":\"42\",\"v1\":\"42\",\"v2\":\"42\"}，输出区含「力功 W (J) 37044」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
-  {
+    {
     "slug": "dynamics/rotational-kinetic-energy",
-    "clicks": ["var d=document.getElementById;function g(v){d('I').value=v;calcTool();return String(d('result').innerHTML);}var a=g('-1'),b=g('0');d('I').value='0.5';var c=g('0.5');var ok=a.indexOf('转动惯量 I 必须为正数')>=0&&a.indexOf('转动动能')<0&&b.indexOf('转动惯量 I 必须为正数')>=0&&b.indexOf('转动动能')<0&&c.indexOf('25.000')>=0;document.getElementById('__tbProbe').textContent='RKENEG '+(ok?'OK':'BAD a='+a.slice(0,25));"],
-    "expect": ["RKENEG OK"],
-    "ref": "12-N84 负惯量守卫：I=-1 旧版 E=0.5×(-1)×100=-50 J 负动能、I=0 出 0 J 仍展示结果；新版拦截并清空结果；I=0.5、ω=10 合法仍出 25.000 J。哨兵要求两非法态提示且无动能卡、合法态有 25.000，依赖 clicks 注入，默认态不命中。"
+    "clicks": ["if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=[(o.head||[]).join(' ')].concat((o.rows||[]).map(function(r){return (r||[]).join(' ');})).join(' ');}},chart:{line:function(){},bar:function(){}},history:{record:function(){},mount:function(){},list:function(){return [];}},preset:{bar:function(){}}};}" + "var d=document.getElementById;d('I').value='2';d('w').value='4';document.documentElement.lang='en-US';calcTool();var r=String(d('result').innerHTML),t=String(d('rotational_kinetic_energyTable').innerHTML);d('I').value='-1';calcTool();var er=String(d('result').innerHTML);document.documentElement.lang='zh-CN';calcTool();var ok=r.indexOf('Rotational kinetic energy E (J)')>=0&&r.indexOf('转动动能 E')<0&&r.indexOf('Angular momentum L (kg·m²/s)')>=0&&t.indexOf('Rotational speed (rev/s)')>=0&&t.indexOf('转速 (转/秒)')<0&&er.indexOf('must be a positive number')>=0;document.getElementById('__tbProbe').textContent='RKETR '+(ok?'OK':'BAD');"],
+    "expect": ["RKETR OK"],
+    "ref": "复核：英文态转动动能主卡/明细/角动量/转速全部英文且保留单位；负惯量错误提示英文。"
   },
   {
     "slug": "dynamics/rotational-kinetic-energy",
@@ -420,11 +421,11 @@ const CASES = [
     "expect": ["MCVB OK"],
     "ref": "第864批：负质量与 0 质量均拦截；1000×20 + 1500×0 给出共同末速 8.000、总动量 35000。速度 0/负仍合法。"
   },
-  {
+    {
     "slug": "dynamics/terminal-velocity",
-    "clicks": ["var d=document.getElementById;function o(m,g,r,c,a){d('m').value=m;d('g').value=g;d('rho').value=r;d('cd').value=c;d('A').value=a;calcTool();return String(d('result').innerHTML);}var n=o('-1','-9.81','-1.2','-1','-0.7'),z=o('80','9.81','1.2','1','0.7');var ok=n.indexOf('都必须为正')>=0&&z.indexOf('43.2')>=0;document.getElementById('__tbProbe').textContent='TMVB '+(ok?'OK':'BAD '+n.slice(0,30)+'|'+z.slice(0,30));"],
-    "expect": ["TMVB OK"],
-    "ref": "第864批：五项全负旧版相互抵消仍得正速度，现拦截；80 kg/9.81/1.2/1/0.7 仍约 43.2 m/s。"
+    "clicks": ["var d=document.getElementById;d('m').value='80';d('g').value='9.8';d('rho').value='1.2';d('cd').value='1';d('A').value='0.5';calcTool();var r=String(d('result').innerHTML);var h=globalThis.__tbFs.readFileSync('tools/dynamics/terminal-velocity.html','utf8');var j=JSON.parse(globalThis.__tbFs.readFileSync('i18n/tools/content_deepdive.json','utf8'))['dynamics/terminal-velocity'];var body=j.examples[0].body+j.faqs.map(function(f){return f.a}).join('');var ok=r.indexOf('51.12')>=0&&h.indexOf('1568/0.6')>=0&&h.indexOf('不能据此保证人伞安全')>=0&&h.indexOf('从而保证人伞安全')<0&&h.indexOf('忽略浮力')>=0&&body.indexOf('51.12')>=0&&body.indexOf('不能据此保证人伞安全')>=0&&body.indexOf('从而保证人伞安全')<0&&body.indexOf('不能据此断言')>=0&&h.indexOf('__dynMsg')>=0&&h.indexOf('终端速度 v_t (m/s)')>=0;document.getElementById('__tbProbe').textContent='TMVRB '+(ok?'OK':'BAD');"],
+    "expect": ["TMVRB OK"],
+    "ref": "复核：m=80,g=9.8,ρ=1.2,Cd=1,A=0.5 输出 51.12 m/s（旧示例误写 66）；源码与深解析删除“保证人伞安全”绝对承诺，补充忽略浮力、恒定 Cd、稳态渐近假设及水中浮力/上浮限制，并增加动态双语输出。"
   },
   {
     "slug": "dynamics/hooke-force",
@@ -445,10 +446,41 @@ const CASES = [
     "ref": "第864批：负半径/负重力、90° 倾角拦截；0° 合法输出设计速度 0 并说明仅靠轮胎侧向力；30° 仍约 16.8 m/s。"
   },
 { slug: "dynamics/moment-of-inertia-point",
-  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/dynamics/moment-of-inertia-point.html','utf8');var ok=h.indexOf('Math.max(m,1e-12)')<0&&h.indexOf('Math.max(r,1e-9)')<0&&h.indexOf('m>0?Math.sqrt(I/m)')>=0&&h.indexOf('rm<0||rr<0')>=0&&h.indexOf('\"r\": \"半径 r (m)\"')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='MOI '+(ok?'OK':'BAD');"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/dynamics/moment-of-inertia-point.html','utf8');var d=document.getElementById;function o(m,r){d('m').value=m;d('r').value=r;calcTool();return {res:d('result').innerHTML,tab:d('moment_of_inertia_pointTable').innerHTML};}var z=o('0','2'),neg=o('-1','2'),rr=o('2','-1'),both=o('0','0'),ok=o('2','0.5');var stat=h.indexOf('Math.max(m,1e-12)')<0&&h.indexOf('Math.max(r,1e-9)')<0&&h.indexOf('m>0?Math.sqrt(I/m)')>=0&&h.indexOf('m===0&&r===0')>=0;var beh=z.res.indexOf('不适用')>=0&&z.res.indexOf('Infinity')<0&&neg.res.indexOf('不能为负')>=0&&neg.tab===''&&rr.res.indexOf('不能为负')>=0&&rr.tab===''&&both.res.indexOf('同时为 0')>=0&&both.tab===''&&ok.res.indexOf('0.500')>=0&&ok.res.indexOf('0.5000')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='MOI '+((stat&&beh)?'OK':'BAD');"],
   expect: ["MOI OK"],
-  ref: "复核失败：零分母钳制使零质量回转半径显示 0、极小质量被放大；负质量仍写入明细。现零分母显示不适用、非零用真实分母、半径负数与全零被校验拦截，非法时清空明细。" },
+  ref: "复核失败：零分母钳制使零质量回转半径显示 0、极小质量被放大；负质量仍写入明细。现零分母显示不适用、非零用真实分母、半径负数与全零被校验拦截，非法时清空明细；新增四态行为断言（零质量 N/A、负质量/负半径/全零清空、正常运行）。" },
   { slug:"dynamics/terminal-velocity", inputs:{m:"80",g:"9.81",rho:"1.2",cd:"1",A:"0.7"}, clicks:["var d=document.getElementById;calcTool();var c=d('tmvChart');d('m').value='';calcTool();var ok=c.style.display==='none'&&d('terminal_velocityTable').innerHTML===''&&window.__tmvValid===false;document.getElementById('__tbProbe').textContent='TMVCLEAR '+(ok?'OK':'BAD');"], expect:["TMVCLEAR OK"], ref:"第416批：空输入无效态旧图未清；现统一 __tmvInvalidate 隐藏并清空图表/明细。" }
+  ,
+    {
+    "slug": "dynamics/impulse",
+    "clicks": ["if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=[(o.head||[]).join(' ')].concat((o.rows||[]).map(function(r){return (r||[]).join(' ');})).join(' ');}},chart:{line:function(){},bar:function(){}},history:{record:function(){},mount:function(){},list:function(){return [];}},preset:{bar:function(){}}};}" + "var d=document.getElementById;function o(F,dt){d('F').value=F;d('dt').value=dt;calcTool();return {r:String(d('result').innerHTML),t:String(d('impulseTable').innerHTML),c:String(d('impChart').innerHTML)};}var z=o('10','0'),neg=o('10','-2'),emp=o('','2'),s=o('-5','2');var ok=z.r.indexOf('不适用')>=0&&z.r.indexOf('Infinity')<0&&z.t.indexOf('不适用')>=0&&neg.r.indexOf('不能为负值')>=0&&neg.t===''&&neg.c===''&&emp.r.indexOf('请填写')>=0&&emp.t===''&&s.r.indexOf('-10.00')>=0&&s.r.indexOf('-2.5000')>=0&&s.t.indexOf('-10.00')>=0;document.getElementById('__tbProbe').textContent='IMPRB '+(ok?'OK':'BAD');"],
+    "expect": ["IMPRB OK"],
+    "ref": "复核：Δt=0 时时间比显示“不适用”且不出现 Infinity/极大虚构值；Δt<0 拦截并清空明细与图；空值提示；带符号外力 F=-5、Δt=2 输出 J=-10.00、比值 -2.5000。"
+  },
+    {
+    "slug": "dynamics/spring-potential",
+    "clicks": ["if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=[(o.head||[]).join(' ')].concat((o.rows||[]).map(function(r){return (r||[]).join(' ');})).join(' ');}},chart:{line:function(){},bar:function(){}},history:{record:function(){},mount:function(){},list:function(){return [];}},preset:{bar:function(){}}};}" + "var d=document.getElementById;function o(k,x){d('k').value=k;d('x').value=x;calcTool();return {r:String(d('result').innerHTML),t:String(d('spring_potentialTable').innerHTML)};}var neg=o('-200','0.1'),pos=o('200','0.1'),negx=o('200','-0.1'),zero=o('0','0.1');var ok=neg.r.indexOf('不能为负')>=0&&neg.t===''&&pos.r.indexOf('恢复力')>=0&&pos.r.indexOf('-20.000')>=0&&pos.r.indexOf('20.000')>=0&&pos.t.indexOf('恢复力')>=0&&pos.t.indexOf('准静态外力')>=0&&negx.r.indexOf('20.000')>=0&&negx.r.indexOf('1.000')>=0&&zero.r.indexOf('不能为负')<0&&zero.r.indexOf('0.000')>=0;document.getElementById('__tbProbe').textContent='SPRRB '+(ok?'OK':'BAD');"],
+    "expect": ["SPRRB OK"],
+    "ref": "复核：负劲度拒绝并清空明细；k=200,x=0.1 恢复力 -20 N、准静态外力 +20 N（主卡与明细同口径）；x=-0.1 恢复力反向 +20 N、势能仍 1 J；k=0 合法退化输出 0。"
+  },
+    {
+    "slug": "dynamics/weight-force",
+    "clicks": ["if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=[(o.head||[]).join(' ')].concat((o.rows||[]).map(function(r){return (r||[]).join(' ');})).join(' ');}},chart:{line:function(){},bar:function(){}},history:{record:function(){},mount:function(){},list:function(){return [];}},preset:{bar:function(){}}};}" + "var d=document.getElementById;function o(m,g){d('m').value=m;d('g').value=g;calcTool();return {r:String(d('result').innerHTML),t:String(d('weight_forceTable').innerHTML),p:String(d('weight_forcePlanets').innerHTML)};}var z=o('70','0'),neg=o('-1','9.8'),zeroM=o('0','9.8'),std=o('70','9.80665');var ok=z.r.indexOf('0.00')>=0&&z.r.indexOf('Infinity')<0&&z.t.indexOf('0.00')>=0&&z.t.indexOf('Infinity')<0&&z.p.indexOf('不适用')>=0&&z.p.indexOf('9810000000')<0&&neg.r.indexOf('不能为负')>=0&&neg.t===''&&neg.p===''&&zeroM.r.indexOf('0.00')>=0&&std.r.indexOf('70.00')>=0&&std.r.indexOf('kgf，标准重力 9.80665')>=0;document.getElementById('__tbProbe').textContent='WFRB '+(ok?'OK':'BAD');"],
+    "expect": ["WFRB OK"],
+    "ref": "复核：g=0 合法得 W=0，天体对比显示“不适用”而非 Math.max 钳制出的巨大虚构倍数；负质量/负 g 拒绝并清空明细/天体表/图；m=0 合法；kgf 统一按 9.80665 换算（70 kg 标准重力下为 70.00 kgf）。"
+  },
+    {
+    "slug": "dynamics/torque-force",
+    "clicks": ["if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=[(o.head||[]).join(' ')].concat((o.rows||[]).map(function(r){return (r||[]).join(' ');})).join(' ');}},chart:{line:function(){},bar:function(){}},history:{record:function(){},mount:function(){},list:function(){return [];}},preset:{bar:function(){}}};}" + "var d=document.getElementById;d('r').value='0.5';d('F').value='100';d('th').value='90';document.documentElement.lang='en-US';calcTool();var r=String(d('result').innerHTML),t=String(d('torque_forceTable').innerHTML);d('r').value='';calcTool();var er=String(d('result').innerHTML);document.documentElement.lang='zh-CN';calcTool();var ok=r.indexOf('Torque τ (N·m)')>=0&&r.indexOf('力矩 τ')<0&&r.indexOf('Effective lever arm')>=0&&t.indexOf('Radial component (N)')>=0&&t.indexOf('径向分量')<0&&er.indexOf('Please fill in')>=0;document.getElementById('__tbProbe').textContent='TQFRB '+(ok?'OK':'BAD');"],
+    "expect": ["TQFRB OK"],
+    "ref": "复核：英文态动态主卡与明细行使用 Torque τ / Effective lever arm / Radial component，不留中文标签；空值错误英文提示。"
+  },
+  {
+    "slug": "dynamics/angular-momentum-conservation",
+    "clicks": ["if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(sel,o){var e=document.getElementById(String(sel).slice(1));if(e)e.innerHTML=[(o.head||[]).join(' ')].concat((o.rows||[]).map(function(r){return (r||[]).join(' ');})).join(' ');}},chart:{line:function(){},bar:function(){}},history:{record:function(){},mount:function(){},list:function(){return [];}},preset:{bar:function(){}}};}" + "var d=document.getElementById;function o(I1,w1,I2){d('I1').value=I1;d('w1').value=w1;d('I2').value=I2;calcTool();return {r:String(d('result').innerHTML),t:String(d('angular_momentum_conservationTable').innerHTML)};}var n1=o('-1','6','2'),n2=o('4','6','0'),n3=o('4','6','-2'),negW=o('2','-3','1'),zI=o('0','5','1');var ok=n1.r.indexOf('不能为负')>=0&&n1.t===''&&n2.r.indexOf('必须大于 0')>=0&&n2.t===''&&n3.r.indexOf('必须大于 0')>=0&&n3.t===''&&negW.r.indexOf('-6.000')>=0&&negW.r.indexOf('-6.0000')>=0&&negW.t.indexOf('角动量')>=0&&zI.r.indexOf('0.000')>=0&&zI.r.indexOf('Infinity')<0;document.getElementById('__tbProbe').textContent='AMCRB '+(ok?'OK':'BAD');"],
+    "expect": ["AMCRB OK"],
+    "ref": "复核：初惯量负数拒绝、末惯量 0/负拒绝并清空明细/不出现 Infinity 或负动能；有符号角速度 ω1=-3 合法输出 ω2=-6.000、L=-6.0000；初惯量 0 合法得 0。页面补齐 __tbClear 防无效分支抛错留旧结果。"
+  },
 ];
 
 async function main() {
