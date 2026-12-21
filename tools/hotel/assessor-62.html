@@ -223,7 +223,7 @@
       <tbody>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="加盟评分">Franchise score</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="各项加权求和">Weighted sum of items</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="五项等权求和（本页自定义自评）">Equal-weight sum of five items (custom self-assessment)</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">franchise evaluation</td>
         </tr>
         <tr>
@@ -232,9 +232,9 @@
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">franchise standard</td>
         </tr>
         <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="达标判定">Pass judgment</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="总分仅作自评汇总，不构成加盟建议">Join when the total reaches the threshold</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">franchise threshold</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="自评汇总">Self-assessment summary</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="不设加盟阈值、不判定通过；仅汇总自评并列出待核验风险">No franchise threshold or pass/fail verdict; summarizes self-scores and flags items to verify</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Custom self-assessment framework on this page (not an industry standard)</td>
         </tr>
       </tbody>
     </table>
@@ -255,6 +255,7 @@ function __tbEn(){try{return !!(window.I18n&&I18n.isEnglish&&I18n.isEnglish());}
 function __tbSt(zh,en){return __tbEn()?en:zh;}
 function calc(){
   var __miss=0;for(var __i=1;__i<=5;__i++){if(document.getElementById('q'+__i).value==='')__miss++;}
+  window.__assessor62Valid=false;
   if(__miss){
     var __en=__tbEn(),__cnt=5-__miss;
     document.getElementById('res').innerHTML='<p style="color:var(--text-muted)">'+(__en?'Complete all items to see the self-assessment summary. Assessed '+__cnt+'/5.':'请完成全部项目后再查看自评摘要。已评估 '+__cnt+'/5。')+'</p>';
@@ -280,6 +281,7 @@ function calc(){
   var feeText=feeRaw===''?__tbSt('未填写','Not entered'):(isFinite(fee)&&fee>=0?__tbSt('¥'+fee.toFixed(2)+' 万元','CNY '+fee.toFixed(2)+' (10k)'):'<span style="color:var(--danger)">'+__tbSt('加盟费须为非负数字','Franchise fee must be a non-negative number')+'</span>');
   var contractText=contractRaw===''?__tbSt('未填写','Not entered'):(isFinite(contract)&&contract>=0?__tbSt(contract+' 年',contract+' years'):'<span style="color:var(--danger)">'+__tbSt('合同期限须为非负数字','Contract term must be a non-negative number')+'</span>');
   var evidenceText=evidenceRaw===''?__tbSt('未填写','Not entered'):(isFinite(evidence)&&evidence>=0&&evidence<=100?__tbSt(evidence+'%（用户自报，未由第三方核验）',evidence+'% (self-reported, not third-party verified)'):'<span style="color:var(--danger)">'+__tbSt('核验比例须为 0–100%','Verification ratio must be 0–100%')+'</span>');
+  var __badInputs=(feeRaw!==''&&(!isFinite(fee)||fee<0))||(contractRaw!==''&&(!isFinite(contract)||contract<0))||(evidenceRaw!==''&&(!isFinite(evidence)||evidence<0||evidence>100));
   var risks=[];
   if(weak.length)risks.push(__tbSt('自评偏低维度：','Low self-score dimensions: ')+weak.join(__tbSt('、',', '))+'。');
   if(+document.getElementById('q5').value<=2)risks.push(__tbSt('盈利能力自评为偏低/亏损，属于关键风险，应优先核对真实门店现金流与回本周期。','Profitability is self-scored low/loss-making, a key risk; verify actual store cash flow and payback period first.'));
@@ -294,6 +296,7 @@ function calc(){
   h+='<div class="info-box">'+__tbSt('本页仅汇总您的自评，不推断收益、不推荐加盟。加盟费、保证金、设备采购、抽成、合同期限、续约/退出、区域保护、实际门店现金流与当地竞争，仍需向品牌方索取书面资料，并由独立律师/财务人员核验后自行决策。','This page only summarizes your self-assessment; it does not infer returns or recommend joining. Franchise fees, deposits, equipment purchases, royalties, contract term, renewal/exit, territory protection, actual store cash flow and local competition must still be obtained in writing from the franchisor and verified by independent legal/financial professionals before you decide.')+'</div>';
   document.getElementById('res').innerHTML=h;
   document.getElementById('resRefBar').innerHTML='';
+  window.__assessor62Valid=!__badInputs;
 }
 
 function fillExample(){for(var __i=1;__i<=5;__i++)document.getElementById('q'+__i).value='5';calc();}
@@ -394,25 +397,20 @@ function __assessor_62ResText(){
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0, 2000);
 }
-function __assessor_62Score(t){
-    var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
-}
 function __assessor_62Time(t){
     var d=new Date(t);
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+var __assessor_62_timer=null;
 function __assessor_62Render(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'History status':'历史状态',rk]);
         var rows=arr.map(function(it){
             var row=[__assessor_62Time(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            row.push(it.d.__valid===true?(en?'Self-assessment snapshot (not a pass/fail verdict)':'自评快照（非通过/未通过结论）'):(en?'Incomplete / legacy snapshot (view only)':'未完成或旧快照（仅查看）'));
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -420,9 +418,10 @@ function __assessor_62Render(keys,rk,en){
         TBKit.util.diffBox('#assessor_62Diff');
         TBKit.history.mount('#assessor_62Hist',function(rec){
             __assessor_62_skip=true;
+            clearTimeout(__assessor_62_timer);
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__valid') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -433,14 +432,7 @@ function __assessor_62Render(keys,rk,en){
             }catch(e2){}
             __assessor_62_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__assessor_62Time(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#assessor_62Chart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
+        try{ TBKit.chart.clear&&TBKit.chart.clear('#assessor_62Chart'); }catch(eC){}
     }catch(e3){}
 }
 function __assessor_62Extras(){
@@ -451,10 +443,13 @@ function __assessor_62Extras(){
     if(!keys.length) return;
     var res=__assessor_62ResText();
     if(!res) return;
+    if(window.__assessor62Valid!==true) return;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__assessor_62_last<1000) return;
+    var now=Date.now(), wait=0;
+    if(now-__assessor_62_last<1000) wait=1000-(now-__assessor_62_last)+20;
+    clearTimeout(__assessor_62_timer);
+    if(wait>0){ __assessor_62_timer=setTimeout(function(){ try{ __assessor_62_last=Date.now(); __assessor_62Extras(); }catch(e){} }, wait); return; }
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -462,27 +457,31 @@ function __assessor_62Extras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same&&String(last[rk])===String(res)&&last.__valid===true) return;
     }
     __assessor_62_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__assessor_62Score(res);
+    rec.__valid=true;
     TBKit.history.record(rec);
     __assessor_62Render(keys,rk,en);
 }
 function __assessor_62Export(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#assessor_62Table');
-        if(!box||!box.querySelector('tr')){
-            var snap=__assessor_62Snap(); var keys=Object.keys(snap);
-            var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-            __assessor_62Render(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#assessor_62Table','assessor-62.csv'); } catch(e){}
+    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+    if(window.__assessor62Valid!==true){ ToolBox.showToast(en?'Complete all items with valid values before exporting the current self-assessment':'请完成全部维度并修正无效数值后再导出当前自评结果','warn'); return; }
+    function val(id){var el=document.getElementById(id);return el?String(el.value==null?'':el.value).trim():'';}
+    function esc(v){var s=String(v==null?'':v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+    var labels=[en?'Brand standards': '品牌标准',en?'Headquarters support':'总部支持',en?'Membership system':'会员体系',en?'Supply chain':'供应链',en?'Profitability':'盈利能力'];
+    var rows=[]; rows.push([en?'Item':'项目',en?'Current self-assessment value':'当前自评值']);
+    for(var i=1;i<=5;i++){var q=val('q'+i);rows.push([labels[i-1],q?q+' '+ (en?'/ 5':'/ 5 分'):(en?'Not assessed':'未评估')]);}
+    rows.push([en?'Franchise fee (10k)':'加盟费（万元）',val('fee')||(en?'Not entered':'未填写')]);
+    rows.push([en?'Contract term (years)':'合同期限（年）',val('contract')||(en?'Not entered':'未填写')]);
+    rows.push([en?'Key documents self-checked (%)':'关键资料已核验比例（%）',val('evidencePct')||(en?'Not entered':'未填写')]);
+    var res=String((document.getElementById('res')||{}).textContent||'').replace(/\s+/g,' ').trim();
+    rows.push([en?'Self-assessment summary (not a pass/fail verdict)':'自评摘要（非通过/未通过结论）',res]);
+    var csv='\ufeff'+rows.map(function(r){return r.map(esc).join(',');}).join('\r\n');
+    try{ if(typeof ToolBox.downloadText==='function')ToolBox.downloadText(en?'assessor-62-current.csv':'加盟自评-当前结果.csv',csv,'text/csv;charset=utf-8'); else {var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=en?'assessor-62-current.csv':'加盟自评-当前结果.csv';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);} ToolBox.showToast(en?'Current self-assessment exported (not a history summary)':'已导出当前自评结果（非历史摘要）','success'); }catch(e){ ToolBox.showToast(en?'Export failed; please retry':'导出失败，请重试','warn'); }
 }
 function __assessor_62Presets(){
     if (typeof TBKit === 'undefined') return;
