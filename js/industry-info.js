@@ -125,7 +125,7 @@ window.INDUSTRY_INFO = {
   'language'             : { name: '语言', icon: '🌍', hot: 123732 },
   'chemical'             : { name: '化工材料', icon: '⚗️', hot: 122393 },
   'leather'              : { name: '皮革加工', icon: '👜', hot: 122010 },
-  'safety'               : { name: '安全生产', icon: '🦺', hot: 121629 },
+  'safety'               : { name: '安全生产', icon: '🦺', hot: 121634 },
   'decor'                : { name: '室内装修', icon: '🛋️', hot: 119659 },
   'restaurant'           : { name: '餐饮经营', icon: '🍽️', hot: 114948 },
   'dyeing'               : { name: '印染染色', icon: '🎨', hot: 114130 },

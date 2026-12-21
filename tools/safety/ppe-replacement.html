@@ -248,10 +248,25 @@ var DEFAULT_CYCLE = {
   '安全帽':1095, '呼吸器':30, '安全鞋':365, '手套':30, '安全带':365, '护目镜':365, '耳塞':30, '其他':180
 };
 
-function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function parseDate(s){ var p=s.split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
+var DUE_SOON_DAYS = 7;
+function isEnPage(){
+  try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()) return true; }catch(e){}
+  try{ if(/[?&]lang=en-US/i.test(location.search||'')) return true; }catch(e){}
+  try{ return /^en/i.test(document.documentElement.lang||''); }catch(e){ return false; }
+}
+function today(){ var d=new Date(); return new Date(d.getFullYear(),d.getMonth(),d.getDate()); }
+function todayStr(){ var d=today(); return fmtDate(d); }
+function parseDate(s){
+  if(!s) return null;
+  var p=String(s).split('-'); if(p.length!==3) return null;
+  var y=+p[0], m=+p[1], d=+p[2];
+  var dt=new Date(y,m-1,d);
+  if(dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d) return null;
+  return dt;
+}
+function addDays(date, days){ return new Date(date.getFullYear(), date.getMonth(), date.getDate()+days); }
 function fmtDate(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+function daysBetween(a,b){ return Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.getDate())-Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/86400000); }
 
 function load(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY))||[]; }catch(e){ return []; } }
 function save(arr){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(arr)); }catch(e){} }
@@ -263,32 +278,43 @@ function onTypeChange(){
 }
 function calcNext(){
   var last = document.getElementById('lastDate').value;
-  var cycle = parseInt(document.getElementById('cycle').value)||0;
+  var raw = String(document.getElementById('cycle').value||'').trim();
   var box = document.getElementById('nextHint');
-  if (!last || !cycle){ box.style.display='none'; return; }
+  var en = isEnPage();
+  if (!last || !raw){ box.style.display='none'; return; }
+  var cycle = /^\d+$/.test(raw) ? Number(raw) : NaN;
   var lastD = parseDate(last);
-  var nextD = new Date(lastD.getTime()+cycle*86400000);
-  var days = daysBetween(new Date(), nextD);
-  var html = '下次更换日期：<strong>'+fmtDate(nextD)+'</strong>，';
+  if (!lastD || !isFinite(cycle) || cycle <= 0){
+    box.style.display='block';
+    box.innerHTML='<p style="color:var(--danger)">'+(en?'Cycle must be a positive whole number of days.':'更换周期须为正整数天数。')+'</p>';
+    return;
+  }
+  var nextD = addDays(lastD, cycle);
+  var days = daysBetween(today(), nextD);
+  var html = en
+    ? 'Next replacement date: <strong>'+fmtDate(nextD)+'</strong>, '
+    : '下次更换日期：<strong>'+fmtDate(nextD)+'</strong>，';
   if (days < 0){
-    html += '已逾期 <strong style="color:var(--danger);">'+(-days)+' 天</strong>';
-  } else if (days <= 15){
-    html += '<strong style="color:var(--warning);">还有 '+days+' 天到期</strong>';
+    html += en ? 'overdue by <strong style="color:var(--danger);">'+(-days)+' days</strong>' : '已逾期 <strong style="color:var(--danger);">'+(-days)+' 天</strong>';
+  } else if (days <= DUE_SOON_DAYS){
+    html += en ? '<strong style="color:var(--warning);">due in '+days+' days</strong>' : '<strong style="color:var(--warning);">还有 '+days+' 天到期</strong>';
   } else {
-    html += '还有 '+days+' 天';
+    html += en ? 'due in '+days+' days' : '还有 '+days+' 天';
   }
   box.style.display='block';
-  const __h0='<p style="font-size:14px;">'+html+'</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h0;
+  var __h0='<p style="font-size:14px;">'+html+'</p>';
+  box.innerHTML=__h0;
 }
 
 function addItem(){
   var name = document.getElementById('name').value.trim();
   var type = document.getElementById('type').value;
   var last = document.getElementById('lastDate').value;
-  var cycle = parseInt(document.getElementById('cycle').value);
+  var rawCycle = String(document.getElementById('cycle').value||'').trim();
+  var cycle = /^\d+$/.test(rawCycle) ? Number(rawCycle) : NaN;
   if (!name){ ToolBox.showToast(i18nText(), 'warning'); return; }
-  if (!last){ ToolBox.showToast(i18nText(), 'warning'); return; }
-  if (!cycle || cycle<=0){ ToolBox.showToast(i18nText(), 'warning'); return; }
+  if (!parseDate(last)){ ToolBox.showToast(i18nText(), 'warning'); return; }
+  if (!isFinite(cycle) || cycle<=0){ ToolBox.showToast(i18nText(), 'warning'); return; }
   var arr = load();
   var exist = arr.findIndex(function(x){ return x.name===name; });
   var item = {name:name, type:type, last:last, cycle:cycle};
@@ -298,6 +324,7 @@ function addItem(){
   document.getElementById('name').value='';
   document.getElementById('lastDate').value='';
   render();
+  calcNext();
 }
 
 function removeItem(el){
@@ -309,48 +336,52 @@ function removeItem(el){
 function render(){
   var arr = load();
   var area = document.getElementById('listArea');
+  var en=isEnPage();
   if (arr.length===0){
-    const __h1='<div class="history-empty">暂无记录，请在上方添加防护用品</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h1;
+    area.innerHTML=en?'<div class="history-empty">No records yet. Add PPE above.</div>':'<div class="history-empty">暂无记录，请在上方添加防护用品</div>';
     return;
   }
-  var now = new Date(); now.setHours(0,0,0,0);
-  // 按到期紧迫度排序
-  arr.forEach(function(x){ x._next = parseDate(x.last).getTime()+x.cycle*86400000; x._days = daysBetween(now, new Date(x._next)); });
-  arr.sort(function(a,b){ return a._days - b._days; });
-
-  var html = '<table><thead><tr><th>用品</th><th>类型</th><th>上次更换</th><th>周期</th><th>下次更换</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+  var now = today();
+  arr.forEach(function(x){ var d=parseDate(x.last); x._next = d?addDays(d,x.cycle):null; x._days = x._next?daysBetween(now,x._next):NaN; });
+  arr.sort(function(a,b){ return (isFinite(a._days)?a._days:1e12) - (isFinite(b._days)?b._days:1e12); });
+  var html = '<table><thead><tr>'+(en
+    ? '<th>Item</th><th>Type</th><th>Last replaced</th><th>Cycle</th><th>Next due</th><th>Status</th><th>Action</th>'
+    : '<th>用品</th><th>类型</th><th>上次更换</th><th>周期</th><th>下次更换</th><th>状态</th><th>操作</th>')+'</tr></thead><tbody>';
   arr.forEach(function(x){
-    var nextD = fmtDate(new Date(x._next));
+    var nextD = x._next ? fmtDate(x._next) : '—';
     var d = x._days;
     var status, cls;
-    if (d < 0){ status='逾期'+(-d)+'天'; cls='grade-fail'; }
-    else if (d <= 15){ status='还有'+d+'天'; cls='grade-pass'; }
-    else { status='正常'; cls='grade-good'; }
-    html += '<tr><td>'+ToolBox.escHtml(x.name)+'</td><td>'+x.type+'</td><td>'+x.last+'</td><td>'+x.cycle+'天</td><td>'+nextD+'</td><td><span class="grade-tag '+cls+'">'+status+'</span></td><td><button type="button" class="btn danger" style="padding:4px 10px;font-size:12px;" onclick="removeItem(this)" data-name="'+ToolBox.escHtml(x.name)+'">删除</button></td></tr>';
+    if (!isFinite(d)){ status=en?'Invalid date':'日期无效'; cls='grade-fail'; }
+    else if (d < 0){ status=en?('Overdue '+(-d)+' d'):('逾期'+(-d)+'天'); cls='grade-fail'; }
+    else if (d <= DUE_SOON_DAYS){ status=en?('Due in '+d+' d'):('还有'+d+'天'); cls='grade-pass'; }
+    else { status=en?'OK':'正常'; cls='grade-good'; }
+    html += '<tr><td>'+ToolBox.escHtml(x.name)+'</td><td>'+ToolBox.escHtml(x.type||'')+'</td><td>'+ToolBox.escHtml(x.last)+'</td><td>'+x.cycle+(en?' d':'天')+'</td><td>'+nextD+'</td><td><span class="grade-tag '+cls+'">'+status+'</span></td><td><button type="button" class="btn danger" style="padding:4px 10px;font-size:12px;" data-name="'+ToolBox.escHtml(x.name)+'" onclick="removeItem(this)">'+(en?'Delete':'删除')+'</button></td></tr>';
   });
   html += '</tbody></table>';
-  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h2;
+  area.innerHTML = html;
 }
 
 function clearAll(){
   if (load().length===0){ ToolBox.showToast(i18nText(), 'info'); return; }
-  if (confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all records?":"确定清空全部记录？"))){
+  if (confirm(isEnPage()?"Clear all records?":"确定清空全部记录？")){
     save([]); render(); ToolBox.showToast(i18nText());
   }
 }
 
 function exportList(){
   var arr = load();
+  var en=isEnPage();
   if (arr.length===0){ ToolBox.showToast(i18nText(), 'warning'); return; }
-  var lines = ['用品名称,类型,上次更换日期,更换周期(天),下次更换日期,状态'];
-  var now = new Date(); now.setHours(0,0,0,0);
+  var lines = [en?'Item,Type,Last replaced,Cycle (days),Next due,Status':'用品名称,类型,上次更换日期,更换周期(天),下次更换日期,状态'];
+  var now = today();
   arr.forEach(function(x){
-    var next = new Date(parseDate(x.last).getTime()+x.cycle*86400000);
-    var d = daysBetween(now, next);
-    var st = d<0?('逾期'+(-d)+'天'):(d<=15?('还有'+d+'天'):'正常');
-    lines.push([ToolBox.csvCell(x.name),ToolBox.csvCell(x.type),x.last,x.cycle,fmtDate(next),ToolBox.csvCell(st)].join(','));
+    var d0 = parseDate(x.last);
+    var next = d0 ? addDays(d0, x.cycle) : null;
+    var d = next ? daysBetween(now, next) : NaN;
+    var st = !isFinite(d) ? (en?'Invalid date':'日期无效') : d<0 ? (en?('Overdue '+(-d)+' d'):('逾期'+(-d)+'天')) : d<=DUE_SOON_DAYS ? (en?('Due in '+d+' d'):('还有'+d+'天')) : (en?'OK':'正常');
+    lines.push([ToolBox.csvCell(x.name),ToolBox.csvCell(x.type||''),x.last,x.cycle,next?fmtDate(next):'',ToolBox.csvCell(st)].join(','));
   });
-  ToolBox.downloadText('防护用品更换清单.csv', '\ufeff'+lines.join('\n'), 'text/csv;charset=utf-8');
+  ToolBox.downloadText(en?'ppe-replacement-list.csv':'防护用品更换清单.csv', '\ufeff'+lines.join('\r\n'), 'text/csv;charset=utf-8');
 }
 
 // 初始化

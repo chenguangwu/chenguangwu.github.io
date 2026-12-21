@@ -160,6 +160,7 @@
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="genTemplate()">生成清单</button>
       <button type="button" class="btn" onclick="addItem()">+ 自定义项</button>
+      <button type="button" class="btn" onclick="restoreBackup()">恢复上次清单</button>
       <button type="button" class="btn" onclick="exportList()">导出</button>
       <button type="button" class="btn danger" onclick="clearAll()">清空</button>
     </div>
@@ -310,7 +311,7 @@ var TEMPLATES = {
   '自定义': []
 };
 
-var STATUS = ['待排查','已排查','已整改','已闭环'];
+var STATUS = ['待排查','无隐患','已排查','已整改','已闭环'];
 
 function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function load(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY))||[]; }catch(e){ return []; } }
@@ -319,6 +320,13 @@ function save(arr){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(arr)); }
 function genTemplate(){
   var sc = document.getElementById('scenario').value;
   var tpl = TEMPLATES[sc]||[];
+  if (!tpl.length){
+    ToolBox.showToast('该场景暂无预置清单，请使用「新增排查项」手动添加', 'warning');
+    return;
+  }
+  var old = load();
+  if (old.length && !confirm('生成【'+sc+'】清单将覆盖当前 '+old.length+' 条排查记录（含已填整改状态与备注），是否继续？')) return;
+  if (old.length){ try{ localStorage.setItem(STORE_KEY+'_backup', JSON.stringify(old)); }catch(e){} }
   var date = document.getElementById('checkDate').value || todayStr();
   var arr = tpl.map(function(t, i){
     return {id:Date.now()+'-'+i, item:t[0], risk:t[1], resp:t[2], status:'待排查', note:'', date:date};
@@ -326,6 +334,15 @@ function genTemplate(){
   save(arr);
   render();
   ToolBox.showToast(i18nText('toast.saved', '已生成 '+sc+' 场景清单（'+arr.length+' 项）'));
+}
+
+function restoreBackup(){
+  var raw=''; try{ raw=localStorage.getItem(STORE_KEY+'_backup')||''; }catch(e){}
+  var backup=[]; try{ backup=JSON.parse(raw)||[]; }catch(e){ backup=[]; }
+  if(!Array.isArray(backup)||!backup.length){ ToolBox.showToast('暂无可恢复的上次清单备份','warning'); return; }
+  if(!confirm('恢复上次清单备份将覆盖当前 '+load().length+' 条记录，是否继续？')) return;
+  var cur=load(); if(cur.length){ try{ localStorage.setItem(STORE_KEY+'_backup', JSON.stringify(cur)); }catch(e){} }
+  save(backup); render(); ToolBox.showToast('已恢复上次清单（'+backup.length+' 项）');
 }
 
 function addItem(){
@@ -369,9 +386,13 @@ function render(){
   var closed = arr.filter(function(x){ return x.status==='已闭环'; }).length;
   var rectified = arr.filter(function(x){ return x.status==='已整改'; }).length;
   var pending = arr.filter(function(x){ return x.status==='待排查'; }).length;
-  var rate = total>0 ? Math.round(closed/total*100) : 0;
+  var noHazard = arr.filter(function(x){ return x.status==='无隐患'; }).length;
+  var found = arr.filter(function(x){ return x.status==='已排查'||x.status==='已整改'||x.status==='已闭环'; }).length;
+  // 整改闭环率只统计已发现隐患（已排查/已整改/已闭环）；未排查与已查无隐患项不进入分母。
+  var done = closed + rectified;
+  var rate = found>0 ? Math.round(done/found*100) : null;
 
-  const __h0=statCard(total,'总项数')+statCard(pending,'待排查')+statCard(rectified,'已整改')+statCard(closed,'已闭环')+statCard(rate+'%','闭环率');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){stats.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}stats.innerHTML=__h0;
+  const __h0=statCard(total,'总项数')+statCard(pending,'待排查')+statCard(noHazard,'无隐患')+statCard(rectified,'已整改')+statCard(closed,'已闭环')+statCard(rate===null?'—':rate+'%','整改闭环率');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){stats.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}stats.innerHTML=__h0;
 
   if (total===0){
     const __h1='<div class="history-empty">暂无记录，请选择场景并点击"生成清单"</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h1;
@@ -385,22 +406,24 @@ function render(){
     var opts = STATUS.map(function(s){ return '<option value="'+s+'"'+(s===x.status?' selected':'')+'>'+s+'</option>'; }).join('');
     var noteShort = x.note? (x.note.length>10? x.note.slice(0,10)+'…':x.note) : '—';
     html += '<tr>'
-      +'<td style="min-width:180px;">'+ToolBox.escHtml(x.item)+'<div style="font-size:11px;color:var(--text-muted);">'+x.date+'</div></td>'
+      +'<td style="min-width:180px;">'+ToolBox.escHtml(x.item)+'<div style="font-size:11px;color:var(--text-muted);">'+ToolBox.escHtml(x.date||'')+'</div></td>'
       +'<td><span class="grade-tag '+riskCls+'">'+x.risk+'</span></td>'
       +'<td style="min-width:90px;"><input type="text" value="'+ToolBox.escHtml(x.resp||'')+'" style="padding:4px 6px;font-size:12px;" onchange="setField(\''+x.id+'\',\'resp\',this.value)"></td>'
       +'<td><select onchange="setStatus(\''+x.id+'\',this.value)" style="padding:4px 6px;font-size:12px;" aria-label="状态">'+opts+'</select><div style="margin-top:2px;"><span class="grade-tag '+stCls+'">'+x.status+'</span></div></td>'
-      +'<td style="min-width:100px;cursor:pointer;color:var(--primary);" onclick="setNote(\''+x.id+'\')">'+ToolBox.escHtml(noteShort)+'</td>'
+      +'<td style="min-width:100px;"><button type="button" class="btn" style="padding:4px 8px;font-size:12px;" aria-label="编辑备注" onclick="setNote(\''+x.id+'\')">'+ToolBox.escHtml(noteShort)+'</button></td>'
       +'<td><button type="button" class="btn danger" style="padding:4px 8px;font-size:12px;" onclick="removeItem(\''+x.id+'\')">删</button></td>'
       +'</tr>';
   });
   html += '</tbody></table>';
 
-  if (rate===100){
-    html += '<div class="tip-box tip-success" style="margin-top:10px;">全部隐患已闭环，闭环率 100%。</div>';
+  if (found===0){
+    html += '<div class="tip-box tip-info" style="margin-top:10px;">已发现隐患 0 项（待排查 '+pending+' 项、已查无隐患 '+noHazard+' 项），暂无待整改隐患，不计算整改闭环率。</div>';
+  } else if (rate===100){
+    html += '<div class="tip-box tip-success" style="margin-top:10px;">已发现隐患 '+found+' 项均已整改或闭环，整改闭环率 100%（其中已闭环 '+closed+' 项；未排查与无隐患项不计入分母）。</div>';
   } else if (rate>=80){
-    html += '<div class="tip-box tip-warn" style="margin-top:10px;">闭环率 '+rate+'%，请继续推进剩余隐患整改闭环。</div>';
+    html += '<div class="tip-box tip-warn" style="margin-top:10px;">整改闭环率 '+rate+'%（已整改+已闭环 '+done+'/'+found+'，按已发现隐患计；待排查 '+pending+' 项、无隐患 '+noHazard+' 项不计入分母），请继续推进剩余隐患整改。</div>';
   } else {
-    html += '<div class="tip-box tip-error" style="margin-top:10px;">闭环率 '+rate+'%，仍有较多隐患未闭环，请加快整改。</div>';
+    html += '<div class="tip-box tip-error" style="margin-top:10px;">整改闭环率 '+rate+'%（已整改+已闭环 '+done+'/'+found+'，按已发现隐患计），仍有较多隐患未完成整改。</div>';
   }
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h2;
 }
