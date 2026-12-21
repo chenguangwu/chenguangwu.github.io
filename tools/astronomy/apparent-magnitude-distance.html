@@ -252,7 +252,9 @@
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __amdFmt(x){if(!isFinite(x))return '—';if(x===0)return '0';var a=Math.abs(x);if(a<0.001||a>=1e6)return x.toExponential(3);return String(parseFloat(x.toPrecision(6)));}
 function calcTool(){
+            window.__amdValid=false;
             var __en=(document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0;
             var em=document.getElementById('m'), eM=document.getElementById('M');
             var rm=String(em.value==null?'':em.value).trim(), rM=String(eM.value==null?'':eM.value).trim();
@@ -261,12 +263,16 @@ function calcTool(){
             const m = parseFloat(rm), M = parseFloat(rM);
             if(!isFinite(m)||!isFinite(M)){em.classList.add('input-error');eM.classList.add('input-error');ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'Magnitudes must be finite numbers.':'星等必须为有限数值。')+'</p>');return;}
             const d = Math.pow(10, 1 + (m - M) / 5);
+            const plx = d > 0 ? 1 / d : Infinity;
+            if(!isFinite(d) || !(d > 0) || !isFinite(d * 3.262) || !isFinite(plx)){
+                ToolBox.setResult('result','<div class="info-box" style="border-color:var(--danger);"><b>'+(__en?'Distance is out of numeric range':'距离超出可表示数值范围')+'</b><br>'+(__en?'The magnitude difference m - M is too large in magnitude: the distance overflows, or underflows to 0, in double precision. Choose magnitudes whose difference lies roughly within -330 to 300, or use a catalog distance.':'星等差 m − M 的绝对值过大，距离在双精度下上溢为无穷或下溢为 0。请把星等差控制在大约 −330～300 范围内，或直接采用星表距离。')+'</div>');return;
+            }
             const __g1=dataGrid([
-                [d.toFixed(3), __en?'Distance d (pc)':'距离 d (pc)'],
-                [(d * 3.262).toFixed(3), __en?'d (light-years)':'d (光年)'],
+                [__amdFmt(d), __en?'Distance d (pc)':'距离 d (pc)'],
+                [__amdFmt(d * 3.262), __en?'d (light-years)':'d (光年)'],
                 [(m-M).toFixed(3), __en?'Distance modulus m-M':'距离模数 m-M'],
-                [(1/d).toFixed(6), __en?'Parallax (arcsec)':'视差 (角秒)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+                [__amdFmt(plx), __en?'Parallax (arcsec)':'视差 (角秒)']
+            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));window.__amdValid=true;
         }
 function resetForm(){document.getElementById('m').value = '1';
       document.getElementById('M').value = '1';
@@ -283,14 +289,15 @@ function __apparent_magnitude_distanceExtras(){
     var m = parseFloat(__rm), M = parseFloat(__rM);
     if(!isFinite(m)||!isFinite(M)){if(__tbl)__tbl.innerHTML='';return;}
     var d = Math.pow(10, 1 + (m - M) / 5);
+    if(window.__amdValid!==true || !isFinite(d) || !(d > 0) || !isFinite(1/d) || !isFinite(d * 3.262)){if(__tbl)__tbl.innerHTML='';return;}
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#apparent_magnitude_distanceTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['距离 d (pc)', d.toFixed(3)],
-            ['d (光年)', (d * 3.262).toFixed(3)],
-            ['距离模数 m-M', (m-M).toFixed(3)],
-            ['视差 (角秒)', (1/d).toFixed(6)],
+            [en?'Distance d (pc)':'距离 d (pc)', __amdFmt(d)],
+            [en?'d (light-years)':'d (光年)', __amdFmt(d * 3.262)],
+            [en?'Distance modulus m-M':'距离模数 m-M', (m-M).toFixed(3)],
+            [en?'Parallax (arcsec)':'视差 (角秒)', __amdFmt(1/d)],
         ]
     });
     TBKit.history.record({m:__apparent_magnitude_distanceRaw('m'), M:__apparent_magnitude_distanceRaw('M'), d:d});
@@ -311,7 +318,7 @@ function __apparent_magnitude_distancePresets(){
     ],function(){ calcTool(); });
 }
 var __tb_fn0 = calcTool;
-calcTool = function(){ __tb_fn0(); try{ __apparent_magnitude_distanceExtras(); }catch(e){} };
+calcTool = function(){ __tb_fn0(); if(window.__amdValid!==true){var __t=document.getElementById('apparent_magnitude_distanceTable');if(__t)__t.innerHTML='';var __d=document.getElementById('apparent_magnitude_distanceDiff');if(__d)__d.innerHTML='';var __c=document.getElementById('amdsChart');if(__c)__c.innerHTML='';return;} try{ __apparent_magnitude_distanceExtras(); }catch(e){} };
 function __apparent_magnitude_distanceBoot(){ try{ __apparent_magnitude_distancePresets(); }catch(e){} try{ calcTool(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __apparent_magnitude_distanceBoot();
 else document.addEventListener('DOMContentLoaded', __apparent_magnitude_distanceBoot);
