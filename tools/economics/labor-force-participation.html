@@ -299,16 +299,32 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+var __lfpSnap=null;
+function __lfpIsEn(){var en=false;try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())en=true;}catch(e){}if(!en){try{if(/[?&]lang=en-US/i.test(location.search||''))en=true;}catch(e){}}if(!en){try{en=/^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){}}return en;}
+function __lfpL(zh,en){return __lfpIsEn()?en:zh;}
+function __lfpRaw(id){var e=document.getElementById(id);return e&&e.value!=null?String(e.value).trim():'';}
+function __lfpRead(id){var raw=__lfpRaw(id);if(raw==='')return NaN;var v=parseFloat(raw);return isFinite(v)?v:NaN;}
+function __lfpValid(){
+  var lf=__lfpRead('lf'),pop=__lfpRead('pop');
+  if(!isFinite(lf)||!isFinite(pop)||lf<0||pop<=0||lf>pop)return null;
+  var lfp=lf/pop*100;
+  return {lf:lf,pop:pop,lfp:lfp};
+}
+function __lfpClearExtras(){
+  var ids=['labor_force_participationTable','labor_force_participationDiff','lfpChart'];
+  for(var k=0;k<ids.length;k++){var el=document.getElementById(ids[k]);if(el)el.innerHTML='';}
+}
 function calcTool(){
-              var __ig=__tbInputGuard(['lf', 'pop'],["劳动力 LF (万人)", "适龄人口 POP (万人)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const lf=num('lf'),pop=num('pop');
-            if(lf<0||pop<=0||lf>pop){ToolBox.setResult('result','<div class="tip-box tip-error">劳动力与适龄人口须非负，适龄人口须 >0，且劳动力不能超过适龄人口。</div>');return;}
-            const lfp=lf/pop*100;
+              var __ig=__tbInputGuard(['lf', 'pop'],["劳动力 LF (万人)", "适龄人口 POP (万人)"]);if(__ig){__lfpSnap=null;__lfpClearExtras();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+const s=__lfpValid();
+            if(!s){__lfpSnap=null;ToolBox.setResult('result','<div class="tip-box tip-error">'+__lfpL('劳动力与适龄人口须非负，适龄人口须 >0，且劳动力不能超过适龄人口。','Labor force and working-age population must be nonnegative; working-age population must be > 0 and labor force cannot exceed it.')+'</div>');__lfpClearExtras();return;}
+            __lfpSnap=s;
+            const lf=s.lf,pop=s.pop,lfp=s.lfp;
             const __g2=dataGrid([
-                [lfp.toFixed(1),'劳动参与率（劳动力/适龄人口）(%)'],
-                [(pop-lf).toFixed(2), '非劳动力人口'],
-                [(lf/pop).toFixed(4), '参与率（小数）'],
-                [(100-lfp).toFixed(1), '非参与率 (%)']
+                [lfp.toFixed(1),__lfpL('劳动参与率（劳动力/适龄人口）(%)','Labor force participation rate (LF/population) (%)')],
+                [(pop-lf).toFixed(2), __lfpL('非劳动力人口','Population not in labor force')],
+                [(lf/pop).toFixed(4), __lfpL('参与率（小数）','Participation rate (decimal)')],
+                [(100-lfp).toFixed(1), __lfpL('非参与率 (%)','Non-participation rate (%)')]
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('lf').value = '150';
@@ -320,17 +336,16 @@ function __labor_force_participationNum(id){var e=document.getElementById(id);va
 function __labor_force_participationExtras(){
     function __labor_force_participationRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var lf=num('lf'),pop=num('pop');
-    var lfp=lf/pop*100;
-    if (!isFinite(__labor_force_participationNum('lf')) || !isFinite(__labor_force_participationNum('pop'))) return;
-    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+    if (!__lfpSnap) { __lfpClearExtras(); return; }
+    var lf=__lfpSnap.lf,pop=__lfpSnap.pop,lfp=__lfpSnap.lfp;
+    var en=__lfpIsEn();
     TBKit.matrix.table('#labor_force_participationTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['劳动参与率 LFP (%)', lfp.toFixed(1)],
-            ['非劳动力人口', (pop-lf).toFixed(2)],
-            ['参与率小数', (lf/pop).toFixed(4)],
-            ['非参与率 (%)', (100-lfp).toFixed(1)],
+            [__lfpL('劳动参与率 LFP (%)','Labor force participation rate LFP (%)'), lfp.toFixed(1)],
+            [__lfpL('非劳动力人口','Population not in labor force'), (pop-lf).toFixed(2)],
+            [__lfpL('参与率小数','Participation rate (decimal)'), (lf/pop).toFixed(4)],
+            [__lfpL('非参与率 (%)','Non-participation rate (%)'), (100-lfp).toFixed(1)],
         ]
     });
     TBKit.history.record({lf:__labor_force_participationRaw('lf'), pop:__labor_force_participationRaw('pop'), lfp:lfp});
@@ -340,6 +355,10 @@ function __labor_force_participationExtras(){
 }
 function __labor_force_participationExport(){
     if (typeof TBKit === 'undefined') return;
+    if (!__lfpSnap || !document.getElementById('labor_force_participationTable').innerHTML.trim()) {
+        try{if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(__lfpL('当前输入无效，无法导出明细','Current input is invalid; nothing to export'));}catch(e){}
+        return;
+    }
     try { TBKit.util.exportTable('#labor_force_participationTable','labor-force-participation.csv'); } catch(e){}
 }
 function __labor_force_participationPresets(){
@@ -397,24 +416,28 @@ else document.addEventListener('DOMContentLoaded', __labor_force_participationBo
 </div>
 </section>
 <script>
+function __lfpFmtAxis(v){return String(Math.round(v*100)/100);}
 function __lfpSweep(){
-  var lf0=num('lf'), pop=num('pop');
-  if(!isFinite(lf0)||!isFinite(pop)||lf0<=0||pop<=0)return null;
+  if(!__lfpSnap)return null;
+  var lf0=__lfpSnap.lf, pop=__lfpSnap.pop;
+  if(!isFinite(lf0)||!isFinite(pop)||lf0<0||pop<=0||lf0>pop)return null;
   var labels=[],dR=[],rows=[];
+  if(lf0===0){labels.push('0');dR.push(0);rows.push(['0','0.00']);return {labels:labels,dR:dR,rows:rows};}
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var k=0;k<mults.length;k++){
-    var lf=lf0*mults[k], lfp=lf/pop*100;
-    labels.push((Math.round(lf*100)/100).toFixed(0));
+    var lf=lf0*mults[k]; if(lf>pop)continue;
+    var lfp=lf/pop*100, lab=__lfpFmtAxis(lf);
+    labels.push(lab);
     dR.push(Math.round(lfp*1000)/1000);
-    rows.push([(Math.round(lf*100)/100).toFixed(0),(Math.round(lfp*1000)/1000).toFixed(2)]);
+    rows.push([lab,(Math.round(lfp*1000)/1000).toFixed(2)]);
   }
   return {labels:labels,dR:dR,rows:rows};
 }
 function __lfpChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__lfpSweep(); if(!s)return;
-  var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  TBKit.chart.line('#lfpChart',{title:en?'Labor Participation vs Labor Force (LFP=lf/pop)':'劳动参与率随劳动力线性变化（LFP=lf/pop）',labels:s.labels,series:[{name:en?'LFP (%)':'参与率 (%)',data:s.dR}]});
+  var s=__lfpSweep(); var chartEl=document.getElementById('lfpChart'); if(!s||!s.labels.length){if(chartEl)chartEl.innerHTML='';return;}
+  var en=__lfpIsEn();
+  TBKit.chart.line('#lfpChart',{title:en?'Labor Participation vs Labor Force (10k people; LFP=LF/pop)':'劳动参与率随劳动力变化（万人；LFP=劳动力/人口）',labels:s.labels,series:[{name:en?'LFP (%)':'参与率 (%)',data:s.dR}]});
 }
 
 function __lfpShow(which){
