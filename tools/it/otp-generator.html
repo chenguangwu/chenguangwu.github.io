@@ -331,7 +331,7 @@ async function generate(){
   if(res && res.error){
     stopTotp();
     const err=res.error;
-    const en=(typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
+    const en=(typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test((typeof location!=='undefined'&&location?location.search:'')||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
     let msg;
     if(err.reason==='empty') msg=en?'Secret is empty: enter a Base32 shared secret.':'密钥为空：请输入 Base32 共享密钥。';
     else if(err.badLen) msg=en?'Secret length '+err.len+' is not a valid Base32 length (remainder mod 8 must be 0/2/4/5/7).':'密钥长度 '+err.len+' 不是合法的 Base32 长度（对 8 取余须为 0/2/4/5/7）。';
@@ -353,7 +353,7 @@ async function generate(){
   }else{
     html+='<div class="timer">HOTP 计数器：'+res.counter+'</div>';
   }
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=(function(s){var en=(/[?&]lang=en-US/.test(location.search||"")||/^en/i.test(document.documentElement.lang||""));if(!en)return s;var p=[["秒后刷新", "s until refresh"], ["HOTP 计数器：", "HOTP counter: "]];p.sort(function(a,b){return b[0].length-a[0].length});for(var i=0;i<p.length;i++)s=s.split(p[i][0]).join(p[i][1]);return s;})(__h0);
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=(function(s){var en=(/[?&]lang=en-US/.test((typeof location!=='undefined'&&location?location.search:"")||"")||/^en/i.test(document.documentElement.lang||""));if(!en)return s;var p=[["秒后刷新", "s until refresh"], ["HOTP 计数器：", "HOTP counter: "]];p.sort(function(a,b){return b[0].length-a[0].length});for(var i=0;i<p.length;i++)s=s.split(p[i][0]).join(p[i][1]);return s;})(__h0);
 }
 function startTotp(){
   stopTotp();
@@ -367,10 +367,10 @@ function copyResult(){
   const rowText = row ? (row.textContent || row.innerText || '') : '';
   const text = String(rowText || '').trim();
   if(!text){
-    alert((typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?'No code to copy.':'没有可复制的口令，请先生成有效口令。');
+    alert((typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test((typeof location!=='undefined'&&location?location.search:'')||'')||/^en/i.test(document.documentElement.lang||'')))?'No code to copy.':'没有可复制的口令，请先生成有效口令。');
     return;
   }
-  navigator.clipboard.writeText(text).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Copied":"已复制")));
+  navigator.clipboard.writeText(text).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test((typeof location!=='undefined'&&location?location.search:'')||'')||/^en/i.test(document.documentElement.lang||'')))?"Copied":"已复制")));
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
@@ -434,16 +434,39 @@ function __otp_generatorTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __otp_generatorPruneHistory(){
+    // 旧版本曾把一次性口令/倒计时写入共享历史结果列；加载时清洗旧记录，避免历史/对比/导出继续暴露凭据。
+    try{
+        var key='tbk_hist_'+(location.pathname||'p');
+        var raw=localStorage.getItem(key);
+        if(!raw) return;
+        var arr=JSON.parse(raw);
+        if(!Array.isArray(arr)) return;
+        var SENS=['结果','Result'];
+        var kept=[],changed=false;
+        arr.forEach(function(rec){
+            if(!rec) return;
+            for(var i=0;i<SENS.length;i++){ if(rec[SENS[i]]!=null){ changed=true; return; } }
+            if(rec.d&&typeof rec.d==='object'){
+                for(var j=0;j<SENS.length;j++){
+                    if(Object.prototype.hasOwnProperty.call(rec.d,SENS[j])){ try{delete rec.d[SENS[j]];}catch(e){} changed=true; }
+                }
+            }
+            kept.push(rec);
+        });
+        if(changed) localStorage.setItem(key,JSON.stringify(kept));
+    }catch(e){}
+}
 function __otp_generatorRender(keys,rk,en){
     try{
+        __otp_generatorPruneHistory();
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论']);
         var rows=arr.map(function(it){
             var row=[__otp_generatorTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
         TBKit.matrix.table('#otp_generatorTable',{head:head,rows:rows});
@@ -486,7 +509,7 @@ function __otp_generatorExtras(){
     var keys=Object.keys(snap);
     if(!keys.length) return;
     var res=__otp_generatorResText();
-    var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
+    var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test((typeof location!=='undefined'&&location?location.search:'')||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__otp_generator_last<1000) return;
@@ -509,11 +532,12 @@ function __otp_generatorExtras(){
 }
 function __otp_generatorExport(){
     if (typeof TBKit === 'undefined') return;
+    __otp_generatorPruneHistory();
     try{
         var box=document.querySelector('#otp_generatorTable');
         if(!box||!box.querySelector('tr')){
             var snap=__otp_generatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
+            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test((typeof location!=='undefined'&&location?location.search:'')||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
             __otp_generatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
@@ -530,7 +554,7 @@ var __otp_generator_f0=(typeof copyResult==='function')?copyResult:null;
 if(__otp_generator_f0){
     copyResult=function(){ var __r=__otp_generator_f0.apply(null,arguments); try{ __otp_generatorExtras(); }catch(e){} return __r; };
 }
-function __otp_generatorBoot(){ try{ __otp_generatorPresets(); }catch(e){} try{ generate(); }catch(e){} }
+function __otp_generatorBoot(){ try{ __otp_generatorPruneHistory(); }catch(e){} try{ __otp_generatorPresets(); }catch(e){} try{ generate(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __otp_generatorBoot();
 else document.addEventListener('DOMContentLoaded', __otp_generatorBoot);
 </script>
@@ -593,7 +617,7 @@ else document.addEventListener('DOMContentLoaded', __otp_generatorBoot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')); }catch(e){}
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=(TBKit.util.isEn()||/[?&]lang=en-US/.test((typeof location!=='undefined'&&location?location.search:'')||'')||/^en/i.test(document.documentElement.lang||'')); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){

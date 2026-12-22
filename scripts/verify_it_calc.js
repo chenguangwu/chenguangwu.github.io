@@ -16030,6 +16030,18 @@ const CASES = [
     "ref": "恢复码明文属敏感凭据：ResText 恒返回空，历史只记录长度/数量/字符集等非敏感参数，结果码不进历史、对比或导出。"
   },
   {
+    slug: "it/otp-generator",
+    clicks: ["var k='tbk_hist_'+(location.pathname||'p');localStorage.setItem(k,JSON.stringify([{t:1,d:{digits:'6','结果':'654321',__tbScore:1}},{t:2,d:{step:'30',Result:'123456'}},{t:3,'结果':'999999'},{t:4,d:{step:'60'}}]));__otp_generatorPruneHistory();var a=JSON.parse(localStorage.getItem(k)||'[]'),s=JSON.stringify(a),src=String(__otp_generatorRender);var ok=a.length===3&&s.indexOf('654321')<0&&s.indexOf('123456')<0&&s.indexOf('999999')<0&&s.indexOf('结果')<0&&s.indexOf('Result')<0&&s.indexOf('60')>=0&&src.indexOf(\"concat([en?'Verdict':'结论',rk])\")<0&&src.indexOf(\"concat([en?'Verdict':'结论'])\")>=0&&String(__otp_generatorExport).indexOf('__otp_generatorPruneHistory')>=0;document.getElementById('__tbProbe').textContent='OTPPURGE '+((ok)?'OK':'BAD '+s);"],
+    expect: ["OTPPURGE OK"],
+    ref: "旧历史敏感存量：旧版本曾把一次性口令写入 d.结果/Result（及旧顶层字段）；加载/渲染/导出前必须删除敏感字段并剔除仅含顶层敏感字段的旧记录，表格不再生成结果列。",
+  },
+  {
+    slug: "it/recovery-code-generator",
+    clicks: ["var k='tbk_hist_'+(location.pathname||'p');localStorage.setItem(k,JSON.stringify([{t:1,d:{count:'10','结果':'ABCD-EFGH',__tbScore:1}},{t:2,d:{glen:'4',Result:'IJKL-MNOP'}},{t:3,'Result':'QRST-UVWX'},{t:4,d:{glen:'6'}}]));__recovery_code_generatorPruneHistory();var a=JSON.parse(localStorage.getItem(k)||'[]'),s=JSON.stringify(a),src=String(__recovery_code_generatorRender);var ok=a.length===3&&s.indexOf('ABCD-EFGH')<0&&s.indexOf('IJKL-MNOP')<0&&s.indexOf('QRST-UVWX')<0&&s.indexOf('结果')<0&&s.indexOf('Result')<0&&s.indexOf('6')>=0&&src.indexOf(\"concat([en?'Verdict':'结论',rk])\")<0&&src.indexOf(\"concat([en?'Verdict':'结论'])\")>=0&&String(__recovery_code_generatorExport).indexOf('__recovery_code_generatorPruneHistory')>=0;document.getElementById('__tbProbe').textContent='RECOVPURGE '+((ok)?'OK':'BAD '+s);"],
+    expect: ["RECOVPURGE OK"],
+    ref: "旧历史敏感存量：旧版本曾把恢复码明文写入 d.结果/Result（及旧顶层字段）；加载/渲染/导出前必须删除敏感字段并剔除仅含顶层敏感字段的旧记录，表格不再生成结果列。",
+  },
+  {
     "slug": "it/redis-cheatsheet",
     "inputs": {
       "searchInput": "abc123测试"
