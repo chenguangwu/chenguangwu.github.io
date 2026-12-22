@@ -1732,6 +1732,13 @@ const CASES = [
     expect: ["PTTICK 2|5000|00:05"],
     ref: "虚拟时钟延迟 35 秒、页时长 10/20/10：必须消费第 1 页 10 秒与第 2 页 20 秒，停在第 3 页已过 5 秒、剩余 00:05；旧实现按首屏 10 秒反复扣减，会落到第 3 页已过 15 秒/提前结束。同时验证跨页后显示立即刷新。"
   },
+  {
+    slug: "biz/presentation-timer",
+    inputs: {},
+    clicks: ["document.getElementById('slideCount').value='';onSetupInput();var ok=document.getElementById('slidesList').innerHTML===''&&document.getElementById('totalSlides').textContent==='—';document.getElementById('__tbProbe').textContent='TIMERBLANK '+(ok?'OK':'BAD');"],
+    expect: ["TIMERBLANK OK"],
+    ref: "清空幻灯片页数时，原 onSetupInput 在 parseSetup 失败后直接不动，slidesList 仍显示上一次 10 页计划、totalSlides 仍为旧值；现无效输入立即清空列表并置 —。默认态不等于空/— ⇒ 强判别。"
+  },
 
 
 ];

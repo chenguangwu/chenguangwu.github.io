@@ -80,6 +80,13 @@ const CASES = [
   },
   "expect": ["23\n2000\nfreeway\n2\n100\n3.5\n1.5\n2.0\n1.0\n4400 pcu/h\n3470 pcu/h\n2429 pcu/h\n0.576\n服务水平 LOS C — 稳定流 (V/C=0.576)\n道路类型： 高速/一级 基本通行能力： C₀ = 2200 pcu/h/ln × 2车道 = 4400 pcu/h 车道宽修正： f_w = 0.97(车道) × 1.00(侧向) = 0.970 大型车修正： f_HV = 1/[1+23%×(2−1)] = 0.813 驾驶员修正： f_p = 1 可能通行能力： C = 4400×0.970×0.813×1 = 3470 pcu/h 设计通行能力： 2429 pcu/h (C级，V/C=0.7) 实际流量： 2000 pcu/h 饱和度 V/C： 0.576 → LOS C (稳定流) 校核： 满足设计要求 基本通行能力 4400 可能通行能力 3470 实际流量 2000 设计通行能力 2429"],
   "ref": "auto-restore"
+},
+{
+  "slug": "road/sight-distance",
+  "inputs": {},
+  "clicks": ["document.getElementById('inT').value='';calcStop();var ok=document.getElementById('result').innerHTML.indexOf('请填写')>=0&&document.getElementById('resDist').textContent==='—'&&document.getElementById('resMin').textContent==='—'&&document.getElementById('resReact').textContent==='—'&&document.getElementById('resBrake').textContent==='—'&&document.getElementById('diagram').innerHTML===''&&document.getElementById('formulaText').textContent===''&&window._lastResult===null;document.getElementById('__tbProbe').textContent='SIGHTBLANK '+(ok?'OK':'BAD');"],
+  "expect": ["SIGHTBLANK OK"],
+  "ref": "清空反应时间 inT 触发输入守卫时，原 calcStop 只把 main #result 替换为提示，resDist/resMin/resReact/resBrake 指标卡、diagram 示意图、公式区与 window._lastResult 仍保留旧值；现统一 __sdClean 清空。默认加载完成后 SIGHTBLANK 串不存在，清空后必须 OK ⇒ 强判别。"
 }
 ];
 async function main() {

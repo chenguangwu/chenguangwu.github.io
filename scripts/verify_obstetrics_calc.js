@@ -509,6 +509,11 @@ const CASES = [
   "expect": ["CHLATEST OK"],
   "ref": "记录先第25天(2024-01-01)后第5天(2024-06-01)：最新厚度应按测量日期取第5天，而不是按天数取第25天；跨周期记录省略趋势线并提示。"
 },
+{ "slug": "obstetrics/afi-normal",
+  inputs: {},
+  clicks: ["var el=document.getElementById('sdp');el.value='';calcSD();var a=document.getElementById('result-sd').innerHTML.indexOf('已清空上一次结果')>=0&&document.getElementById('result-sd').innerHTML.indexOf('4.0')<0;el.value='-1';calcSD();var b=document.getElementById('result-sd').innerHTML.indexOf('已清空上一次结果')>=0;document.getElementById('__tbProbe').textContent='SDPBLANK '+((a&&b)?'OK':'BAD');"],
+  expect: ["SDPBLANK OK"],
+  ref: "清空最大羊水池深度 sdp 或填负数时，原 calcSD 的 isNaN 提前 return，旧 SDP 4.0cm 正常评估仍留在 #result-sd；现空值/非有限/负数均清空旧结果并输出提示。默认加载后不含 SDPBLANK 串 ⇒ 强判别。" },
 
 ];
 

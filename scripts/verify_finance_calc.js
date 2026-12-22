@@ -7507,6 +7507,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/retirement-calculator.html','utf8');var ok=h.indexOf('可以按计划退休')<0&&h.indexOf('neededCashflowFund')>=0&&h.indexOf('withdrawRate')>=0&&h.indexOf('不构成财务、投资或退休决策建议')>=0;document.getElementById('__tbProbe').textContent='RET836 '+((ok)?'OK':'BAD');"],
     expect: ["RET836 OK"],
     ref: "第836批：源码守卫——删除确定性退休可行性结论，保留可调提取率与现金流缺口双口径。"
+  },
+  {
+    slug: "finance/inflation-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('amt').value='';calc();var ok=document.getElementById('res').innerHTML.indexOf('请填写')>=0&&document.getElementById('tableWrap').innerHTML===''&&document.getElementById('statGrid').innerHTML===''&&document.getElementById('inflation_calculatorTable').innerHTML==='';document.getElementById('__tbProbe').textContent='INFLBLANK '+(ok?'OK':'BAD');"],
+    expect: ["INFLBLANK OK"],
+    ref: "清空当前金额 amt 触发 __tbInputGuard 时，原 __icClearAll 只清 inflation_calculatorTable，但 renderTable 早已把整张表写入外层 tableWrap 并替换掉内层 id，旧年表残留在页面；现同时清空 tableWrap。默认加载后无 INFLBLANK 串 ⇒ 强判别。"
   }
 ];
 

@@ -180,6 +180,13 @@ const CASES = [
   "clicks": ["resetGame();game.mode='asc';game.level=2;game.mastered={1:true,2:true,3:true,4:true,5:true,6:true,7:true,8:true};game.idx=8;game.pos=9;game.b=9;game.a=2;game.answer=18;stats.total=0;stats.right=0;handleRight();var lv=game.level;var idx=game.idx;resetGame();game.mastered={1:true,2:true,3:true,4:true,5:true,6:true,7:true,8:true};game.idx=8;game.pos=9;game.b=9;nextQuestion(true);document.getElementById('__tbProbe').textContent='MPMASTER '+lv+' '+idx+' '+game.level+' '+game.idx;"],
   "expect": ["MPMASTER 3 0 2 8"],
   "ref": "阶梯模式第 9 个未掌握乘数答对才升到第 3 关；若只是跳过第 9 题，掌握数仍 8、停在 2 关。修复前按 idx%9 升关，跳过/超时也推进 pos，未答全九题即可通关。"
+},
+{
+  "slug": "kids/focus-timer",
+  "inputs": {},
+  "clicks": ["document.getElementById('goalCount').value='';renderStats();var g=document.getElementById('statGrid').innerHTML;var ok=g.indexOf('目标番茄数')>=0&&g.indexOf('今日目标')<0&&document.getElementById('tomatoRow').innerHTML==='';document.getElementById('__tbProbe').textContent='FOCUSBLANK '+(ok?'OK':'BAD');"],
+  "expect": ["FOCUSBLANK OK"],
+  "ref": "清空目标番茄数 goalCount 时，原 renderStats 仅 toast 后 return，statGrid 仍显示旧目标 6 与旧完成度、tomatoRow 仍留旧番茄；现用错误提示替换统计区并清空番茄行。默认态不含 FOCUSBLANK 串 ⇒ 强判别。"
 }
 
 ];
