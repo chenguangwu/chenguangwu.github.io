@@ -305,6 +305,20 @@ const CASES = [
     "ref": "剥离力=1e308、宽度=45 时 F×25 溢出为 Infinity；旧实现继续置 __tbOk=true。现三项派生值与基准偏差任一非有限即停止，不复制、不写历史。"
   },
   {
+    "slug": "packaging/calc-66",
+    "inputs": {},
+    "clicks": ["document.getElementById('v6').value='9'.repeat(308);calc();var r=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='C66OVF '+((r.indexOf('量级过大')>=0&&r.indexOf('Infinity')<0&&typeof __tbOk!=='undefined'&&__tbOk!==true)?'OK':'BAD');"],
+    "expect": ["C66OVF OK"],
+    "ref": "单箱毛重取 308 位 9 时单箱重与所需抗压溢出为 Infinity；旧实现仍置 __tbOk=true。现派生值非有限即停止并拒绝复制/写历史。"
+  },
+  {
+    "slug": "packaging/shousuomo-shousuolv-refeng-canshu",
+    "inputs": {},
+    "clicks": ["document.getElementById('v0').value='9'.repeat(308);document.getElementById('v1').value='150';document.getElementById('v3').value='100';calc();var r=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='SHOVF '+((r.indexOf('量级过大')>=0&&r.indexOf('Infinity')<0&&typeof __tbOk!=='undefined'&&__tbOk!==true)?'OK':'BAD');"],
+    "expect": ["SHOVF OK"],
+    "ref": "原始尺寸取 308 位 9、余量=100% 时下料膜宽溢出为 Infinity；旧实现仍置 __tbOk=true。现派生值非有限即停止并拒绝复制/写历史。"
+  },
+  {
     "slug": "packaging/shousuomo-shousuolv-refeng-canshu",
     "inputs": {},
     "clicks": ["var s=__tbFs.readFileSync(process.cwd()+'/tools/packaging/shousuomo-shousuolv-refeng-canshu.html','utf8');var ok=s.indexOf('opt.textContent.trim()')>=0&&s.indexOf(\"k==='v2'\")>=0&&s.indexOf(\"'both'\")<0;document.getElementById('__tbProbe').textContent='SHDIR '+(ok?'OK':'BAD');"],
