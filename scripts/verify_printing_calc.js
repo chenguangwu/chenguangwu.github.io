@@ -375,9 +375,15 @@ const CASES = [
 },
 {
   "slug": "printing/estimate-ink",
-  "clicks": ["var src=String(__estimate_inkExport);var ok=/exportCsv/.test(src)&&/__eiCurrent/.test(src)&&!/exportTable/.test(src);document.getElementById('__tbProbe').textContent='EIEXP '+(ok?'OK':'BAD');"],
+  "clicks": ["var src=String(__estimate_inkExport);var ok=/exportCsv/.test(src)&&/__eiSnaps/.test(src)&&/__inkFlushPending/.test(src)&&!/exportTable/.test(src);document.getElementById('__tbProbe').textContent='EIEXP '+(ok?'OK':'BAD');"],
   "expect": ["EIEXP OK"],
-  "ref": "明细导出由当前模式快照 __eiCurrent 生成并受 __inkLastOk 闸门，不读历史表 #estimate_inkTable；单色/四色分别出快照。"
+  "ref": "明细导出按当前页签取 __eiSnaps 快照并先 __inkFlushPending 提交防抖结果，不读历史表 #estimate_inkTable；单色/四色分别保存快照。"
+},
+{
+  "slug": "printing/estimate-ink",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/printing/estimate-ink.html','utf8');var ok=['function __inkFlushPending','__eiOk[mode]=false','__eiSnaps[mode]=null','var rows=__eiSnaps[mode]','__estimate_ink_tail','function __estimate_inkPersist'].every(function(k){return h.indexOf(k)>=0;})&&h.indexOf('if(now-__estimate_ink_last<1000) return;')<0;document.getElementById('__tbProbe').textContent='EILIVE '+(ok?'OK':'BAD');"],
+  "expect": ["EILIVE OK"],
+  "ref": "输入防抖期间立即作废旧快照，复制/导出先冲刷待算结果再按页签取快照；历史节流改为尾随补记末次修改。"
 },
 {
   "slug": "printing/convert-gsm",

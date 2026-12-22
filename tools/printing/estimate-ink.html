@@ -240,11 +240,12 @@
 <script>
 var currentTab='single';
 function switchTab(tab){
+  if(tab!=='cmyk') tab='single';
   currentTab=tab;
-  document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
+  var idx=tab==='cmyk'?1:0;
+  document.querySelectorAll('.tab-btn').forEach(function(b,i){b.classList.toggle('active',i===idx);});
   document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});
-  event.target.classList.add('active');
-  document.getElementById('tab-'+tab).classList.add('active');
+  var tc=document.getElementById('tab-'+tab);if(tc)tc.classList.add('active');
 }
 function setInvalid(el,invalid){
   if(!el)return;
@@ -256,10 +257,24 @@ function setInvalid(el,invalid){
 function inkWeightPerCopy(area,cov,thick,density){
   return area*cov*thick*density;
 }
-var __inkLiveTimer=null;
+var __inkLiveTimer=null,__inkLiveMode=null;
+var __inkLastOk=false,__eiMode='single';
+var __eiSnaps={single:null,cmyk:null},__eiOk={single:false,cmyk:false};
+function __inkFlushPending(){
+  if(!__inkLiveTimer) return;
+  clearTimeout(__inkLiveTimer);__inkLiveTimer=null;
+  var m=__inkLiveMode;__inkLiveMode=null;
+  if(m==='cmyk') calcCmyk(true); else if(m==='single') calcSingle(true);
+}
 function __inkLive(mode){
   clearTimeout(__inkLiveTimer);
-  __inkLiveTimer=setTimeout(function(){ if(mode==='cmyk') calcCmyk(true); else calcSingle(true); }, 250);
+  __inkLiveMode=mode;
+  __eiOk[mode]=false;__eiSnaps[mode]=null;__inkLastOk=false;
+  if(__eiMode===mode) __eiCurrent=null;
+  __inkLiveTimer=setTimeout(function(){
+    __inkLiveTimer=null;var m=__inkLiveMode;__inkLiveMode=null;
+    if(m==='cmyk') calcCmyk(true); else if(m==='single') calcSingle(true);
+  }, 250);
 }
 // 印数校验：必须为整数且 ≥1，禁止 parseInt 把 1.5 静默截断成 1（与公式框「正整数」口径冲突）。
 function readCopies(id){
@@ -272,6 +287,7 @@ function __tbEn(){try{return !!(window.I18n&&I18n.isEnglish&&I18n.isEnglish());}
 function __tbSt(zh,en){return __tbEn()?en:zh;}
 var __eiCurrent=null;
 function calcSingle(live){
+  __eiMode='single';__eiOk.single=false;__eiSnaps.single=null;
   __inkLastOk=false;__eiCurrent=null;
   var area=parseFloat(document.getElementById('sArea').value);
   var cov=parseFloat(document.getElementById('sCov').value);
@@ -342,10 +358,11 @@ function calcSingle(live){
     ['单张墨量(g)',perCopyG.toFixed(4)],['千张墨量(g)',perThousandG.toFixed(2)],['总墨量(kg,含损耗)',totalKg.toFixed(3)],['有效覆盖面积/张(m²)',coverageArea.toFixed(4)]
   ];
   if(hasPrice){__eiCurrent.push(['总油墨成本(元)',cost.toFixed(2)],['单张油墨成本(元)',(cost/copies).toFixed(4)]);}else{__eiCurrent.push(['成本','未计算']);}
-  __inkLastOk=true;
+  __eiSnaps.single=__eiCurrent;__eiOk.single=true;__eiMode='single';__inkLastOk=true;
   if(!live)saveHistory('单色','面积='+area+'m² 覆盖='+cov+'% 厚度='+thk+'μm 墨量='+totalKg.toFixed(3)+'kg');
 }
 function calcCmyk(live){
+  __eiMode='cmyk';__eiOk.cmyk=false;__eiSnaps.cmyk=null;
   __inkLastOk=false;__eiCurrent=null;
   var area=parseFloat(document.getElementById('cArea').value);
   var thk=parseFloat(document.getElementById('cThk').value);
@@ -418,13 +435,14 @@ function calcCmyk(live){
   res+='</div>';
   __eiCurrent=[['颜色','覆盖率','单张墨量','总墨量(含损耗)','成本']].concat(rows);
   const __h10=res;if((typeof __h10==='number'&&!isFinite(__h10))||/Infinity/.test(String(__h10))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h10)){document.getElementById('cRes').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('cRes').innerHTML=__h10;
-  __inkLastOk=true;
+  __eiSnaps.cmyk=__eiCurrent;__eiOk.cmyk=true;__eiMode='cmyk';__inkLastOk=true;
   if(!live)saveHistory('CMYK','面积='+area+'m² 印数='+copies+' 四色总墨量='+totalKg.toFixed(3)+'kg');
 }
-var __inkLastOk=false;
 function copyRes(){
-  if(!__inkLastOk){ToolBox.showToast('请先完成一次有效计算再复制','warning');return;}
-  var el=currentTab==='single'?document.getElementById('sRes'):document.getElementById('cRes');
+  __inkFlushPending();
+  var mode=(currentTab==='cmyk')?'cmyk':'single';
+  if(!__eiOk[mode]||!__eiSnaps[mode]||!__eiSnaps[mode].length){ToolBox.showToast('请先完成一次有效计算再复制','warning');return;}
+  var el=document.getElementById(mode==='cmyk'?'cRes':'sRes');
   var text=el.innerText;
   if(!text||!text.trim()){ToolBox.showToast(i18nText(), 'warning');return;}
   ToolBox.copyText(text.trim());
@@ -508,7 +526,7 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 calcSingle();
 
-var __estimate_ink_last=0,__estimate_ink_skip=false;
+var __estimate_ink_last=0,__estimate_ink_skip=false,__estimate_ink_tail=null;
 function __estimate_inkSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -556,6 +574,7 @@ function __estimate_inkRender(keys,rk,en){
         TBKit.util.diffBox('#estimate_inkDiff');
         TBKit.history.mount('#estimate_inkHist',function(rec){
             __estimate_ink_skip=true;
+            if(__estimate_ink_tail){clearTimeout(__estimate_ink_tail);__estimate_ink_tail=null;}
             try{
                 // 恢复前先清空未记录的勾选：旧记录是稀疏的（只存勾选中的项），
                 // 不清理会把当前多勾的权限带过来（600→777→恢复 600 仍显示 777）。
@@ -586,9 +605,7 @@ function __estimate_inkRender(keys,rk,en){
         }
     }catch(e3){}
 }
-function __estimate_inkExtras(){
-    if (typeof TBKit === 'undefined') return;
-    if (__estimate_ink_skip) return;
+function __estimate_inkPersist(){
     var snap=__estimate_inkSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -597,7 +614,7 @@ function __estimate_inkExtras(){
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__estimate_ink_last<1000) return;
+    __estimate_ink_last=now;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -607,7 +624,6 @@ function __estimate_inkExtras(){
         }
         if(same&&String(last[rk])===String(res)) return;
     }
-    __estimate_ink_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
@@ -616,14 +632,28 @@ function __estimate_inkExtras(){
     TBKit.history.record(rec);
     __estimate_inkRender(keys,rk,en);
 }
+function __estimate_inkExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__estimate_ink_skip) return;
+    var now=Date.now();
+    if(__estimate_ink_tail){clearTimeout(__estimate_ink_tail);__estimate_ink_tail=null;}
+    if(now-__estimate_ink_last<1000){
+        __estimate_ink_tail=setTimeout(function(){__estimate_ink_tail=null;if(!__estimate_ink_skip)__estimate_inkPersist();},1000-(now-__estimate_ink_last));
+        return;
+    }
+    __estimate_inkPersist();
+}
 
 function __pzIsEn(){try{return !!(TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return (document.documentElement.lang||'').toLowerCase().indexOf('en')===0;}}
 function __pzRows(rows,map){var en=__pzIsEn();if(!rows)return rows;return rows.map(function(r){var k=String(r[0]),v=String(r[1]);return [en&&map[k]?map[k]:k, en&&map[v]?map[v]:v];});}
 var __pzMap_estimate_ink={"项目": "Item", "数值": "Value", "模式": "Mode", "单色": "Single color", "四色": "CMYK", "面积(m²)": "Area (m²)", "覆盖率(%)": "Coverage (%)", "墨膜厚度(μm)": "Ink film thickness (μm)", "油墨密度(g/cm³)": "Ink density (g/cm³)", "印数": "Copies", "损耗(%)": "Waste (%)", "单张墨量(g)": "Ink per sheet (g)", "千张墨量(g)": "Ink per 1,000 sheets (g)", "总墨量(kg,含损耗)": "Total ink (kg, with waste)", "有效覆盖面积/张(m²)": "Effective coverage area per sheet (m²)", "总油墨成本(元)": "Total ink cost (CNY)", "单张油墨成本(元)": "Ink cost per sheet (CNY)", "成本": "Cost", "颜色": "Color", "单张墨量": "Ink per sheet", "总墨量(含损耗)": "Total ink (with waste)", "未计算": "Not calculated", "青 (C)": "Cyan (C)", "品红 (M)": "Magenta (M)", "黄 (Y)": "Yellow (Y)", "黑 (K)": "Black (K)"};
 function __estimate_inkExport(){
     if (typeof TBKit === 'undefined') return;
-    if(!__inkLastOk||!__eiCurrent||!__eiCurrent.length) return;
-    try { TBKit.util.exportCsv('estimate-ink.csv', __pzRows(__eiCurrent, __pzMap_estimate_ink)); } catch(e){}
+    __inkFlushPending();
+    var mode=(typeof currentTab!=='undefined'&&currentTab==='cmyk')?'cmyk':'single';
+    var rows=__eiSnaps[mode];
+    if(!__eiOk[mode]||!rows||!rows.length) return;
+    try { TBKit.util.exportCsv('estimate-ink.csv', __pzRows(rows, __pzMap_estimate_ink)); } catch(e){}
 }
 function __estimate_inkPresets(){
     if (typeof TBKit === 'undefined') return;

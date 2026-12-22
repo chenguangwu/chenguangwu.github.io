@@ -36,3 +36,12 @@
   - 跨模式历史快照只保留前 12 个非空字段，四色损耗率及 C/M/Y/K 覆盖率未保存，回放用当前值重算，结果摘要截断为 80 字；
   - 有效四色计算未把 `__inkLastOk` 置真、防抖等待期间可能复制旧值的复制守卫问题属历史架构，本批未改；
   - 四色只有单一厚度/密度、无承印物输入，能力说明与引据 ISO 标准版本/适用范围需印刷专业核验。
+
+## 后续收口（2026-12-22）
+
+- 复核 `tools/printing/estimate-ink.html`：四色有效分支已置 `__inkLastOk=true`；快照已无 12 字段截断；另补齐三项残留：
+  - 输入防抖开始时立即作废对应页签旧快照与闸门，`copyRes` / `__estimate_inkExport` 先 `__inkFlushPending()` 冲刷待算结果，再按当前页签取 `__eiSnaps[mode]`，不再跨模式/等待期复制旧结果；四色导出仅在四色页签生效；
+  - 历史 1 秒节流改为尾随补记（`__estimate_ink_tail` + `__estimate_inkPersist`），连续输入的末次状态不再丢失；回放取消待写定时器；
+  - `switchTab` 去掉对隐式全局 `event` 的依赖（回放/键盘/程序切换不再抛 `event is not defined`）。
+- `tools/edu/essay-word-counter.html` 与 `tools/edu/word-count-pages.html` 的 `clearHistory()` 均已同时清理手动 localStorage 与 `TBKit.history.clear()`，上列残留项已闭合。
+- 验证：`node scripts/verify_printing_calc.js` 55/55；`_build.py` 后复跑 `printing/estimate-ink` 9/9、printing 英文探针 7 页 0 残留；`audit_inline_js_syntax.mjs` 0 problems；行尾审计通过。
