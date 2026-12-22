@@ -305,7 +305,11 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 
+var __recycleRateValid=false;
+function __recycleRateEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+function __recycleRateInvalid(){if(typeof ToolBox!=='undefined'&&ToolBox.toast)ToolBox.toast(__recycleRateEn()?'No valid result; correct the input first.':'当前结果无效，请先修正输入后再操作。');}
 function calc(){
+    __recycleRateValid=false;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var __ig=__tbInputGuard(['recycled', 'total', 'days'],["回收量 kg", "总量 kg", "周期 天"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const recycled = +document.getElementById('recycled').value;
@@ -322,10 +326,13 @@ const recycled = +document.getElementById('recycled').value;
   const __v1 = (total-recycled);
   html += `<p>${en?'Unrecycled amount:':'未回收量：'}<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(1)}</strong> kg</p>`;
   const __v2 = (recycled/days);
+  if(!isFinite(__v0)||!isFinite(__v1)||!isFinite(__v2)){ToolBox.setResult('result','<p style="color:var(--danger)">'+(en?'⚠ Result is not a finite number; check input range.':'⚠ 数值范围过大，结果不是有限数值，请调整输入')+'</p>');return;}
   html += `<p>${en?'Daily average recycling:':'日均回收：'}<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(1)}</strong> ${en?'kg/day':'kg/天'}</p>`;
+  __recycleRateValid=true;
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
+  if(!__recycleRateValid){__recycleRateInvalid();return;}
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
   navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {
@@ -408,6 +415,7 @@ function __recycle_rateRender(keys,rk,en){
 function __recycle_rateExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__recycle_rate_skip) return;
+    if (!__recycleRateValid) return;
     var snap=__recycle_rateSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -436,6 +444,7 @@ function __recycle_rateExtras(){
 }
 function __recycle_rateExport(){
     if (typeof TBKit === 'undefined') return;
+    if (!__recycleRateValid) { __recycleRateInvalid(); return; }
     try{
         var box=document.querySelector('#recycle_rateTable');
         if(!box||!box.querySelector('tr')){
