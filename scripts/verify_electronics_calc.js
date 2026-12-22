@@ -355,6 +355,34 @@ const CASES = [
   "ref": "电感清空必须停止计算并清空复制缓存；旧实现出 0 Ω 且正频率下写历史。"
 },
 {
+  "slug": "electronics/frequency-11",
+  "inputs": {"r": "10000", "c": "0.1", "l": "100"},
+  "clicks": ["calc(true);var b=document.querySelector('#historyBox button.history-item');var n=document.querySelectorAll('#historyBox div.history-item').length;if(b)b.click();var c=JSON.parse(localStorage.getItem(historyKey())||'[]').length;document.getElementById('__tbProbe').textContent='F11BTN '+((b&&n===0&&c===1)?'OK':'BAD');"],
+  "expect": ["F11BTN OK"],
+  "ref": "恢复历史项须为原生 button 支持键盘操作，点击恢复后历史条数不增加。"
+},
+{
+  "slug": "electronics/frequency-12",
+  "inputs": {"r": "24000", "c": "0.01", "l": "100", "c1": "100", "c2": "100", "xf": "12"},
+  "clicks": ["calc(true);var b=document.querySelector('#historyBox button.history-item');var n=document.querySelectorAll('#historyBox div.history-item').length;if(b)b.click();var c=JSON.parse(localStorage.getItem(historyKey())||'[]').length;document.getElementById('__tbProbe').textContent='F12BTN '+((b&&n===0&&c===1)?'OK':'BAD');"],
+  "expect": ["F12BTN OK"],
+  "ref": "恢复历史项须为原生 button 支持键盘操作，点击恢复后历史条数不增加。"
+},
+{
+  "slug": "electronics/frequency-13",
+  "inputs": {"freq": "433", "len": "0.35"},
+  "clicks": ["calc(true);var b=document.querySelector('#historyBox button.history-item');var n=document.querySelectorAll('#historyBox div.history-item').length;if(b)b.click();var c=JSON.parse(localStorage.getItem(historyKey())||'[]').length;document.getElementById('__tbProbe').textContent='F13BTN '+((b&&n===0&&c===1)?'OK':'BAD');"],
+  "expect": ["F13BTN OK"],
+  "ref": "恢复历史项须为原生 button 支持键盘操作，点击恢复后历史条数不增加。"
+},
+{
+  "slug": "electronics/calc-frequency",
+  "inputs": {"l": "100", "freq": "1000"},
+  "clicks": ["calc(true);var b=document.querySelector('#historyBox button.history-item');var n=document.querySelectorAll('#historyBox div.history-item').length;if(b)b.click();var c=JSON.parse(localStorage.getItem(historyKey())||'[]').length;document.getElementById('__tbProbe').textContent='CFBTN '+((b&&n===0&&c===1)?'OK':'BAD');"],
+  "expect": ["CFBTN OK"],
+  "ref": "恢复历史项须为原生 button 支持键盘操作，点击恢复后历史条数不增加。"
+},
+{
   "slug": "electronics/convert-capacitance",
   "inputs": {"code": "104"},
   "clicks": ["calc();var t=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='CCV-1 '+(t.indexOf('1.000e-7')>=0?'OK':'BAD:'+t.slice(0,80));"],

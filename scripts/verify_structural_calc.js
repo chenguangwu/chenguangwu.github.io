@@ -385,6 +385,8 @@ const CASES = [
 
   // —— 第十九波桶4：负尺寸/负几何拒绝 + 有符号应变倒数 + 守卫先于历史/导出 ——
   { slug: "structural/polar-moment-circle", inputs: { d: "-0.1" }, clicks: ["calcTool();"], expect: ["直径须为大于 0 的有限数"], ref: "负直径拒绝：旧版 d⁴ 平方后仍得正值极惯性矩；新增 __pmcValid 守卫后须报错，明细/历史/图表不复用旧值。" },
+  { slug: "structural/polar-moment-circle", inputs: { d: "1e200" }, clicks: ["calcTool();"], expect: ["直径过大"], ref: "d=1e200 时 d⁴ 溢出为 Infinity；须拒绝结果并保持无效态，不得写历史/导出。" },
+  { slug: "structural/torsion-polar-j", inputs: { d: "1e200" }, clicks: ["calcTool();"], expect: ["直径过大"], ref: "d=1e200 时 d⁴ 溢出为 Infinity；须拒绝结果并保持无效态，不得写历史/导出。" },
   { slug: "structural/torsion-polar-j", inputs: { d: "-0.1" }, clicks: ["calcTool();"], expect: ["请填写圆截面直径（须大于 0）后再计算。"], ref: "负直径拒绝，不出负截面模量。" },
   { slug: "structural/torsional-shear-shaft", inputs: { T: "1000", d: "-0.06" }, clicks: ["calcTool();"], expect: ["直径 d 须为大于 0 的有限数"], ref: "负直径拒绝；扭矩 T 符号保留方向，直径必须为正有限数。" },
   { slug: "structural/moment-of-inertia-rect", inputs: { b: "-0.15", h: "0.25" }, clicks: ["calcTool();"], expect: ["宽与高均须为大于 0 的有限数"], ref: "负宽度拒绝，不出负惯性矩。" },
