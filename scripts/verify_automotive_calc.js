@@ -1193,6 +1193,8 @@ const CASES = [
 
   { slug: "automotive/container-loading", inputs: { pl: "0.1", pw: "0.1", ph: "0.1", qty: "3", wt: "15600", loss: "0", ct: "67.7|26000|40 尺高柜 40HQ", mode: "both" }, expect: ["重量法", "取整 3 个"], ref: "复核失败：3 件各 15.6t，旧公式 ceil(46.8/26)=2 柜，但每柜只能装 1 件；按件不可拆分应为 3 柜。" },
 
+  { slug:"automotive/bus-arrival-estimator", inputs:{}, clicks:["document.getElementById('last').value='';calc();var r1=document.getElementById('result').innerHTML;document.getElementById('last').value='09:05';document.getElementById('now').value='';calc();var r2=document.getElementById('result').innerHTML;var ok=r1.indexOf('请填写 HH:MM 格式的上一班离站时刻')>=0&&r2.indexOf('请填写 HH:MM 格式的当前时刻')>=0&&r2.indexOf('还需等待--')<0;document.getElementById('__tbProbe').textContent='BUSREQ '+(ok?'OK':'BAD '+r2.slice(0,80));"], expect:["BUSREQ OK"], ref:"清空 last/now 须给出明确 HH:MM 提示并清空窗口；旧实现 now 为空时仍按 NaN 输出「还需等待-- 分钟」。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

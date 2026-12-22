@@ -166,6 +166,8 @@ const CASES = [
   "expect": ["请检查输入：长度、压力与流量需 ≥0，管径与管材系数需 >0。"],
   "ref": "12-K7：负水带长度旧实现令 Hd 为负、总压力 39.34 m 低于默认 41.47 m 且无提示；现在拒绝。默认 ld=25 合法不出现该文案。"
 }
+  ,{ "slug": "fire/detector-44", "inputs": {}, "clicks": ["document.getElementById('lastDate').value='';calc();var r1=document.getElementById('res').innerHTML;document.getElementById('lastDate').value='2099-01-01';calc();var r2=document.getElementById('res').innerHTML;var ok=r1.indexOf('请填写')>=0&&r1.indexOf('检测结论')<0&&r2.indexOf('不晚于今天')>=0&&r2.indexOf('检测结论')<0;document.getElementById('__tbProbe').textContent='DETDATE '+(ok?'OK':'BAD '+r1.slice(0,40)+' | '+r2.slice(0,40));"], "expect": ["DETDATE OK"], "ref": "上次年检日期清空时旧 guard 仅把 count 设为必填，导致 months=NaN 被当作合格；现日期必填且拒绝未来日期。" }
+  ,{ "slug": "fire/detector-176", "inputs": {}, "clicks": ["var a=JSON.parse(__tbFs.readFileSync('i18n/tools/en/fire/detector-176.json','utf8')).map;var b=JSON.parse(__tbFs.readFileSync('i18n/tools/en/fire/detector-178.json','utf8')).map;var ok=!!(a['未检测（请选择）']&&b['未检测（请选择）']&&b['如 1（须为正值）']&&Object.keys(a).some(function(k){return k.indexOf('本工具按 6 项检测')===0;})&&Object.keys(b).some(function(k){return k.indexOf('消防设施维保按 5 项')===0;}));document.getElementById('__tbProbe').textContent='FIREEN '+(ok?'OK':'BAD');"], "expect": ["FIREEN OK"], "ref": "detector-176/178 英文态残留：补齐下拉默认项「未检测（请选择）」、维保周期 placeholder 以及公式说明精确句键。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
