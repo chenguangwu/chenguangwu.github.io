@@ -444,6 +444,18 @@ const CASES = [
   "ref": "合法 0 边界：r=0（零利率）正常计算 I₁=0，不再输出无法推算的首月还本金。"
 },
 {
+  "slug": "banking/amortization-first-interest",
+  "inputs": { "p": "0", "r": "4.9" },
+  "expect": ["贷款本金须大于 0，年利率不得为负。"],
+  "ref": "本金为 0 时主结果拒绝，辅助表同步清空且不得以 (P||1) 生成 0.0000% 或写入历史。"
+},
+{
+  "slug": "banking/amortization-first-interest",
+  "inputs": { "p": "500000", "r": "-1" },
+  "expect": ["贷款本金须大于 0，年利率不得为负。"],
+  "ref": "负年利率主结果拒绝，辅助表清空，不生成负利息明细。"
+},
+{
   "slug": "banking/continuous-compounding",
   "inputs": { "p": "", "r": "", "t": "" },
   "expect": ["请填写「本金 P」后再计算。"],
