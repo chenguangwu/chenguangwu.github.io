@@ -128,6 +128,13 @@ const CASES = [
   "ref": "估算近期血糖 = ga×0.583 + 1.1 = 33.3×0.583 + 1.1 = 20.5139 → toFixed(1) = 「20.5」；GA 大字 = ga.toFixed(1) = 「33.3%」。默认态（value 22 → 13.9）与兜底预设 loadPoor（28.5 → 17.7）都不含这两串。"
 },
 {
+  "slug": "endocrinology/glycated-albumin",
+  "inputs": {},
+  "clicks": ["document.getElementById('ga').value='';calc();var h=document.getElementById('result').innerHTML;var a=h.indexOf('已清空上一次结果')>=0&&h.indexOf('22.0%')<0;document.getElementById('ga').value='0';calc();var b=h.indexOf('已清空上一次结果')>=0&&h.indexOf('0.0%')<0;document.getElementById('__tbProbe').textContent='GABLANK '+((a&&b)?'OK':'BAD '+h.slice(0,80));"],
+  "expect": ["GABLANK OK"],
+  "ref": "清空或填 0 的 ga 时不得保留旧 GA 报告：原 calc() 首行 if(isNaN(ga)) return 静默返回，默认 22% 旧结果仍留在 #result；修复后对空值/<=0 显示已清空上一次结果提示并替换旧报告。默认态不含 GABLANK 串 ⇒ 强判别。"
+},
+{
   "slug": "endocrinology/graves-trab",
   "inputs": {
     "trab": "8.5",

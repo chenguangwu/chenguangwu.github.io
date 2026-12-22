@@ -47,6 +47,13 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
+  "slug": "road/pavement-design",
+  "inputs": {},
+  "clicks": ["var h=document.getElementById('result');document.getElementById('inW18').value='';calc();var a=h.innerHTML.indexOf('已清空上一次结果')>=0&&!window._lastResult&&document.getElementById('resSN').textContent==='—';document.getElementById('inW18').value='500';calc();document.getElementById('inMR').value='';calc();var b=h.innerHTML.indexOf('已清空上一次结果')>=0&&!window._lastResult&&document.getElementById('resTotal').textContent==='—';document.getElementById('__tbProbe').textContent='ROADBLANK '+((a&&b)?'OK':'BAD');"],
+  "expect": ["ROADBLANK OK"],
+  "ref": "清空累计轴载 inW18 或路基模量 inMR 时不得静默 return 保留旧路面设计结果：原 calc() 对非有限/<=0 直接 return，旧 result、resSN/resTotal 指标与 _lastResult 仍可复制。修复后清空结果区与 KPI/层位图并置 _lastResult=null，显示已清空上一次结果提示；默认态无 ROADBLANK 串 ⇒ 强判别。"
+},
+{
   "slug": "road/sight-distance",
   "inputs": {
     "inT": "5.5",
