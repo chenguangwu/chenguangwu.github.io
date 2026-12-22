@@ -148,6 +148,7 @@
       <div><label for="width">面料幅宽 (cm)</label><input type="number" id="width" value="150" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="面料幅宽" placeholder="如 150"></div>
       <div><label for="length">排料长度 (m)</label><input type="number" id="length" value="10" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="排料长度" placeholder="如 10"></div>
       <div><label for="pieces">样片总面积 (m²)</label><input type="number" id="pieces" value="12" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="样片总面积" placeholder="如 12"></div>
+<div><label for="targetRate">目标利用率 (%，可选)</label><input type="number" id="targetRate" value="80" step="0.1" min="0" max="100" oninput="calc()" enterkeyhint="done" aria-label="目标利用率" placeholder="留空则不比较"></div>
     </div>
     <div class="toolbar">
       <div id="cutting_1Presets"></div><button class="btn primary" type="button" onclick="confirmCalc()">🧮 计算</button><button class="btn" type="button" onclick="__cutting_1Export()">导出明细 CSV</button>
@@ -235,17 +236,22 @@ function calc(){
     document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 样片总面积 '+pieces.toFixed(2)+' m² 已超过面料面积 '+fabricArea.toFixed(2)+' m²（利用率 '+rate.toFixed(1)+'%）。该组合无法排入，请核对面积或加长排料，不给出利用率评级。</p>';
     return;
   }
+  var targetEl=document.getElementById('targetRate');var targetStr=targetEl?String(targetEl.value==null?'':targetEl.value).trim():'';
+  var target=targetStr===''?null:parseFloat(targetStr);
+  if(targetStr!==''&&(!Number.isFinite(target)||target<0||target>100)){setInvalid(targetEl,true);__pendingSave=false;lastResult='';window._lastData=null;document.getElementById('res').innerHTML='<p style="color:var(--danger);">目标利用率须为 0–100% 的数值（可留空不比较）。</p>';return;}
+  setInvalid(targetEl,false);
   var waste=100-rate;
   var band=rate>=100?'理论满排（需几何复核）':refBand(rate);
-  lastResult='面料总面积 = '+fabricArea.toFixed(2)+' m²\n利用率 = '+rate.toFixed(2)+'%\n损耗率 = '+waste.toFixed(2)+'%';
-  window._lastData={width:width,length:length,pieces:pieces,fabricArea:fabricArea,rate:rate,waste:waste,bandEn:(rate>=100?'Theoretical full coverage (geometry needs checking)':refBandEn(rate))};
+  var targetLine=target===null?'':'\n目标利用率 = '+target.toFixed(1)+'%（差值 '+(rate-target>=0?'+':'')+(rate-target).toFixed(1)+' 个百分点，仅数值比较）';
+  lastResult='面料总面积 = '+fabricArea.toFixed(2)+' m²\n利用率 = '+rate.toFixed(2)+'%\n损耗率 = '+waste.toFixed(2)+'%'+targetLine;
+  window._lastData={width:width,length:length,pieces:pieces,fabricArea:fabricArea,rate:rate,waste:waste,bandEn:(rate>=100?'Theoretical full coverage (geometry needs checking)':refBandEn(rate)),target:target,diff:target===null?null:rate-target};
   const __g3='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+rate.toFixed(2)+'%</div><div class="label">利用率</div></div>'+
     '<div class="data-card"><div class="num">'+waste.toFixed(2)+'%</div><div class="label">损耗率</div></div>'+
     '<div class="data-card"><div class="num">'+fabricArea.toFixed(2)+' m²</div><div class="label">面料总面积</div></div>'+
     '</div>'+
     '<div class="progress-bar" style="margin-top:10px;"><div class="progress-fill" style="width:'+Math.min(100,rate)+'%;"></div></div>'+
-    '<p style="margin-top:8px;">利用率参考：<span class="grade-tag">'+band+'</span></p>'+'<p style="font-size:12px;color:var(--text-muted);">以上区间仅为常规款式面积占比参考，不是合格/优劣判定；面积比例只说明面积是否够用，不能证明裁片在几何上可排入，实际排料仍受单片宽度、方向、间距与对条对格限制，须以真实排版审核为准。</p>'+
+    (target===null?'':'<p style="margin-top:8px;">目标利用率 <strong>'+target.toFixed(1)+'%</strong>，当前差值 <strong>'+(rate-target>=0?'+':'')+(rate-target).toFixed(1)+' 个百分点</strong>（仅与自设目标作数值比较，不代表合格或工艺优良）。</p>')+'<p style="margin-top:8px;">利用率参考：<span class="grade-tag">'+band+'</span></p>'+'<p style="font-size:12px;color:var(--text-muted);">以上区间仅为常规款式面积占比参考，不是合格/优劣判定；面积比例只说明面积是否够用，不能证明裁片在几何上可排入，实际排料仍受单片宽度、方向、间距与对条对格限制，须以真实排版审核为准。</p>'+
     '<p style="font-size:13px;color:var(--text-light);margin-top:6px;">幅宽 '+width.toFixed(0)+'cm、排料 '+length.toFixed(1)+'m，面料面积 '+fabricArea.toFixed(2)+' m²；样片占 '+pieces.toFixed(2)+' m²，利用率 <strong>'+rate.toFixed(1)+'%</strong>，损耗 <strong>'+waste.toFixed(1)+'%</strong>。</p>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   var data={width:width,length:length,pieces:pieces};
   if(__pendingSave){ __pendingSave=false; saveHistory('利用率 '+rate.toFixed(1)+'% / 损耗 '+waste.toFixed(1)+'%',data); }
@@ -257,7 +263,7 @@ function copyRes(){
   var d=window._lastData;
   if(!en||!d){ToolBox.copyText(lastResult);return;}
   ToolBox.copyText('Cutting utilization\nFabric area = '+d.fabricArea.toFixed(2)+' m²\nUtilization = '+d.rate.toFixed(2)+
-    '%\nWaste rate = '+d.waste.toFixed(2)+'%\nReference band: '+d.bandEn);
+    '%\nWaste rate = '+d.waste.toFixed(2)+'%\nReference band: '+d.bandEn+(d.target==null?'':'\nTarget utilization = '+d.target.toFixed(1)+'% (difference '+((d.rate-d.target>=0)?'+':'')+(d.rate-d.target).toFixed(1)+' percentage points; numeric comparison only)'));
 }
 function resetAll(){
   document.getElementById('width').value=150;
@@ -532,7 +538,7 @@ else document.addEventListener('DOMContentLoaded', __cutting_1Boot);
     <ul class="intro-features">
       <li>利用率与损耗率同步计算</li>
       <li>进度条可视化展示</li>
-      <li>分级评级（优秀/良好/合格/偏低）</li>
+      <li>利用率数值、损耗率与可配置目标差值（不作合格判定）</li>
       <li>历史记录本地保存，可一键恢复</li>
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>

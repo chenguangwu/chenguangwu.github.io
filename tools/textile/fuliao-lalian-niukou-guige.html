@@ -141,13 +141,15 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入两个参数，自动计算常用结果">Trim specification calculator: computes zipper length and button count from opening length and button spacing. It does not infer button diameter from spacing; choose the diameter from placket width, material, and buttonhole conditions. Garment piece count and procurement quantity are outside scope.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">推荐拉链长度 = 开口长度 + 2×单边缝份余量（cm）；纽扣数量 = ceil(开口长度 ÷ 纽扣间距) + 1（按间距均布并加首尾两颗）。本页不根据间距反推纽扣直径，直径须按门襟宽、材质与扣眼条件选型。校验：开口长度、纽扣间距、缝份余量任一留空/非数提示（留空不算零），开口与间距须为正、余量不得为负。长度保留一位小数、颗数取整。</div>
+      <div class="formula-eq">推荐拉链长度 = 开口长度 + 2×单边缝份余量（cm）；有效长度 = 开口长度 − 2×单端留边；按间距时纽扣数量 = ceil(有效长度 ÷ 目标最大间距) + 1（至少 2 颗）；也可填写指定数量反算实际均布间距 = 有效长度 ÷ (颗数−1)。本页不根据间距反推纽扣直径，直径须按门襟宽、材质与扣眼条件选型。校验：开口长度、纽扣间距、缝份余量任一留空/非数提示（留空不算零），开口与间距须为正、余量不得为负。长度保留一位小数、颗数取整。</div>
       <p class="formula-desc">输入两个参数，自动计算常用结果</p>
     </div>
         <div class="input-row">
       <div><label for="v0">开口长度 (cm)</label><input type="number" id="v0" value="60" step="any" oninput="calc()" enterkeyhint="done" aria-label="开口长度 (cm)" placeholder="如 60"></div>
       <div><label for="v1">纽扣间距 (cm)</label><input type="number" id="v1" value="8" step="any" oninput="calc()" enterkeyhint="done" aria-label="纽扣间距 (cm)" placeholder="如 8"></div>
       <div><label for="v2">缝份余量 (cm)</label><input type="number" id="v2" value="3" step="any" oninput="calc()" enterkeyhint="done" aria-label="缝份余量 (cm)" placeholder="如 3"></div>
+<div><label for="v3">单端留边 (cm，默认 0)</label><input type="number" id="v3" value="0" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="单端留边 (cm)" placeholder="如 0"></div>
+<div><label for="v4">指定纽扣数量 (颗，可选反算)</label><input type="number" id="v4" step="1" min="2" oninput="calc()" enterkeyhint="done" aria-label="指定纽扣数量" placeholder="留空按间距计算"></div>
     </div>
     <div class="toolbar">
       <div id="fuliao_lalian_niukou_guigePresets"></div><button class="btn primary" type="button" onclick="confirmCalc()">🔢 计算</button><button class="btn" type="button" onclick="__fuliao_lalian_niukou_guigeExport()">导出明细 CSV</button>
@@ -224,21 +226,39 @@ function calc(){
   var r0=String(document.getElementById('v0').value==null?'':document.getElementById('v0').value).trim();
   var r1=String(document.getElementById('v1').value==null?'':document.getElementById('v1').value).trim();
   var r2=String(document.getElementById('v2').value==null?'':document.getElementById('v2').value).trim();
+  var e3=document.getElementById('v3'),e4=document.getElementById('v4');
+  var r3=e3?String(e3.value==null?'':e3.value).trim():'';
+  var r4=e4?String(e4.value==null?'':e4.value).trim():'';
   var open=parseFloat(r0),gap=parseFloat(r1),allow=parseFloat(r2);
   var box=document.getElementById('res');
   if(!box){__flPending=false;__flValid=false;return;}
   if(r0===''||r1===''||!Number.isFinite(open)||!Number.isFinite(gap)||open<=0||gap<=0){__flPending=false;__flValid=false;box.innerHTML='<div class="info-box">请填写有效的开口长度与纽扣间距（须为正数，留空不算零）。</div>';return;}
   if(r2===''||!Number.isFinite(allow)||allow<0){__flPending=false;__flValid=false;box.innerHTML='<div class="info-box">请填写缝份余量（留空不等于 0），且不能为负数。</div>';return;}
+  var margin=r3===''?0:parseFloat(r3);
+  if(r3!==''&&(!Number.isFinite(margin)||margin<0)){__flPending=false;__flValid=false;box.innerHTML='<div class="info-box">单端留边须为非负数值（留空按 0 计）。</div>';return;}
+  var eff=open-2*margin;
+  if(!(eff>0)){__flPending=false;__flValid=false;box.innerHTML='<div class="info-box">两端留边合计必须小于开口长度，有效长度须大于 0。</div>';return;}
   var zipLen=open+2*allow;
-  var btnN=Math.ceil(open/gap)+1;
-  var actualGap=btnN>1?open/(btnN-1):0;
+  var btnN,actualGap,countMode=false;
+  if(r4!==''){
+    btnN=Number(r4);
+    if(!Number.isInteger(btnN)||btnN<2){__flPending=false;__flValid=false;box.innerHTML='<div class="info-box">指定纽扣数量须为不小于 2 的整数（至少首尾两颗）。</div>';return;}
+    countMode=true;
+    actualGap=eff/(btnN-1);
+  }else{
+    btnN=Math.max(2,Math.ceil(eff/gap)+1);
+    actualGap=eff/(btnN-1);
+  }
+  var over=actualGap>gap+1e-9;
   var items=[
-    [zipLen.toFixed(1)+' cm','推荐拉链长度(开口+2×余量)'],
-    [btnN+' 颗','纽扣数量(ceil(开口/目标间距)+1)'],
-    [actualGap.toFixed(2)+' cm','均布后实际间距(开口÷(颗数-1))']
+    [zipLen.toFixed(1)+' cm','推荐拉链长度(开口+2×缝合余量)'],
+    [eff.toFixed(2)+' cm','有效布扣长度(开口−2×单端留边)'],
+    [btnN+' 颗','纽扣数量(按'+(countMode?'指定数量':'目标最大间距')+')'],
+    [actualGap.toFixed(2)+' cm','均布后实际间距(有效长度÷(颗数−1))']
   ];
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
-  html+='💡 输入间距为目标最大间距；按颗数均布后实际间距为开口÷(颗数-1)，与输入值可能不同，端部留边未计入。本页不根据间距推断纽扣直径，实际直径须按门襟宽、材质与扣眼条件选型。';
+  html+='<p style="font-size:13px;color:var(--text-light);margin-top:8px;">单端留边 '+margin.toFixed(2)+' cm（两端合计 '+(2*margin).toFixed(2)+' cm）；'+(countMode?'已按指定颗数反算，实际间距 '+actualGap.toFixed(2)+' cm'+(over?'，超过输入目标最大间距 '+gap.toFixed(2)+' cm，请核对最大间距约束。':''):'输入间距为目标最大间距，均布后实际间距 '+actualGap.toFixed(2)+' cm。')+'</p>';
+  html+='💡 本页不根据间距推断纽扣直径，实际直径须按门襟宽、材质与扣眼条件选型。';
   __flValid=true;
   box.innerHTML=html;
   if(__flPending){__flPending=false;if(typeof saveHistory==='function'){try{saveHistory(open,gap,allow);}catch(e){}}}
@@ -252,7 +272,7 @@ function copyRes(){
 }
 function resetAll(){
   var a=document.getElementById('v0'),b=document.getElementById('v1'),c=document.getElementById('v2');
-  if(a)a.value='60';if(b)b.value='8';if(c)c.value='3';calc();
+  if(a)a.value='60';if(b)b.value='8';if(c)c.value='3';var d=document.getElementById('v3'),e=document.getElementById('v4');if(d)d.value='0';if(e)e.value='';calc();
 }
 
 function swapValues(){
