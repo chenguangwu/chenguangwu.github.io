@@ -3611,6 +3611,12 @@ const CASES = [
     "ref": "第751批：国家卡片改为原生 button（可 Tab 聚焦、Enter/Space 原生触发），并带 data-code 供键盘委托读取；旧 div+onclick 无法用键盘打开详情。默认列表含多张卡，注入筛选后只 1 张。"
   },
   {
+    "slug": "it/country-flag",
+    "clicks": ["document.getElementById('__tbProbe').value='CFEN '+__cfCatEn('北美洲')+'|'+__cfAreaEn('960万 km²')+'|'+__cfLangEn('英语/毛利');"],
+    "expect": ["CFEN North America|9.6 million km²|English / Māori"],
+    "ref": "英文态详情译层：洲名北美洲→North America、面积960万 km²→9.6 million km²、语言英语/毛利→English / Māori；旧实现直接显示中文 cat/lang/area。"
+  },
+  {
     "slug": "it/camera-recorder",
     "clicks": ["var n=0;camStopTracks({getTracks:function(){return [{stop:function(){n++}},{stop:function(){n++}}];}});var src=String(__f0_startRec);document.getElementById('__tbProbe').value='CAMREL '+n+' '+((src.indexOf('camStopTracks(s)')>=0&&src.indexOf('录制器启动失败')>=0&&src.indexOf('预览启动失败')>=0)?'OK':'BAD');"],
     "expect": ["CAMREL 2 OK"],
