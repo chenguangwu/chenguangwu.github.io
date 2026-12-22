@@ -352,7 +352,9 @@ function fmt(v, width, upper){
   return upper ? hex.toUpperCase() : hex;
 }
 
+var __crcLastRows=[];
 function renderResult(name, hex){
+  __crcLastRows.push([name,'0x'+hex]);
   const div = document.createElement('div');
   div.className = 'crc-card';
   const __g1=`<div class="name">${name}</div><div class="val">0x${hex}</div><button type="button" class="btn success" style="padding:4px 10px;font-size:12px;">复制</button>`;div.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
@@ -369,6 +371,7 @@ function __crcL(en,zh){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util
   try{if(/[?&]lang=en([-_]|&|$)/i.test(location.search))return en;var hl=(document.documentElement.getAttribute('lang')||'').toLowerCase();if(hl.indexOf('en')===0)return en;}catch(e){}return zh;}
 function calcEmpty(){ calc(true); }
 function calc(forceEmpty){
+  __crcLastRows=[];
   // forceEmpty（「计算空输入 CRC」）必须按空字节序列计算，不得沿用当前输入
   const bytes = forceEmpty ? new Uint8Array(0) : getInputBytes();
   if(bytes === null) return;   // 十六进制格式错误：提示已写入结果区，勿再清空
@@ -440,6 +443,7 @@ function copyAll(){
 function clearAll(){
   document.getElementById('input').value = '';
   var ce=document.getElementById('customError'); if(ce) ce.textContent='';
+  __crcLastRows=[];
   document.getElementById('results').innerHTML='';
 }
 
@@ -572,16 +576,21 @@ function __crc_calculatorExtras(){
     __crc_calculatorRender(keys,rk,en);
 }
 function __crc_calculatorExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#crc_calculatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__crc_calculatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
-            __crc_calculatorRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#crc_calculatorTable','crc-calculator.csv'); } catch(e){}
+    if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportTable) return;
+    if(!__crcLastRows.length){
+        if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('当前没有可导出的有效 CRC 结果','warning');
+        return;
+    }
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
+    var tmp=document.createElement('table'); tmp.id='__crc_export_table';
+    var head=document.createElement('thead'), hr=document.createElement('tr');
+    [en?'Algorithm':'算法',en?'CRC value':'CRC 值'].forEach(function(x){var th=document.createElement('th');th.textContent=x;hr.appendChild(th);});
+    head.appendChild(hr); tmp.appendChild(head);
+    var body=document.createElement('tbody');
+    __crcLastRows.forEach(function(r){var tr=document.createElement('tr');var a=document.createElement('td');a.textContent=r[0];var b=document.createElement('td');b.textContent=r[1];tr.appendChild(a);tr.appendChild(b);body.appendChild(tr);});
+    tmp.appendChild(body); document.body.appendChild(tmp);
+    try { TBKit.util.exportTable('#__crc_export_table','crc-calculator-current.csv'); } catch(e){}
+    try { document.body.removeChild(tmp); } catch(e){}
 }
 function __crc_calculatorPresets(){
     if (typeof TBKit === 'undefined') return;

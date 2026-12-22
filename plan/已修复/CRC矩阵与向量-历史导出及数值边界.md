@@ -34,3 +34,9 @@
 **残留（如实保留）**：
 - CRC 页一秒节流直接丢弃变更、无尾随记录；导出仍取历史摘要表而非当前完整结果，当前结果与历史导出的结构化区分未做。
 - 矩阵/向量未做浏览器真机、实际 CSV 下载与 CRC 外部标准核验；超大数稳定方案（BigInt/高精度）未引入。
+
+## 收口记录（2026-12-22，第676批）
+
+- 遗留项：CRC 计算器导出仍取历史摘要表，且一秒节流对快速连续变更只丢弃不补记（尾随记录已先行存在，本批核对在位）。
+- 修复位点：`tools/it/crc-calculator.html` 新增 `__crcLastRows` 当前结果缓存——`calc()` 起点重置、`renderResult()` 追加 `[算法名, 0x值]`、`clearAll()` 清空；`__crc_calculatorExport()` 改为以当前完整结果（含自定义模型卡片）生成临时 CSV 并下载 `crc-calculator-current.csv`，不再取历史摘要表；无有效结果时提示且不导出。
+- 回归：`scripts/verify_it_calc.js` 新增 `CRCEXP` 源码守卫；`it/crc-calculator` 17/17；`_build.py` 成功；英文探针 it 334 页 0 残留。

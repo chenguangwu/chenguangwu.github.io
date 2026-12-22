@@ -18718,6 +18718,12 @@ const CASES = [
     ref: "非十六进制字符旧实现 parseInt('zz',16)=NaN → 0x00，静默把 'zz' 当空字节算出 CRC。修正后拒绝；与奇数位例分别覆盖两条校验分支。",
   },
   {
+    slug: "it/crc-calculator",
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/it/crc-calculator.html','utf8');var ex=h.slice(h.indexOf('function __crc_calculatorExport'),h.indexOf('function __crc_calculatorPresets'));var ok=h.indexOf('var __crcLastRows=[];')>=0&&h.indexOf('__crcLastRows.push([name,')>=0&&/function calc\\(forceEmpty\\)\\{\\s*__crcLastRows=\\[\\];/.test(h)&&/function clearAll\\(\\)\\{[\\s\\S]*?__crcLastRows=\\[\\];/.test(h)&&ex.indexOf('__crcLastRows')>=0&&ex.indexOf('crc_calculatorTable')<0&&ex.indexOf('crc-calculator-current.csv')>=0;document.getElementById('results').innerHTML='<p>CRCEXP '+((ok)?'OK':'BAD')+'</p>';"],
+    expect: ["CRCEXP OK"],
+    ref: "CRC 导出应导出当前完整结果（标准算法与自定义模型卡片），不再导出历史摘要表；清空后当前结果缓存同步清零。",
+  },
+  {
     slug: "it/hash-identifier",
     inputs: { h: "5d41402abc4b2a76b9719d911017c592" },
     clicks: ["calcTool()"],
