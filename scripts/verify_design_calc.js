@@ -841,6 +841,13 @@ const CASES = [
     ref: "极端比例 10000×1：统一缩放系数 min(200/10000,200/1,1)=0.02 ⇒ 预览 200×0.02 px，保持 10000:1；旧版短边被 Math.max(1,…) 抬成 1px ⇒ 200×1=200:1 失真。"
   },
   {
+    slug: "design/photo-aspect-ratio-calculator",
+    inputs: { w: "" },
+    clicks: ["calc();var p=document.getElementById('preview');var ok=p.textContent===''&&p.style.width===''&&p.style.height===''&&document.getElementById('ratios').textContent==='';document.getElementById('__tbProbe').textContent='PHOTOBLANK '+(ok?'OK':'BAD '+p.textContent+'|'+p.style.width+'/'+p.style.height);"],
+    expect: ["PHOTOBLANK OK"],
+    ref: "清空宽度 w 时，原 calc 只替换 #result 并清空 ratios，preview 仍显示上一次 200×... 尺寸文本与 style；现同步清空 preview 文本与宽高样式。默认态不含 PHOTOBLANK 串 ⇒ 强判别。"
+  },
+  {
     slug: "design/shutter-speed-calculator",
     inputs: { focal: "200", crop: "1", is: "5" },
     expect: ["1/8"],

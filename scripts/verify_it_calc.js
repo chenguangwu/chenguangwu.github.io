@@ -6495,6 +6495,13 @@ const CASES = [
     ref: "第B片：先构建 2×2，再把 A 行数改成 3 而不重建；旧实现只查最后一个单元格是否存在，格数同为 6 时按新列数误读旧网格。现比对已构建维度，不一致即拦截。",
   },
   {
+    slug: "it/matrix-multiplier",
+    inputs: {},
+    clicks: ["document.getElementById('ar').value='1';document.getElementById('ac').value='1';document.getElementById('br').value='1';document.getElementById('bc').value='1';build();var before=document.getElementById('inputArea').innerHTML.length;document.getElementById('ar').value='';document.getElementById('ac').value='';document.getElementById('br').value='';document.getElementById('bc').value='';calculate();var ia=document.getElementById('inputArea').innerHTML;var out=document.getElementById('output').innerHTML;var ok=before>0&&ia===''&&__builtAr===0&&out.indexOf('请输入矩阵')>=0;document.getElementById('__tbProbe').textContent='MMXBLANK '+(ok?'OK':'BAD '+before+'|'+ia.length+'|'+__builtAr+'|'+out);"],
+    expect: ["MXBLANK OK"],
+    ref: "先 build 出 A/B 矩阵，再清空四个行列数并 calculate()：旧实现只把 output 换成提示，inputArea 仍显示上一次矩阵且 __built* 未归零；现统一清空预览并重置已构建维度。"
+  },
+  {
     slug: "it/calc-subnet",
     inputs: { ip: "10.0.0.7", cidr: "28" },
     clicks: ["calc()"],
@@ -24177,6 +24184,12 @@ const CASES = [
     inputs: { data: "A"+"1".repeat(65)+"B" },
     expect: ["最多 64 个字符"],
     ref: "第816批：超长输入在编码前拒绝，避免画布资源超限。"
+  },{
+    slug: "it/matrix-transpose",
+    inputs: {},
+    clicks: ["document.getElementById('rows').value='';calculate();var ok=document.getElementById('inputArea').innerHTML===''&&document.getElementById('output').innerHTML.indexOf('行数和列数必须是 1–6 的整数')>=0;document.getElementById('__tbProbe').textContent='TRMXBLANK '+(ok?'OK':'BAD '+document.getElementById('inputArea').textContent.slice(0,50));"],
+    expect: ["TRMXBLANK OK"],
+    ref: "清空行数 rows 后 calculate() 的维度校验分支只替换 #output 错误提示，inputArea 仍显示上一次矩阵 A 预览；现校验失败时同步清空 inputArea 与已构建维度标记。默认态不含 TRMXBLANK 串 ⇒ 强判别。"
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）

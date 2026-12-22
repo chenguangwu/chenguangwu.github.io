@@ -822,7 +822,8 @@ const CASES = [
   "expect": ["请填写每期支付额、每期利率与期数后再计算年金现值。"],
   "ref": "空态守卫（2026-11-05）：清空每期支付额后不再输出「¥0.00 年金现值 / ¥0.00 年金终值 / ¥0.00 总支付额」与明细表，只给填写提示。⚠ 判空只认空串——利率 0%（无息年金）、支付额 0 元均为合法值，走原有 i=0 分支照常计算。"
 },
-{ slug:"insurance/mortality-table", inputs:{"age":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
+{ slug:"insurance/mortality-table", inputs:{"age":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug:"insurance/mortality-table", inputs:{"age":""}, clicks:["calc();document.getElementById('__tbProbe').textContent='MORTB '+(document.getElementById('statGrid').textContent.trim()===''?'OK':'BAD '+document.getElementById('statGrid').textContent.slice(0,80));"], expect:["MORTB OK"], ref:"清空年龄后 calc 提前返回只替换 #result，statGrid 仍保留上一次 qx/lx/ex/总预期寿命 四卡；现提前返回时同步清空 statGrid。默认态不含 MORTB 串 ⇒ 强判别。" }
 ];
 
 async function main() {

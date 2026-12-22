@@ -356,6 +356,13 @@ const CASES = [
     ref: "注入非默认(默认 lmp 空→无输出)：末次月经 2024-03-10、周期 30、经期 6 ⇒ 排卵日 2024-03-26、易孕期 2024-03-21~03-27、下次月经 2024-04-09（页面按 lmp+周期偏移独立复算，与 now 无关）。默认态 lmp 空不产生任何日期串。"
   },
   {
+    slug: "health/ovulation-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('lmp').value='2024-03-10';document.getElementById('cycle').value='30';document.getElementById('period').value='6';calc();document.getElementById('lmp').value='';document.getElementById('cycle').value='';document.getElementById('period').value='';clearOv();var cm=document.getElementById('calMonth').textContent;var cal=document.getElementById('calendar').innerHTML;var r=document.getElementById('result').innerHTML;var ok=cm==='--'&&cal===''&&r.indexOf('请填写')>=0;document.getElementById('__tbProbe').textContent='OVBLANK '+(ok?'OK':'BAD '+cm+'|'+cal.length+'|'+r);"],
+    expect: ["OVBLANK OK"],
+    ref: "清空末次月经/周期/经期后 clearOv() 只替换 result 与 calendar，日历标题 calMonth 仍残留上一次「YYYY年M月」；修复后 calMonth 同步归零为 --。"
+  },
+  {
     slug: "health/pregnancy-due-date",
     inputs: { lmpDate: "2024-03-10" },
     expect: ["2024-12-15 预产期"],

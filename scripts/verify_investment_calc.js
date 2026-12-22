@@ -27,6 +27,11 @@ const CASES = [
     inputs: { PMT: "2000", r: "0.03", n: "20" },
     expect: ["53740.75"],
     ref: "FV=2000×[(1.03²⁰−1)/0.03]=53740.75" },
+  { slug: "investment/annuity-fv-inv",
+    inputs: {},
+    clicks: ["document.getElementById('tgPMT').value='1000';document.getElementById('tgn').value='10';document.getElementById('tgFV').value='20000';calcTargetReturn();var before=document.getElementById('targetReturnBox').innerHTML.length;var dbg=before+'/'+document.getElementById('tgPMT').value;document.getElementById('PMT').value='';calcTool();var tb=document.getElementById('targetReturnBox').innerHTML;var r=document.getElementById('result').innerHTML;var ok=before>0&&tb===''&&r.indexOf('请填写')>=0;document.getElementById('__tbProbe').textContent='ANNUITYTGTBLANK '+(ok?'OK':'BAD '+dbg+'|'+tb.length+'|'+r);"],
+    expect: ["ANNUITYTGTBLANK OK"],
+    ref: "目标收益率 secondary 面板 targetReturnBox 已算出旧值后，清空主计算 PMT 触发 __tbInputGuard 失败时只替换 result，targetReturnBox 仍保留上次反推月利率/IRR；现失败分支同步清空 targetReturnBox。" },
 
   { slug: "investment/future-value-inv",
     inputs: { PV: "25000", r: "0.045", n: "12" },

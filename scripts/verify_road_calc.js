@@ -87,6 +87,13 @@ const CASES = [
   "clicks": ["document.getElementById('inT').value='';calcStop();var ok=document.getElementById('result').innerHTML.indexOf('请填写')>=0&&document.getElementById('resDist').textContent==='—'&&document.getElementById('resMin').textContent==='—'&&document.getElementById('resReact').textContent==='—'&&document.getElementById('resBrake').textContent==='—'&&document.getElementById('diagram').innerHTML===''&&document.getElementById('formulaText').textContent===''&&window._lastResult===null;document.getElementById('__tbProbe').textContent='SIGHTBLANK '+(ok?'OK':'BAD');"],
   "expect": ["SIGHTBLANK OK"],
   "ref": "清空反应时间 inT 触发输入守卫时，原 calcStop 只把 main #result 替换为提示，resDist/resMin/resReact/resBrake 指标卡、diagram 示意图、公式区与 window._lastResult 仍保留旧值；现统一 __sdClean 清空。默认加载完成后 SIGHTBLANK 串不存在，清空后必须 OK ⇒ 强判别。"
+},
+{
+  "slug": "road/traffic-capacity",
+  "inputs": {"inPT": ""},
+  "clicks": ["calc();var ids=['resBasic','resPossible','resDesign','resVC'],ok=document.getElementById('result').innerHTML.indexOf('请填写')>=0&&ids.every(function(id){return document.getElementById(id).textContent==='--';})&&document.getElementById('losBar').textContent==='--'&&window._lastResult===null;document.getElementById('__tbProbe').textContent='TRAFFICBLANK '+(ok?'OK':'BAD');"],
+  "expect": ["TRAFFICBLANK OK"],
+  "ref": "清空大型车比例 inPT 时，__tbInputGuard 失败分支只替换 #result，resBasic/resPossible/resDesign/resVC 四卡、losBar 服务水平条与 _lastResult 仍保留旧值；现统一清空。默认态不含 TRAFFICBLANK 串 ⇒ 强判别。"
 }
 ];
 async function main() {

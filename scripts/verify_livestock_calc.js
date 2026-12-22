@@ -105,6 +105,13 @@ const CASES = [
   "ref": "旧实现 `parseInt(age) || 1` 把 0 日龄静默改成 1 日龄并显示「1 天」，与用户输入不符；改为显式拒绝。默认 1 日龄不出现该提示。"
 },
 {
+  "slug": "livestock/poultry-light-program",
+  "inputs": {},
+  "clicks": ["document.getElementById('currentAge').value='1';generate();var before=document.getElementById('programList').innerHTML.length;document.getElementById('currentAge').value='';generate();var pl=document.getElementById('programList').innerHTML;var r=document.getElementById('result').innerHTML;var ok=before>0&&pl===''&&r.indexOf('请输入有效日龄')>=0;document.getElementById('__tbProbe').textContent='POULTRYBLANK '+(ok?'OK':'BAD '+before+'|'+pl.length+'|'+r);"],
+  "expect": ["POULTRYBLANK OK"],
+  "ref": "日龄有效时程序表 programList 已渲染；清空日龄后旧实现只替换 result 错误提示，programList 仍保留上次光照程序表且会被复制；现同步清空 programList。"
+},
+{
   "slug": "livestock/castration-timing",
   "inputs": {
     "animalType": "cattle"

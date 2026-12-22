@@ -152,6 +152,13 @@ const CASES = [
   "inputs": { "area": "", "height": "3" },
   "expect": ["请填写大于 0 的房间面积与层高。"],
   "ref": "12-K5：面积清空时旧实现 areaIndex=0 仍输出「偏低，保温性能良好」；现在直接提示并中止。默认 area=30 合法不出现该文案。"
+},
+{
+  "slug": "hvac/supply-air",
+  "inputs": {},
+  "clicks": ["document.getElementById('coolLoad').value='2500';document.getElementById('deltaT').value='8';document.getElementById('roomVol').value='200';calc();document.getElementById('coolLoad').value='';document.getElementById('deltaT').value='';document.getElementById('roomVol').value='';calc();var ok=document.getElementById('resultSummary').innerHTML.indexOf('请输入必要参数')>=0&&document.getElementById('dataGrid').innerHTML===''&&document.getElementById('compareTable').innerHTML===''&&document.getElementById('evalWrap').innerHTML==='';document.getElementById('__tbProbe').textContent='SABLANK '+(ok?'OK':'BAD');"],
+  "expect": ["SABLANK OK"],
+  "ref": "先算出送风量/对比表再清空三项必填参数，calc 空态分支原来只改 resultSummary 并隐藏卡片，dataGrid、compareTable、evalWrap 仍保留旧结果；现统一清空并隐藏三张结果卡。"
 }
 ];
 async function main() {

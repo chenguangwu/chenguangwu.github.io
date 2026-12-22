@@ -266,6 +266,13 @@ const CASES = [
   "expect": ["AZWEST OK"],
   "ref": "第554批：北纬 30°、春分、太阳时 14:00（时角 +30°）太阳应在西南，偏离正南向西约 +49.1°；10:00 应在东南约 −49.1°。旧式正的 sin(h) 会把下午标成东侧，东西反转。"
 },
+{
+  "slug": "urban/building-height",
+  "inputs": {"inD": ""},
+  "clicks": ["calc();var ok=document.getElementById('result').innerHTML.indexOf('日照间距须大于 0')>=0&&document.getElementById('resH').textContent==='--'&&document.getElementById('formulaText').textContent==='H_max = D / L'&&document.getElementById('formulaDesc').innerHTML.indexOf('日照间距允许最大高度')>=0&&window._lastResult===null;document.getElementById('__tbProbe').textContent='BHFORM '+(ok?'OK':'BAD '+document.getElementById('formulaText').textContent);"],
+  "expect": ["BHFORM OK"],
+  "ref": "清空日照间距 inD 走 failSun 分支时，结果卡与 diagram 已清空但 formulaText/formulaDesc 仍保留上一次的代入算式；现三个 fail 分支统一重置公式区与说明。默认态不含 BHFORM 串 ⇒ 强判别。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

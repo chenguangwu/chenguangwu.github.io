@@ -187,6 +187,13 @@ const CASES = [
   "clicks": ["document.getElementById('goalCount').value='';renderStats();var g=document.getElementById('statGrid').innerHTML;var ok=g.indexOf('目标番茄数')>=0&&g.indexOf('今日目标')<0&&document.getElementById('tomatoRow').innerHTML==='';document.getElementById('__tbProbe').textContent='FOCUSBLANK '+(ok?'OK':'BAD');"],
   "expect": ["FOCUSBLANK OK"],
   "ref": "清空目标番茄数 goalCount 时，原 renderStats 仅 toast 后 return，statGrid 仍显示旧目标 6 与旧完成度、tomatoRow 仍留旧番茄；现用错误提示替换统计区并清空番茄行。默认态不含 FOCUSBLANK 串 ⇒ 强判别。"
+},
+{
+  "slug": "kids/focus-timer",
+  "inputs": {},
+  "clicks": ["document.getElementById('focusMin').value='';applyCustom(true);var ok=document.getElementById('timeText').textContent==='--:--';document.getElementById('__tbProbe').textContent='FOCUSMINBLANK '+(ok?'OK':'BAD '+document.getElementById('timeText').textContent);"],
+  "expect": ["FOCUSMINBLANK OK"],
+  "ref": "清空专注时长 focusMin 时，applyCustom 校验失败只 toast 返回，timeText 仍显示上一次 30:00；现在空闲/完成态同步把倒计时显示置为 --:--（运行中不改动计时）。默认态不含 FOCUSMINBLANK 串 ⇒ 强判别。"
 }
 
 ];
