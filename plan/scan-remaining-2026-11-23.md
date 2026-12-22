@@ -7,7 +7,7 @@
 
 | 事项 | 状态 | 可执行时间 | 处置口径 |
 |---|---|---|---|
-| `TOOLBOX-REDIRECT` 迁移壳清理（第二批） | 等待到期 | 最早 2026-12-21 | 到期后物理删除存根；部署成功后再用默认校验提交死链；同步更新 `_redirect_stubs_todo.md` 与 `sitemap-deadlinks.xml` |
+| `TOOLBOX-REDIRECT` 迁移壳清理（第二批） | 已完成本地删除（5643565a6），待推送部署后提交死链 | 2026-12-22 | 15 个到期存根已物理删除、`_redirect_stubs_todo.md` 已更新、`sitemap-deadlinks.xml` 已含全部旧 URL（简繁）；推送并确认部署 success 后运行 `_submit_indexnow_deadlinks.py` 默认校验提交 |
 
 - 2026-12-14 第 673 批已物理删除到期存根 29 个（commit `09bff501`）；当前工具页存根剩 **61 个**，最早到期 **2026-12-21**（2026-11-21 批），其余 2026-12-22 到期。
 - 项目规则 AGENTS §4.6：物理删除后必须等线上部署 `success`，再执行 `python3 _submit_indexnow_deadlinks.py`，不得提前提交。

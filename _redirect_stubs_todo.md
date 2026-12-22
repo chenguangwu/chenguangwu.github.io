@@ -375,23 +375,23 @@
 | https://chenguangwu.github.io/guides/sentiment-analysis-guide.html | https://chenguangwu.github.io/tools/ai/index.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 无对应工具的AI指南重定向至AI工具分类 |
 | https://chenguangwu.github.io/guides/text-summarization-guide.html | https://chenguangwu.github.io/tools/ai/index.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 无对应工具的AI指南重定向至AI工具分类 |
 | https://chenguangwu.github.io/guides/speech-to-text-guide.html | https://chenguangwu.github.io/tools/ai/index.html | 2026-11-21 | 2026-12-21 | 已删（2026-12-22 到期批量清理） | 无对应工具的AI指南重定向至AI工具分类 |
-| https://chenguangwu.github.io/tools/fire-rescue/calc-4.html | https://chenguangwu.github.io/tools/fire/extinguisher-calc.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/transport/estimate-4.html | https://chenguangwu.github.io/tools/automotive/container-loading.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/film/convert-time-1.html | https://chenguangwu.github.io/tools/film/editing-timecode.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/life/generator-random-1.html | https://chenguangwu.github.io/tools/it/random.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/life/generator-strength.html | https://chenguangwu.github.io/tools/it/password-generator.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/fluid/continuity-equation.html | https://chenguangwu.github.io/tools/hydraulic/continuity-pipe.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/food/convert-concentration.html | https://chenguangwu.github.io/tools/food/syrup-brix-converter.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/food/convert-19.html | https://chenguangwu.github.io/tools/food/wine-alcohol-converter.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/sports/generator-random-3.html | https://chenguangwu.github.io/tools/sports/yoga-pose-generator.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/design/generator-8.html | https://chenguangwu.github.io/tools/it/qrcode.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/astronomy/convert-17.html | https://chenguangwu.github.io/tools/edu/convert-1.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/energy/water-tds-evaluator.html | https://chenguangwu.github.io/tools/energy/assessor-water-quality.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/tools/construction/area.html | https://chenguangwu.github.io/tools/construction/ac-size-guide.html | 2026-11-22 | 2026-12-22 | 保留期内 | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/fire-rescue/calc-4.html | https://chenguangwu.github.io/tools/fire/extinguisher-calc.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/transport/estimate-4.html | https://chenguangwu.github.io/tools/automotive/container-loading.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/film/convert-time-1.html | https://chenguangwu.github.io/tools/film/editing-timecode.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/life/generator-random-1.html | https://chenguangwu.github.io/tools/it/random.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/life/generator-strength.html | https://chenguangwu.github.io/tools/it/password-generator.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/fluid/continuity-equation.html | https://chenguangwu.github.io/tools/hydraulic/continuity-pipe.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/food/convert-concentration.html | https://chenguangwu.github.io/tools/food/syrup-brix-converter.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/food/convert-19.html | https://chenguangwu.github.io/tools/food/wine-alcohol-converter.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/sports/generator-random-3.html | https://chenguangwu.github.io/tools/sports/yoga-pose-generator.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/design/generator-8.html | https://chenguangwu.github.io/tools/it/qrcode.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/astronomy/convert-17.html | https://chenguangwu.github.io/tools/edu/convert-1.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/energy/water-tds-evaluator.html | https://chenguangwu.github.io/tools/energy/assessor-water-quality.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
+| https://chenguangwu.github.io/tools/construction/area.html | https://chenguangwu.github.io/tools/construction/ac-size-guide.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
 | https://chenguangwu.github.io/guides/convert-17-guide.html | https://chenguangwu.github.io/tools/edu/convert-1.html | 2026-11-22 | 2026-12-22 | 保留期内 | 合并后遗留指南 |
 | https://chenguangwu.github.io/guides/area-guide.html | https://chenguangwu.github.io/tools/construction/ac-size-guide.html | 2026-11-22 | 2026-12-22 | 保留期内 | 合并后遗留指南 |
 | https://chenguangwu.github.io/guides/water-tds-evaluator-guide.html | https://chenguangwu.github.io/tools/energy/assessor-water-quality.html | 2026-11-22 | 2026-12-22 | 保留期内 | 合并后遗留指南 |
-| https://chenguangwu.github.io/tools/it/http-response-headers.html | https://chenguangwu.github.io/tools/it/http-headers.html | 2026-11-22 | 2026-12-22 | 保留期内 | 合并后旧页 |
+| https://chenguangwu.github.io/tools/it/http-response-headers.html | https://chenguangwu.github.io/tools/it/http-headers.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 合并后旧页 |
 | https://chenguangwu.github.io/guides/http-response-headers-guide.html | https://chenguangwu.github.io/tools/it/http-headers.html | 2026-11-22 | 2026-12-22 | 保留期内 | 合并后指南 |
 | https://chenguangwu.github.io/guides/generator-strength-guide.html | https://chenguangwu.github.io/guides/password-generator-guide.html | 2026-11-22 | 2026-12-22 | 保留期内 | 重复指南合并 |
-| https://chenguangwu.github.io/guides/vaccine-reminder-guide.html | https://chenguangwu.github.io/guides/reminder-vaccine-deworming-guide.html | 2026-11-22 | 2026-12-22 | 待删 | 繁体同理 |
+| https://chenguangwu.github.io/guides/vaccine-reminder-guide.html | https://chenguangwu.github.io/guides/reminder-vaccine-deworming-guide.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 繁体同理 |
