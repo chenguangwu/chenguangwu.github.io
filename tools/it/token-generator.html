@@ -317,18 +317,23 @@ function gen(){
   ['upper','lower','digit','sym'].forEach(function(k){if(document.getElementById('ch_'+k).checked)chars+=SETS[k];});
   var out=document.getElementById('result');
   if(!chars){tokenClearResult(tokenIsEn()?'Select at least one character set.':'请至少选择一种字符集');return;}
-  var rnd=new Uint32Array(Math.max(len,1));
+  function tokenRandUniform(m){
+    if(!m||m<2) return 0;
+    var limit=Math.floor(0x100000000/m)*m;
+    var buf=new Uint32Array(1), x;
+    do{crypto.getRandomValues(buf); x=buf[0];}while(x>=limit);
+    return x%m;
+  }
   toks=[];
   for(var j=0;j<n;j++){
-    crypto.getRandomValues(rnd);
     var s='';
-    for(var i=0;i<len;i++)s+=chars[rnd[i]%chars.length];
+    for(var i=0;i<len;i++)s+=chars[tokenRandUniform(chars.length)];
     toks.push(s);
   }
   const __h1=toks.map(function(t,i){
     return '<div>'+t+' <button class="btn" style="padding:1px 10px;font-size:12px;margin-left:6px;" onclick="copyOne('+i+')">复制</button></div>';
-  }).join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('tokList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('tokList').innerHTML=__h1;
-  const __h2='<p>已生成 <strong>'+n+'</strong> 个 · <strong>'+len+'</strong> 位（信息熵 ≈ <strong>'+Math.round(len*Math.log2(chars.length))+'</strong> bit）</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
+  }).join('');document.getElementById('tokList').innerHTML=__h1;
+  const __h2='<p>已生成 <strong>'+n+'</strong> 个 · <strong>'+len+'</strong> 位（信息熵 ≈ <strong>'+Math.round(len*Math.log2(chars.length))+'</strong> bit）</p>';out.innerHTML=__h2;
 }
 function copyOne(i){
   if(!toks[i]) return;

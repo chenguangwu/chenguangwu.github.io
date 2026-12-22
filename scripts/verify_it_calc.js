@@ -21662,6 +21662,14 @@ const CASES = [
   },
   {
     slug: "it/token-generator",
+    inputs: { len: "8", count: "1" },
+    checkIds: ["ch_upper","ch_lower","ch_digit","ch_sym"],
+    clicks: ["var __orig=crypto.getRandomValues;var __seq=[8,39,31,34,39,34,45,50],__k=0;crypto.getRandomValues=function(a){a[0]=__seq[__k++]||0;return a;};gen();crypto.getRandomValues=__orig;var __h=document.getElementById('tokList').innerHTML||'';var __o=document.getElementById('result').innerHTML||'';document.getElementById('__tbProbe').textContent='TOKINF '+((toks[0]||'')==='Infinity'&&__h.indexOf('Infinity')>=0&&__o.indexOf('无效值')<0?'OK':'BAD tok='+(toks[0]||'')+' html='+__h+' / '+__o);"],
+    expect: ["TOKINF OK"],
+    ref: "Token 恰好为 Infinity 时是合法随机串，不得被数值扫描误判为「计算结果含无效值」；旧实现扫描结果 HTML 误杀合法 Token。",
+  },
+  {
+    slug: "it/token-generator",
     inputs: { len: "8", count: "2" },
     checkIds: ["ch_upper"],
     clicks: ["gen();invalidateTokens();document.getElementById('__tbProbe').textContent='TOKCFG '+(toks.length===0&&/配置已更改/.test(String(document.getElementById('result').innerHTML||''))?'OK':'BAD');"],
