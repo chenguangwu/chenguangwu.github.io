@@ -217,7 +217,7 @@
     </a>
     <a href="resolving-power.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">分辨本领计算器</span><span class="rt-desc">由孔径与波长求圆形孔径分辨本领</span></span>
+      <span class="rt-info"><span class="rt-name">分辨本领计算器</span><span class="rt-desc">由孔径与波长求圆孔角分辨极限与角分辨本领</span></span>
     </a>
   </div>
 </div>
@@ -243,7 +243,7 @@ function calcTool(){
             var __pen=false;try{__pen=!!(TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
             const __noSol=exact===null;
             const __g1=dataGrid([
-                [__noSol?(__pen?'No real minimum deviation':'无实数最小偏向角'):exact.toFixed(3),__pen?'Exact minimum deviation δ_min (°)':'精确最小偏向角 δ_min (°)'],
+                [__noSol?(__pen?'N/A (no transmissible solution)':'不适用（无可行透射解）'):exact.toFixed(3),__pen?'Exact minimum deviation δ_min (°)':'精确最小偏向角 δ_min (°)'],
                 [delta.toFixed(2),(__pen?'Thin-prism approx δ≈(n−1)A (°)':'小角近似 δ≈(n−1)A (°)')+(__noSol?((__pen?' (N/A: no transmissible solution)':'（不适用：无可行透射解）')):'')],
                 [__noSol?'—':(exact-delta).toFixed(3),__pen?'Exact − approx (°)':'精确−近似差 (°)'],
                 [__noSol?'—':(delta/A).toFixed(4),__pen?'Approx / apex-angle ratio':'近似值与顶角比'],
@@ -269,14 +269,14 @@ function __prism_deviationExtras(){
     TBKit.matrix.table('#prism_deviationTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            [en?'Exact minimum deviation δ_min (°)':'精确最小偏向角 δ_min (°)', exact===null?(en?'No real minimum-deviation solution':'无实数解'):exact.toFixed(3)],
+            [en?'Exact minimum deviation δ_min (°)':'精确最小偏向角 δ_min (°)', exact===null?(en?'N/A (no transmissible solution)':'不适用（无可行透射解）'):exact.toFixed(3)],
             [(en?'Thin-prism approx δ≈(n−1)A (°)':'小角近似 δ≈(n−1)A (°)')+(exact===null?(en?' (N/A: no transmissible solution)':'（不适用：无可行透射解）'):''), delta.toFixed(2)],
             [en?'Exact − approx (°)':'精确−近似差 (°)', exact===null?'—':(exact-delta).toFixed(3)],
             [en?'Approx / apex-angle ratio':'近似值与顶角比', exact===null?'—':(delta/A).toFixed(4)],
             [en?'Refractive index − 1':'折射率减一', (n-1).toFixed(4)],
         ]
     });
-    TBKit.history.record({n:__prism_deviationRaw('n'), A:__prism_deviationRaw('A'), delta:delta, exact:(exact===null?null:exact), feasible:(exact===null?0:1)});
+    if(exact!==null) TBKit.history.record({n:__prism_deviationRaw('n'), A:__prism_deviationRaw('A'), delta:delta, exact:exact, feasible:1});
     function __prism_deviationRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#prism_deviationHist',function(rec){ __prism_deviationRestore(rec); calcTool(); });
     TBKit.util.diffBox('#prism_deviationDiff',['delta','exact']);
@@ -341,25 +341,29 @@ else document.addEventListener('DOMContentLoaded', __prism_deviationBoot);
 </section>
 <script>
 function __prdSweep(){
-  var A=num('A'), n=num('n');
-  if(!isFinite(A)||A<=0||A>=180||!isFinite(n)||n<=0)return null;
-  var labels=[], dD=[], dR=[];
+  var aEl=document.getElementById('A'), nEl=document.getElementById('n');
+  var ra=aEl?String(aEl.value||'').trim():'', rn=nEl?String(nEl.value||'').trim():'';
+  var A=Number(ra), n=Number(rn);
+  if(ra===''||rn===''||!isFinite(A)||A<=0||A>=180||!isFinite(n)||n<=0)return null;
+  var labels=[], dD=[], dA=[];
   var sinHalf=Math.sin(A*Math.PI/360);
-  var ns=[1.2,1.33,1.45,1.5,1.6,1.7,1.85,2.0].filter(function(nv){return nv*sinHalf<=1+1e-12;});
-  if(ns.length<2)return null; // n·sin(A/2)>1 无最小偏向角解，直接清图
+  var ns=[1.2,1.33,1.45,1.5,1.6,1.7,1.85,2.0];
+  if(!ns.some(function(v){return Math.abs(v-n)<=1e-9*Math.max(1,n);}))ns.push(n);
+  ns.sort(function(a,b){return a-b;});
   for(var k=0;k<ns.length;k++){
-    var nv=ns[k], dv=2*Math.asin(Math.min(1,nv*sinHalf))*180/Math.PI-A;
+    var nv=ns[k], approx=(nv-1)*A;
     labels.push(nv.toFixed(2));
-    dD.push(Math.round(dv*100)/100);
-    dR.push(Math.round(dv/A*1000)/1000);
+    if(nv*sinHalf<=1+1e-12){var dv=2*Math.asin(Math.min(1,nv*sinHalf))*180/Math.PI-A; dD.push(Math.round(dv*100)/100);}
+    else dD.push(null);
+    dA.push(Math.round(approx*100)/100);
   }
-  return {labels:labels,dD:dD,dR:dR};
+  return {labels:labels,dD:dD,dA:dA,A:A,n:n};
 }
 function __prdChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__prdSweep(); if(!s){var _c=document.getElementById('prdChart');if(_c)_c.innerHTML='';return;}
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  TBKit.chart.line('#prdChart',{title:en?'Exact minimum deviation vs refractive index (δ=2arcsin(n sin(A/2))−A)':'精确最小偏向角随折射率变化（δ=2arcsin(n·sin(A/2))−A；无解区已略去）',labels:s.labels,series:[{name:en?'Deviation angle δ (°)':'偏向角 δ (°)',data:s.dD}]});
+  TBKit.chart.line('#prdChart',{title:en?'Exact minimum deviation vs thin-prism approximation, unit ° (A='+s.A+'°, current n='+s.n+'; gaps = no transmissible exact solution)':'精确最小偏向角与小角近似对照，纵轴单位 °（当前 A='+s.A+'°，n='+s.n+'；精确曲线空缺处为无可行透射解）',labels:s.labels,series:[{name:en?'Exact δ_min (°)':'精确最小偏向角 δ_min (°)',data:s.dD},{name:en?'Thin-prism approx δ≈(n−1)A (°)':'小角近似 δ≈(n−1)A (°)',data:s.dA}]});
 }
 
 function __prdShow(which){

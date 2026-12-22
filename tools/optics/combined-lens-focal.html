@@ -219,7 +219,7 @@
     </a>
     <a href="resolving-power.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">分辨本领计算器</span><span class="rt-desc">由孔径与波长求圆形孔径分辨本领</span></span>
+      <span class="rt-info"><span class="rt-name">分辨本领计算器</span><span class="rt-desc">由孔径与波长求圆孔角分辨极限与角分辨本领</span></span>
     </a>
   </div>
 </div>
@@ -409,8 +409,11 @@ function __clfSweep(){
   var f1=num('f1');
   if(!isFinite(f1)||f1===0)return null;
   var labels=[], dF=[], dP=[], pole=false;
-  // 第二片焦距按第一片缩放采样，覆盖正、负透镜；f₂=-f₁ 为无焦极点，跳过。
-  var f2s=[-5*f1,-3*f1,-2*f1,-1.5*f1,-0.8*f1,-0.5*f1,0.5*f1,f1,2*f1,3*f1,5*f1];
+  // 第二片焦距按第一片缩放采样，覆盖正、负透镜；显式加入 f₂=-f₁ 无焦极点并断线，同时纳入当前输入。
+  var f2s=[-5*f1,-3*f1,-2*f1,-1.5*f1,-1*f1,-0.8*f1,-0.5*f1,0.5*f1,f1,2*f1,3*f1,5*f1];
+  var cur2=num('f2');
+  if(isFinite(cur2)&&cur2!==0&&!f2s.some(function(v){return Math.abs(v-cur2)<=1e-9*Math.max(1,Math.abs(cur2));}))f2s.push(cur2);
+  f2s.sort(function(a,b){return a-b;});
   var prevPower=0;
   for(var k=0;k<f2s.length;k++){
     var fv=f2s[k], power=1/f1+1/fv;
@@ -425,7 +428,7 @@ function __clfSweep(){
   var vals=dF.concat(dP).filter(function(v){return v!=null&&isFinite(v);});
   var lo=vals.length?Math.min.apply(null,vals.concat([0])):0;
   var hi=vals.length?Math.max.apply(null,vals.concat([0])):1;
-  return {labels:labels,dF:dF,dP:dP,pole:pole,min:lo,max:hi};
+  return {labels:labels,dF:dF,dP:dP,pole:pole,min:lo,max:hi,cur2:cur2,f1:f1};
 }
 function __clfChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
@@ -433,7 +436,7 @@ function __clfChart(){
   if(!isFinite(__f2)||__f2===0){var _c0=document.getElementById('clfChart');if(_c0)_c0.innerHTML='';return;}
   var s=__clfSweep(); if(!s){var _c=document.getElementById('clfChart');if(_c)_c.innerHTML='';return;}
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  TBKit.chart.line('#clfChart',{title:en?'Equivalent focal length vs second lens f₂ (positive, negative; pole at f₂=-f₁)':'组合焦距随第二片焦距 f₂ 变化（含正/负透镜；f₂=−f₁ 为无焦极点，已跳过）',min:s.min,max:s.max,labels:s.labels,series:[{name:en?'Equivalent focal length F (m)':__optLabel('等效焦距 F (m)'),data:s.dF}]});
+  TBKit.chart.line('#clfChart',{title:en?'Equivalent focal length F vs second lens f₂ (unit: m; f₁='+s.f1+' m, current f₂='+s.cur2+' m; afocal pole f₂=−f₁ broken)':'组合焦距 F 随第二片焦距 f₂ 变化（单位 m；f₁='+s.f1+' m，当前 f₂='+s.cur2+' m；含正/负透镜，无焦极点 f₂=−f₁ 已断线）',min:s.min,max:s.max,labels:s.labels,series:[{name:en?'Equivalent focal length F (m)':__optLabel('等效焦距 F (m)'),data:s.dF}]});
 }
 
 function __clfShow(which){
