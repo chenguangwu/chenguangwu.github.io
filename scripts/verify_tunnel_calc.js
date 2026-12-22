@@ -92,6 +92,20 @@ const CASES = [
   "ref": "跨度为空时清空衬砌厚度（LINCLR）"
 },
 {
+  "slug": "tunnel/ventilation-calc",
+  "inputs": {},
+  "clicks": ["try{var list=null,cb=null;globalThis.TBKit={util:{isEn:function(){return false;}},preset:{bar:function(sel,l,c){list=l;cb=c;}}};__ventilation_calcPresets();var p=list[0];setMode('co',null);cb(p);var ok=p.mode==='velocity'&&calcMode==='velocity'&&document.getElementById('mode-velocity').style.display==='block'&&document.getElementById('inLv').value==='1000';document.getElementById('__tbProbe').textContent='VPDEF '+((ok&&list.length===4)?'OK':'BAD mode='+calcMode);}catch(e){document.getElementById('__tbProbe').textContent='VPDEF ERR '+e.message;}"],
+  "expect": ["VPDEF OK"],
+  "ref": "通风计算「默认参数」须恢复完整默认状态：当前若处于 CO 模式，点击默认应切回控制风速法并恢复 inLv=1000 等字段，不能沿用 CO 模式。"
+},
+{
+  "slug": "tunnel/lining-thickness",
+  "inputs": {},
+  "clicks": ["var list=null;globalThis.TBKit={util:{isEn:function(){return false;}},preset:{bar:function(sel,l){list=l;}}};__lining_thicknessPresets();var p=list[0]&&list[0].values||{};var ok=p.inH==='6'&&p.inShape==='arch'&&p.inRange==='full'&&p.inB==='10';document.getElementById('__tbProbe').textContent='LNDEF '+(ok?'OK':'BAD');"],
+  "expect": ["LNDEF OK"],
+  "ref": "衬砌厚度默认预设须同时恢复开挖高度、断面形状与衬砌范围，不能只改等级/跨度/混凝土。"
+},
+{
   "slug": "tunnel/support-design",
   "inputs": {
     "inB": ""
