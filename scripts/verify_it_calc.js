@@ -6805,6 +6805,27 @@ const CASES = [
     ref: "IT-N370：A=diag(1e-13,1e-13)，det=1e-26≠0，逆矩阵为 diag(1e13,1e13)。修复前主元判据是绝对值 `Math.abs(pivot)<1e-12` ⇒ 直接报「矩阵不可逆（奇异矩阵）」；现改为相对尺度（scale×1e-12）。expect 是求逆后的具体数值串，输入里只有 1e-13 ⇒ 量级相反、不可能是回显；修复前不产生该串 ⇒ 必红灯。"
   },
   {
+    slug: "it/matrix-inverter",
+    inputs: { size: "2" },
+    clicks: ["document.documentElement.lang='en-US';document.getElementById('a0').value=4;document.getElementById('a1').value=7;document.getElementById('a2').value=2;document.getElementById('a3').value=6;calculate();var h=String(document.getElementById('output').innerHTML||'');document.getElementById('__tbProbe').textContent='MIEN '+((h.indexOf('Inverse matrix A⁻¹:')>=0&&h.indexOf('Elimination steps (Gauss-Jordan):')>=0&&h.indexOf('消元步骤')<0&&h.indexOf('逆矩阵')<0&&h.indexOf('Row 1 divided by pivot')>=0)?'OK':'BAD '+h);"],
+    expect: ["MIEN OK"],
+    ref: "英文态（html lang=en-US）求逆：输出逆矩阵标题、Gauss-Jordan 步骤标题与步骤行必须直接输出英文，不能残留中文后再依赖静态字典。探针默认态无 MIEN 串 ⇒ 强判别。"
+  },
+  {
+    slug: "it/matrix-multiplier",
+    inputs: { ar: "2", ac: "2", br: "2", bc: "2" },
+    clicks: ["document.documentElement.lang='en-US';build();document.getElementById('a0').value=1;document.getElementById('a1').value=2;document.getElementById('a2').value=3;document.getElementById('a3').value=4;document.getElementById('b0').value=5;document.getElementById('b1').value=6;document.getElementById('b2').value=7;document.getElementById('b3').value=8;calculate();var h=String(document.getElementById('output').innerHTML||'');document.getElementById('__tbProbe').textContent='MMEN '+((h.indexOf('Result C = A × B (2×2):')>=0&&h.indexOf('Calculation steps:')>=0&&h.indexOf('结果 C')<0&&h.indexOf('计算步骤')<0)?'OK':'BAD '+h);"],
+    expect: ["MMEN OK"],
+    ref: "英文态（html lang=en-US）乘法：结果标题与步骤标题必须直接用 __mmT 输出英文，不依赖运行时静态字典补译。探针默认态无 MMEN 串 ⇒ 强判别。"
+  },
+  {
+    slug: "it/matrix-multiplier",
+    inputs: { ar: "2", ac: "2", br: "2", bc: "2" },
+    clicks: ["document.documentElement.lang='en-US';build();document.getElementById('b0').value=5;document.getElementById('b1').value='';var __m='';try{getM('b',2,2);}catch(e){__m=e.message;}document.getElementById('__tbProbe').textContent='MMERR '+__m;"],
+    expect: ["MMERR Matrix B[1][2] must be a number and cannot be empty"],
+    ref: "英文态乘法缺少单元格时错误需为英文，且保留原始矩阵坐标 B[1][2] 便于定位。"
+  },
+  {
     slug: "it/a1z26-cipher",
     inputs: { input: "AB" },
     clicks: ["enc()"],

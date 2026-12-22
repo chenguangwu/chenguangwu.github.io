@@ -312,10 +312,10 @@ function inverse(A){
     for(let r=col;r<n;r++){ const av=Math.abs(M[r][col]); if(av>colMax) colMax=av; if(av>Math.abs(M[piv][col])) piv=r; }
     if(colMax===0) return {err:'矩阵不可逆（奇异矩阵）',steps};
     if(Math.abs(M[piv][col])<colMax*Number.EPSILON) return {err:'矩阵在浮点精度下不可靠（该列主元相对量级过小）',steps};
-    if(piv!==col){ [M[piv],M[col]]=[M[col],M[piv]]; steps.push('交换第'+(piv+1)+'行与第'+(col+1)+'行'); }
+    if(piv!==col){ [M[piv],M[col]]=[M[col],M[piv]]; steps.push(__miT('交换第'+(piv+1)+'行与第'+(col+1)+'行','Swap row '+(piv+1)+' with row '+(col+1))); }
     const pv=M[col][col];
     for(let j=0;j<2*n;j++) M[col][j]/=pv;
-    steps.push('第'+(col+1)+'行除以主元 '+fmt(pv)+' 进行归一化');
+    steps.push(__miT('第'+(col+1)+'行除以主元 '+fmt(pv)+' 进行归一化','Row '+(col+1)+' divided by pivot '+fmt(pv)+' normalized'));
     for(let r=0;r<n;r++){
       if(r===col) continue;
       const f=M[r][col];
@@ -324,7 +324,7 @@ function inverse(A){
       // 消元没做完却返回了错误的逆。归一化行的量级恒为 1，只有精确 0 才无需消元。
       if(f===0) continue;
       for(let j=0;j<2*n;j++) M[r][j]-=f*M[col][j];
-      steps.push('第'+(r+1)+'行 − ('+fmt(f)+') × 第'+(col+1)+'行 消元');
+      steps.push(__miT('第'+(r+1)+'行 − ('+fmt(f)+') × 第'+(col+1)+'行 消元','Row '+(r+1)+' − ('+fmt(f)+') × row '+(col+1)+' elimination'));
     }
   }
   const inv=M.map(r=>r.slice(n));
@@ -334,7 +334,11 @@ function inverse(A){
   for(let i=0;i<n;i++) for(let j=0;j<n;j++){ let s=0; for(let k=0;k<n;k++) s+=A[i][k]*inv[k][j]; residual=Math.max(residual,Math.abs(s-(i===j?1:0))); }
   return {inv,steps,cond,residual};
 }
-function __miT(zh,en){ try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''))) return en; }catch(e){} return zh; }
+function __miT(zh,en){
+  try{ if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn()) return en; }catch(e){}
+  try{ if(/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')) return en; }catch(e){}
+  return zh;
+}
 function __miErrText(msg){
   if(msg==='矩阵不可逆（奇异矩阵）') return __miT(msg,'Matrix is singular (no inverse)');
   if(msg==='矩阵在浮点精度下不可靠（该列主元相对量级过小）') return __miT(msg,'Unreliable under floating-point: the column pivot is too small relative to its scale.');
@@ -355,15 +359,15 @@ function calculate(){
   const res=inverse(A);
   let html='<p><strong>'+__miT('行列式 |A| = ','Determinant |A| = ')+'</strong><span style="color:var(--primary);font-weight:700">'+fmt(d)+'</span></p>';
   if(res.err){ html+='<p style="color:var(--danger);margin-top:8px;">⚠️ '+__miErrText(res.err)+'</p>'; const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1; return; }
-  html+='<p style="margin-top:10px;"><strong>逆矩阵 A⁻¹：</strong></p>'+matrixHTML(res.inv);
-  html+='<p style="margin-top:10px;"><strong>验证 A × A⁻¹ = I：</strong></p>';
+  html+='<p style="margin-top:10px;"><strong>'+__miT('逆矩阵 A⁻¹：','Inverse matrix A⁻¹: ')+'</strong></p>'+matrixHTML(res.inv);
+  html+='<p style="margin-top:10px;"><strong>'+__miT('验证 A × A⁻¹ = I：','Verify A × A⁻¹ = I: ')+'</strong></p>';
   const I=[];
   for(let i=0;i<n;i++){ I.push([]); for(let j=0;j<n;j++){ let s=0; for(let k=0;k<n;k++) s+=A[i][k]*res.inv[k][j]; I[i].push(s); } }
   html+=matrixHTML(I);
-  html+='<p style="margin-top:10px;"><strong>数值稳定性：</strong>条件数估算 κ∞(A) ≈ '+res.cond.toExponential(2)+'；残差 max|A·A⁻¹ − I| ≈ '+res.residual.toExponential(2)+'。</p>';
-  if(res.cond>1e12) html+='<p class="tip-mini" style="color:var(--danger);"><strong>可逆但严重病态：</strong>逆矩阵对输入微小扰动非常敏感，结果可能只有很少有效数字；请检查各行列量级差异或改用更高精度计算。</p>';
-  else if(res.cond>1e8) html+='<p class="tip-mini" style="color:var(--warning);"><strong>矩阵较病态：</strong>条件数较大，建议核对输入精度与结果有效数字。</p>';
-  html+='<p style="margin-top:10px;"><strong>消元步骤（Gauss-Jordan）：</strong></p>';
+  html+='<p style="margin-top:10px;"><strong>'+__miT('数值稳定性：','Numerical stability: ')+'</strong>'+__miT('条件数估算 κ∞(A) ≈ ','condition number estimate κ∞(A) ≈ ')+res.cond.toExponential(2)+__miT('；残差 max|A·A⁻¹ − I| ≈ ','; residual max|A·A⁻¹ − I| ≈ ')+res.residual.toExponential(2)+'。</p>';
+  if(res.cond>1e12) html+='<p class="tip-mini" style="color:var(--danger);"><strong>'+__miT('可逆但严重病态：','Invertible but severely ill-conditioned: ')+'</strong>'+__miT('逆矩阵对输入微小扰动非常敏感，结果可能只有很少有效数字；请检查各行列量级差异或改用更高精度计算。','the inverse is highly sensitive to tiny input perturbations and may keep very few significant digits; check the scale differences between rows/columns or use higher-precision arithmetic.')+'</p>';
+  else if(res.cond>1e8) html+='<p class="tip-mini" style="color:var(--warning);"><strong>'+__miT('矩阵较病态：','Matrix is somewhat ill-conditioned: ')+'</strong>'+__miT('条件数较大，建议核对输入精度与结果有效数字。','the condition number is large; verify input precision and the significant digits of the result.')+'</p>';
+  html+='<p style="margin-top:10px;"><strong>'+__miT('消元步骤（Gauss-Jordan）：','Elimination steps (Gauss-Jordan): ')+'</strong></p>';
   for(const s of res.steps) html+='<div class="step-line">• '+s+'</div>';
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=(function(s){var en=(/[?&]lang=en-US/.test(location.search||"")||/^en/i.test(document.documentElement.lang||""));if(!en)return s;var p=[["验证 A × A⁻¹ = I：", "Verify A × A⁻¹ = I: "], ["数值稳定性：", "Numerical stability: "], ["条件数估算 κ∞(A) ≈ ", "condition number estimate κ∞(A) ≈ "], ["；残差 max|A·A⁻¹ − I| ≈ ", "; residual max|A·A⁻¹ − I| ≈ "], ["。", "."], ["消元步骤（Gauss-Jordan）：", "Elimination steps (Gauss-Jordan): "], ["交换第", "Swap row "], ["行与第", " with row "], ["行除以主元 ", " divided by pivot "], [" 进行归一化", " normalized"], ["第", "row "], ["行 − (", " − ("], [") × 第", ") × row "], ["行 消元", " elimination"], ["矩阵较病态：", "Matrix is ill-conditioned: "], ["条件数较大，建议核对输入精度与结果有效数字。", "the condition number is large; verify input precision and significant digits."]];p.sort(function(a,b){return b[0].length-a[0].length});for(var i=0;i<p.length;i++)s=s.split(p[i][0]).join(p[i][1]);return s;})(__h2);
 }
