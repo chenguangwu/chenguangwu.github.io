@@ -1906,6 +1906,35 @@ const CASES = [
   expect: ["目标浓度须小于 100%"],
   ref: "第808批：按水量反推 100% 边界报错（分母 0 无定义）。" }
 
+,
+{
+  slug: "food/food-calculator",
+  inputs: { "bakeOriginalVolume": "500", "bakeTargetVolume": "750" },
+  clicks: ["calcBake()"],
+  expect: ["按装填容量比", "1.500 倍"],
+  ref: "第846批：烘焙缩放支持直接填写两模具装填容量(mL)，容量比优先于尺寸/高度，500→750 mL 得 1.500 倍；覆盖矩形模具/不同高度无法用单一尺寸表达的场景。"
+},
+{
+  slug: "food/food-calculator",
+  inputs: { "bakeOriginalVolume": "500", "bakeTargetVolume": "" },
+  clicks: ["calcBake()"],
+  expect: ["请同时填写大于 0 的原始与目标模具装填容量"],
+  ref: "第846批：只填一侧装填容量时须报错阻断，不得把空值当 0 或静默回退尺寸计算。"
+},
+{
+  slug: "food/food-calculator",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var seg=h.slice(h.indexOf('function calcPepper()'),h.indexOf('function copyPepperResult()'));var ok=seg.indexOf('mixMinWeighted / totalMass')>=0&&seg.indexOf('totalMass < totalPepperMass')>=0&&seg.indexOf('pepperTotalMass')>=0&&seg.indexOf('用量(g)')>=0&&seg.indexOf('不输出混合物 SHU 或辣度等级')>=0;document.getElementById('__tbProbe').textContent='PEPPERMIX '+(ok?'OK':'BAD');"],
+  expect: ["PEPPERMIX OK"],
+  ref: "第846批：辣椒辣度改为质量加权稀释（源码锚点，动态行由 Puppeteer 覆盖）：Σ(用量×参考SHU)÷菜品总质量，并校验总质量不得小于辣椒用量合计；桩不解析动态 .pepper-item 行。"
+},
+{
+  slug: "food/food-calculator",
+  inputs: { "pepperTotalMass": "" },
+  clicks: ["var row=document.querySelector('#pepperList .pepper-item');row.querySelector('.pepper-count').value='2';calcPepper();document.getElementById('__tbProbe').textContent=document.getElementById('pepperResult').innerHTML;"],
+  expect: ["不输出混合物 SHU 或辣度等级"],
+  ref: "第846批：未填辣椒用量/菜品总质量时不得输出混合物 SHU 或辣度等级，只显示个数合计与品种参考区间。"
+}
+
 ];
 async function main() {
   const only = process.argv.slice(2);

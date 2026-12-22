@@ -240,6 +240,17 @@
           <input type="number" id="bakeTargetHeight" min="1" step="0.1" oninput="calcBake()" placeholder="选填：留空按等高假设">
         </div>
       </div>
+      <div class="input-row">
+        <div>
+          <label for="bakeOriginalVolume">原始模具装填容量 (mL，选填)</label>
+          <input type="number" id="bakeOriginalVolume" min="0.1" step="1" oninput="calcBake()" placeholder="选填：填写后优先按容量比">
+        </div>
+        <div>
+          <label for="bakeTargetVolume">目标模具装填容量 (mL，选填)</label>
+          <input type="number" id="bakeTargetVolume" min="0.1" step="1" oninput="calcBake()" placeholder="选填：填写后优先按容量比">
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">默认按底面积等比缩放（等高假设）；填写两模具高度后按容积计算；也可直接填写两模具的实际装填容量 mL，容量优先于尺寸/高度。烘烤时间与温度需按实际面糊厚度另行调整。</p>
 
       <div style="margin-top:8px;margin-bottom:8px;">
         <label>配方材料（名称 + 重量g）</label>
@@ -438,10 +449,16 @@
     <!-- ===== 5. 辣椒辣度换算 ===== -->
     <div class="tab-content" id="tab-pepper" role="tabpanel" aria-labelledby="tabBtn-pepper">
       <h3>&#127798; 辣椒辣度换算（斯科维尔单位）</h3>
-      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">选择辣椒类型和数量，查看各品种 SHU 参考；个数仅计数，不能换算混合物总辣度。</p>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">选择辣椒类型和数量，查看各品种 SHU 参考；个数仅计数。填写各辣椒用量(g)与菜品总质量(g)后，可按质量加权稀释粗略估算混合物 SHU 区间；缺用量或总质量时不输出混合物 SHU 或辣度等级。</p>
 
       <div id="pepperList">
         <!-- 默认行 -->
+      </div>
+      <div class="input-row">
+        <div>
+          <label for="pepperTotalMass">菜品总质量 (g，选填，用于质量加权估算)</label>
+          <input type="number" id="pepperTotalMass" min="0" step="0.1" oninput="calcPepper()" placeholder="如 500">
+        </div>
       </div>
 
       <div class="toolbar">
@@ -683,20 +700,30 @@ function calcBake() {
 
   var origSize = parseFloat(origSizeRaw);
   var targetSize = parseFloat(targetSizeRaw);
+  var origCapRaw = String(document.getElementById('bakeOriginalVolume').value).trim();
+  var targetCapRaw = String(document.getElementById('bakeTargetVolume').value).trim();
+  var origCap = origCapRaw === '' ? NaN : Number(origCapRaw);
+  var targetCap = targetCapRaw === '' ? NaN : Number(targetCapRaw);
+  var capProvided = origCapRaw !== '' || targetCapRaw !== '';
+  var useCapacity = origCapRaw !== '' && targetCapRaw !== '' && Number.isFinite(origCap) && Number.isFinite(targetCap) && origCap > 0 && targetCap > 0;
 
-  if (origSizeRaw === '' || targetSizeRaw === '' || isNaN(origSize) || isNaN(targetSize) || origSize <= 0 || targetSize <= 0) {
+  if (capProvided && !useCapacity) {
+    document.getElementById('bakeResult').innerHTML = '<p>请同时填写大于 0 的原始与目标模具装填容量（mL），或都留空按模具尺寸计算。</p>';
+    return;
+  }
+  if (!useCapacity && (origSizeRaw === '' || targetSizeRaw === '' || isNaN(origSize) || isNaN(targetSize) || origSize <= 0 || targetSize <= 0)) {
     document.getElementById('bakeResult').innerHTML = '<p>请输入有效的模具尺寸。</p>';
     return;
   }
 
   var origHeight = parseFloat(origHeightRaw);
   var targetHeight = parseFloat(targetHeightRaw);
-  var useVolume = origHeightRaw !== '' && targetHeightRaw !== '' && isFinite(origHeight) && isFinite(targetHeight) && origHeight > 0 && targetHeight > 0;
+  var useVolume = !useCapacity && origHeightRaw !== '' && targetHeightRaw !== '' && isFinite(origHeight) && isFinite(targetHeight) && origHeight > 0 && targetHeight > 0;
 
-  var origArea = getArea(origShape, origSize);
-  var targetArea = getArea(targetShape, targetSize);
-  var origVol = useVolume ? origArea * origHeight : origArea;
-  var targetVol = useVolume ? targetArea * targetHeight : targetArea;
+  var origArea = useCapacity ? 0 : getArea(origShape, origSize);
+  var targetArea = useCapacity ? 0 : getArea(targetShape, targetSize);
+  var origVol = useCapacity ? origCap : (useVolume ? origArea * origHeight : origArea);
+  var targetVol = useCapacity ? targetCap : (useVolume ? targetArea * targetHeight : targetArea);
   var ratio = targetVol / origVol;
 
   var rows = document.querySelectorAll('#bakeRecipeList .recipe-row');
@@ -726,9 +753,11 @@ function calcBake() {
     return;
   }
 
-  var ratioBasis = useVolume
-    ? '按体积比：原始容积 ' + origVol.toFixed(1) + 'cm&sup3; &rarr; 目标容积 ' + targetVol.toFixed(1) + 'cm&sup3;'
-    : '按底面积比（等高假设：面糊厚度不变；面糊膨胀率未建模）：原始面积 ' + origArea.toFixed(1) + 'cm&sup2; &rarr; 目标面积 ' + targetArea.toFixed(1) + 'cm&sup2;';
+  var ratioBasis = useCapacity
+    ? '按装填容量比：原始 ' + origCap.toFixed(1) + ' mL &rarr; 目标 ' + targetCap.toFixed(1) + ' mL'
+    : (useVolume
+      ? '按体积比：原始容积 ' + origVol.toFixed(1) + 'cm&sup3; &rarr; 目标容积 ' + targetVol.toFixed(1) + 'cm&sup3;'
+      : '按底面积比（等高假设：面糊厚度不变；面糊膨胀率未建模）：原始面积 ' + origArea.toFixed(1) + 'cm&sup2; &rarr; 目标面积 ' + targetArea.toFixed(1) + 'cm&sup2;');
   var resultHtml = '<p><strong>缩放比例：</strong>' + ratio.toFixed(3) + ' 倍（' + ratioBasis + '）</p>';
   resultHtml += '<div style="margin-top:10px;font-size:13px;color:var(--text-muted);">烘烤时间与温度需按模具深浅、面糊量另行调整，本比例只调整配料用量。</div>';
   resultHtml += '<div style="margin-top:10px;font-size:13px;color:var(--text-muted);">';
@@ -1077,7 +1106,8 @@ function addPepperRow(selectedIdx) {
   var div = document.createElement('div');
   div.className = 'pepper-item';
   const __h7='<select onchange="calcPepper()" aria-label="辣椒种类">' + buildPepperOptions(selectedIdx) + '</select>' +
-    '<input type="number" value="1" min="1" step="1" placeholder="数量" oninput="calcPepper()" aria-label="数量">' +
+    '<input type="number" class="pepper-count" value="1" min="0" step="1" placeholder="个数" oninput="calcPepper()" aria-label="辣椒个数">' +
+    '<input type="number" class="pepper-mass" value="" min="0" step="0.1" placeholder="用量g" oninput="calcPepper()" aria-label="辣椒用量(g，选填)">' +
     '<span class="shu-val" style="font-size:12px;color:var(--text-muted);">SHU: --</span>' +
     '<button type="button" class="remove-btn" onclick="removePepperRow(this)" title="移除" aria-label="移除">&times;</button>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){div.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}div.innerHTML=__h7;
   document.getElementById('pepperList').appendChild(div);
@@ -1096,37 +1126,92 @@ function calcPepper() {
   var rows = document.querySelectorAll('#pepperList .pepper-item');
   var totalCount = 0;
   var details = [];
+  var errors = [];
+  var mixtureReady = true;
+  var totalPepperMass = 0;
+  var mixMinWeighted = 0, mixMaxWeighted = 0;
 
-  rows.forEach(function(row) {
+  rows.forEach(function(row, idx) {
     var sel = row.querySelector('select');
-    var countInput = row.querySelector('input[type="number"]');
+    var countInput = row.querySelector('.pepper-count');
+    var massInput = row.querySelector('.pepper-mass');
     var shuValSpan = row.querySelector('.shu-val');
-    var idx = parseInt(sel.value) || 0;
+    var idxP = parseInt(sel.value) || 0;
     var countRaw = countInput ? String(countInput.value).trim() : '';
-    var count = countRaw === '' ? 0 : parseInt(countRaw);
-    var pepper = pepperData[idx];
-    totalCount += count;
-
+    var massRaw = massInput ? String(massInput.value).trim() : '';
+    var pepper = pepperData[idxP];
     var range = pepper.shuMin === pepper.shuMax
       ? pepper.shuMin.toLocaleString()
       : pepper.shuMin.toLocaleString() + ' ~ ' + pepper.shuMax.toLocaleString();
     shuValSpan.textContent = 'SHU: ' + range;
 
-    details.push({
-      name: pepper.name,
-      count: count,
-      range: range
-    });
+    if (!/^\d+$/.test(countRaw)) {
+      errors.push('第 ' + (idx + 1) + ' 个辣椒：个数须为非负整数');
+      countRaw = '0';
+    }
+    var count = parseInt(countRaw, 10);
+    totalCount += count;
+
+    var mass = null;
+    if (massRaw !== '') {
+      if (!/^\d+(?:\.\d+)?$/.test(massRaw) || !isFinite(Number(massRaw)) || Number(massRaw) < 0) {
+        errors.push('第 ' + (idx + 1) + ' 个辣椒：用量须为非负数（g）');
+        mixtureReady = false;
+      } else {
+        mass = Number(massRaw);
+      }
+    }
+    if (count > 0) {
+      if (mass === null || mass <= 0) {
+        mixtureReady = false;
+      } else {
+        totalPepperMass += mass;
+        mixMinWeighted += mass * pepper.shuMin;
+        mixMaxWeighted += mass * pepper.shuMax;
+      }
+    } else if (mass !== null && mass > 0) {
+      // 个数为 0 时不计入混合物用量
+      mixtureReady = false;
+    }
+    details.push({ name: pepper.name, count: count, mass: mass, range: range });
   });
 
-  var html = '<div class="stat-grid" style="margin-bottom:12px;">';
-  html += '<div class="stat-card"><div class="val">' + totalCount + '</div><div class="lbl">辣椒个数合计</div></div>';
-  html += '</div>';
-  html += '<p style="font-size:13px;color:var(--text-muted);">SHU 是辣椒的辣度浓度，不能按个数相加。要估算混合物菜品辣度，需录入每种辣椒的用量（g）与菜品总质量（g），按辣椒质量加权稀释；仅给个数时不输出混合物 SHU 或辣度等级。</p>';
+  var totalRaw = String(document.getElementById('pepperTotalMass').value).trim();
+  var totalMass = NaN;
+  if (totalRaw !== '') {
+    if (!/^\d+(?:\.\d+)?$/.test(totalRaw) || !isFinite(Number(totalRaw)) || Number(totalRaw) <= 0) {
+      errors.push('菜品总质量须为大于 0 的数字（g）');
+      mixtureReady = false;
+    } else {
+      totalMass = Number(totalRaw);
+    }
+  } else {
+    mixtureReady = false;
+  }
+
+  var html = '';
+  if (errors.length) {
+    html += '<p style="color:var(--danger);">输入存在以下问题：</p><ul>' + errors.map(function(e){ return '<li>' + escHtml(e) + '</li>'; }).join('') + '</ul>';
+  }
+  if (mixtureReady && totalPepperMass > 0) {
+    if (totalMass < totalPepperMass) {
+      html += '<p style="color:var(--danger);">菜品总质量（' + totalMass + ' g）不能小于辣椒用量合计（' + totalPepperMass + ' g），无法按质量加权稀释估算。</p>';
+    } else {
+      var mixMin = mixMinWeighted / totalMass;
+      var mixMax = mixMaxWeighted / totalMass;
+      html += '<div class="stat-grid" style="margin-bottom:12px;">';
+      html += '<div class="stat-card"><div class="val">' + mixMin.toLocaleString(undefined,{maximumFractionDigits:1}) + ' ~ ' + mixMax.toLocaleString(undefined,{maximumFractionDigits:1}) + '</div><div class="lbl">估算混合物 SHU 区间</div></div>';
+      html += '</div>';
+      html += '<p style="font-size:13px;color:var(--text-muted);">按质量加权稀释估算：混合物 SHU ≈ Σ(辣椒用量 × 参考 SHU) ÷ 菜品总质量。假设各辣椒辣度均匀、已完整混匀且总质量已包含辣椒；不同品种、成熟度、去籽与分布差异会使实际值偏离，本区间仅作粗略参考，不输出确定辣度等级。</p>';
+    }
+  } else if (!errors.length) {
+    html += '<p style="font-size:13px;color:var(--text-muted);">SHU 是辣椒的辣度浓度，不能按个数相加。请为每个使用的辣椒填写用量（g）并填写菜品总质量（g）后，才按质量加权稀释输出混合物 SHU 区间；当前仅显示个数合计与各品种参考区间，不输出混合物 SHU 或辣度等级。</p>';
+  }
+  html += '<div class="stat-grid" style="margin-bottom:12px;"><div class="stat-card"><div class="val">' + totalCount + '</div><div class="lbl">辣椒个数合计</div></div></div>';
   if (details.length) {
-    html += '<table><thead><tr><th>辣椒品种</th><th>个数</th><th>参考 SHU 区间</th></tr></thead><tbody>';
+    html += '<table><thead><tr><th>辣椒品种</th><th>个数</th><th>用量(g)</th><th>参考 SHU 区间</th></tr></thead><tbody>';
     details.forEach(function(d) {
-      html += '<tr><td>' + escHtml(d.name) + '</td><td>' + d.count + '</td><td>' + escHtml(d.range) + '</td></tr>';
+      html += '<tr><td>' + escHtml(d.name) + '</td><td>' + d.count + '</td><td>' + (d.mass == null ? '—' : d.mass) + '</td><td>' + escHtml(d.range) + '</td></tr>';
     });
     html += '</tbody></table>';
   }
