@@ -166,15 +166,31 @@ const CASES = [
 },
 {
   "slug": "telecom/quick-calc-time-bandwidth",
-  "inputs": {
-    "kw": "zzzz"
-  },
+  "inputs": { "bw": "100", "size": "1", "eff": "100" },
   "clicks": ["search()"],
-  "expect": [
-    "未找到匹配项"
-  ],
-  "ref": "与 quality/table-sampling 同模板：kw 为空时输出 DATA 全量，具体编号在默认态必命中 ⇒ 反向锚"
-     + "「未找到匹配项」。原 expect「A01」是默认全量表首行编号，零判别力。",
+  "expect": ["0.08 秒", "1000 MB", "80.00 秒"],
+  "ref": "旧 DATA 为类别一～五占位分类；重写为真实速算：100 Mbps、100% 效率、1 MB=0.08 秒，1 GB=1000 MB 对应 80.00 秒，常见文件对照表同口径。",
+},
+{
+  "slug": "telecom/quick-calc-time-bandwidth",
+  "inputs": { "bw": "", "size": "1", "eff": "100" },
+  "clicks": ["search()"],
+  "expect": ["请填写带宽、文件大小和线路效率"],
+  "ref": "空带宽不再输出占位表；显示明确空态提示并清空对照表。",
+},
+{
+  "slug": "telecom/quick-calc-time-bandwidth",
+  "inputs": { "bw": "100", "size": "1", "eff": "0" },
+  "clicks": ["search()"],
+  "expect": ["线路效率须在 1–100% 之间"],
+  "ref": "效率 0 属非法输入，拒绝除零并给出范围提示。",
+},
+{
+  "slug": "telecom/quick-calc-time-bandwidth",
+  "inputs": { "bw": "1000", "size": "1000", "eff": "100" },
+  "clicks": ["search()"],
+  "expect": ["8.00 秒"],
+  "ref": "1000 Mbps、1000 MB（1 GB）、100% 效率 = 8 秒，验证带宽与容量单位换算。",
 },
 {
   "slug": "telecom/subnet-planner",
