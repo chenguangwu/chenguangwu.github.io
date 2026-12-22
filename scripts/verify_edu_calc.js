@@ -2553,7 +2553,7 @@ const CASES = [
 {
   slug: "edu/exam-timer",
   clicks: ["document.getElementById('set-hours').value='24';document.getElementById('set-minutes').value='0';document.getElementById('set-seconds').value='0';var ok=reset();document.getElementById('__tbProbe').textContent='TIMERINV:'+ok+','+countDown.total+','+countDown.running;"],
-  expect: ["TIMERINV:undefined,0,false"],
+  expect: ["TIMERINV:false,0,false"],
   ref: "超出范围的小时被拒绝：reset 返回 false、总时长 0 且不启动；修复前 +value 后直接接受 24 小时。"
 },
 {
