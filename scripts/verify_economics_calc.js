@@ -204,6 +204,13 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"A\":\"42\",\"K\":\"42\",\"al\":\"42\",\"L\":\"42\"}，输出区含「42\n42\n42\n42\n1764.00 产出 Y 1764.0000」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "economics/cobb-douglas",
+    inputs: { A: "1", K: "10", al: "0.3", L: "20" },
+    clicks: ["document.getElementById('L').value='0.01';var s=__cdSweep();document.getElementById('__tbProbe').textContent='CDLABELS '+s.labels.join(',')+'|'+s.xValues.join(',');"],
+    expect: ["CDLABELS 0.0025,0.005,0.0075,0.01,0.015,0.02,0.04|0.0025,0.005,0.0075,0.01,0.015,0.02,0.04"],
+    ref: "小数劳动量 0.01 的 7 个情景标签与数值横坐标不得舍入成同一值；xValues 显式传递原始比例。"
+  },
+  {
     "slug": "economics/compound-amount",
     "inputs": {
       "p": "1000",
@@ -244,6 +251,13 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"qx1\":\"42\",\"qx2\":\"42\",\"py1\":\"42\",\"py2\":\"42\"}，输出区含「格弹性 E_xy 无关 关系」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "economics/cross-elasticity",
+    inputs: { qx1: "10", qx2: "10", py1: "10", py2: "12" },
+    clicks: ["document.getElementById('qx1').value='1';document.getElementById('qx2').value='0.001';document.getElementById('py1').value='1';document.getElementById('py2').value='2';calcTool();var s=__ceSweep();document.getElementById('__tbProbe').textContent='CELABELS '+s.labels.join(',')+'|'+s.xValues.join(',');"],
+    expect: ["CELABELS 0.00025,0.0005,0.00075,0.001,0.0015,0.002,0.004|0.00025,0.0005,0.00075,0.001,0.0015,0.002,0.004"],
+    ref: "极小新数量 0.001 的 7 个情景标签与 xValues 保持原始精度，不因两位/三位舍入折叠成相同横坐标。"
+  },
+  {
     "slug": "economics/fisher-equation",
     "inputs": {
       "r": "5",
@@ -253,6 +267,13 @@ const CASES = [
       "实际利率"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"r\":\"42\",\"pi\":\"42\"}，输出区含「名义与实际利率比 85」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "economics/fisher-equation",
+    inputs: { r: "5", pi: "2" },
+    clicks: ["document.getElementById('r').value='2';document.getElementById('pi').value='0.001';calcTool();var s=__feSweep();document.getElementById('__tbProbe').textContent='FELABELS '+s.labels.join(',')+'|'+s.xValues.join(',');"],
+    expect: ["FELABELS 0.00025,0.0005,0.00075,0.001,0.0015,0.002,0.004|0.00025,0.0005,0.00075,0.001,0.0015,0.002,0.004"],
+    ref: "通胀率 0.001 的 7 个费雪情景标签与 xValues 保持原始精度，不折叠成相同一位/三位小数横轴。"
   },
   {
     "slug": "economics/elasticity-demand",
@@ -266,6 +287,13 @@ const CASES = [
       "价格弹性"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"q1\":\"42\",\"q2\":\"42\",\"p1\":\"42\",\"p2\":\"42\"}，输出区含「价格弹性 E_d 单位弹性 弹性类型」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "economics/elasticity-demand",
+    inputs: { q1: "100", q2: "90", p1: "10", p2: "12" },
+    clicks: ["document.getElementById('q1').value='1';document.getElementById('q2').value='0.001';document.getElementById('p1').value='1';document.getElementById('p2').value='2';calcTool();var s=__edSweep();document.getElementById('__tbProbe').textContent='EDLABELS '+s.labels.join(',')+'|'+s.xValues.join(',');"],
+    expect: ["EDLABELS 0.00025,0.0005,0.00075,0.001,0.0015,0.002,0.004|0.00025,0.0005,0.00075,0.001,0.0015,0.002,0.004"],
+    ref: "极小新数量 0.001 的 7 个需求弹性情景标签与 xValues 保持原始精度，不再全部显示同一整数/三位舍入值。"
   },
   {
     "slug": "economics/fv-annuity",
