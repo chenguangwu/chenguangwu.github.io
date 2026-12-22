@@ -298,6 +298,12 @@ function calc() {
     return;
   }
 
+  const abnormalSelected = F.filter(f => f !== 'f_normal' && checked[f]);
+  if (checked['f_normal'] && abnormalSelected.length) {
+    document.getElementById('result').innerHTML = '<div class="tip-box tip-warn tb-conflict">' + (en?'Input conflict: “normal ductal system” is checked together with abnormal sign(s): ' + abnormalSelected.map(f => SIALO_LABEL_EN[f] || f).join(', ') + '. Normal and abnormal signs cannot both hold; verify the image and uncheck one group. No disease matching result is generated until the conflict is resolved. This page is a teaching aid, not a diagnosis.':'输入冲突：已同时勾选“导管系统正常”和异常征象（' + abnormalSelected.map(f => SIALO_LABEL[f] || f).join('、') + '）；正常与异常征象不能同时成立。请核对影像并取消其中一类，冲突解决前不输出疾病匹配结果。本页仅为征象核对与教学参考，不作诊断。') + '</div>';
+    return;
+  }
+
   // 疾病匹配评分
   const dx = [
     { name: '正常腺体', nameEn: 'Normal gland', score: 0, color: '#4caf50',
@@ -378,6 +384,7 @@ function calc() {
   if (unmapped.length) {
     html += `<div class="tip-box tip-warn" style="margin-top:6px;">⚠️ ${en?'The checked features "'+unmapped.map(f => SIALO_LABEL_EN[f]).join(', ')+'" are not covered by the current disease feature match; this sign is not reflected in the result, correlate with imaging and clinical findings.':'已勾选「'+unmapped.map(f => SIALO_LABEL[f]).join('、')+'」尚未纳入现有疾病特征匹配，结果未反映该征象，需结合影像与临床进一步判读。'}</div>`;
   }
+  html += '<div class="tip-box tip-info" style="margin-top:6px;">'+(en?'This checklist is a teaching aid only and does not diagnose disease; confirm with imaging and specialist evaluation.':'本页仅为征象清单与教学性特征匹配，不作诊断；需结合影像与专科评估确认。')+'</div>';
 
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -389,8 +396,12 @@ function clearAll() {
 }
 
 function copyResult() {
-  const sel = SIALO_F.filter(f => document.getElementById(f).checked).map(f => SIALO_LABEL[f] || f);
-  ToolBox.copyText(`造影阳性征象: ${sel.length ? sel.join('、') : '无'}`, '结果已复制');
+  if (document.getElementById('result') && document.getElementById('result').querySelector('.tb-conflict')) return;
+  var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+  const sel = SIALO_F.filter(f => document.getElementById(f).checked).map(f => (en?SIALO_LABEL_EN[f]:SIALO_LABEL[f]) || f);
+  const prefix = en ? 'Selected sialography signs: ' : '造影已选征象：';
+  const suffix = en ? ' (feature checklist only, not a diagnosis; confirm with imaging and specialist evaluation)' : '（仅记录已选征象，不作诊断，需结合影像与专科评估确认）';
+  ToolBox.copyText(prefix + (sel.length ? sel.join(en ? ', ' : '、') : (en ? 'none' : '无')) + suffix, en ? 'Copied' : '结果已复制');
 }
 
 calc();
@@ -409,7 +420,7 @@ calc();
   <div class="related-tools-grid">
     <a href="complete-denture.html" class="related-tool-card">
       <span class="rt-icon">🦷</span>
-      <span class="rt-info"><span class="rt-name">全口义齿颌位关系转移器</span><span class="rt-desc">计算全口义齿垂直距离(VDO)、息止颌间隙(FS)与正中关系(CR)，辅助颌位记录与上架</span></span>
+      <span class="rt-info"><span class="rt-name">全口义齿颌位关系转移器</span><span class="rt-desc">记录全口义齿颌位关系、息止颌间隙与目标间隙，校验目标间隙范围并换算推荐咬合垂直距离；</span></span>
     </a>
     
     <a href="bite-contact.html" class="related-tool-card">
@@ -418,7 +429,7 @@ calc();
     </a>
     <a href="root-canal-length.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
-      <span class="rt-info"><span class="rt-name">根管长度与工作长度计算器</span><span class="rt-desc">由 X 线片测得牙长与放大率换算实际牙长，结合根尖止点设定计算根管工作长度(WL)</span></span>
+      <span class="rt-info"><span class="rt-name">根管长度与工作长度计算器</span><span class="rt-desc">按影像法/插锉法换算实际牙长与工作长度，校验安全距离并提示插锉法数据不完整；</span></span>
     </a>
     <a href="periodontal-pocket.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
@@ -426,7 +437,7 @@ calc();
     </a>
     <a href="alveolar-bone-loss.html" class="related-tool-card">
       <span class="rt-icon">🦷</span>
-      <span class="rt-info"><span class="rt-name">牙槽骨吸收根长比例分级器</span><span class="rt-desc">根据X线片测得的剩余骨高度与牙根长度，计算骨吸收百分比，评估牙周炎骨缺损程度与预后。</span></span>
+      <span class="rt-info"><span class="rt-name">牙槽骨吸收根长比例分级器</span><span class="rt-desc">根据根尖片剩余骨高度与牙根长度计算骨吸收比例；</span></span>
     </a>
   </div>
 </div>

@@ -113,7 +113,7 @@ window.INDUSTRY_INFO = {
   'endocrinology'        : { name: '内分泌科', icon: '🧬', hot: 145436 },
   'medical'              : { name: '医疗专业', icon: '🏥', hot: 143120 },
   'property'             : { name: '物业管理', icon: '🏢', hot: 141474 },
-  'dentistry'            : { name: '口腔医学', icon: '🦷', hot: 138785 },
+  'dentistry'            : { name: '口腔医学', icon: '🦷', hot: 138810 },
   'rheumatology'         : { name: '风湿免疫', icon: '🦴', hot: 138364 },
   'psychiatry'           : { name: '精神心理', icon: '🧠', hot: 137479 },
   'logistics'            : { name: '物流运输', icon: '🚚', hot: 136597 },

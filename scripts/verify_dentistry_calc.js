@@ -6,9 +6,9 @@ const { runCase } = require("./verify_it_calc.js");
 const CASES = [
   {
     slug: "dentistry/caries-risk",
-    clicks: ["var __cap=[];TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};var __els=[{id:\"f1\",type:'text',value:\"1\"},{id:\"f2\",type:'text',value:\"1\"},{id:\"f3\",type:'text',value:\"1\"}];var __oq=document.querySelectorAll;document.querySelectorAll=function(s){return __els;};var __sync=function(){var r=document.getElementById('result');r.textContent=String(r.innerHTML||'').replace(/<[^>]*>/g,'').replace(/\\s+/g,' ').trim();};document.getElementById(\"f1\").value=\"1\";__els.find(function(e){return e.id===\"f1\";}).value=\"1\";document.getElementById(\"f2\").value=\"1\";__els.find(function(e){return e.id===\"f2\";}).value=\"1\";document.getElementById(\"f3\").value=\"1\";__els.find(function(e){return e.id===\"f3\";}).value=\"1\";calc();__sync();__caries_riskExtras();document.getElementById(\"f1\").value=\"3\";__els.find(function(e){return e.id===\"f1\";}).value=\"3\";document.getElementById(\"f2\").value=\"3\";__els.find(function(e){return e.id===\"f2\";}).value=\"3\";document.getElementById(\"f3\").value=\"3\";__els.find(function(e){return e.id===\"f3\";}).value=\"3\";calc();__sync();__caries_riskExtras();document.querySelectorAll=__oq;var __lr=__cap[__cap.length-1]||{};var __o={};for(var __k in __lr){if(__k!=='结果'&&__k!=='__tbScore')__o[__k]=__lr[__k];}document.getElementById('__tbProbe').textContent='TAILCR n='+__cap.length+' last='+JSON.stringify(__o);"],
-    expect: ["TAILCR n=3 last={\"f1\":\"3\",\"f2\":\"3\",\"f3\":\"3\"}"],
-    ref: "复核失败重做·F-N189 第46批（1 秒节流丢尾帧）：连续两次真实计算并各写一条历史，快速变更后的最终稳定状态必须进入历史；旧实现 `if(now-*_last<1000) return;` 直接丢弃后续更新，历史停在首次输入（n=1 且 last 为首组），修复后最后一条为第二组输入。用例自建 TBKit 桩 + querySelectorAll 桩走页面真实 Extras 路径，默认态不执行 clicks、无探针串 ⇒ 零逃生。"
+    clicks: ["var __cap=[];TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};var __els=[];for(var __i=1;__i<=9;__i++){__els.push({id:'f'+__i,type:'text',value:''});}var __oq=document.querySelectorAll;document.querySelectorAll=function(s){return __els;};var __sync=function(){var r=document.getElementById('result');r.textContent=String(r.innerHTML||'').replace(/<[^>]*>/g,'').replace(/\\s+/g,' ').trim();};var __set=function(v){for(var i=1;i<=9;i++){var id='f'+i;document.getElementById(id).value=String(v);__els[i-1].value=String(v);}};__set(1);calc();__sync();__caries_riskExtras();__set(3);calc();__sync();__caries_riskExtras();document.querySelectorAll=__oq;var __lr=__cap[__cap.length-1]||{};var __o={};for(var __k in __lr){if(__k!=='结果'&&__k!=='__tbScore')__o[__k]=__lr[__k];}document.getElementById('__tbProbe').textContent=(__cap.length===3&&__o.f1==='3'&&__o.f9==='3'?'TAILOK':'TAILBAD n='+__cap.length+' last='+JSON.stringify(__o));"],
+    expect: ["TAILOK"],
+    ref: "F-N189 尾帧节流：九项全部填写后连续两次计算（全1→全3），第二次最终状态必须进入历史；旧 1 秒节流会丢弃第二次更新。"
   },
 {
   "slug": "dentistry/alveolar-bone-loss",
@@ -46,7 +46,7 @@ const CASES = [
   "inputs": {
     "missingNum": "2"
   },
-  "expect": ["2\nincisor\nincisor\npremolar\nmolar\n🦷 基牙 前磨牙 138mm² ⬛ 桥体 切牙 126mm² ⬛ 桥体 切牙 126mm² 🦷 基牙 磨牙 310mm² 448 基牙面积和 (mm²) 252 缺失牙面积和 (mm²) 1.78 面积比 基牙/缺失牙面积比 0 0.8 临界 1.0 达标 1.5 充足 符合Ante法则 建议：基牙支持力充足，固定桥设计可行。"],
+  "expect": ["2\nincisor\nincisor\npremolar\nmolar\n🦷 基牙 前磨牙 138mm² ⬛ 桥体 切牙 126mm² ⬛ 桥体 切牙 126mm² 🦷 基牙 磨牙 310mm² 448 基牙面积和 (mm²) 252 缺失牙面积和 (mm²) 1.78 面积比 基牙/缺失牙面积比 0 0.8 临界 1.0 达标 1.5 充足 符合Ante法则 建议：基牙面积比达到 Ante 法则参考值；仅作面积比参考，固定桥是否可行须结合牙周支持、咬合与修复专业评估。"],
   "ref": "auto-restore"
 },
 {
@@ -109,15 +109,10 @@ const CASES = [
 },
 {
   "slug": "dentistry/caries-risk",
-  "inputs": {
-    "f1": "1"
-  },
-  "clicks": ["document.getElementById('f1').value='1';__markScaleDirty();calc();"],
-  "expect": [
-    "1/27",
-    "自查提示：偏低"
-  ],
-  "ref": "九项等权自查：f1=1 → 总分 1/27、偏低；旧加权实现 f1=1 输出 94% 避龋机会，已废弃。"
+  "inputs": {"f1":"1","f2":"0","f3":"0","f4":"0","f5":"0","f6":"0","f7":"0","f8":"0","f9":"0"},
+  "clicks": ["__markScaleDirty();calc();"],
+  "expect": ["1/27", "自查提示：偏低"],
+  "ref": "九项等权自查：九项全部明确填写（f1=1、其余为 0）→ 总分 1/27、偏低；旧加权实现 f1=1 输出 94% 避龋机会，已废弃。缺项态不得计算总分由 partial 用例覆盖。"
 },
 {
   "slug": "dentistry/complete-denture",
@@ -220,9 +215,10 @@ const CASES = [
     "m": "0"
   },
   "expect": [
-    "5年生存率75-85%"
+    "示意分期（未区分临床/病理）",
+    "不提供固定生存率"
   ],
-  "ref": "auto-restore"
+  "ref": "T1N0M0 只出简化示意分期与免责声明，不提供固定 5 年生存率或确定性治疗指令；旧生存率数字不得再出现。"
 },
 {
   "slug": "dentistry/oral-ulcer",
@@ -354,9 +350,9 @@ const CASES = [
 },
 {
   "slug": "dentistry/caries-risk",
-  "clicks": ["var __b=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/九项因素总分/.test(__b)&&/当前为默认评分/.test(__b)&&!/自查提示|风险等级|风险分级|建议|诊断|治疗/.test(__b);document.getElementById('result').innerHTML=__ok?'__CR_DEF_OK__':'__CR_DEF_FAIL__ '+__b;"],
+  "clicks": ["var __b=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ');var __ok=__b.indexOf('0/9')>=0&&__b.indexOf('尚缺 9 项')>=0&&__b.indexOf('不生成总分')>=0&&__b.indexOf('九项因素总分')<0&&__b.indexOf('自查提示：')<0&&__b.indexOf('风险等级')<0;document.getElementById('result').innerHTML=__ok?'__CR_DEF_OK__':'__CR_DEF_FAIL__ '+__b;"],
   "expect": ["__CR_DEF_OK__"],
-  "ref": "默认态：只出九项因素总分 0/27，结果区不含自查提示/建议/诊断/治疗。"
+  "ref": "默认态：九项均为未知/未测，只出 0/9 与缺 9 项提示，不生成总分、等级或自查提示。"
 },
 {
   "slug": "dentistry/caries-risk",
@@ -367,9 +363,9 @@ const CASES = [
 {
   "slug": "dentistry/caries-risk",
   "inputs": {"f1":"3","f2":"3","f3":"3","f4":"3","f5":"3","f6":"3","f7":"3","f8":"3","f9":"3"},
-  "clicks": ["resetAll();var __b=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ');var __ok=/九项因素总分/.test(__b)&&/当前为默认评分/.test(__b)&&!/自查提示|风险等级|风险分级|建议|诊断|治疗/.test(__b);document.getElementById('result').innerHTML=__ok?'__CR_RST_OK__':'__CR_RST_FAIL__ '+__b;"],
+  "clicks": ["resetAll();var __b=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ');var __ok=__b.indexOf('0/9')>=0&&__b.indexOf('尚缺 9 项')>=0&&__b.indexOf('不生成总分')>=0&&__b.indexOf('九项因素总分')<0&&__b.indexOf('自查提示：')<0;document.getElementById('result').innerHTML=__ok?'__CR_RST_OK__':'__CR_RST_FAIL__ '+__b;"],
   "expect": ["__CR_RST_OK__"],
-  "ref": "重置态：resetAll() 九项归 0 并清 dirty，自查提示与建议消失。"
+  "ref": "重置态：resetAll() 把九项设回未评估/空值并重新计算，结果回 0/9 未评估提示，不再显示总分或自查提示。"
 },
 
 
@@ -382,9 +378,9 @@ const CASES = [
 },
 {
   "slug": "dentistry/caries-risk",
-  "clicks": ["var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;var msg='';var oldT=ToolBox.showToast;ToolBox.showToast=function(m){msg=String(m);};try{resetAll();}catch(e){}ToolBox.showToast=oldT;document.getElementById('__tbProbe').textContent='CR63 '+((got.indexOf('九项自查总分')>=0&&msg.indexOf('已重置')>=0)?'OK':'BAD');"],
+  "clicks": ["var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;var msg='';var oldT=ToolBox.showToast;ToolBox.showToast=function(m){msg=String(m);};try{resetAll();}catch(e){}ToolBox.showToast=oldT;document.getElementById('__tbProbe').textContent='CR63 '+((got.indexOf('已完成 0/9')>=0&&got.indexOf('不输出总分')>=0&&msg.indexOf('已重置九项')>=0)?'OK':'BAD '+got+'|'+msg);"],
   "expect": ["CR63 OK"],
-  "ref": "N63：`i18nText()` 无参调用改为中英直出文案——复制结果返回含「九项自查总分」的完整文本，重置 toast 返回「已重置九项因素」；旧实现两个提示串都取不到 key。默认态不执行 clicks，不出现 CR63 探针。"
+  "ref": "复制未完成态只输出已完成数/缺项并声明不输出总分；重置 toast 明确九项回到未评估状态。"
 },
 {
   "slug": "dentistry/periodontal-pocket",
@@ -443,7 +439,207 @@ const CASES = [
   "inputs": { "d": "30", "m": "3", "f": "0" },
   "expect": ["超过恒牙总数 32"],
   "ref": "D+M+F=33>32：总数超过恒牙总数，提示核对各项牙数，不输出风险分级结论。"
-}
+},
+{
+  "slug": "dentistry/complete-denture",
+  "inputs": {"rest":"113","occlusal":"72","age":"65","targetFS":"120"},
+  "expect": ["目标间隙须不小于 0 且小于息止位距"],
+  "ref": "新增：targetFS 不小于 rest 时拒绝计算并提示（不再静默算出负 VDO）。"
+},
+{
+  "slug": "dentistry/complete-denture",
+  "inputs": {"rest":"113","occlusal":"72","age":"65","targetFS":"3"},
+  "clicks": ["var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='CDCOPY '+(got.indexOf('目标间隙')>=0&&got.indexOf('推荐VDO')>=0?'OK':'BAD '+got);"],
+  "expect": ["CDCOPY OK"],
+  "ref": "新增：copyResult 输出目标间隙并复算推荐 VDO。"
+},
+{
+  "slug": "dentistry/bridge-span",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dentistry/bridge-span.html','utf8');var dd=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=h.indexOf('固定桥设计可行。')<0&&h.indexOf('fixed bridge design is feasible')<0&&dd.indexOf('固定桥设计可行；')<0&&h.indexOf('综合评估')>=0;document.getElementById('__tbProbe').textContent='BSPAN '+(ok?'OK':'BAD');"],
+  "expect": ["BSPAN OK"],
+  "ref": "新增：Ante 面积比仅作参考，移除固定桥可行性确定性结论（HTML + deepdive 同查）。"
+},
+{
+  "slug": "dentistry/root-canal-length",
+  "inputs": {"xray":"24","mag":"5","file":"20","remain":"1","stoppoint":"0.5","safe":"0.5"},
+  "clicks": ["document.getElementById('remain').value='';var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='RCFILE '+(got.indexOf('插锉法数据不完整')>=0&&got.indexOf('仅按影像法')>=0?'OK':'BAD '+got);"],
+  "expect": ["RCFILE OK"],
+  "ref": "新增：插锉法只填一半时 copy 明确标注仅按影像法换算。"
+},
+{
+  "slug": "dentistry/root-canal-length",
+  "inputs": {"xray":"24","mag":"5","file":"20","remain":"1","stoppoint":"0.5","safe":"-1"},
+  "clicks": ["var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='RCNEG '+(got===''?'OK':'BAD '+got);"],
+  "expect": ["RCNEG OK"],
+  "ref": "新增：safe<0 时 copyResult 拦截，不复制非法工作长度。"
+},
+{
+  "slug": "dentistry/tooth-preparation",
+  "inputs": {"angle":"5","height":"8","diameter":"6","type":"crown"},
+  "expect": ["按当前近似模型", "不替代修复专业临床评估"],
+  "ref": "新增：高分结果附近似模型声明与不替代修复专业评估提示，不再承诺可常规修复。"
+},
+{
+  "slug": "dentistry/tooth-preparation",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dentistry/tooth-preparation.html','utf8');var ok=h.indexOf('可常规修复。')<0&&h.indexOf('routine restoration is feasible')<0&&h.indexOf('不替代修复专业临床评估')>=0;document.getElementById('__tbProbe').textContent='TOOTHP '+(ok?'OK':'BAD');"],
+  "expect": ["TOOTHP OK"],
+  "ref": "新增：源码守卫移除可常规修复确定性文案。"
+},
+{
+  "slug": "dentistry/dental-arch-development",
+  "inputs": {"age":"12","gender":"boy","ucWidth":"30","lcWidth":"25","leeway":"0","dentition":"permanent"},
+  "expect": ["不在 5–6 岁乳牙列参考值适用范围"],
+  "ref": "新增：年龄/牙列不适用时不给正常/偏窄分级。"
+},
+{
+  "slug": "dentistry/dental-arch-development",
+  "inputs": {"age":"5","gender":"boy","ucWidth":"29","lcWidth":"23","leeway":"0","dentition":"primary"},
+  "clicks": ["calc();var b=document.getElementById('result').innerHTML;var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='DARCH '+((b.indexOf('大致相符')>=0&&b.indexOf('正常参考范围')<0&&got.indexOf('上颌宽度')>=0&&got.indexOf('不替代正畸专业评估')>=0)?'OK':'BAD '+b+'|'+got);"],
+  "expect": ["DARCH OK"],
+  "ref": "新增：5 岁乳牙列正常宽度提示为大致相符，copy 带上/下颌宽度与不替代专业评估。"
+},
+{
+  "slug": "dentistry/dental-arch-development",
+  "inputs": {"age":"5","gender":"boy","ucWidth":"-1","lcWidth":"23","leeway":"0","dentition":"primary"},
+  "expect": ["牙弓宽度须为有效正数"],
+  "ref": "新增：负宽度输入不参与比较并提示核对。"
+},
+{
+  "slug": "dentistry/dental-arch-development",
+  "inputs": {"age":"5","gender":"boy","ucWidth":"28","lcWidth":"","leeway":"0","dentition":"primary"},
+  "expect": ["请同时填写上下颌宽度后再比较"],
+  "ref": "新增：仅单侧宽度时提示补全，不误判。"
+},
+{
+  "slug": "dentistry/oral-ulcer",
+  "clicks": ["document.getElementById('size').value='4';document.getElementById('count').value='1-5';document.getElementById('healtime').value='7-14';document.getElementById('duration').value='active';document.getElementById('large').checked=true;calc();"],
+  "expect": ["输入冲突"],
+  "ref": "新增：直径/愈合符合轻型却勾选单发大溃疡时输出输入冲突，不输出确定分型。"
+},
+{
+  "slug": "dentistry/oral-ulcer",
+  "clicks": ["document.getElementById('size').value='4';document.getElementById('count').value='1-5';document.getElementById('healtime').value='7-14';document.getElementById('duration').value='active';document.getElementById('large').checked=true;calc();var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='OUCOPY '+(got===''?'OK':'BAD '+got);"],
+  "expect": ["OUCOPY OK"],
+  "ref": "新增：冲突态 copyResult 被拦截，不复制分型。"
+},
+{
+  "slug": "dentistry/salivary-flow",
+  "inputs": {"volume":"4.2","time":"5","type":"unstimulated","method":"spitting"},
+  "expect": ["静息全唾液流率（吐出法）", "806"],
+  "ref": "新增：静息全唾液吐出法（0.7 mL/min）保留全唾液标签与清醒 16 小时日分泌外推 672mL。"
+},
+{
+  "slug": "dentistry/salivary-flow",
+  "inputs": {"volume":"3.5","time":"5","type":"unstimulated","method":"catheter"},
+  "expect": ["不直接套用参考阈值", "不适用", "该采样方法不适用全唾液阈值"],
+  "ref": "新增：单腺体导管法不套用静息全唾液阈值，不推算日分泌。"
+},
+{
+  "slug": "dentistry/salivary-flow",
+  "inputs": {"volume":"3.5","time":"5","type":"unstimulated","method":"catheter"},
+  "clicks": ["var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='SALCOPY '+(got.indexOf('不直接套用全唾液静息参考阈值')>=0&&got.indexOf('不适用日分泌外推')>=0?'OK':'BAD '+got);"],
+  "expect": ["SALCOPY OK"],
+  "ref": "新增：copy 注明采样口径不适用的边界。"
+},
+{
+  "slug": "dentistry/alveolar-bone-loss",
+  "inputs": {"remaining":"13","rootLen":"13","type":"horizontal","method":"ratio"},
+  "clicks": ["calc();var b=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='ALV0 '+(b.indexOf('未见骨吸收')>=0&&b.indexOf('轻度骨吸收')<0?'OK':'BAD '+b);"],
+  "expect": ["ALV0 OK"],
+  "ref": "新增：remaining=rootLen 时明确未见骨吸收，不属于轻度。"
+},
+{
+  "slug": "dentistry/alveolar-bone-loss",
+  "inputs": {"remaining":"9","rootLen":"13","type":"horizontal","method":"cej"},
+  "expect": ["CEJ至根尖法"],
+  "ref": "新增：CEJ 至根尖法在结果中注明测量方法。"
+},
+{
+  "slug": "dentistry/alveolar-bone-loss",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dentistry/alveolar-bone-loss.html','utf8');var dd=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var di=dd.indexOf('dentistry/alveolar-bone-loss');var dseg=dd.slice(di,di+6000);var ok=h.indexOf('常需拔除')<0&&dseg.indexOf('III 度')<0&&(h.indexOf('25/50/66')>=0||h.indexOf('25/50/66%')>=0);document.getElementById('__tbProbe').textContent='ALVSRC '+(ok?'OK':'BAD');"],
+  "expect": ["ALVSRC OK"],
+  "ref": "新增：移除旧 1/3 三分法与常需拔除文案，统一 25/50/66 简化教学口径并同步 deepdive。"
+},
+{
+  "slug": "dentistry/gingival-index",
+  "clicks": ["calc();var b=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='GIDEF '+(b.indexOf('尚无已评估位点')>=0&&b.indexOf('>牙龈健康<')<0?'OK':'BAD '+b);"],
+  "expect": ["GIDEF OK"],
+  "ref": "新增：默认全部未评估时不输出牙龈健康结论。"
+},
+{
+  "slug": "dentistry/gingival-index",
+  "clicks": ["document.getElementById('t16_0').value='0';document.getElementById('t16_bop').value='0';calc();var b=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='GIPART '+(b.indexOf('数据不完整')>=0&&b.indexOf('>牙龈健康<')<0&&b.indexOf('已评估')>=0?'OK':'BAD '+b);"],
+  "expect": ["GIPART OK"],
+  "ref": "新增：只填 1 个位点时输出数据不完整警告，不输出牙龈健康。"
+},
+{
+  "slug": "dentistry/gingival-index",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dentistry/gingival-index.html','utf8');var ok=h.indexOf('_missing')>=0&&h.indexOf('value=\"na\"')>=0&&h.indexOf('未评估')>=0&&h.indexOf('__giCollect')>=0&&h.indexOf('assessedSites')>=0;document.getElementById('__tbProbe').textContent='GISRC '+(ok?'OK':'BAD');"],
+  "expect": ["GISRC OK"],
+  "ref": "新增：源码守卫缺牙/缺失选项、未评估默认值与 __giCollect 计数路径。"
+},
+{
+  "slug": "dentistry/implant-dimensions",
+  "inputs": {"position":"molar","boneWidth":"11.5","boneHeight":"12","boneType":"2","wallReserve":"1.5","apexReserve":"2"},
+  "expect": ["示例规格：直径 5mm × 长度 10mm", "不构成手术指令", "不判定种植可行性"],
+  "ref": "新增：自定义余量 1.5/2.0 时 maxD=8.5、maxL=10，示例规格 5×10 并带假设性免责。"
+},
+{
+  "slug": "dentistry/sialography",
+  "clicks": ["document.getElementById('f_normal').checked=true;document.getElementById('f_punctate').checked=true;calc();var b=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='SIALO '+(b.indexOf('输入冲突')>=0&&b.indexOf('舍格伦')<0?'OK':'BAD '+b);"],
+  "expect": ["SIALO OK"],
+  "ref": "新增：正常导管与异常征象同选时输出输入冲突，不输出疾病匹配。"
+},
+{
+  "slug": "dentistry/sialography",
+  "clicks": ["document.getElementById('f_normal').checked=true;document.getElementById('f_punctate').checked=true;calc();var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='SIALOCOPY '+(got===''?'OK':'BAD '+got);"],
+  "expect": ["SIALOCOPY OK"],
+  "ref": "新增：输入冲突态 copyResult 被拦截。"
+},
+{
+  "slug": "dentistry/oral-cancer-screening",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dentistry/oral-cancer-screening.html','utf8');var ok=h.indexOf('5年生存率')<0&&h.indexOf('可手术')<0&&h.indexOf('教学性示意分组')>=0;document.getElementById('__tbProbe').textContent='OCSRC '+(ok?'OK':'BAD');"],
+  "expect": ["OCSRC OK"],
+  "ref": "新增：源码守卫移除固定生存率与确定性治疗指令。"
+},
+{
+  "slug": "dentistry/oral-cancer-screening",
+  "inputs": {"t":"1","n":"0","m":"0"},
+  "clicks": ["var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='OCCOPY '+((got.indexOf('示意分期')>=0&&got.indexOf('不作诊断或治疗依据')>=0)?'OK':'BAD '+got);"],
+  "expect": ["OCCOPY OK"],
+  "ref": "新增：copy 结果含示意分期与不提供固定生存率声明。"
+},
+{
+  "slug": "dentistry/calc-1",
+  "inputs": {"d":"3","m":"1","f":"4"},
+  "expect": ["D+M+F = 8", "龋病经历计数"],
+  "ref": "新增：DMFT 结果解释为龋病经历计数（不只是风险提示）。"
+},
+{
+  "slug": "dentistry/calc-1",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dentistry/calc-1.html','utf8');var dd=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=h.indexOf('龋病风险较高')<0&&h.indexOf('龋病经历计数')>=0&&dd.indexOf('定位高风险牙位')<0&&h.indexOf('classify')>=0;document.getElementById('__tbProbe').textContent='DMFTSRC '+(ok?'OK':'BAD');"],
+  "expect": ["DMFTSRC OK"],
+  "ref": "新增：源码/deepdive 移除龋病高风险牙位预测口径，改为经历计数。"
+},
+{
+  "slug": "dentistry/caries-risk",
+  "inputs": {"f1":"1"},
+  "expect": ["1/9", "尚缺 8 项"],
+  "ref": "新增：九项未填全时只显示 1/9 与缺项，不计算总分或等级。"
+},
+{
+  "slug": "dentistry/caries-risk",
+  "inputs": {"f1":"1","f2":"1","f3":"1","f4":"1","f5":"1","f6":"1","f7":"1","f8":"1","f9":"1"},
+  "expect": ["9/27", "自查提示：偏低"],
+  "ref": "新增：九项全部为 1 时总分 9/27、偏低。"
+},
+{
+  "slug": "dentistry/caries-risk",
+  "inputs": {"f1":"1","f2":"1","f3":"1","f4":"1","f5":"1","f6":"1","f7":"1","f8":"1","f9":"1"},
+  "clicks": ["var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='CRCOPY '+(got.indexOf('九项自查总分=9/27')>=0?'OK':'BAD '+got);"],
+  "expect": ["CRCOPY OK"],
+  "ref": "新增：九项填全后 copy 返回 9/27 总分。"
+},
 
 ];
 async function main() {
