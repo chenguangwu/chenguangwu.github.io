@@ -524,7 +524,15 @@ ref: "入口与喉部面积相等时缩颈段不存在，分母 1-(A2/A1)^2=0 �
   { slug: "fluid/hydrostatic-pressure",
     clicks: ["var __all=[];globalThis.TBKit={util:{isEn:function(){return false;}},matrix:{table:function(h,cfg){__all.push(cfg.rows);}},history:{record:function(){},mount:function(){},list:function(){return [];}},preset:{bar:function(){}},chart:{line:function(){}}};document.getElementById('rho').value='1025';document.getElementById('h').value='25';document.getElementById('g').value='9.81';__hydrostatic_pressureExtras();var main=__all.find(function(r){return r[0]&&r[0][0]==='表压 P_g (Pa)';});var ok=main&&main.length===5&&main[4][0]==='质量水头 ρh (kg/m²)'&&main[4][1]==='25625.000';document.getElementById('__tbProbe').textContent='HPMIX '+(ok?'OK':'BAD '+JSON.stringify(__all));"],
     expect: ["HPMIX OK"],
-    ref: "明细项目名按当前语言进入行数据：五行（表压×2/绝压×2/质量水头）与 CSV 同源；旧版质量水头行固定中文，英文态导出仍是中文。" }
+    ref: "明细项目名按当前语言进入行数据：五行（表压×2/绝压×2/质量水头）与 CSV 同源；旧版质量水头行固定中文，英文态导出仍是中文。" },
+  { slug: "fluid/cavitation-number",
+    clicks: ["document.getElementById('p').value='';calcTool();var s=__cavSweep();var c=document.getElementById('cavChart').innerHTML;var ok=s===null&&c==='';document.getElementById('__tbProbe').textContent='CAVEMPTY '+(ok?'OK':'BAD '+JSON.stringify(s));"],
+    expect: ["CAVEMPTY OK"],
+    ref: "空 p 时主结果提示必填，扫描绘图也必须停止：旧 __cavSweep 只判 num() 转出的 0 有限，仍返回负空化数曲线；现同时校验原始输入有限性与分母范围，返回 null 并清空 cavChart。" },
+  { slug: "fluid/capillary-rise",
+    clicks: ["document.getElementById('gamma').value='';calcTool();var s=__carSweep();var c=document.getElementById('carChart').innerHTML;var ok=s===null&&c==='';document.getElementById('__tbProbe').textContent='CAREMPTY '+(ok?'OK':'BAD '+JSON.stringify(s));"],
+    expect: ["CAREMPTY OK"],
+    ref: "空表面张力 γ 时主结果提示必填，扫描绘图也必须停止：旧 __carSweep 只读 num() 得 0，仍绘全零曲线；现校验原始输入有限性，返回 null 并清空 carChart。" }
 
 ];
 
