@@ -225,23 +225,24 @@ function __svReq(id,label,minN){
 function dataGrid(rows){if(!Array.isArray(rows))return '';let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 var __lfOk=false;
 function __lfClear(){['lfChart','lfTable','lift_forceTable','lift_forceDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
+function __lfIsEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en(?:-US)?/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){}return false;}
 function calcTool(){
             __lfOk=false; __lfClear();
-            var __bad=__svReq('cl','升力系数 C_L') || __svReq('rho','空气密度 ρ (kg/m³)') || __svReq('s','机翼面积 S (m²)') || __svReq('v','空速 V (m/s)');
+            var __en=__lfIsEn();
+            var __bad=__svReq('cl',__en?'Lift coefficient C_L':'升力系数 C_L') || __svReq('rho',__en?'Air density ρ (kg/m³)':'空气密度 ρ (kg/m³)') || __svReq('s',__en?'Wing area S (m²)':'机翼面积 S (m²)') || __svReq('v',__en?'Airspeed V (m/s)':'空速 V (m/s)');
             if(__bad){ToolBox.setResult('result',__bad);return;}
             const rho=num('rho'),v=num('v'),S=num('s'),cl=num('cl');
-            if(!isFinite(rho)||rho<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 空气密度 ρ 须大于 0</p>');return;}
-            if(!isFinite(v)||v<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 空速 V 须为非负值（负速度无物理意义）</p>');return;}
-            if(!isFinite(S)||S<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 机翼面积 S 须大于 0</p>');return;}
-            if(!isFinite(cl)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 升力系数 C_L 须为有效数值（可为负有向下的负升力）</p>');return;}
+            if(!isFinite(rho)||rho<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Air density ρ must be greater than 0':'空气密度 ρ 须大于 0')+'</p>');return;}
+            if(!isFinite(v)||v<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Airspeed V must be non-negative (negative speed has no physical meaning)':'空速 V 须为非负值（负速度无物理意义）')+'</p>');return;}
+            if(!isFinite(S)||S<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Wing area S must be greater than 0':'机翼面积 S 须大于 0')+'</p>');return;}
+            if(!isFinite(cl)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Lift coefficient C_L must be a valid number (negative values are allowed for downward lift)':'升力系数 C_L 须为有效数值（可为负有向下的负升力）')+'</p>');return;}
             const L=0.5*rho*v*v*S*cl;
-            if(!isFinite(L)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 计算结果超出数值范围，请降低输入规模</p>');return;}
+            if(!isFinite(L)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__en?'Result is out of numeric range; reduce the input magnitude':'计算结果超出数值范围，请降低输入规模')+'</p>');return;}
             __lfOk=true;
-            var __lfEn=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})()||/[?&]lang=en/i.test(location.search);
             const __g1=dataGrid([
-                [(L/1000).toFixed(2),'升力 L (kN)'],
-                [(L/9.81).toFixed(1),'升力 (kgf)'],
-                [L===0?(__lfEn?'Zero lift (no direction)':'零升力（无方向）'):(L<0?(__lfEn?'Downward (negative lift)':'向下（负升力）'):(__lfEn?'Upward':'向上')),__lfEn?'Lift direction':'升力方向']
+                [(L/1000).toFixed(2),__en?'Lift L (kN)':'升力 L (kN)'],
+                [(L/9.81).toFixed(1),__en?'Lift (kgf)':'升力 (kgf)'],
+                [L===0?(__en?'Zero lift (no direction)':'零升力（无方向）'):(L<0?(__en?'Downward (negative lift)':'向下（负升力）'):(__en?'Upward':'向上')),__en?'Lift direction':'升力方向']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('rho').value = '1.225';
@@ -327,8 +328,8 @@ function __lift_forceExtras(){
     TBKit.matrix.table('#lift_forceTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['升力 L (kN)', (L/1000).toFixed(2)],
-            ['升力 (kgf)', (L/9.81).toFixed(1)],
+            [en?'Lift L (kN)':'升力 L (kN)', (L/1000).toFixed(2)],
+            [en?'Lift (kgf)':'升力 (kgf)', (L/9.81).toFixed(1)],
         ]
     });
     TBKit.history.record({rho:__lift_forceRaw('rho'), v:__lift_forceRaw('v'), s:__lift_forceRaw('s'), cl:__lift_forceRaw('cl'), L:L});
@@ -338,7 +339,7 @@ function __lift_forceExtras(){
 }
 function __lift_forceExport(){
     if (typeof TBKit === 'undefined') return;
-    if(!__lfOk){try{ToolBox.showToast('请先执行有效计算，暂无可导出数据','warning');}catch(e){}return;}
+    if(!__lfOk){try{ToolBox.showToast(__lfIsEn()?'Run a valid calculation before exporting':'请先执行有效计算，暂无可导出数据','warning');}catch(e){}return;}
     try { TBKit.util.exportTable('#lift_forceTable','lift-force.csv'); } catch(e){}
 }
 function __lift_forcePresets(){
