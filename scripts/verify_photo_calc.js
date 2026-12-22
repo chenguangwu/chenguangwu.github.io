@@ -965,6 +965,13 @@ const CASES = [
   ref: "等效焦距守卫同样双语化：英文提示与英文标签（Actual focal length / Crop factor / Sensor width）存在。"
 },
 {
+  "slug": "photo/convert-focal",
+  "inputs": {},
+  "clicks": ["document.documentElement.lang='en';var cap='';if(window.ToolBox){ToolBox.toast=function(m){cap=String(m);};} if(!window.ToolBox){window.ToolBox={toast:function(m){cap=String(m);}};} __cfValid=false;copyRes();var ok=cap.indexOf('No valid result')>=0&&cap.indexOf('当前无')<0;document.getElementById('__tbProbe').textContent='CFTOAST '+(ok?'OK':'BAD:'+cap);"],
+  "expect": ["CFTOAST OK"],
+  "ref": "英文态无效结果复制提示须为英文，旧实现硬编码「当前无有效换算结果，无法复制」。"
+},
+{
   "slug": "photo/photo-3",
   "clicks": ["var e=String(__photo_3Export),r=String(__photo_3ResText),hd=String(__photo_3Render);var ok=/Result detail/.test(e)&&/exportCsv/.test(e)&&!/slice\\(0, 2000\\)/.test(r)&&!/Verdict/.test(hd);document.getElementById('__tbProbe').textContent='P3EXP '+(ok?'OK':'BAD');"],
   "expect": ["P3EXP OK"],
