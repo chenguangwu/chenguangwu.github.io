@@ -398,19 +398,26 @@ function __wedding_budget_plannerExportCurrent(){
   }
   function num(id){var v=String(document.getElementById(id).value==null?'':document.getElementById(id).value).trim();return v===''?0:parseFloat(v);}
   var total=num('totalBudget'),spent=num('spent');
-  if(!isFinite(total)||total<0||!isFinite(spent)||spent<0){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">'+(en?'Total budget and spent must be finite non-negative numbers.':'总预算和已花费须为有限非负数。')+'</p>';
+  var invalid=[];
+  if(!isFinite(total)||total<0)invalid.push(en?'Total budget (≥0)':'总预算（≥0）');
+  if(!isFinite(spent)||spent<0)invalid.push(en?'Spent (≥0)':'已花费（≥0）');
+  var values=CATEGORIES.map(function(c,i){
+    var v=num('cat-'+i);
+    if(!isFinite(v)||v<0)invalid.push((en?c.nameEn:c.name)+(en?' (≥0)':'（≥0）'));
+    return v;
+  });
+  if(invalid.length){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">⚠ '+(en?'These amounts must be finite non-negative numbers: ':'以下金额须为有限非负数（允许 0）：')+invalid.join(en?', ':'、')+'</p>';
     return;
   }
   var rows=[],allocated=0;
   rows.push([en?'Category':'分项',en?'Amount':'预算金额',en?'Share of total':'占总预算']);
   CATEGORIES.forEach(function(c,i){
-    var v=num('cat-'+i);
-    if(!isFinite(v)||v<0) v=0;
+    var v=values[i];
     allocated+=v;
     rows.push([en?c.nameEn:c.name,v,total>0?(v/total*100).toFixed(1)+'%':(en?'n/a':'不适用')]);
   });
-  rows.push([en?'Total budget':'总预算',total,'100%']);
+  rows.push([en?'Total budget':'总预算',total,total>0?'100%':(en?'n/a':'不适用')]);
   rows.push([en?'Allocated':'已分配',allocated,total>0?(allocated/total*100).toFixed(1)+'%':(en?'n/a':'不适用')]);
   rows.push([en?'Spent':'已花费',spent,total>0?(spent/total*100).toFixed(1)+'%':(en?'n/a':'不适用')]);
   rows.push([en?'Remaining (total - spent)':'剩余（总预算−已花费）',total-spent,total>0?((total-spent)/total*100).toFixed(1)+'%':(en?'n/a':'不适用')]);
@@ -503,7 +510,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __wedding_budget_planner_last=0,__wedding_budget_planner_skip=false;
+var __wedding_budget_planner_last=0,__wedding_budget_planner_skip=false,__wedding_budget_planner_tail=null;
 function __wedding_budget_plannerSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -550,6 +557,7 @@ function __wedding_budget_plannerRender(keys,rk,en){
         TBKit.util.diffBox('#wedding_budget_plannerDiff');
         TBKit.history.mount('#wedding_budget_plannerHist',function(rec){
             __wedding_budget_planner_skip=true;
+            if(__wedding_budget_planner_tail){clearTimeout(__wedding_budget_planner_tail);__wedding_budget_planner_tail=null;}
             try{
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
@@ -573,9 +581,7 @@ function __wedding_budget_plannerRender(keys,rk,en){
         }
     }catch(e3){}
 }
-function __wedding_budget_plannerExtras(){
-    if (typeof TBKit === 'undefined') return;
-    if (__wedding_budget_planner_skip) return;
+function __wedding_budget_plannerPersist(){
     var snap=__wedding_budget_plannerSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -584,7 +590,7 @@ function __wedding_budget_plannerExtras(){
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__wedding_budget_planner_last<1000) return;
+    __wedding_budget_planner_last=now;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -594,13 +600,24 @@ function __wedding_budget_plannerExtras(){
         }
         if(same&&String(last[rk])===String(res)) return;
     }
-    __wedding_budget_planner_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__tbScore=__wedding_budget_plannerScore(res);
     TBKit.history.record(rec);
     __wedding_budget_plannerRender(keys,rk,en);
+}
+function __wedding_budget_plannerExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__wedding_budget_planner_skip) return;
+    if (!__budgetValid) return;
+    var now=Date.now();
+    if(__wedding_budget_planner_tail){clearTimeout(__wedding_budget_planner_tail);__wedding_budget_planner_tail=null;}
+    if(now-__wedding_budget_planner_last<1000){
+        __wedding_budget_planner_tail=setTimeout(function(){__wedding_budget_planner_tail=null;if(!__wedding_budget_planner_skip&&__budgetValid)__wedding_budget_plannerPersist();},1000-(now-__wedding_budget_planner_last));
+        return;
+    }
+    __wedding_budget_plannerPersist();
 }
 function __wedding_budget_plannerExport(){
     if (typeof TBKit === 'undefined') return;

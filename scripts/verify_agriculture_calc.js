@@ -2305,6 +2305,12 @@ const CASES = [
     inputs: { area: "10", depth: "20", eff: "0.8" },
     expect: ["166.7"],
     ref: "10 亩 × 666.67 m²/亩 × 0.02 m = 133.33 m³ 净需水；利用系数须为 0.01–1 小数，0.8 ⇒ 毛用水 133.33÷0.8 = 166.67 m³（显示 166.7）。填 80 必须报参数范围错误。"
+  },
+  {
+    slug: "agriculture/calc-8",
+    clicks: ["document.getElementById('calc_8Table').innerHTML='<table><tbody><tr><td>__TB_OLD_ROW__</td></tr></tbody></table>';document.getElementById('buffer').value='';calc();var t=document.getElementById('calc_8Table').innerHTML;document.getElementById('__tbProbe').textContent='C8STALE '+(t.indexOf('__TB_OLD_ROW__')<0?'OK':'BAD');"],
+    expect: ["C8STALE OK"],
+    ref: "缓冲系数为空时 calc 在调用 guard 前就早退，旧明细表残留；现 calc 入口先清空 calc_8Table，无效分支不再保留旧行。"
   }
 
 ];;

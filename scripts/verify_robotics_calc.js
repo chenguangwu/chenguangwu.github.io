@@ -591,6 +591,7 @@ async function main() {
   expect: ["DDVCLR OK"],
   ref: "左轮速清空后主计算报错：附表、曲线必须清空；缺任一驱动轮速不得按默认值算出曲线。"
 }
+,{ slug:"robotics/pid-controller", clicks:["document.getElementById('pid_controllerTable').innerHTML='<table><tbody><tr><td>__TB_OLD_ROW__</td></tr></tbody></table>';document.getElementById('dt').value='';calcTool();var t=document.getElementById('pid_controllerTable').innerHTML;document.getElementById('__tbProbe').textContent='PIDSTALE '+(t.indexOf('__TB_OLD_ROW__')<0?'OK':'BAD');"], expect:["PIDSTALE OK"], ref:"dt 为空时 calcTool 在 guard 前早退，旧明细表残留；现 calcTool 入口先清空 pid_controllerTable，无效分支不再保留旧行。" }
 
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
