@@ -112,6 +112,30 @@ const CASES = [
     ref: "市场风险溢价=(市场收益−无风险利率)×100=(0.10−0.03)×100=7.00%（默认 0.08/0.025 避开）",
   },
   {
+    slug: "securities/dividend-payout",
+    inputs: { dps: "2", eps: "0" },
+    expect: ["每股收益 EPS 必须大于 0"],
+    ref: "EPS=0：主结果拒绝并提示 EPS 必须大于 0，辅助表清空，不再出现 d/(e||1)=2 的伪小数或写入历史。",
+  },
+  {
+    slug: "securities/dividend-payout",
+    inputs: { dps: "2", eps: "-5" },
+    expect: ["必须大于 0"],
+    ref: "负 EPS 时股利支付率与留存率无经济意义，应拒绝并提示 EPS 必须大于 0，而非输出负支付率。",
+  },
+  {
+    slug: "securities/market-risk-premium",
+    inputs: { rm: "0.08", rf: "0" },
+    expect: ["8.00", "—"],
+    ref: "rf=0：MRP=8.00%，溢价与无风险利率之比不适用显示 —，不产生 8000000000% 伪比例。",
+  },
+  {
+    slug: "securities/market-risk-premium",
+    inputs: { rm: "0.08", rf: "-0.02" },
+    expect: ["10.00", "—"],
+    ref: "负无风险利率：MRP=(0.08−(−0.02))×100=10.00%；与负利率之比无经济意义，统一显示 —，不丢失分母符号输出负比例。",
+  },
+  {
     slug: "securities/margin-requirement",
     inputs: { eq: "36000", pos: "120000" },
     expect: ["30.0 保证金比例 (%) 84000.00"],
