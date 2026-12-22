@@ -135,7 +135,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="P = D₁ / (r − g)，适用于稳定增长股票。">Value a stock with the dividend discount model (Gordon growth).</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">戈登增长模型（DDM）：P = D₁ ÷ (r − g)（元）；联动量：贴水率 = r−g、股息率 = D₁ ÷ P ×100（%）、市盈率上限参考 = 1 ÷ (r−g)。校验：三项非空守卫；r−g=0 时代码不拦截，除零结果由渲染兜底显示「—」。判据：无固定分级，模型仅适用于 r &gt; g 且股利稳定增长的情形。</div>
+      <div class="formula-eq">戈登增长模型（DDM）：P = D₁ ÷ (r − g)（元）；联动量：贴水率 = r−g、股息率 = D₁ ÷ P ×100（%）、价息比参考 1 ÷ (r−g)（不是市盈率上限；P/E = 派息率 ÷ (r−g)，缺派息率时不能换算为 P/E）。校验：三项非空且 r &gt; g；不满足时明确提示、清空当前明细/历史新增/导出，不做除零兜底。判据：无固定分级，模型仅适用于 r &gt; g 且股利稳定增长的情形。</div>
       <p class="formula-desc">P = D₁ / (r − g)，适用于稳定增长股票。</p>
     </div>
 
@@ -313,15 +313,24 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __ddmT(zh,en){
+  try{ if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn()) return en; }catch(e){}
+  try{ if(/[?&]lang=en-US/i.test(location.search||'')||/^en/i.test((document.documentElement&&document.documentElement.lang)||'')) return en; }catch(e){}
+  return zh;
+}
+var __ddmValid=false;
 function calcTool(){
-              var __ig=__tbInputGuard(['d1', 'r', 'g'],["预期股利 D₁ (元)", "要求回报率 r", "股利增长率 g"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['d1', 'r', 'g'],["预期股利 D₁ (元)", "要求回报率 r", "股利增长率 g"]);if(__ig){__ddmValid=false;const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const d1=num('d1'),r=num('r'),g=num('g');
+            if(!(r>g)){__ddmValid=false;ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__ddmT('戈登增长模型要求要求回报率 r 大于增长率 g（r > g）；当前 r ≤ g，模型不适用，请调整参数。','The Gordon growth model requires the required return r to exceed the growth rate g (r > g); with r ≤ g the model does not apply. Adjust the inputs.')+'</p>');return;}
             const p=d1/(r-g);
+            if(!isFinite(p)){__ddmValid=false;ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__ddmT('计算结果不是有限数值，请检查输入范围。','The result is not a finite number; check the input range.')+'</p>');return;}
+            __ddmValid=true;
             const __g2=dataGrid([
                 [p.toFixed(2),'股票内在价值 (元)'],
                 [(r-g).toFixed(4),'贴水率 (r-g)'],
                 [(d1/p*100).toFixed(3), '股息率 (%)'],
-                [(1/(r-g)).toFixed(3), '市盈率上限参考 1/(r−g)']
+                [(1/(r-g)).toFixed(3), '价息比参考 1/(r−g)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('d1').value = '4';
@@ -334,9 +343,10 @@ function __ddm_priceNum(id){var e=document.getElementById(id);var v=e?parseFloat
 function __ddm_priceExtras(){
     function __ddm_priceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
+    if (!__ddmValid) { var __dt=document.getElementById('ddm_priceTable'); if(__dt) __dt.innerHTML=''; return; }
     var d1=num('d1'),r=num('r'),g=num('g');
     var p=d1/(r-g);
-    if (!isFinite(__ddm_priceNum('d1')) || !isFinite(__ddm_priceNum('r')) || !isFinite(__ddm_priceNum('g'))) return;
+    if (!isFinite(__ddm_priceNum('d1')) || !isFinite(__ddm_priceNum('r')) || !isFinite(__ddm_priceNum('g')) || !isFinite(p)) return;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#ddm_priceTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -344,7 +354,7 @@ function __ddm_priceExtras(){
             ['股票内在价值 (元)', p.toFixed(2)],
             ['贴水率 (r-g)', (r-g).toFixed(4)],
             ['股息率 (%)', (d1/p*100).toFixed(3)],
-            ['市盈率上限参考 1/(r−g)', (1/(r-g)).toFixed(3)],
+            ['价息比参考 1/(r−g)', (1/(r-g)).toFixed(3)],
         ]
     });
     TBKit.history.record({d1:__ddm_priceRaw('d1'), r:__ddm_priceRaw('r'), g:__ddm_priceRaw('g'), p:p});
@@ -354,6 +364,7 @@ function __ddm_priceExtras(){
 }
 function __ddm_priceExport(){
     if (typeof TBKit === 'undefined') return;
+    if (!__ddmValid) { try { if (ToolBox && ToolBox.showToast) ToolBox.showToast(__ddmT('当前输入不满足 r > g，无法导出。','Inputs do not satisfy r > g; cannot export.'),'warning'); } catch(e){} return; }
     try { TBKit.util.exportTable('#ddm_priceTable','ddm-price.csv'); } catch(e){}
 }
 function __ddm_pricePresets(){
@@ -450,7 +461,7 @@ function __ddmTabInit(){
   try{__ddmChart();}catch(e){}
 }
 var __ddmFn=calcTool;calcTool=function(){try{__ddmFn();}catch(e){}try{__ddmChart();}catch(e){}};
-document.addEventListener('toolbox:langchange',function(){try{__ddmChart();}catch(e){}});try{__ddmTabInit();}catch(e){}
+document.addEventListener('toolbox:langchange',function(){try{__tb_fn0();}catch(e){}try{__ddmChart();}catch(e){}});try{__ddmTabInit();}catch(e){}
 </script>
 </body>
 </html>

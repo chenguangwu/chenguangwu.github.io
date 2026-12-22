@@ -237,6 +237,13 @@ const CASES = [
     ref: "注入非默认(默认 4/0.1/0.04)：Gordon 模型 P = D₁/(r−g) = 5/(0.11−0.03) = 62.50 元；股息收益率 = 5/62.50 = 8.0000%；折现率与增长率差 (r−g) = 0.0800。默认态 66.67/6.0000 均不命中。"
   },
   {
+    slug: "securities/gordon-growth-price",
+    inputs: { D1: "5", r: "0.04", g: "0.10" },
+    clicks: ["var __cap=[],__exp=0,__tb=0;TBKit={util:{isEn:function(){return false;},exportTable:function(){__exp++;},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){__tb++;}},history:{list:function(){return __cap;},last:function(){return null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};var t=document.getElementById('gordon_growth_priceTable');t.innerHTML='OLD';__ggpValid=true;calcTool();var r=document.getElementById('result').textContent||'';try{__gordon_growth_priceExport();}catch(e){}var ok1=t.innerHTML===''&&__cap.length===0&&__exp===0&&__ggpValid===false;document.getElementById('r').value='0.1';document.getElementById('g').value='0.04';calcTool();var ok2=__ggpValid===true&&__cap.length===1&&__tb>=1;document.getElementById('__tbProbe').textContent='GGPNEG '+(ok1&&ok2?'OK':'BAD t0='+(t.innerHTML==='')+' cap='+__cap.length+' exp='+__exp+' valid='+__ggpValid+' tb='+__tb+' ok2='+ok2);"],
+    expect: ["GGPNEG OK"],
+    ref: "r<g 时模型不适用：结果明确提示、清空明细表、不写历史、导出被拦截；恢复 r>g 后重新产出 5/(0.1−0.04)=83.33 并正常记 1 条历史。"
+  },
+  {
     slug: "securities/position-sizing",
     inputs: { winRate: "62", winLossRatio: "2.2", totalCapital: "250000", riskPerTrade: "5000", capital2: "250000", riskPct: "1.5", entryPrice: "25", stopPrice: "23", targetPrice: "32", feeRate: "0.08" },
     expect: ["46,875", "13,050", "3.50 盈亏比"],
@@ -348,8 +355,15 @@ const CASES = [
   {
     slug: "securities/ddm-price",
     inputs: { d1: "5", r: "0.11", g: "0.03" },
-    expect: ["62.50", "8.000 股息率", "12.500"],
-    ref: "注入非默认(默认 4/0.1/0.04)：DDM 内在价值 = d₁/(r−g) = 5/0.08 = 62.50 元；股息率 8.000%；市盈率上限参考 = 1/(r−g) = 12.500。默认态 66.67/6.000/16.667 均不命中（与 gordon-growth-price 为同公式双入口，各自独立锚定）。"
+    expect: ["62.50", "8.000 股息率", "12.500", "价息比参考 1/(r−g)"],
+    ref: "注入非默认(默认 4/0.1/0.04)：DDM 内在价值 = d₁/(r−g) = 5/0.08 = 62.50 元；股息率 8.000%；价息比参考 = 1/(r−g) = 12.500，标签不得再称市盈率上限。默认态 66.67/6.000/16.667 均不命中（与 gordon-growth-price 为同公式双入口，各自独立锚定）。"
+  },
+  {
+    slug: "securities/ddm-price",
+    inputs: { d1: "5", r: "0.04", g: "0.10" },
+    clicks: ["var __cap=[],__exp=0,__tb=0;TBKit={util:{isEn:function(){return false;},exportTable:function(){__exp++;},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){__tb++;}},history:{list:function(){return __cap;},last:function(){return null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};var t=document.getElementById('ddm_priceTable');t.innerHTML='OLD';__ddmValid=true;calcTool();var r=document.getElementById('result').textContent||'';try{__ddm_priceExport();}catch(e){}var ok1=t.innerHTML===''&&__cap.length===0&&__exp===0&&__ddmValid===false;document.getElementById('r').value='0.1';document.getElementById('g').value='0.04';calcTool();var txt=document.getElementById('result').textContent||'';var ok2=__ddmValid===true&&__cap.length===1&&__tb>=1;document.getElementById('__tbProbe').textContent='DDMNEG '+(ok1&&ok2?'OK':'BAD t0='+(t.innerHTML==='')+' cap='+__cap.length+' exp='+__exp+' valid='+__ddmValid+' tb='+__tb+' ok2='+ok2);"],
+    expect: ["DDMNEG OK"],
+    ref: "r<g 时 DDM 同样提示不适用、清空表、不写历史且禁止导出；恢复后结果 83.33 且标签改为「价息比参考 1/(r−g)」，不再是容易误读的市盈率上限。"
   },
   { slug: "securities/annualized-vol", inputs: {sd:"0.02"}, clicks: ["calcTool()"], expect: ["31.75 年化波动率 (%)", "4.4028 周波动率折算 (%) · √(252/52)", "9.1652 月波动率折算 (%) · √(252/12)"], ref: "年化波动率：sd=0.02 → 年化=0.02×√252=31.75%；周=0.02×√(252/52)=4.4028%（每周 252/52≈4.846 个交易日）；月=0.02×√(252/12)=9.1652%（每月 21 个交易日）。旧版误用 √52/√12 与 252 日年化假设冲突，现统一周期交易日数。" },
   { slug: "securities/information-ratio", inputs: {ex:"0.02, 0.01, -0.01, 0.03, 0.005"}, clicks: ["calcTool()"], expect: ["0.811 信息比率 IR"], ref: "信息比率 IR=组合超额均值/跟踪误差：序列均值 0.011、样本 std 0.01363 → IR=0.811（默认序列 0.01,-0.005,0.008,0.002,-0.003 产另一 IR 值，不命中）。锚结果短语，规避 ex 输入回显。" },
@@ -550,9 +564,9 @@ const CASES = [
       "g": "42"
     },
     "expect": [
-      "42\n42\n42\n—"
+      "⚠ 戈登增长模型要求要求回报率 r 大于增长率 g（r > g）；当前 r ≤ g，模型不适用"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"d1\":\"42\",\"r\":\"42\",\"g\":\"42\"}，输出区含「42\n42\n42\n—」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入 r=g=42 时不得再以除零显示「—」或写历史；应明确提示模型不适用并清空明细。新增 r>g 正例与 r<g 负例见英文/边界探针。"
   },
   {
     "slug": "securities/current-yield",
@@ -630,9 +644,9 @@ const CASES = [
       "g": "42"
     },
     "expect": [
-      "42\n42\n42\n—"
+      "⚠ 戈登增长模型要求收益率 r 大于增长率 g（r > g）；当前 r ≤ g，模型不适用"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"D1\":\"42\",\"r\":\"42\",\"g\":\"42\"}，输出区含「42\n42\n42\n—」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入 r=g=42 时不得再以除零显示「—」或写历史；应明确提示模型不适用并清空明细。新增 r>g 正例与 r<g 负例见英文/边界探针。"
   },
   {
     "slug": "securities/holding-return-stock",
