@@ -32,6 +32,20 @@ const CASES = [
     "ref": "⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。 [auto-restore]"
 },
 {
+  "slug": "startup/business-plan",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/startup/business-plan.html','utf8');var ok=h.indexOf('if(window.__planGenerated) refreshPlanPreview();')>=0&&h.indexOf('window.__planGenerated = false;')>=0;document.getElementById('output').textContent=(ok?'BPREFRESH OK':'BPREFRESH BAD');"],
+  "expect": ["BPREFRESH OK"],
+  "ref": "恢复草稿旧实现未刷新预览、清空后仍保留已生成标记；新实现恢复草稿同步刷新输出，清空时重置标记。"
+},
+{
+  "slug": "startup/pitch-deck",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/startup/pitch-deck.html','utf8');var ok=h.indexOf('if(window.__deckGenerated) refreshDeckPreview();')>=0&&h.indexOf('window.__deckGenerated = false;')>=0;document.getElementById('output').textContent=(ok?'PDREFRESH OK':'PDREFRESH BAD');"],
+  "expect": ["PDREFRESH OK"],
+  "ref": "路演大纲恢复草稿同样同步刷新预览，清空时重置已生成标记，避免复制/导出与预览分叉。"
+},
+{
   "slug": "startup/calc-1",
   "inputs": {
     "reg": "4500", "office": "20000", "equipment": "30000", "inventory": "20000",
