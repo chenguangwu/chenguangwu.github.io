@@ -121,7 +121,7 @@
     </div>
     <div class="input-row"><div><label for="method">焊接方法</label><select id="method" class="calc-input" onchange="calc()"><option value="MIG">MIG/MAG 熔化极</option><option value="TIG">TIG 钨极氩弧焊</option></select></div><div><label for="nozzle">喷嘴直径（mm）</label><input type="number" id="nozzle" class="calc-input" value="12" step="any" oninput="calc()" enterkeyhint="done" aria-label="喷嘴直径" placeholder="如 12"></div><div><label for="flow">总流量（L/min）</label><input type="number" id="flow" class="calc-input" value="15" step="any" oninput="calc()" enterkeyhint="done" aria-label="总流量" placeholder="如 15"></div><div><label for="ar">Ar 比例（%）</label><input type="number" id="ar" class="calc-input" value="80" step="any" oninput="calc()" enterkeyhint="done" aria-label="Ar 比例" placeholder="如 80"></div><div><label for="co2">CO₂ 比例（%）</label><input type="number" id="co2" class="calc-input" value="20" step="any" oninput="calc()" enterkeyhint="done" aria-label="CO₂ 比例" placeholder="如 20"></div></div>
     <div class="toolbar">
-      <div id="flow_ratioPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__flow_ratioExport()">导出明细 CSV</button>
+      <div id="flow_ratioPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" id="flow_ratioExportBtn" onclick="__flow_ratioExport()">导出明细 CSV</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
@@ -220,8 +220,15 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 var __frValid=false;
+function __frSetExport(ok){
+    var b=document.getElementById('flow_ratioExportBtn');
+    if(!b) return;
+    b.disabled=!ok;
+    b.setAttribute('aria-disabled',ok?'false':'true');
+}
 function calc(){
     __frValid=false;
+    __frSetExport(false);
     var __ig=__tbInputGuard(['nozzle', 'flow', 'ar', 'co2'],["喷嘴直径（mm）", "总流量（L/min）", "Ar 比例（%）", "CO₂ 比例（%）"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 if(!checkNum(['nozzle','flow','ar','co2'])){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">请输入有效的数值</div>';return;}
   var method=sel('method'),d=num('nozzle'),flow=num('flow'),ar=num('ar'),co2=num('co2');
@@ -255,6 +262,7 @@ if(!checkNum(['nozzle','flow','ar','co2'])){document.getElementById('res').inner
   if(method!=='TIG'&&ar<=0){html+='<div class="tip-box tip-warn" style="margin-top:8px;">纯 CO₂ 仅适用于部分碳钢 MAG/MIG 工况；铝、不锈钢及要求富氩过渡的场景不适用，请按母材与焊丝要求选择气体。</div>';}
   if(Math.abs(sum-100)>0.5){html+='<div class="tip-box tip-warn" style="margin-top:8px;">各组分比例之和为 '+sum.toFixed(1)+'%，非 100%，已按比例归一化计算。</div>';}
   __frValid=true;
+  __frSetExport(true);
   const __g3=html;document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   lastResult='Ar'+arFlow.toFixed(1)+' CO2'+co2Flow.toFixed(1)+'L/min '+grade;
   saveHistory(method+' 总流量'+flow+'L/min '+grade);
@@ -382,6 +390,11 @@ function __flow_ratioExtras(){
 }
 function __flow_ratioExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!__frValid){
+        var __en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+        ToolBox.showToast(__en?'No valid result to export; fix the inputs first.':'当前结果无效，请先输入有效参数再导出。','warning');
+        return;
+    }
     try{
         var box=document.querySelector('#flow_ratioTable');
         if(!box||!box.querySelector('tr')){
