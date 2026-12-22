@@ -388,10 +388,10 @@
 | https://chenguangwu.github.io/tools/astronomy/convert-17.html | https://chenguangwu.github.io/tools/edu/convert-1.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
 | https://chenguangwu.github.io/tools/energy/water-tds-evaluator.html | https://chenguangwu.github.io/tools/energy/assessor-water-quality.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
 | https://chenguangwu.github.io/tools/construction/area.html | https://chenguangwu.github.io/tools/construction/ac-size-guide.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 简体+繁体各 1 页 |
-| https://chenguangwu.github.io/guides/convert-17-guide.html | https://chenguangwu.github.io/tools/edu/convert-1.html | 2026-11-22 | 2026-12-22 | 保留期内 | 合并后遗留指南 |
-| https://chenguangwu.github.io/guides/area-guide.html | https://chenguangwu.github.io/tools/construction/ac-size-guide.html | 2026-11-22 | 2026-12-22 | 保留期内 | 合并后遗留指南 |
-| https://chenguangwu.github.io/guides/water-tds-evaluator-guide.html | https://chenguangwu.github.io/tools/energy/assessor-water-quality.html | 2026-11-22 | 2026-12-22 | 保留期内 | 合并后遗留指南 |
+| https://chenguangwu.github.io/guides/convert-17-guide.html | https://chenguangwu.github.io/tools/edu/convert-1.html | 2026-11-22 | 2026-12-22 | 已删（9781c74d8） | 合并后遗留指南 |
+| https://chenguangwu.github.io/guides/area-guide.html | https://chenguangwu.github.io/tools/construction/ac-size-guide.html | 2026-11-22 | 2026-12-22 | 已删（9781c74d8） | 合并后遗留指南 |
+| https://chenguangwu.github.io/guides/water-tds-evaluator-guide.html | https://chenguangwu.github.io/tools/energy/assessor-water-quality.html | 2026-11-22 | 2026-12-22 | 已删（9781c74d8） | 合并后遗留指南 |
 | https://chenguangwu.github.io/tools/it/http-response-headers.html | https://chenguangwu.github.io/tools/it/http-headers.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 合并后旧页 |
-| https://chenguangwu.github.io/guides/http-response-headers-guide.html | https://chenguangwu.github.io/tools/it/http-headers.html | 2026-11-22 | 2026-12-22 | 保留期内 | 合并后指南 |
-| https://chenguangwu.github.io/guides/generator-strength-guide.html | https://chenguangwu.github.io/guides/password-generator-guide.html | 2026-11-22 | 2026-12-22 | 保留期内 | 重复指南合并 |
+| https://chenguangwu.github.io/guides/http-response-headers-guide.html | https://chenguangwu.github.io/tools/it/http-headers.html | 2026-11-22 | 2026-12-22 | 已删（9781c74d8） | 合并后指南 |
+| https://chenguangwu.github.io/guides/generator-strength-guide.html | https://chenguangwu.github.io/guides/password-generator-guide.html | 2026-11-22 | 2026-12-22 | 已删（9781c74d8） | 重复指南合并 |
 | https://chenguangwu.github.io/guides/vaccine-reminder-guide.html | https://chenguangwu.github.io/guides/reminder-vaccine-deworming-guide.html | 2026-11-22 | 2026-12-22 | 已删（5643565a6） | 繁体同理 |
