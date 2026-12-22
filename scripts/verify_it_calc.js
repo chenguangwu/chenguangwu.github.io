@@ -17654,6 +17654,20 @@ const CASES = [
     ref: "IT-N312：解码必须用 /^\\d+$/ 整段校验——65x（尾部垃圾）、0x41（0x 前缀静默变 0）、256（越界）三种脏数据都必须拒绝且不改写输出，合法串仍须正常解码 Hello。旧实现 parseInt 宽松：65x→65、0x41→0，静默写出错误值。探针仅在注入 clicks 后出现，默认态零命中；ok 依赖 dec() 真实行为，非固定文案。",
   },
   {
+    slug: "it/decimal-encode",
+    inputs: { input: "65" },
+    clicks: ["dec();document.getElementById('__tbProbe').textContent='DEC65 '+document.getElementById('output').value;"],
+    expect: ["DEC65 A"],
+    ref: "默认空格分隔编码单字节 'A' 得到 '65'，解码必须能还原 'A'；旧实现因无分隔符而强制 3 的倍数长度误拒 65。",
+  },
+  {
+    slug: "it/decimal-encode",
+    inputs: { input: "239 187 191 65" },
+    clicks: ["dec();var v=document.getElementById('output').value;document.getElementById('__tbProbe').textContent='DECBOM '+(v.length===2&&v.charCodeAt(0)===0xFEFF&&v.charCodeAt(1)===65?'OK':'BAD '+v.length);"],
+    expect: ["DECBOM OK"],
+    ref: "TextDecoder 默认会剥离 UTF-8 BOM；解码须保留 U+FEFF 以保证与 TextEncoder 编码往返一致。",
+  },
+  {
     slug: "text/stats-1",
     inputs: { text: "😀" },
     expect: ["总字符数（含空白）： 1 总字符数（不含空白）： 1"],

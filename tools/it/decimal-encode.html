@@ -258,6 +258,7 @@ function enc(){
   document.getElementById('output').value = sep === ''
     ? Array.from(bytes).map(b => String(b).padStart(3,'0')).join('')   // 无分隔符：定长 3 位，保证可逆
     : Array.from(bytes).join(sep);
+  var note=document.getElementById('decodeNote'); if(note) note.innerHTML='';
 }
 
 function dec(){
@@ -267,13 +268,14 @@ function dec(){
   if(/[\s,\-;]/.test(text)){
     parts = text.split(/[\s,\-;]+/).filter(Boolean);
   } else {
-    if(text.length % 3 !== 0){
+    if(text.length % 3 !== 0 && !(text.length <= 2 && /^\d+$/.test(text))){
       const en = !!(window.I18n && window.I18n.get && window.I18n.get() === 'en-US');
-      return alert(en ? 'No-separator mode requires fixed 3-digit groups (length must be a multiple of 3)'
-                      : '无分隔符模式需为定长 3 位数字串（长度须为 3 的倍数）');
+      return alert(en ? 'No-separator mode requires fixed 3-digit groups (or a single 1–3 digit byte)'
+                      : '无分隔符模式需为定长 3 位数字串（单个字节可写 1–3 位）');
     }
     parts = [];
-    for(let i = 0; i < text.length; i += 3) parts.push(text.substr(i, 3));
+    if(text.length <= 2) parts.push(text);
+    else for(let i = 0; i < text.length; i += 3) parts.push(text.substr(i, 3));
   }
   const bytes = new Uint8Array(parts.length);
   for(let i = 0; i < parts.length; i++){
@@ -283,7 +285,7 @@ function dec(){
   }
   const note=document.getElementById('decodeNote');
   try{
-    document.getElementById('output').value = new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    document.getElementById('output').value = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
     if(note) note.innerHTML='';
   }catch(e){
     document.getElementById('output').value='';
@@ -305,6 +307,7 @@ function copyResult(ev){
 function clearAll(){
   document.getElementById('input').value = '';
   document.getElementById('output').value = '';
+  var note=document.getElementById('decodeNote'); if(note) note.innerHTML='';
 }
 </script><script>
 // tool-intro折叠交互
