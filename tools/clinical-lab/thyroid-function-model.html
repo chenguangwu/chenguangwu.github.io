@@ -173,6 +173,19 @@
       <div><label for="tt4">TT4 总T4 (nmol/L, 可选)</label><input type="number" id="tt4" value="100" step="0.1" oninput="analyze()" placeholder="如 100"></div>
       <div><label for="tpo">抗TPO抗体 (IU/mL, 可选)</label><input type="number" id="tpo" value="0" step="0.1" oninput="analyze()" placeholder="如 0"></div>
     </div>
+    <div class="info-box" style="margin:8px 0;"><strong>按检验报告录入参考区间（可选）：</strong>留空时使用下方默认成人非妊娠区间；不同实验室、妊娠、儿童及老年人区间不同，请以报告单为准。</div>
+    <div class="input-row">
+      <div><label for="tshLo">TSH 下限 (mIU/L)</label><input type="number" id="tshLo" step="0.01" oninput="analyze()" placeholder="默认 0.27"></div>
+      <div><label for="tshHi">TSH 上限 (mIU/L)</label><input type="number" id="tshHi" step="0.01" oninput="analyze()" placeholder="默认 4.2"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="ft3Lo">FT3 下限 (pmol/L)</label><input type="number" id="ft3Lo" step="0.01" oninput="analyze()" placeholder="默认 3.1"></div>
+      <div><label for="ft3Hi">FT3 上限 (pmol/L)</label><input type="number" id="ft3Hi" step="0.01" oninput="analyze()" placeholder="默认 6.8"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="ft4Lo">FT4 下限 (pmol/L)</label><input type="number" id="ft4Lo" step="0.01" oninput="analyze()" placeholder="默认 12"></div>
+      <div><label for="ft4Hi">FT4 上限 (pmol/L)</label><input type="number" id="ft4Hi" step="0.01" oninput="analyze()" placeholder="默认 22"></div>
+    </div>
 
     <div class="toolbar">
       <div id="thyroid_function_modelPresets"></div><button type="button" class="btn primary" onclick="analyze()">分析</button><button class="btn" type="button" onclick="__thyroid_function_modelExport()">导出明细 CSV</button>
@@ -273,7 +286,8 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-var REF = {tsh:{lo:0.27,hi:4.2},ft3:{lo:3.1,hi:6.8},ft4:{lo:12,hi:22},tt3:{lo:1.3,hi:3.1},tt4:{lo:66,hi:181}};
+var REF_DEFAULT = {tsh:{lo:0.27,hi:4.2},ft3:{lo:3.1,hi:6.8},ft4:{lo:12,hi:22},tt3:{lo:1.3,hi:3.1},tt4:{lo:66,hi:181}};
+var REF = REF_DEFAULT;
 
 function loadPattern(p){
   if(p==='hyper'){ document.getElementById('tsh').value='0.01';document.getElementById('ft3').value='12';document.getElementById('ft4').value='35'; }
@@ -301,6 +315,11 @@ function analyze(){
     ['thy_tshBar','thy_ft3Bar','thy_ft4Bar'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
     return;
   }
+  // 按报告单可选录入参考区间；留空或无效时回退默认成人非妊娠区间
+  var __refBad=[];
+  function __refVal(id){var e=document.getElementById(id); if(!e||String(e.value).trim()==='')return null; var v=parseFloat(e.value); return isFinite(v)?v:null;}
+  function __effRef(key,loId,hiId){var lo=__refVal(loId),hi=__refVal(hiId); var r=REF_DEFAULT[key]; if(lo==null&&hi==null)return {lo:r.lo,hi:r.hi}; var nlo=lo==null?r.lo:lo, nhi=hi==null?r.hi:hi; if(!(nlo>0)||!(nhi>nlo)){__refBad.push(key.toUpperCase()); return {lo:r.lo,hi:r.hi};} return {lo:nlo,hi:nhi};}
+  REF={tsh:__effRef('tsh','tshLo','tshHi'),ft3:__effRef('ft3','ft3Lo','ft3Hi'),ft4:__effRef('ft4','ft4Lo','ft4Hi'),tt3:REF_DEFAULT.tt3,tt4:REF_DEFAULT.tt4};
   // —— 参考区间定位（S3 标尺）：TSH/FT3/FT4 判读 ——
   var __EN=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;})();
   function __T(en,zh){return __EN?en:zh;}
@@ -308,9 +327,9 @@ function analyze(){
   function __triBands(lo,hi){return [{lo:0,hi:lo,label:{zh:'偏低',en:'Low'},color:'#1D4ED8'},{lo:lo,hi:hi,label:{zh:'正常',en:'Normal'},color:'#065F46'},{lo:hi,hi:null,label:{zh:'偏高',en:'High'},color:'#92400E'}];}
   var __bars=[];
   var html = '<h3 style="margin-bottom:8px;">结果分析</h3>';
-  if(tsh>0){var __bt=__triBands(REF.tsh.lo,REF.tsh.hi);var __ht=__hit(tsh,__bt);__bars.push({v:tsh,band:__ht,host:'#thy_tshBar',bands:__bt,name:__T('TSH ','TSH '),note:__T(' (0.27–4.2 mIU/L normal)','（0.27–4.2 mIU/L 正常）'),unit:' mIU/L',max:10});}
-  if(ft3>0){var __b3=__triBands(REF.ft3.lo,REF.ft3.hi);var __h3=__hit(ft3,__b3);__bars.push({v:ft3,band:__h3,host:'#thy_ft3Bar',bands:__b3,name:__T('FT3 ','FT3 '),note:__T(' (3.1–6.8 pmol/L normal)','（3.1–6.8 pmol/L 正常）'),unit:' pmol/L',max:12});}
-  if(ft4>0){var __b4=__triBands(REF.ft4.lo,REF.ft4.hi);var __h4=__hit(ft4,__b4);__bars.push({v:ft4,band:__h4,host:'#thy_ft4Bar',bands:__b4,name:__T('FT4 ','FT4 '),note:__T(' (12–22 pmol/L normal)','（12–22 pmol/L 正常）'),unit:' pmol/L',max:40});}
+  if(tsh>0){var __bt=__triBands(REF.tsh.lo,REF.tsh.hi);var __ht=__hit(tsh,__bt);__bars.push({v:tsh,band:__ht,host:'#thy_tshBar',bands:__bt,name:__T('TSH ','TSH '),note:__T(' ('+REF.tsh.lo+'–'+REF.tsh.hi+' mIU/L normal)','（'+REF.tsh.lo+'–'+REF.tsh.hi+' mIU/L 正常）'),unit:' mIU/L',max:10});}
+  if(ft3>0){var __b3=__triBands(REF.ft3.lo,REF.ft3.hi);var __h3=__hit(ft3,__b3);__bars.push({v:ft3,band:__h3,host:'#thy_ft3Bar',bands:__b3,name:__T('FT3 ','FT3 '),note:__T(' ('+REF.ft3.lo+'–'+REF.ft3.hi+' pmol/L normal)','（'+REF.ft3.lo+'–'+REF.ft3.hi+' pmol/L 正常）'),unit:' pmol/L',max:12});}
+  if(ft4>0){var __b4=__triBands(REF.ft4.lo,REF.ft4.hi);var __h4=__hit(ft4,__b4);__bars.push({v:ft4,band:__h4,host:'#thy_ft4Bar',bands:__b4,name:__T('FT4 ','FT4 '),note:__T(' ('+REF.ft4.lo+'–'+REF.ft4.hi+' pmol/L normal)','（'+REF.ft4.lo+'–'+REF.ft4.hi+' pmol/L 正常）'),unit:' pmol/L',max:40});}
   var __refHtml='';
   __bars.forEach(function(o){ if(o.band) __refHtml+='<li>'+o.name+String(o.v)+o.unit+__T(' → falls in ',' → 落在 ')+(__EN?o.band.label.en:o.band.label.zh)+o.note+'</li>'; });
   if(__refHtml) html += '<div class="ref-card"><h4>'+__T('Reference range','参考区间定位')+'</h4><ul>'+__refHtml+'</ul></div>';
@@ -376,7 +395,7 @@ function analyze(){
   html += '<div style="font-size:12px;color:var(--text-secondary);line-height:1.7;">'+(en?'Mechanism: ':'机制：')+mechanism+'</div>';
   html += '</div>';
 
-  html += '<p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">参考区间：TSH 0.27–4.2 mIU/L、FT3 3.1–6.8 pmol/L、FT4 12–22 pmol/L，适用于成人非妊娠；妊娠、儿童、老年人及不同平台请以报告单区间为准。</p>';
+  html += '<p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">参考区间：TSH '+REF.tsh.lo+'–'+REF.tsh.hi+' mIU/L、FT3 '+REF.ft3.lo+'–'+REF.ft3.hi+' pmol/L、FT4 '+REF.ft4.lo+'–'+REF.ft4.hi+' pmol/L（'+( __refBad.length?'部分录入区间无效已回退默认（'+__refBad.join('、')+'）；':'')+'默认值适用于成人非妊娠，妊娠、儿童、老年人及不同平台请以报告单区间为准）。</p>';
   // values summary
   html += '<table style="margin-top:12px;"><tr><th>指标</th><th>实测</th><th>参考范围</th><th>状态</th></tr>';
   var rows = [['TSH',tsh,REF.tsh.lo+'-'+REF.tsh.hi+' mIU/L',flag(tsh,REF.tsh)],

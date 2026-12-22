@@ -156,14 +156,22 @@
     <h2 data-zh="📚 寄生虫虫卵形态速查">Parasite Egg ID</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="常见肠道寄生虫虫卵形态学特征查询，辅助镜检识别（文字版要点速查，不含镜检图片）">Identify intestinal parasite eggs by morphology for microscopy and differential diagnosis</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">过滤：分类非「全部」时要求条目分类相等；关键词非空时依次匹配名称/说明/形状/颜色/卵壳/卵盖/内容物（转小写包含即命中），纯数字或「a-b」形态的关键词另按虫卵尺寸区间匹配；结果卡片显示命中字段；图表按当前筛选结果重算</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">过滤：分类非「全部」时要求条目分类相等；关键词非空时依次匹配名称/说明/形状/颜色/卵壳/卵盖/内容物（转小写包含即命中），纯数字或「a-b」形态的关键词可按所选尺寸维度（任一维/长度/宽度）匹配虫卵尺寸区间；另可按长度、宽度范围独立筛选（区间重叠即命中，留空不限制）；结果卡片显示命中字段；图表按当前筛选结果重算</div>
   <p class="formula-desc">对粪便常见寄生虫虫卵形态要点做结构化对照，辅助镜检识别复习；确诊由寄生虫室判读。</p>
 </div>
 
 
     <div class="input-row">
       <div><label for="search">搜索名称或形态特征</label><input type="search" id="search" placeholder="如：虫名、卵盖、腰鼓、70-106" oninput="filterEggs()"></div>
+      <div><label for="sizeAxis">尺寸匹配维度</label><select id="sizeAxis" onchange="filterEggs()"><option value="any">任一维（长或宽）</option><option value="length">长度</option><option value="width">宽度</option></select></div>
     </div>
+    <div class="input-row">
+      <div><label for="lenMin">长度下限 (μm，可选)</label><input type="number" id="lenMin" min="0" step="0.1" placeholder="如 45" oninput="filterEggs()"></div>
+      <div><label for="lenMax">长度上限 (μm，可选)</label><input type="number" id="lenMax" min="0" step="0.1" placeholder="如 75" oninput="filterEggs()"></div>
+      <div><label for="widMin">宽度下限 (μm，可选)</label><input type="number" id="widMin" min="0" step="0.1" placeholder="如 35" oninput="filterEggs()"></div>
+      <div><label for="widMax">宽度上限 (μm，可选)</label><input type="number" id="widMax" min="0" step="0.1" placeholder="如 50" oninput="filterEggs()"></div>
+    </div>
+    <div id="sizeHint" style="font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
     <div class="filter-bar" id="filterBar"></div>
 
     <div id="eggList"></div>
@@ -297,13 +305,21 @@ function parseSizeRanges(s){
   if(nums.length===1) return [[nums[0],nums[0]]];
   return [];
 }
-function matchSizeQuery(e,q){
+function sizeAxisVal(){ var el=document.getElementById('sizeAxis'); return el?el.value:'any'; }
+function pickRanges(rs,axis){
+  if(!rs.length) return [];
+  if(axis==='length') return [rs[0]];
+  if(axis==='width') return rs.length>1?[rs[1]]:[];
+  return rs;
+}
+function matchSizeQuery(e,q,axis){
   if(!e) return false;
   var rs=parseSizeRanges(e.size); if(!rs.length) return false;
+  var use=pickRanges(rs,axis||sizeAxisVal()); if(!use.length) return false;
   var m=String(q||'').replace(/μm|um|微米/gi,'').trim();
   var mm=m.match(/^(\d+(?:\.\d+)?)\s*[-~到]\s*(\d+(?:\.\d+)?)$/);
-  if(mm){ var lo=+mm[1],hi=+mm[2]; if(lo>hi){var tmp=lo;lo=hi;hi=tmp;} return rs.some(function(r){return !(hi<r[0]||lo>r[1]);}); }
-  if(/^\d+(?:\.\d+)?$/.test(m)){ var v=+m; return rs.some(function(r){return v>=r[0]&&v<=r[1];}); }
+  if(mm){ var lo=+mm[1],hi=+mm[2]; if(lo>hi){var tmp=lo;lo=hi;hi=tmp;} return use.some(function(r){return !(hi<r[0]||lo>r[1]);}); }
+  if(/^\d+(?:\.\d+)?$/.test(m)){ var v=+m; return use.some(function(r){return v>=r[0]&&v<=r[1];}); }
   return false;
 }
 function matchedFields(e,ql){
@@ -315,13 +331,41 @@ function matchedFields(e,ql){
   if(matchSizeQuery(e,ql)) hit.push(FIELD_LABELS.size);
   return hit;
 }
+function getSizeFilters(){
+  function nv(id){var el=document.getElementById(id); if(!el||String(el.value).trim()==='')return NaN; var v=parseFloat(el.value); return isFinite(v)?v:NaN;}
+  return {lenMin:nv('lenMin'),lenMax:nv('lenMax'),widMin:nv('widMin'),widMax:nv('widMax')};
+}
+function sizeFilterError(f){
+  if(isFinite(f.lenMin)&&isFinite(f.lenMax)&&f.lenMin>f.lenMax) return '长度下限不能大于长度上限';
+  if(isFinite(f.widMin)&&isFinite(f.widMax)&&f.widMin>f.widMax) return '宽度下限不能大于宽度上限';
+  return '';
+}
+function matchSizeFilters(e,f){
+  var rs=parseSizeRanges(e.size); if(!rs.length) return false;
+  var lr=rs[0], wr=rs.length>1?rs[1]:null;
+  if(isFinite(f.lenMin)||isFinite(f.lenMax)){
+    if(!lr) return false;
+    var llo=isFinite(f.lenMin)?f.lenMin:-Infinity, lhi=isFinite(f.lenMax)?f.lenMax:Infinity;
+    if(lhi<lr[0]||llo>lr[1]) return false;
+  }
+  if(isFinite(f.widMin)||isFinite(f.widMax)){
+    if(!wr) return false;
+    var wlo=isFinite(f.widMin)?f.widMin:-Infinity, whi=isFinite(f.widMax)?f.widMax:Infinity;
+    if(whi<wr[0]||wlo>wr[1]) return false;
+  }
+  return true;
+}
 
 function filterEggs(){
   var q = document.getElementById('search').value.trim().toLowerCase();
-  currentList = EGGS.filter(function(e){
+  var sf=getSizeFilters(), err=sizeFilterError(sf), hint=document.getElementById('sizeHint');
+  if(hint) hint.textContent=err?('⚠ '+err):((isFinite(sf.lenMin)||isFinite(sf.lenMax)||isFinite(sf.widMin)||isFinite(sf.widMax))?'长宽范围按区间重叠匹配；留空表示不限制该维。':'');
+  var hasRange=isFinite(sf.lenMin)||isFinite(sf.lenMax)||isFinite(sf.widMin)||isFinite(sf.widMax);
+  currentList = err ? [] : EGGS.filter(function(e){
     if(currentCat!=='all' && e.cat!==currentCat) return false;
-    if(!q) return true;
-    return matchedFields(e,q).length>0;
+    if(q && matchedFields(e,q).length===0) return false;
+    if(hasRange && !matchSizeFilters(e,sf)) return false;
+    return true;
   });
   var html = '';
   if(currentList.length===0){ html = '<div class="result-box" style="text-align:center;">未找到匹配的虫卵</div>'; }

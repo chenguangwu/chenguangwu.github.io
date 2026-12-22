@@ -515,7 +515,7 @@ const CASES = [
     "ph": "7.0"
   },
   "expect": [
-    "生育力受损",
+    "低于本页参考阈值；提示进一步评估，不作生育力诊断",
     "死精症(存活率低)"
   ],
   "ref": "总精子数=1.0×5=5×10⁶，总活力=20+15=35% → TMSC=5×0.35=1.75<5×10⁶ → 生育力受损；存活率40%<58% → 死精症"
@@ -1416,7 +1416,7 @@ const CASES = [
   },
   {
     slug: "clinical-lab/semen-analysis",
-    clicks: ["['volume','conc','pr','np','im','morph','vital','ph'].forEach(function(k){var e=document.getElementById(k);if(e)e.value='';});analyze();document.getElementById('__tbProbe').textContent='SEMEN '+((document.getElementById('result').innerHTML.indexOf('请填写全部参数')>=0)?'OK':'BAD');"],
+    clicks: ["['volume','conc','pr','np','im','morph','vital','ph'].forEach(function(k){var e=document.getElementById(k);if(e)e.value='';});analyze();document.getElementById('__tbProbe').textContent='SEMEN '+((document.getElementById('result').innerHTML.indexOf('请填写必要参数')>=0)?'OK':'BAD');"],
     expect: ["SEMEN OK"],
     ref: "L-N39 核销：八项任一空值/越界即整块拦截（`bad` 含 isNaN、<0、PR/NP/IM>100、三者之和>100.5），不再按 0 输出「少精症 + 弱精症」；旧实现 num() 空值返 0 且无守卫。"
   },
@@ -1720,7 +1720,7 @@ const CASES = [
   {
     "slug": "clinical-lab/csf-analysis",
     "clicks": [
-      "document.getElementById('wbc').value='';document.getElementById('protein').value='';analyze();var r=document.getElementById('result');r.innerHTML+=' 拦截='+(r.innerHTML.indexOf('请至少填写白细胞计数与蛋白定量')>=0)+' 有诊断='+(r.innerHTML.indexOf('最可能：')>=0);"
+      "document.getElementById('wbc').value='';document.getElementById('protein').value='';analyze();var r=document.getElementById('result');r.innerHTML+=' 拦截='+(r.innerHTML.indexOf('请填写白细胞计数与蛋白定量两项必填项')>=0)+' 有诊断='+(r.innerHTML.indexOf('最可能：')>=0);"
     ],
     "expect": ["拦截=true 有诊断=false"],
     "ref": "L-N20 关键两项缺失：修复前 wbc/protein 为空被读成 0，仍可能给出分型；现直接提示至少填写两项并清空结果。默认两项有值 ⇒ 提示串不出现。"
@@ -1876,8 +1876,13 @@ const CASES = [
     ref: "第873批：原用例 HCO3 18 与实测 pH 7.40 不符合 Henderson–Hasselbalch，已被一致性检查拦截；改为一致组合 HCO3 34 验证代偿性呼酸分支。"
   },
 { slug:"clinical-lab/tumor-marker-doubling", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/clinical-lab/tumor-marker-doubling.html','utf8');var ok=h.indexOf('清除加快(治疗有效)')<0&&h.indexOf('建议尽快影像学评估')<0&&h.indexOf('极快(高度侵袭)')<0&&h.indexOf('不判断侵袭性、进展、疗效')>=0;document.getElementById('__tbProbe').textContent='TUMBOUND '+(ok?'OK':'BAD');"], expect:["TUMBOUND OK"], ref:"第866批：删除 DT 分段侵袭/进展、治疗有效与尽快就诊等越界解读，仅保留数值计算与专科解释边界。" }
-];
-async function main() {
+,{ slug:"clinical-lab/mic-breakpoint", inputs:{}, clicks:["var chk=__bpMicCheck('1.04');var j=__bpJudge(chk,1,8);document.getElementById('__tbProbe').textContent='MICNORM '+((chk.ok&&chk.val===1&&j.code==='S')?'OK':'BAD val='+chk.val+' code='+j.code);"], expect:["MICNORM OK"], ref:"近似输入 1.04 归一到最接近的 2 倍稀释系列值 1 后再与折点比较，不再按原值 1.04 跨折点判为中介。" }
+,{ slug:"clinical-lab/pcr-ct-interpretation", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/clinical-lab/pcr-ct-interpretation.html','utf8');var a=h.indexOf('__tbv:\\'2\\''),b=h.indexOf('out[e.id]=(v==null?\\'\\':v)'),c=h.indexOf('p&&p.conc!=null&&isFinite(+p.conc)');var ok=a>=0&&b>=0&&c>=0&&h.indexOf('if(v!==\\'\\'&&v!=null) out[e.id]=v')<0;document.getElementById('__tbProbe').textContent='PCRSNAP2 '+(ok?'OK':'BAD');"], expect:["PCRSNAP2 OK"], ref:"PCR 快照写入版本号与全部非按钮控件（含空值），标准品数组归一化保存/恢复 null 为 NaN，避免截断与空值污染。" }
+,{ slug:"clinical-lab/parasite-egg-id", inputs:{}, clicks:["document.getElementById('lenMin').value='62';document.getElementById('lenMax').value='75';document.getElementById('widMin').value='35';document.getElementById('widMax').value='50';filterEggs();var t=document.getElementById('eggList').innerHTML;document.getElementById('__tbProbe').textContent='PARASIZE '+((t.indexOf('蛔虫')>=0)?'OK':'BAD '+t.slice(0,40));"], expect:["PARASIZE OK"], ref:"新增长度/宽度范围独立筛选（区间重叠即命中），62-75 × 35-50 命中蛔虫受精卵尺寸条目。" }
+,{ slug:"clinical-lab/semen-analysis", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/clinical-lab/semen-analysis.html','utf8');var ok=h.indexOf('noSpermEarly')>=0&&h.indexOf('按不适用处理')>=0&&h.indexOf('无精子症需离心沉淀复检')>=0;document.getElementById('__tbProbe').textContent='SEMNOSUB '+(ok?'OK':'BAD');"], expect:["SEMNOSUB OK"], ref:"浓度为 0 时允许活力/形态/存活率留空并按不适用处理，不再因无法测定的亚群字段拒绝判读。" }
+,{ slug:"clinical-lab/csf-analysis", inputs:{}, clicks:["document.getElementById('appearance').value='clear';document.getElementById('wbc').value='10';document.getElementById('protein').value='';analyze();var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='CSFREQ '+((r.indexOf('两项必填项')>=0&&r.indexOf('鉴别结果')<0)?'OK':'BAD');"], expect:["CSFREQ OK"], ref:"白细胞与蛋白为两项必填；仅填其中一项时按必填规则拦截，提示与规则一致，不输出分型。" }
+,{ slug:"clinical-lab/thyroid-function-model", inputs:{ tsh:"8", ft3:"5", ft4:"16", tshHi:"10" }, clicks:["analyze();"], expect:["0.27–10 mIU/L"], ref:"允许按报告单录入参考区间上限 10，区间说明与标尺使用录入值而非固定 4.2。" }
+];async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   let pass = 0; const fails = [];

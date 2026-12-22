@@ -584,7 +584,8 @@ document.addEventListener('DOMContentLoaded',function(){
 
 var __pcr_ct_interpretation_last=0,__pcr_ct_interpretation_skip=false;
 function __pcr_ct_interpretationSnap(){
-    var out={}; try{out.__stdJson=JSON.stringify(stdPoints);}catch(e){}
+    var out={__tbv:'2'};
+    try{out.__stdJson=JSON.stringify(stdPoints.map(function(p){return {conc:(p&&isFinite(p.conc)&&p.conc>0)?p.conc:null,ct:(p&&isFinite(p.ct)&&p.ct>0)?p.ct:null};}));}catch(e){}
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){
         var e=els[i];
@@ -592,7 +593,8 @@ function __pcr_ct_interpretationSnap(){
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+        // 所有非按钮控件均写入快照（含空值），回放时才能区分「当时为空」与「未记录」
+        out[e.id]=(v==null?'':v);
     }
     return out;
 }
@@ -647,7 +649,7 @@ function __pcr_ct_interpretationRender(keys,rk,en){
             __pcr_ct_interpretation_skip=true;
             try{
             var __hasStd=!!rec.__stdJson;
-            if(__hasStd){try{var __sp=JSON.parse(rec.__stdJson); if(Array.isArray(__sp)&&__sp.length){stdPoints=__sp;}else{__hasStd=false;}}catch(eSP){__hasStd=false;}}
+            if(__hasStd){try{var __sp=JSON.parse(rec.__stdJson); if(Array.isArray(__sp)&&__sp.length){stdPoints=__sp.map(function(p){return {conc:(p&&p.conc!=null&&isFinite(+p.conc)&&+p.conc>0)?+p.conc:NaN,ct:(p&&p.ct!=null&&isFinite(+p.ct)&&+p.ct>0)?+p.ct:NaN};});}else{__hasStd=false;}}catch(eSP){__hasStd=false;}}
             if(!__hasStd){
                 // 旧记录未结构化保存标准品测点：清空当前测点值，避免用当前其他测点重算旧记录；行数无法还原，标注不可完整恢复定量。
                 stdPoints=stdPoints.map(function(){return {conc:NaN,ct:NaN};});
@@ -662,7 +664,7 @@ function __pcr_ct_interpretationRender(keys,rk,en){
                 if(__ct==='checkbox'||__ct==='radio'){__ce.checked=false;}else{__ce.value='';}
             }
             for(var k in rec){
-                if(k===rk||k==='__tbScore'||k==='__stdJson') continue;
+                if(k===rk||k==='__tbScore'||k==='__stdJson'||k==='__tbv') continue;
                 var e=document.getElementById(k);
                 if(!e) continue;
                 var t=(e.type||'').toLowerCase();
