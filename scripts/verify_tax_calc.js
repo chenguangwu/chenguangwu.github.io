@@ -838,6 +838,9 @@ const CASES = [
   ,{ slug: "tax/specific-duty", inputs: { q: "250", u: "8", period: "year" },
     expect: ["2000.00 本期税额 T (元) 0.200000 税额 (万元) 166.67 按年输入的简单月均（T÷12） (元) 2000.00 年税额（按年输入的合计） (元)"],
     ref: "按年输入：本期税额 T=250×8=2000，简单月均=T÷12=166.67，年税额=2000；不再把同一 T 同时当月额和年额（默认按月输入则月均=2000、年化=24000）。" }
+  ,{ slug: "tax/specific-duty", inputs: { q: "0", u: "5", period: "year" },
+    expect: ["0.00 本期税额 T (元)", "— 单位税额与数量之比"],
+    ref: "数量为 0 合法（税额 0），单位税额/数量无定义显示 —，不以 q||1e-9 生成 5e9 伪单位比。" }
   ,{ slug: "tax/specific-duty", inputs: { q: "100", u: "5", period: "year" },
     clicks: ["var recs=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){recs.push('export');},diffBox:function(){}},history:{record:function(r){recs.push(r);},mount:function(){},last:function(){return recs.length?recs[recs.length-1]:null;},list:function(){return recs;}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};calcTool();var rec=recs.length?recs[recs.length-1]:null;var n1=recs.length;var ok1=rec&&rec.period==='year'&&window.__specific_dutyValid===true;document.getElementById('specific_dutyTable').innerHTML='STALE';document.getElementById('spdChart').innerHTML='STALE';document.getElementById('q').value='-1';calcTool();__specific_dutyExport();var r=String(document.getElementById('result').innerHTML);var ok2=window.__specific_dutyValid===false&&document.getElementById('specific_dutyTable').innerHTML===''&&document.getElementById('spdChart').innerHTML===''&&recs.length===n1&&r.indexOf('须为非负有限数值')>=0;document.getElementById('__tbProbe').textContent='SDINV '+((ok1&&ok2)?'OK':'BAD '+JSON.stringify(rec)+' n='+recs.length+'/'+n1+' r='+r.slice(0,60));"],
     expect: ["SDINV OK"],
@@ -850,6 +853,9 @@ const CASES = [
   ,{ slug: "tax/social-security-tax", inputs: { b: "0", r: "0.18" },
     expect: ["0.00 社保费（单方估算） T (元) 0.00 基数 + 所填缴费（单方估算，非完整用工成本） (元)"],
     ref: "缴费基数 0 为合法边界：单方估算缴费 0.00，基数加所填缴费 0.00；结果标签明确为单方估算而非完整用工总成本，不得把 0 当空值。" }
+  ,{ slug: "tax/social-security-tax", inputs: { b: "0", r: "0.18" },
+    expect: ["18.00 社保费率 (%)"],
+    ref: "缴费基数 0：费率仍等于输入费率 18.00%，不再用 T/(b||1e-9) 生成 0.00% 或 1.8e12 伪费率。" }
 
   ,{ slug: "tax/vat-output", inputs: { s: "10000", r: "1.5" },
     clicks: ["var recs=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){recs.push('export');},diffBox:function(){}},history:{record:function(r){recs.push(r);},mount:function(){},last:function(){return recs.length?recs[recs.length-1]:null;},list:function(){return recs;}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};document.getElementById('vat_outputTable').innerHTML='STALE';document.getElementById('voChart').innerHTML='STALE';calcTool();__vat_outputExtras();__voChart();__vat_outputExport();var r=String(document.getElementById('result').innerHTML);var ok=window.__vat_outputValid===false&&document.getElementById('vat_outputTable').innerHTML===''&&document.getElementById('voChart').innerHTML===''&&recs.length===0&&r.indexOf('税率 r 须在 0–1 之间')>=0;document.getElementById('__tbProbe').textContent='VATINV '+(ok?'OK':'BAD '+recs.length+' '+r.slice(0,80));"],
