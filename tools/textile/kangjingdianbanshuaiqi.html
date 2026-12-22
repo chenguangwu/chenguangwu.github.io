@@ -149,6 +149,7 @@
       <div><label for="v0">初始电压 V₀ (V)</label><input type="number" id="v0" value="1000" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="初始电压" placeholder="如 1000"></div>
       <div><label for="vt">衰减后电压 Vt (V)</label><input type="number" id="vt" value="500" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="衰减后电压" placeholder="如 500"></div>
       <div><label for="t">衰减时间 t (s)</label><input type="number" id="t" value="2" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="衰减时间" placeholder="如 2"></div>
+<div><label for="tHalfActual">实测/多时点拟合半衰期 (s，可选)</label><input type="number" id="tHalfActual" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="实测半衰期" placeholder="留空则按单点推算"></div>
     </div>
     <div class="toolbar">
       <div id="kangjingdianbanshuaiqiPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__kangjingdianbanshuaiqiExport()">导出明细 CSV</button>
@@ -228,12 +229,16 @@ function calc(){
   if(v0<=0||vt<=0||t<=0){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">所有参数须大于 0</p>';return;}
   if(vt>=v0){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">衰减后电压须小于初始电压</p>';return;}
   var ratio=v0/vt;
-  var halfLife=t*Math.LN2/Math.log(ratio);
+  var actualRaw=document.getElementById('tHalfActual').value.trim();
+  var actualHalf=actualRaw===''?null:Number(actualRaw);
+  if(actualRaw!==''&&(!isFinite(actualHalf)||actualHalf<=0)){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">实测半衰期须为大于 0 的数值（留空则按单点推算）</p>';return;}
+  var halfLife=actualHalf!==null?actualHalf:t*Math.LN2/Math.log(ratio);
+  var halfSrc=actualHalf!==null?'实测/多时点拟合输入':'单点两时点指数衰减推算';
   var decayRate=(v0-vt)/v0*100;
   var g=gradeHalf(halfLife);
   var remainAtHalf=halfLife<v0?v0/2:0;
-  lastResult='静电半衰期 = '+halfLife.toFixed(3)+' s\n衰减率 = '+decayRate.toFixed(2)+'%\n电压比 V₀/Vt = '+ratio.toFixed(3)+'\n半衰期参考档 = '+g.t;
-  window._lastData={halfLife:halfLife,decayRate:decayRate,ratio:ratio,gradeEn:gradeHalfEn(halfLife),v0:v0,vt:vt,t:t};
+  lastResult='静电半衰期 = '+halfLife.toFixed(3)+' s（'+halfSrc+'）\n衰减率 = '+decayRate.toFixed(2)+'%\n电压比 V₀/Vt = '+ratio.toFixed(3)+'\n半衰期参考档 = '+g.t;
+  window._lastData={halfLife:halfLife,decayRate:decayRate,ratio:ratio,halfSrc:halfSrc,gradeEn:gradeHalfEn(halfLife),v0:v0,vt:vt,t:t,actualHalf:actualHalf};
   const __g4='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+halfLife.toFixed(3)+' s</div><div class="label">静电半衰期</div></div>'+
     '<div class="data-card"><div class="num">'+decayRate.toFixed(1)+'%</div><div class="label">衰减率</div></div>'+
@@ -241,7 +246,7 @@ function calc(){
     '</div>'+
     '<div class="progress-bar" style="margin-top:10px;"><div class="progress-fill" style="width:'+Math.min(100,Math.max(5,100-halfLife*5))+'%;"></div></div>'+
     '<p style="margin-top:8px;">半衰期参考档：<span class="grade-tag '+g.c+'">'+g.t+'</span></p>'+
-    '<p style="font-size:13px;color:var(--text-light);margin-top:6px;">初始电压 <strong>'+v0.toFixed(0)+'V</strong>'+(__pgEn()?', after '+t.toFixed(1)+' s decaying to <strong>':'，'+t.toFixed(1)+'s 后衰减至 <strong>')+vt.toFixed(0)+'V</strong>（衰减 '+decayRate.toFixed(1)+'%），半衰期 <strong>'+halfLife.toFixed(2)+'s</strong>。该值由两个时点电压按指数衰减假设推算，仅供参考；正式抗静电性能须按选定标准在规定温湿度与试样条件下测试，本结果不构成合格判定或防护结论。</p>';document.getElementById('res').innerHTML=__g4;
+    '<p style="font-size:13px;color:var(--text-light);margin-top:6px;">初始电压 <strong>'+v0.toFixed(0)+'V</strong>'+(__pgEn()?', after '+t.toFixed(1)+' s decaying to <strong>':'，'+t.toFixed(1)+'s 后衰减至 <strong>')+vt.toFixed(0)+'V</strong>（衰减 '+decayRate.toFixed(1)+'%），半衰期 <strong>'+halfLife.toFixed(2)+'s</strong>（'+halfSrc+'）。'+(actualHalf===null?'该值由两个时点电压按指数衰减假设推算，仅供参考；':'已采用录入的实测/多时点拟合半衰期；')+'正式抗静电性能须按选定标准在规定温湿度与试样条件下测试，本结果不构成合格判定或防护结论。</p>';document.getElementById('res').innerHTML=__g4;
   var data={v0:v0,vt:vt,t:t};
   saveHistory('半衰期 '+halfLife.toFixed(2)+'s / '+g.t,data);
 }
