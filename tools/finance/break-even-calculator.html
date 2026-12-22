@@ -382,7 +382,8 @@ function validateParams(p, allowLoss){
     var value = document.getElementById(ids[i]).value;
     if(String(value).trim() === '' || !isFinite(+value)) return '请填写有效的数值参数。';
   }
-  if(!allowLoss && p.price - p.vc <= 0) return '单位边际贡献 ≤ 0（单价不高于单位变动成本），不存在盈亏平衡点，请调整价格或成本。';
+  var cm = p.price - p.vc;
+  if(!allowLoss && (cm < 0 || (cm === 0 && p.fc > 0))) return '单位边际贡献 ' + (cm < 0 ? '小于 0（单价低于单位变动成本）' : '等于 0 且固定成本大于 0') + '，不存在盈亏平衡点，请调整价格或成本。';
   return '';
 }
 function setParamError(id, err){
@@ -398,7 +399,7 @@ function calcBEP(fc, price, vc){
   var cm = price - vc;
   if(cm === 0){
     // 单位边际贡献为 0：固定成本也为 0 时利润恒为 0，任意销量均保本（保本量 0）；固定成本 >0 时无保本点。
-    if(fc === 0) return {qty: 0, revenue: 0, cm: cm, cmRatio: 0};
+    if(fc === 0) return {qty: 0, revenue: 0, cm: cm, cmRatio: 0, allBreakEven: true};
     return {qty: Infinity, revenue: Infinity, cm: cm, cmRatio: price > 0 ? cm / price * 100 : 0};
   }
   if(cm < 0) return {qty: Infinity, revenue: Infinity, cm: cm, cmRatio: price > 0 ? cm / price * 100 : 0};
@@ -439,7 +440,7 @@ function calc(){
   var operatingLeverage = profit !== 0 ? (bep.cm * p.qty) / profit : NaN;
   
   var statHtml = '';
-  statHtml += '<div class="stat-card"><div class="val">' + (isFinite(bep.qty) ? Math.ceil(bep.qty) : '-') + '</div><div class="lbl">盈亏平衡销量(件)</div></div>';
+  statHtml += '<div class="stat-card"><div class="val">' + (bep.allBreakEven ? '全程持平' : (isFinite(bep.qty) ? Math.ceil(bep.qty) : '-')) + '</div><div class="lbl">盈亏平衡销量(件)</div></div>';
   // 销量按件向上取整，收入必须同步采用取整后的整数件口径，否则「4 件」与「=3.33 件 × 单价」的收入互相矛盾。
   var integerQty = isFinite(bep.qty) ? Math.ceil(bep.qty) : NaN;
   var integerRevenue = isFinite(integerQty) ? integerQty * p.price : NaN;
@@ -462,7 +463,9 @@ function calc(){
   html += '<p>' + (__beEn ? 'Income tax (' : '所得税（') + p.taxRate + '%)' + (__beEn ? ': ' : '：') + ToolBox.formatNumber(tax, 2) + (__beEn ? ' CNY' : ' 元') + '</p>';
   html += '<p style="font-size:16px;">' + (__beEn ? 'Net profit: ' : '净利润：') + '<strong style="color:' + (netProfit >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + ToolBox.formatNumber(netProfit, 2) + '</strong> ' + (__beEn ? 'CNY' : '元') + '</p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">';
-  if (isFinite(bep.qty)) {
+  if (bep.allBreakEven) {
+    html += '<p><strong>全程持平：</strong>固定成本为 0 且单位边际贡献为 0，任意销量下利润恒为 0，不存在唯一保本点，也不属于“无法保本”。</p>';
+  } else if (isFinite(bep.qty)) {
     html += __beEn
       ? '<p>Break-even basis: continuous break-even volume ' + ToolBox.formatNumber(bep.qty, 2) + ' units, revenue ' + ToolBox.formatNumber(bep.revenue, 0) + ' CNY; if only whole units can be delivered, you must sell at least ' + integerQty + ' units for ' + ToolBox.formatNumber(integerRevenue, 0) + ' CNY (gap ' + ToolBox.formatNumber(integerRevenue - bep.revenue, 0) + ' CNY). The margin of safety below uses the continuous basis.</p>'
       : '<p>保本口径：连续计算保本销量 ' + ToolBox.formatNumber(bep.qty, 2) + ' 件、对应收入 ' + ToolBox.formatNumber(bep.revenue, 0) + ' 元；销量只能按整件交付时，最低需卖 ' + integerQty + ' 件、收入 ' + ToolBox.formatNumber(integerRevenue, 0) + ' 元（差 ' + ToolBox.formatNumber(integerRevenue - bep.revenue, 0) + ' 元）。下方安全边际量按连续口径计算。</p>';
@@ -770,7 +773,7 @@ function renderScenarios(){
     html += '<span>' + (__scEn ? 'Price: ' : '售价: ') + s.price + '</span>';
     html += '<span>' + (__scEn ? 'Unit variable cost: ' : '单位变动: ') + s.vc + '</span>';
     html += '<span>' + (__scEn ? 'Volume: ' : '销量: ') + ToolBox.formatNumber(s.qty, 0) + '</span>';
-    html += '<span>' + (__scEn ? 'Break-even volume: ' : 'BEP销量: ') + (isFinite(bep.qty) ? Math.ceil(bep.qty) : '-') + '</span>';
+    html += '<span>' + (__scEn ? 'Break-even volume: ' : 'BEP销量: ') + (bep.allBreakEven ? (__scEn ? 'Break-even at every volume' : '全程持平') : (isFinite(bep.qty) ? Math.ceil(bep.qty) : '-')) + '</span>';
     html += '<span>' + (__scEn ? 'Profit: ' : '利润: ') + '<span style="color:' + (profit >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + ToolBox.formatNumber(profit, 0) + '</span></span>';
     html += '</div></div>';
   });
@@ -794,15 +797,15 @@ function updateScenarioCompare(){
   rows.push(['边际贡献率'].concat(scenarios.map(function(s){ return s.price > 0 ? ((s.price - s.vc) / s.price * 100).toFixed(2) + '%' : '-'; })));
   rows.push(['盈亏平衡销量(件,向上取整)'].concat(scenarios.map(function(s){
     var bep = calcBEP(s.fc, s.price, s.vc);
-    return isFinite(bep.qty) ? Math.ceil(bep.qty) : '-';
+    return bep.allBreakEven ? '全程持平' : (isFinite(bep.qty) ? Math.ceil(bep.qty) : '-');
   })));
   rows.push(['理论保本收入(连续口径,元)'].concat(scenarios.map(function(s){
     var bep = calcBEP(s.fc, s.price, s.vc);
-    return isFinite(bep.revenue) ? ToolBox.formatNumber(bep.revenue, 0) : '-';
+    return bep.allBreakEven ? '全程持平' : (isFinite(bep.revenue) ? ToolBox.formatNumber(bep.revenue, 0) : '-');
   })));
   rows.push(['最低整数件保本收入(元)'].concat(scenarios.map(function(s){
     var bep = calcBEP(s.fc, s.price, s.vc);
-    if(!isFinite(bep.qty)) return '-';
+    if(bep.allBreakEven || !isFinite(bep.qty)) return bep.allBreakEven ? '全程持平' : '-';
     var integerQty = Math.ceil(bep.qty);
     return ToolBox.formatNumber(integerQty * s.price, 0);
   })));
@@ -818,7 +821,7 @@ function updateScenarioCompare(){
     // 与主结果同口径：销量为 0 时比率没有分母（不可定义）；单位边际贡献 ≤0 无有限保本点（-）；
     // 其余沿用带符号比率，亏损场景为负值，不再截成 0%。
     if(s.qty <= 0) return '不可定义';
-    if(!isFinite(bep.qty)) return '-';
+    if(bep.allBreakEven || !isFinite(bep.qty)) return bep.allBreakEven ? '全程持平' : '-';
     var ratio = (s.qty - bep.qty) / s.qty * 100;
     return ratio.toFixed(2) + '%';
   })));

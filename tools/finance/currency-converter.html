@@ -772,7 +772,7 @@ function calc(){
     return;
   }
   var mi = __ccManualInfo();
-  if (mi.active && !mi.valid){
+  if (fromCurrency !== toCurrency && mi.active && !mi.valid){
     document.getElementById('toAmount').value='';
     document.getElementById('resultDisplay').innerHTML='<div class="empty-history" style="color:var(--danger)">' + __ccManualError() + '</div>';
     return;
@@ -971,7 +971,7 @@ function copyResult(){
   }
   // 手动汇率校验与单笔计算同一路径：无效时不回退内置表、不写入剪贴板。
   var mi = __ccManualInfo();
-  if(mi.active && !mi.valid){ ToolBox.showToast(__ccManualError(), 'error'); return; }
+  if(fromCurrency !== toCurrency && mi.active && !mi.valid){ ToolBox.showToast(__ccManualError(), 'error'); return; }
   var result = convert(amt, fromCurrency, toCurrency);
   var rate = convert(1, fromCurrency, toCurrency);
   if(!isFinite(result) || !isFinite(rate)){
@@ -982,7 +982,7 @@ function copyResult(){
   var toC = getCurrency(toCurrency);
   var text = ToolBox.formatNumber(amt, 2) + ' ' + fromC.flag + ' ' + fromC.code + ' ' + __ccName(fromC) + ' = ' + ToolBox.formatNumber(result, 4) + ' ' + toC.flag + ' ' + toC.code + ' ' + __ccName(toC) + '\n';
   text += (en ? 'Rate: ' : '汇率：') + '1 ' + fromC.code + ' = ' + rate.toFixed(4) + ' ' + toC.code;
-  text += ' · ' + (en ? 'Rate source: ' : '汇率来源：') + (mi.active ? (en ? 'Manual (your input)' : '手动汇率（你填写）') : (en ? 'Built-in reference (static, not live)' : '内置参考值（静态，非实时）'));
+  text += ' · ' + (en ? 'Rate source: ' : '汇率来源：') + (fromCurrency === toCurrency ? (en ? 'Same currency, effective rate is exactly 1' : '同币种换算，有效汇率恒为 1') : (mi.active ? (en ? 'Manual (your input)' : '手动汇率（你填写）') : (en ? 'Built-in reference (static, not live)' : '内置参考值（静态，非实时）')));
   ToolBox.copyText(text, i18nText());
 }
 
@@ -1014,12 +1014,13 @@ function __ccBuildBatchSnapshot(){
   var lines = parsed.lines;
   if(!lines.length) return {empty:true,lines:[],rows:[],errors:[],from:batchFromCurrency,to:batchToCurrency};
   var mi = __ccManualInfo();
-  if (mi.active && !mi.valid) return {invalid:true,error:__ccManualError(),lines:lines,rows:[],errors:parsed.errors,from:batchFromCurrency,to:batchToCurrency};
+  var samePair = batchFromCurrency === batchToCurrency;
+  if (!samePair && mi.active && !mi.valid) return {invalid:true,error:__ccManualError(),lines:lines,rows:[],errors:parsed.errors,from:batchFromCurrency,to:batchToCurrency};
   // 手动汇率对单笔币种对的正向与逆向都生效：正向按 m、逆向按倒数 1/m；
   // 批量币种对与单笔同向或反向匹配时，批量实际都采用手动汇率（而非内置表）。
   var fwdMatch = batchFromCurrency===fromCurrency && batchToCurrency===toCurrency;
   var revMatch = batchFromCurrency===toCurrency && batchToCurrency===fromCurrency;
-  var manualForBatch = mi.active && mi.valid && (fwdMatch || revMatch);
+  var manualForBatch = !samePair && mi.active && mi.valid && (fwdMatch || revMatch);
   var fromC = getCurrency(batchFromCurrency), toC = getCurrency(batchToCurrency);
   var rows = parsed.rows.map(function(amt){
     var result = amt === null ? null : convert(amt, batchFromCurrency, batchToCurrency);
@@ -1029,7 +1030,7 @@ function __ccBuildBatchSnapshot(){
   return {
     empty:false, lines:lines, rows:rows, errors:parsed.errors,
     from:batchFromCurrency, to:batchToCurrency, fromC:fromC, toC:toC,
-    source:manualForBatch?'manual':'builtin', manualRate:manualForBatch?mi.value:null,
+    source:samePair?'same':(manualForBatch?'manual':'builtin'), manualRate:manualForBatch?mi.value:null,
     manualRateUsed:manualRateUsed, manualDirection:manualForBatch?(fwdMatch?'forward':'reverse'):null
   };
 }
@@ -1041,7 +1042,9 @@ function calcBatch(){
   if(snap.invalid){ host.innerHTML='<div class="empty-history" style="color:var(--danger)">' + snap.error + '</div>'; return; }
   var en=__ccIsEn();
   var sourceText;
-  if(snap.source==='manual'){
+  if(snap.source==='same'){
+    sourceText=en?'Same currency conversion; effective rate is exactly 1':'同币种换算，有效汇率恒为 1';}
+  else if(snap.source==='manual'){
     if(snap.manualDirection==='reverse'){
       sourceText=en?'Manual rate (reverse pair; converted by reciprocal 1/m)':'手动汇率（逆向币种对，按倒数 1/m 换算）';
     }else{
@@ -1083,7 +1086,7 @@ function exportBatchCSV(){
   snap.rows.forEach(function(row, i){
     csv += (i+1) + ',' + row.amount + ',' + (isFinite(row.result)?row.result.toFixed(4):'') + '\n';
   });
-  csv += '# ' + (en?'Rate source: ':'汇率来源：') + (snap.source==='manual'?(en?'manual rate':'手动汇率'):(en?'built-in static reference (2025-07)':'内置静态参考值（2025-07）')) + (snap.source==='manual' ? ('；' + (en?'effective rate ':'有效汇率 ') + Number(snap.manualRateUsed).toPrecision(12)) : '') + '\n';
+  csv += '# ' + (en?'Rate source: ':'汇率来源：') + (snap.source==='same'?(en?'same currency, effective rate 1':'同币种换算，有效汇率 1'):(snap.source==='manual'?(en?'manual rate':'手动汇率'):(en?'built-in static reference (2025-07)':'内置静态参考值（2025-07）'))) + (snap.source==='manual' ? ('；' + (en?'effective rate ':'有效汇率 ') + Number(snap.manualRateUsed).toPrecision(12)) : '') + '\n';
   ToolBox.downloadText((en?'currency_conversion_':'货币换算_') + snap.from + '_' + snap.to + '_' + Date.now() + '.csv', csv, 'text/csv');
   ToolBox.showToast(i18nText('toast.msg005'));
 }
@@ -1100,7 +1103,7 @@ function copyBatchResult(){
   snap.rows.forEach(function(row, i){
     text += (i+1) + '\t' + row.amount + '\t' + (isFinite(row.result)?row.result.toFixed(4):'') + '\n';
   });
-  text += (en?'Rate source: ':'汇率来源：') + (snap.source==='manual'?(en?'manual rate':'手动汇率'):(en?'built-in static reference (2025-07)':'内置静态参考值（2025-07）')) + (snap.source==='manual' ? ('；' + (en?'effective rate ':'有效汇率 ') + Number(snap.manualRateUsed).toPrecision(12)) : '') + '\n';
+  text += (en?'Rate source: ':'汇率来源：') + (snap.source==='same'?(en?'same currency, effective rate 1':'同币种换算，有效汇率 1'):(snap.source==='manual'?(en?'manual rate':'手动汇率'):(en?'built-in static reference (2025-07)':'内置静态参考值（2025-07）'))) + (snap.source==='manual' ? ('；' + (en?'effective rate ':'有效汇率 ') + Number(snap.manualRateUsed).toPrecision(12)) : '') + '\n';
   ToolBox.copyText(text, i18nText());
 }
 
