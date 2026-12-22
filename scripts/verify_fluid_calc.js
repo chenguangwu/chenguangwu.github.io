@@ -532,7 +532,23 @@ ref: "入口与喉部面积相等时缩颈段不存在，分母 1-(A2/A1)^2=0 �
   { slug: "fluid/capillary-rise",
     clicks: ["document.getElementById('gamma').value='';calcTool();var s=__carSweep();var c=document.getElementById('carChart').innerHTML;var ok=s===null&&c==='';document.getElementById('__tbProbe').textContent='CAREMPTY '+(ok?'OK':'BAD '+JSON.stringify(s));"],
     expect: ["CAREMPTY OK"],
-    ref: "空表面张力 γ 时主结果提示必填，扫描绘图也必须停止：旧 __carSweep 只读 num() 得 0，仍绘全零曲线；现校验原始输入有限性，返回 null 并清空 carChart。" }
+    ref: "空表面张力 γ 时主结果提示必填，扫描绘图也必须停止：旧 __carSweep 只读 num() 得 0，仍绘全零曲线；现校验原始输入有限性，返回 null 并清空 carChart。" },
+  { slug: "fluid/pressure-drop-darcy",
+    clicks: ["var __ln=0;TBKit={util:{isEn:function(){return false;}},chart:{line:function(sel){__ln++;var e=typeof sel==='string'?document.getElementById(sel.replace('#','')):sel;if(e)e.innerHTML='DRAWN';}},matrix:{table:function(){}},history:{record:function(){},list:function(){return [];},mount:function(){}},preset:{bar:function(){}}};var c=document.getElementById('pddChart');document.getElementById('v').value='-1';c.innerHTML='OLD';calcTool();var bad=__ln===0&&c.innerHTML==='';document.getElementById('v').value='2';calcTool();var ok=bad&&__ln===1&&c.innerHTML==='DRAWN';document.getElementById('__tbProbe').textContent='PDDCHART '+(ok?'OK':'BAD ln='+__ln+' html='+c.innerHTML);"],
+    expect: ["PDDCHART OK"],
+    ref: "负流速非法态清图后不得被外层图表包装器重绘；恢复有效流速后按 1 次调用重绘。f/L=0 属合法边界不再与扫描守卫冲突。" },
+  { slug: "fluid/orifice-discharge",
+    clicks: ["var __ln=0;TBKit={util:{isEn:function(){return false;}},chart:{line:function(sel){__ln++;var e=typeof sel==='string'?document.getElementById(sel.replace('#','')):sel;if(e)e.innerHTML='DRAWN';}},matrix:{table:function(){}},history:{record:function(){},list:function(){return [];},mount:function(){}},preset:{bar:function(){}}};var c=document.getElementById('ordChart');document.getElementById('dp').value='-1';c.innerHTML='OLD';calcTool();var bad=__ln===0&&c.innerHTML==='';document.getElementById('dp').value='5000';calcTool();var ok=bad&&__ln===2;document.getElementById('__tbProbe').textContent='ORDCHART '+(ok?'OK':'BAD ln='+__ln+' bad='+bad+' html='+c.innerHTML);"],
+    expect: ["ORDCHART OK"],
+    ref: "负压差非法态不得重绘流量/流速双图；恢复有效压差后双图各绘制 1 次。" },
+  { slug: "fluid/pitot-velocity",
+    clicks: ["var __ln=0;TBKit={util:{isEn:function(){return false;}},chart:{line:function(sel){__ln++;var e=typeof sel==='string'?document.getElementById(sel.replace('#','')):sel;if(e)e.innerHTML='DRAWN';}},matrix:{table:function(){}},history:{record:function(){},list:function(){return [];},mount:function(){}},preset:{bar:function(){}}};var c=document.getElementById('ptvChart');document.getElementById('dP').value='-1';c.innerHTML='OLD';calcTool();var bad=__ln===0&&c.innerHTML==='';document.getElementById('dP').value='500';calcTool();var ok=bad&&__ln===2;document.getElementById('__tbProbe').textContent='PTVCHART '+(ok?'OK':'BAD ln='+__ln+' bad='+bad+' html='+c.innerHTML);"],
+    expect: ["PTVCHART OK"],
+    ref: "负动压差非法态清图后不得重绘双图；恢复有效动压差后双图各绘制 1 次。" },
+  { slug: "fluid/minor-loss-head",
+    clicks: ["var __ln=0;TBKit={util:{isEn:function(){return false;}},chart:{line:function(sel){__ln++;var e=typeof sel==='string'?document.getElementById(sel.replace('#','')):sel;if(e)e.innerHTML='DRAWN';}},matrix:{table:function(){}},history:{record:function(){},list:function(){return [];},mount:function(){}},preset:{bar:function(){}}};var c=document.getElementById('mlhChart');document.getElementById('v').value='-1';c.innerHTML='OLD';calcTool();var bad=__ln===0&&c.innerHTML==='';document.getElementById('v').value='2';calcTool();var ok=bad&&__ln===1&&c.innerHTML==='DRAWN';document.getElementById('__tbProbe').textContent='MLHCHART '+(ok?'OK':'BAD ln='+__ln+' html='+c.innerHTML);"],
+    expect: ["MLHCHART OK"],
+    ref: "负流速非法态不得重绘局部水头损失图；恢复有效流速后重绘 1 次。" }
 
 ];
 
