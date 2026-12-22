@@ -243,9 +243,19 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 /* TOOLBOX-REQ-GUARD */function __tbReq(ids,names){for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var v=el?el.value:'';if(v===''||v==null||!isFinite(parseFloat(v))){ToolBox.setResult('result','<p class="tip-error">请填写「'+names[i]+'」后再计算。</p>');return false;}}return true;}
+function __iitValidate(i,rPct){
+  if(!isFinite(i)||i<=0) return '利息金额须为正数（> 0），不能为 0 或负数。';
+  if(!isFinite(rPct)||rPct<0||rPct>100) return '利息税率须在 0%–100% 之间。';
+  return '';
+}
+function __iitClear(){
+  ['interest_income_taxTable','interest_income_taxDiff','iitChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function calcTool(){
-   if(!__tbReq(['interest','r'],['利息金额','税率']))return;
-            const i = num('interest'), r = num('r') / 100;
+   if(!__tbReq(['interest','r'],['利息金额','税率'])){__iitClear();return;}
+            const i = num('interest'), rPct = num('r'), r = rPct / 100;
+            var __rv = __iitValidate(i, rPct);
+            if(__rv){__iitClear();ToolBox.setResult('result','<p class="tip-error">⚠ '+__rv+'</p>');return;}
             const __g1=dataGrid([
                 [(i * r).toFixed(2), '利息所得税'],
                 [(i * (1 - r)).toFixed(2), '税后利息'],
@@ -262,8 +272,8 @@ function __interest_income_taxNum(id){var e=document.getElementById(id);var v=e?
 function __interest_income_taxExtras(){
     function __interest_income_taxRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var i = num('interest'), r = num('r') / 100;
-    if (!isFinite(__interest_income_taxNum('interest')) || !isFinite(__interest_income_taxNum('r'))) return;
+    var i = num('interest'), rPct = num('r'), r = rPct / 100;
+    if (!isFinite(__interest_income_taxNum('interest')) || !isFinite(__interest_income_taxNum('r')) || __iitValidate(i, rPct)) { __iitClear(); return; }
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#interest_income_taxTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -281,6 +291,7 @@ function __interest_income_taxExtras(){
 }
 function __interest_income_taxExport(){
     if (typeof TBKit === 'undefined') return;
+    if (__iitValidate(num('interest'), num('r'))) return;
     try { TBKit.util.exportTable('#interest_income_taxTable','interest-income-tax.csv'); } catch(e){}
 }
 function __interest_income_taxPresets(){
@@ -339,8 +350,8 @@ else document.addEventListener('DOMContentLoaded', __interest_income_taxBoot);
 </section>
 <script>
 function __iitSweep(){
-  var i0=num('interest'), r=num('r')/100;
-  if(!isFinite(i0)||!isFinite(r)||i0<=0||r<0)return null;
+  var i0=num('interest'), rPct=num('r'), r=rPct/100;
+  if(!isFinite(__interest_income_taxNum('interest'))||!isFinite(__interest_income_taxNum('r'))||__iitValidate(i0,rPct))return null;
   var labels=[],dT=[],dA=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var k=0;k<mults.length;k++){
@@ -353,7 +364,8 @@ function __iitSweep(){
 }
 function __iitChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__iitSweep(); if(!s)return;
+  var c=document.getElementById('iitChart');
+  var s=__iitSweep(); if(!s){if(c)c.innerHTML='';return;}
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   TBKit.chart.line('#iitChart',{title:en?'Interest Income Tax vs Interest (tax=i x r)':'利息所得税随利息线性变化（tax=利息×r）',labels:s.labels,series:[{name:en?'Tax':'税额',data:s.dT},{name:en?'After-tax':'税后利息',data:s.dA}]});
 }

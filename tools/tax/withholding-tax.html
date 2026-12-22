@@ -243,9 +243,19 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 /* TOOLBOX-REQ-GUARD */function __tbReq(ids,names){for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var v=el?el.value:'';if(v===''||v==null||!isFinite(parseFloat(v))){ToolBox.setResult('result','<p class="tip-error">请填写「'+names[i]+'」后再计算。</p>');return false;}}return true;}
+function __whValidate(p,rPct){
+  if(!isFinite(p)||p<=0) return '支付额须为正数（> 0），不能为 0 或负数。';
+  if(!isFinite(rPct)||rPct<0||rPct>100) return '预提税率须在 0%–100% 之间。';
+  return '';
+}
+function __whClear(){
+  ['withholding_taxTable','withholding_taxDiff','whChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function calcTool(){
-   if(!__tbReq(['payment','r'],['支付额','预提税率']))return;
-            const p = num('payment'), r = num('r') / 100;
+   if(!__tbReq(['payment','r'],['支付额','预提税率'])){__whClear();return;}
+            const p = num('payment'), rPct = num('r'), r = rPct / 100;
+            var __rv = __whValidate(p, rPct);
+            if(__rv){__whClear();ToolBox.setResult('result','<p class="tip-error">⚠ '+__rv+'</p>');return;}
             const __g1=dataGrid([
                 [(p * r).toFixed(2), '预提税额'],
                 [(p * (1 - r)).toFixed(2), '实际支付净额'],
@@ -262,8 +272,8 @@ function __withholding_taxNum(id){var e=document.getElementById(id);var v=e?pars
 function __withholding_taxExtras(){
     function __withholding_taxRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var p = num('payment'), r = num('r') / 100;
-    if (!isFinite(__withholding_taxNum('payment')) || !isFinite(__withholding_taxNum('r'))) return;
+    var p = num('payment'), rPct = num('r'), r = rPct / 100;
+    if (!isFinite(__withholding_taxNum('payment')) || !isFinite(__withholding_taxNum('r')) || __whValidate(p, rPct)) { __whClear(); return; }
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#withholding_taxTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -281,6 +291,7 @@ function __withholding_taxExtras(){
 }
 function __withholding_taxExport(){
     if (typeof TBKit === 'undefined') return;
+    if (__whValidate(num('payment'), num('r'))) return;
     try { TBKit.util.exportTable('#withholding_taxTable','withholding-tax.csv'); } catch(e){}
 }
 function __withholding_taxPresets(){
@@ -339,8 +350,8 @@ else document.addEventListener('DOMContentLoaded', __withholding_taxBoot);
 </section>
 <script>
 function __whSweep(){
-  var p0=num('payment'), r=num('r')/100;
-  if(!isFinite(p0)||!isFinite(r)||p0<=0||r<0)return null;
+  var p0=num('payment'), rPct=num('r'), r=rPct/100;
+  if(!isFinite(__withholding_taxNum('payment'))||!isFinite(__withholding_taxNum('r'))||__whValidate(p0,rPct))return null;
   var labels=[],dT=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var k=0;k<mults.length;k++){
@@ -353,7 +364,8 @@ function __whSweep(){
 }
 function __whChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__whSweep(); if(!s)return;
+  var c=document.getElementById('whChart');
+  var s=__whSweep(); if(!s){if(c)c.innerHTML='';return;}
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   TBKit.chart.line('#whChart',{title:en?'Withholding Tax vs Payment (tax=payment x r)':'预扣税随支付额线性变化（tax=支付额×r）',labels:s.labels,series:[{name:en?'Withheld T':'预扣税额',data:s.dT}]});
 }

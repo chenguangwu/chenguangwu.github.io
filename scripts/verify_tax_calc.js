@@ -903,6 +903,25 @@ const CASES = [
     expect: ["在任何世纪解释下都不是合法公历日期"],
     ref: "2 月 30 日在 1930 与 2030 两个候选世纪下均非合法公历日期，失败提示明确日期无效。" }
 
+  ,{ slug: "tax/withholding-tax", inputs: { payment: "0", r: "10" },
+    expect: ["支付额须为正数"],
+    ref: "零支付额必须由 JS 入口拒绝，不能产出 0 税额与 0 倍数；默认 100000/10 不触发。" }
+  ,{ slug: "tax/withholding-tax", inputs: { payment: "-100", r: "10" },
+    expect: ["支付额须为正数"],
+    ref: "负支付额必须拒绝，不能算出负税额与负净额；默认 100000/10 不触发。" }
+  ,{ slug: "tax/withholding-tax", inputs: { payment: "100", r: "101" },
+    expect: ["预提税率须在 0%–100% 之间"],
+    ref: "税率 101% 超出公式口径 0–100，必须拒绝；默认 10% 不触发。" }
+  ,{ slug: "tax/interest-income-tax", inputs: { interest: "0", r: "20" },
+    expect: ["利息金额须为正数"],
+    ref: "零利息必须由 JS 入口拒绝，不能产出 0 税额与 0 倍数；默认 5000/20 不触发。" }
+  ,{ slug: "tax/interest-income-tax", inputs: { interest: "-100", r: "20" },
+    expect: ["利息金额须为正数"],
+    ref: "负利息必须拒绝，不能算出负税额与负税后额；默认 5000/20 不触发。" }
+  ,{ slug: "tax/interest-income-tax", inputs: { interest: "100", r: "101" },
+    expect: ["利息税率须在 0%–100% 之间"],
+    ref: "税率 101% 超出公式口径 0–100，必须拒绝；默认 20% 不触发。" }
+
 ];
 
 async function main() {
