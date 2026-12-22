@@ -127,6 +127,7 @@
       <div><label for="partName">部位名称</label><input type="text" id="partName" value="胸围" oninput="calc()" enterkeyhint="done" aria-label="部位名称"></div>
       <div><label for="baseSize">基准尺寸 M (cm)</label><input type="number" id="baseSize" value="100" step="any" oninput="calc()" enterkeyhint="done" aria-label="基准尺寸" placeholder="如 100"></div>
       <div><label for="grade">档差 (cm/码)</label><input type="number" id="grade" value="4" step="any" oninput="calc()" enterkeyhint="done" aria-label="档差" placeholder="如 4"></div>
+<div style="grid-column:1/-1;"><label for="multiParts">多部位清单（每行：部位,基准尺寸,档差，用分号隔开多行；留空用上方单部位）</label><input type="text" id="multiParts" style="width:100%;" oninput="calc()" aria-label="多部位清单" placeholder="胸围,100,4&#10;衣长,68,2&#10;肩宽,42,1.2"></div>
     </div>
     <div class="toolbar">
       <div id="ratio_20Presets"></div><button class="btn primary" type="button" onclick="confirmCalc()">🧮 计算</button><button class="btn" type="button" onclick="__ratio_20Export()">导出明细 CSV</button>
@@ -197,37 +198,65 @@ var SIZE_LIST=[
 function getVal(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?null:v;}
 function setInvalid(id,bad){var el=document.getElementById(id);if(!el)return;if(bad){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function calc(){
-  var partName=document.getElementById('partName').value||'部位';
-  var baseSize=getVal('baseSize'),grade=getVal('grade');
-  setInvalid('baseSize',baseSize===null);setInvalid('grade',grade===null);
-  function fail(msg){__pendingSave=false;lastResult='';window._lastData=null;document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ '+msg+'</p>';}
-  if(baseSize===null||grade===null){fail('请填写完整数据；校验失败已清除上次结果，复制不可用');return;}
-  if(baseSize<=0){fail('基准尺寸须大于 0');return;}
-  if(grade<0){fail('档差须为非负数值（0 合法；负档差会产生反向号型，本工具不支持）');return;}
-  function dpOf(v){var t=String(v);var i=t.indexOf('.');return i<0?0:t.length-i-1;}
-  var dp=Math.min(3,Math.max(1,dpOf(baseSize),dpOf(grade)));
-  var rows=[];
-  var lines=[];
-  var seenDup=false,prevTxt=null;
-  for(var si=0;si<SIZE_LIST.length;si++){
-    var s=SIZE_LIST[si];
-    var size=baseSize+grade*s.diff;
-    if(!Number.isFinite(size)||size<=0){fail('生成号型 '+s.code+' 的尺寸为 '+size+'cm（非正数）；请调整基准尺寸或档差');return;}
-    var txt=size.toFixed(dp);
-    if(prevTxt!==null&&txt===prevTxt)seenDup=true;
-    prevTxt=txt;
-    rows.push([s.code,txt,s.diff>0?('+'+s.diff):String(s.diff)]);
-    lines.push(s.code+': '+txt+' cm');
+  var singleName=(document.getElementById('partName').value||'部位').trim()||'部位';
+  function fail(msg){__pendingSave=false;lastResult='';window._lastData=null;document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ '+ToolBox.escHtml(msg)+'</p>';}
+  var mpEl=document.getElementById('multiParts');var raw=mpEl?(mpEl.value||'').trim():'';
+  var parts=[];
+  if(raw){
+    var rawLines=raw.split(/[\r?\n;；]+/);
+    for(var li=0;li<rawLines.length;li++){
+      var ln=rawLines[li].trim(); if(!ln)continue;
+      var seg=ln.split(/[,，\t]/).map(function(x){return x.trim();});
+      if(seg.length<3||!seg[0]){fail('多部位清单第 '+(li+1)+' 行格式须为：部位,基准尺寸,档差');return;}
+      var b=Number(seg[1]),g=Number(seg[2]);
+      if(!isFinite(b)||b<=0){fail('第 '+(li+1)+' 行基准尺寸须大于 0');return;}
+      if(!isFinite(g)||g<0){fail('第 '+(li+1)+' 行档差须为非负数值（0 合法）');return;}
+      parts.push({name:seg[0],baseSize:b,grade:g});
+    }
   }
-  lastResult=partName+' 推挡结果（基准 M = '+baseSize+'cm，档差 '+grade+'cm）\n'+lines.join('\n');
-  window._lastData={partName:partName,baseSize:baseSize,grade:grade,lines:lines};
-  var html='<p style="margin-bottom:8px;"><strong>'+ToolBox.escHtml(partName)+'</strong> 推挡表（基准 M = '+baseSize+'cm，档差 '+grade+'cm/码）</p>';
-  html+=ToolBox.createTable(['号型',partName+' (cm)','码差'],rows);
-  html+='<p style="font-size:13px;color:var(--text-light);margin-top:8px;">XS '+rows[0][1]+'cm → XXL '+rows[5][1]+'cm，全码跨度 '+(grade*5).toFixed(dp)+'cm。档差越大，体型覆盖范围越广。</p>';
+  if(!parts.length){
+    var pn=document.getElementById('partName').value||'部位';
+    var b=getVal('baseSize'),g=getVal('grade');
+    setInvalid('baseSize',b===null);setInvalid('grade',g===null);
+    if(b===null||g===null){fail('请填写完整数据；校验失败已清除上次结果，复制不可用');return;}
+    if(b<=0){fail('基准尺寸须大于 0');return;}
+    if(g<0){fail('档差须为非负数值（0 合法；负档差会产生反向号型，本工具不支持）');return;}
+    parts=[{name:pn,baseSize:b,grade:g}];
+  }else{setInvalid('baseSize',false);setInvalid('grade',false);}
+  function dpOf(v){var t=String(v);var i=t.indexOf('.');return i<0?0:t.length-i-1;}
+  var maxDp=1,seenDup=false;
+  var cells=[]; // per part: {code,txt}
+  for(var pi=0;pi<parts.length;pi++){
+    var P=parts[pi],prevTxt=null;
+    P.dp=Math.min(3,Math.max(1,dpOf(P.baseSize),dpOf(P.grade)));
+    maxDp=Math.max(maxDp,P.dp);
+    P.cells=[];
+    for(var si=0;si<SIZE_LIST.length;si++){
+      var z=SIZE_LIST[si],size=P.baseSize+P.grade*z.diff;
+      if(!Number.isFinite(size)||size<=0){fail(P.name+' 生成号型 '+z.code+' 的尺寸为 '+size+'cm（非正数）；请调整基准尺寸或档差');return;}
+      var txt=size.toFixed(P.dp);
+      if(prevTxt!==null&&txt===prevTxt)seenDup=true;
+      prevTxt=txt; P.cells.push(txt);
+    }
+  }
+  var lines=[],headers=['号型'];
+  parts.forEach(function(P){headers.push(P.name+' (cm)');});
+  var rows=[];
+  for(var si=0;si<SIZE_LIST.length;si++){
+    var row=[SIZE_LIST[si].code],rline=[];
+    parts.forEach(function(P){row.push(P.cells[si]);rline.push(P.name+' '+P.cells[si]+'cm');});
+    rows.push(row); lines.push(SIZE_LIST[si].code+': '+rline.join(' / '));
+  }
+  var styleLabel=singleName;
+  lastResult=styleLabel+' 推挡结果（'+(parts.length>1?'多部位，共 '+parts.length+' 个部位':'基准 M = '+parts[0].baseSize+'cm，档差 '+parts[0].grade+'cm')+'）\n'+lines.join('\n');
+  window._lastData={partName:singleName,baseSize:parts[0].baseSize,grade:parts[0].grade,parts:parts,headers:headers,rows:rows,lines:lines};
+  var html='<p style="margin-bottom:8px;"><strong>'+ToolBox.escHtml(styleLabel)+'</strong> 完整尺码表（'+parts.length+' 个部位；不同款式与尺寸体系须独立核对）</p>';
+  html+=ToolBox.createTable(headers,rows);
+  html+=parts.length===1?('<p style="font-size:13px;color:var(--text-light);margin-top:8px;">XS '+rows[0][1]+'cm → XXL '+rows[5][1]+'cm，全码跨度 '+(parts[0].grade*5).toFixed(parts[0].dp)+'cm。档差越大，体型覆盖范围越广。</p>'):'<p style="font-size:13px;color:var(--text-light);margin-top:8px;">全码段 XS–XXL（6 档），每部位档差见清单；各部位尺寸独立按自身基准与档差推算，剪裁前请按实际款式与尺寸体系复核。</p>';
   if(seenDup)html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">提示：档差较小，按当前保留位数相邻尺码显示为相同数值；小于该精度的档差无法在表中区分，小档差请以实际量体与放码规则复核，本表为参考推算。</p>';
-  const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  var data={partName:partName,baseSize:baseSize,grade:grade};
-  if(__pendingSave){ __pendingSave=false; saveHistory(partName+' M='+baseSize+' 档差'+grade+'cm',data); }
+  document.getElementById('res').innerHTML=html;
+  var data={partName:singleName,baseSize:parts[0].baseSize,grade:parts[0].grade,parts:parts.length};
+  if(__pendingSave){ __pendingSave=false; saveHistory(singleName+(parts.length>1?' 多部位×'+parts.length:' M='+parts[0].baseSize+' 档差'+parts[0].grade+'cm'),data); }
 }
 function confirmCalc(){ __pendingSave=true; calc(); }
 function copyRes(){
@@ -235,12 +264,20 @@ function copyRes(){
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   var d=window._lastData;
   if(!en||!d){ToolBox.copyText(lastResult);return;}
-  ToolBox.copyText('Size grading — '+d.partName+' (base M = '+d.baseSize+' cm, increment '+d.grade+' cm)\n'+d.lines.join('\n'));
+  if(d.parts&&d.parts.length>1){
+    var desc=d.parts.map(function(P){return P.name+' (base M = '+P.baseSize+' cm, increment '+P.grade+' cm)';}).join('; ');
+    var mlines=d.rows.map(function(r){var seg=[r[0]];for(var k=1;k<r.length;k++)seg.push(d.parts[k-1].name+' '+r[k]+' cm');return seg.join(': ');});
+    ToolBox.copyText('Size grading — '+d.partName+' (multi-part: '+desc+')\n'+mlines.join('\n'));
+  }else{
+    var slines=d.rows.map(function(r){return r[0]+': '+r[1]+' cm';});
+    ToolBox.copyText('Size grading — '+d.partName+' (base M = '+d.baseSize+' cm, increment '+d.grade+' cm)\n'+slines.join('\n'));
+  }
 }
 function resetAll(){
   document.getElementById('partName').value='胸围';
   document.getElementById('baseSize').value=100;
   document.getElementById('grade').value=4;
+  if(document.getElementById('multiParts'))document.getElementById('multiParts').value='';
   ['baseSize','grade'].forEach(function(id){setInvalid(id,false);});
   calc();
   ToolBox.showToast(i18nText() ,'info');
@@ -405,6 +442,20 @@ function __ratio_20Export(){
             var snap=__ratio_20Snap(); var keys=Object.keys(snap);
             var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
             __ratio_20Render(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try{
+        var d=window._lastData;
+        if(d&&d.headers&&d.rows&&d.rows.length){
+            var tb=document.createElement('table'); tb.id='__r20CurrentExport'; tb.style.display='none';
+            var th=document.createElement('thead'),tr=document.createElement('tr');
+            d.headers.forEach(function(h){var c=document.createElement('th');c.textContent=h;tr.appendChild(c);}); th.appendChild(tr); tb.appendChild(th);
+            var tbody=document.createElement('tbody');
+            d.rows.forEach(function(r){var row=document.createElement('tr');r.forEach(function(v){var c=document.createElement('td');c.textContent=v;row.appendChild(c);});tbody.appendChild(row);}); tb.appendChild(tbody);
+            document.body.appendChild(tb);
+            try { TBKit.util.exportTable('#__r20CurrentExport','ratio-20.csv'); } catch(e){}
+            try { document.body.removeChild(tb); } catch(e){}
+            return;
         }
     }catch(e){}
     try { TBKit.util.exportTable('#ratio_20Table','ratio-20.csv'); } catch(e){}
