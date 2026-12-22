@@ -448,9 +448,11 @@ function __prism_decentrationTime(t){
 function __prism_decentrationRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间',en?'Mode':'计算方式'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__prism_decentrationTime(it.t)];
+            var md=it.d.__mode;
+            row.push(md==='decent'?(en?'Known prism':'已知棱镜求移心'):md==='induce'?(en?'Known decentration':'已知移心求诱导棱镜'):(en?'Not recorded':'未记录'));
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
@@ -463,17 +465,20 @@ function __prism_decentrationRender(keys,rk,en){
             __prism_decentration_skip=true;
             try{
                 var recMode=rec.__mode;
-                if(recMode==='decent'||recMode==='induce'){
-                    mode=recMode;
-                    var btns=document.querySelectorAll('.mode-tabs button');
-                    for(var bi=0;bi<btns.length;bi++){btns[bi].classList.remove('active');}
-                    var tgt=null;
-                    for(var bj=0;bj<btns.length;bj++){var oc=btns[bj].getAttribute('onclick')||'';if(oc.indexOf("'"+recMode+"'")>=0)tgt=btns[bj];}
-                    if(tgt)tgt.classList.add('active');
-                    var bl=document.getElementById('baseLabel');if(bl)bl.textContent=(recMode==='decent'?'基底方向 (BU上/BD下/BI内/BO外)':'移心方向 (BI向内/BO向外/BU向上/BD向下)');
-                    document.getElementById('in1Wrap').style.display=recMode==='decent'?'':'none';
-                    document.getElementById('in2Wrap').style.display=recMode==='induce'?'':'none';
+                if(recMode!=='decent'&&recMode!=='induce'){
+                    try{ToolBox.showToast(en?'This legacy record has no saved calculation mode. Recalculate and save a new record.':'该历史记录未保存计算方式，请重新计算后保存新记录。','warning');}catch(e0){}
+                    __prism_decentration_skip=false;
+                    return;
                 }
+                mode=recMode;
+                var btns=document.querySelectorAll('.mode-tabs button');
+                for(var bi=0;bi<btns.length;bi++){btns[bi].classList.remove('active');}
+                var tgt=null;
+                for(var bj=0;bj<btns.length;bj++){var oc=btns[bj].getAttribute('onclick')||'';if(oc.indexOf("'"+recMode+"'")>=0)tgt=btns[bj];}
+                if(tgt)tgt.classList.add('active');
+                var bl=document.getElementById('baseLabel');if(bl)bl.textContent=(recMode==='decent'?(en?'Base direction (BU/BD/BI/BO)':'基底方向 (BU上/BD下/BI内/BO外)'):(en?'Decentration direction (BI/BO/BU/BD)':'移心方向 (BI向内/BO向外/BU向上/BD向下)'));
+                document.getElementById('in1Wrap').style.display=recMode==='decent'?'':'none';
+                document.getElementById('in2Wrap').style.display=recMode==='induce'?'':'none';
                 for(var k in rec){
                     if(k===rk||k==='__tbScore'||k==='__mode') continue;
                     var e=document.getElementById(k);
@@ -512,6 +517,7 @@ function __prism_decentrationExtras(){
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
         var same=true;
+        if(String(last.__mode||'')!==String(snap.__mode||'')) same=false;
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
@@ -520,6 +526,7 @@ function __prism_decentrationExtras(){
     __prism_decentration_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec.__mode=mode;
     rec[rk]=res;
     rec.__tbScore=__prism_decentrationScore(res);
     TBKit.history.record(rec);
@@ -530,7 +537,7 @@ function __prism_decentrationExport(){
     try{
         var box=document.querySelector('#prism_decentrationTable');
         if(!box||!box.querySelector('tr')){
-            var snap=__prism_decentrationSnap(); var keys=Object.keys(snap);
+            var snap=__prism_decentrationSnap(); var keys=Object.keys(snap).filter(function(k){return k!=='__mode';});
             var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
             __prism_decentrationRender(keys,en?'Result':'结果',en);
         }

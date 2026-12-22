@@ -1337,15 +1337,17 @@ const CASES = [
   },
   {
     slug: "optical/prism-decentration",
-    clicks: ["var s=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/optical/prism-decentration.html','utf8');var ok=s.indexOf('out.__mode=mode')>=0&&s.indexOf('rec.__mode')>=0;document.getElementById('__tbProbe').textContent='PRMODE '+(ok?'OK':'BAD');"],
+    inputs: { power: "5", prism: "3", base: "BO" },
+    clicks: ["var __cap=[];var __oq=document.querySelectorAll;globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};document.querySelectorAll=function(s){if(String(s).indexOf('input[id]')>=0)return [{id:'power',type:'number',value:'5',checked:false},{id:'prism',type:'number',value:'3',checked:false},{id:'decent',type:'number',value:'3',checked:false},{id:'base',type:'select-one',value:'BO',checked:false}];return [];};__prism_decentration_last=0;document.getElementById('result').textContent='6.00 移心量(mm)';__prism_decentrationExtras();document.querySelectorAll=__oq;document.getElementById('__tbProbe').textContent='PRMODE '+((__cap.length&&__cap[0].__mode==='decent')?'OK':'BAD '+JSON.stringify(__cap));"],
     expect: ["PRMODE OK"],
-    ref: "跨模式回放：历史快照须保存计算模式（decent/induce），回放先切回原模式再恢复字段；旧快照只收集表单控件，按当前模式重算导致跨模式结果错配。"
+    ref: "跨模式回放：历史记录必须实际保存当前计算模式（decent/induce），供回放先切回原模式再恢复字段；旧实现虽在快照里含 __mode，但写历史前过滤掉且未回填，记录永久缺模式。"
   },
   {
     slug: "optical/pupil-height",
-    clicks: ["var s=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/optical/pupil-height.html','utf8');var ok=s.indexOf('out.__method=method')>=0&&s.indexOf('rec.__method')>=0;document.getElementById('__tbProbe').textContent='PHMODE '+(ok?'OK':'BAD');"],
+    inputs: { pupilToBottom: "18", frameB: "30" },
+    clicks: ["var __cap=[];var __oq=document.querySelectorAll;globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};document.querySelectorAll=function(s){if(String(s).indexOf('input[id]')>=0)return [{id:'pupilToBottom',type:'number',value:'18',checked:false},{id:'frameB',type:'number',value:'30',checked:false}];return [];};__pupil_height_last=0;document.getElementById('result').textContent='18.0 瞳高 (mm)';__pupil_heightExtras();document.querySelectorAll=__oq;document.getElementById('__tbProbe').textContent='PHMODE '+((__cap.length&&__cap[0].__method==='direct')?'OK':'BAD '+JSON.stringify(__cap));"],
     expect: ["PHMODE OK"],
-    ref: "跨模式回放：快照须保存计算方式（direct/calculate），回放先切回原方式同步显隐再恢复字段；旧记录按当前方式重算，直接测量值与公式法字段错配。"
+    ref: "跨模式回放：历史记录必须实际保存当前计算方式（direct/calculate），供回放切回原方式并同步控件显隐；旧实现虽有快照 __method，但写历史前过滤且未回填，记录永久缺方式。"
   },
   {
     slug: "optical/recommender-11",
