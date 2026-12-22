@@ -356,6 +356,18 @@
       if (!bar.hasAttribute('role')) bar.setAttribute('role', 'tablist');
 
       var hasActive = tabs.some(function (t) { return t.classList.contains('active'); });
+      // 内联 tabify 的 P 映射保存了每个页签实际控制的结果/表格/预设/历史节点。
+      // 通用增强读取该映射补齐 aria-controls / tabpanel 关系；不改动页面原有显隐逻辑。
+      var paneMap = null;
+      try {
+        var scripts = document.querySelectorAll('script');
+        for (var si = 0; si < scripts.length; si++) {
+          var m = /var\s+P\s*=\s*(\{[^\n;]*\})\s*;/.exec(scripts[si].textContent || '');
+          if (!m) continue;
+          var parsed = JSON.parse(m[1]);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) { paneMap = parsed; break; }
+        }
+      } catch (ePaneMap) {}
       tabs.forEach(function (tab) {
         tab.setAttribute('role', 'tab');
         if (!tab.hasAttribute('aria-selected')) {
@@ -398,6 +410,29 @@
         tabs[next].focus();
         tabs[next].click();
       });
+
+      if (paneMap) {
+        tabs.forEach(function (tab, ti) {
+          var pane = tab.getAttribute('data-pane') || tab.getAttribute('data-tab');
+          var ids = pane && paneMap[pane];
+          if (!ids || !ids.length) return;
+          ids = ids.filter(function (id) { return !!(id && document.getElementById(id)); });
+          if (!ids.length) return;
+          var tabId = tab.id;
+          if (!tabId) {
+            tabId = 'tbk-tab-' + String(pane || ti).replace(/[^A-Za-z0-9_-]/g, '');
+            if (document.getElementById(tabId)) tabId += '-' + ti;
+            tab.id = tabId;
+          }
+          tab.setAttribute('aria-controls', ids.join(' '));
+          ids.forEach(function (id) {
+            var panel = document.getElementById(id);
+            if (!panel) return;
+            panel.setAttribute('role', 'tabpanel');
+            if (!panel.hasAttribute('aria-labelledby')) panel.setAttribute('aria-labelledby', tabId);
+          });
+        });
+      }
 
       if (!hasActive) tabs[0].setAttribute('tabindex', '0');
       sync();
