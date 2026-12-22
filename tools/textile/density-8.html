@@ -141,13 +141,17 @@
     <h2 data-zh="⚙️ 绣花针距密度">⚙️ Embroidery Stitch Density</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入绣花面积、针距与针密度，计算绣花针数与用线量">Calculate stitches per unit area and theoretical thread length from embroidery area, stitch pitch and stitch density (stitches/cm²) for stitch setting and thread purchasing estimation; it does not include yarn linear density, price or cost.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">绣花用线量计算<br>总针数 = 面积(cm²) × 针密度(针/cm²)<br>理论用线量(m) = 总针数 × 针距(mm) ÷ 1000<br>含损耗用线量 = 理论用线量 × 1.08（含 8% 缝纫损耗）<br>约束：面积、针密度 ≥ 0，针距 &gt; 0</div>
-      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：threadMm÷1000；threadM×1.08">Key formulas: threadMm÷1000; threadM×1.08</p>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">绣花用线量计算<br>总针数 = 面积(cm²) × 针密度(针/cm²)<br>基础几何线长(m) = 总针数 × 针距(mm) ÷ 1000<br>理论用线量 = 基础线长 × (面线系数 + 底线系数)；含损耗用线量 = 理论用线量 × (1 + 损耗比例% ÷ 100)<br>默认面线系数 1、底线系数 0、损耗 8%；针型、面底线、布厚差异须按实测/工艺单校准，结果为简化估算<br>约束：面积、针密度 ≥ 0，针距 &gt; 0</div>
+      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：基础线长=总针数×针距÷1000；理论用线=基础线长×(面线系数+底线系数)；含损耗用线=理论用线×(1+损耗%÷100)">Key formulas: base length = stitches × pitch ÷ 1000; theoretical thread = base × (top factor + bobbin factor); with waste = theoretical × (1 + loss% ÷ 100)</p>
     </div>
     <div class="input-row">
       <div><label for="area">绣花面积 (cm²)</label><input type="number" id="area" value="100" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="绣花面积" placeholder="如 100"></div>
       <div><label for="stitch">针距 (mm)</label><input type="number" id="stitch" value="2" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="针距" placeholder="如 2"></div>
       <div><label for="density">针密度 (针/cm²)</label><input type="number" id="density" value="80" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="针密度" placeholder="如 80"></div>
+<div><label for="topFactor">面线经验系数（默认 1）</label><input type="number" id="topFactor" value="1" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="面线经验系数" placeholder="如 1"></div>
+<div><label for="bobbinFactor">底线经验系数（默认 0）</label><input type="number" id="bobbinFactor" value="0" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="底线经验系数" placeholder="如 0.3"></div>
+<div><label for="lossPct">损耗比例 (%)</label><input type="number" id="lossPct" value="8" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="损耗比例" placeholder="如 8"></div>
+<div><label for="measuredM">实测用线量 (m，可选校准)</label><input type="number" id="measuredM" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="实测用线量" placeholder="留空不校准"></div>
     </div>
     <div class="toolbar">
       <div id="density_8Presets"></div><button class="btn primary" type="button" onclick="confirmCalc()">🧮 计算</button><button class="btn" type="button" onclick="__density_8Export()">导出明细 CSV</button>
@@ -211,21 +215,33 @@ function getVal(id){var v=parseFloat(document.getElementById(id).value);return i
 function setInvalid(id,bad){var el=document.getElementById(id);if(!el)return;if(bad){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function calc(){
   var area=getVal('area'),stitch=getVal('stitch'),density=getVal('density');
+  var topEl=document.getElementById('topFactor'),bobEl=document.getElementById('bobbinFactor'),lossEl=document.getElementById('lossPct'),measEl=document.getElementById('measuredM');
+  var tv=topEl?(String(topEl.value==null?'':topEl.value).trim()):'';var topF=tv!==''?Number(tv):1;
+  var bv=bobEl?(String(bobEl.value==null?'':bobEl.value).trim()):'';var bobF=bv!==''?Number(bv):0;
+  var lv=lossEl?(String(lossEl.value==null?'':lossEl.value).trim()):'';var loss=lv!==''?Number(lv):8;
+  var measRaw=measEl?String(measEl.value==null?'':measEl.value).trim():'';
+  var measured=measRaw===''?null:Number(measRaw);
   setInvalid('area',area===null);setInvalid('stitch',stitch===null);setInvalid('density',density===null);
   if(area===null||stitch===null||density===null){lastResult='';_lastData=null;_lastSummary='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写完整数据</p>';return;}
   if(area<0||stitch<=0||density<0){lastResult='';_lastData=null;_lastSummary='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">面积、密度不能为负，针距须大于 0</p>';return;}
+  if(!isFinite(topF)||!isFinite(bobF)||topF<0||bobF<0||!isFinite(loss)||loss<0){lastResult='';_lastData=null;_lastSummary='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">面线/底线经验系数与损耗比例须为非负数值</p>';return;}
+  if(measured!==null&&(!isFinite(measured)||measured<=0)){lastResult='';_lastData=null;_lastSummary='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">实测用线量须为大于 0 的数值（留空则不校准）</p>';return;}
   var stitches=area*density;
   var threadMm=stitches*stitch;
-  var threadM=threadMm/1000;
-  var threadWithWaste=threadM*1.08;
-  lastResult='针数 = '+stitches.toFixed(0)+' 针\n用线量 = '+threadM.toFixed(2)+' m\n含损耗用线 = '+threadWithWaste.toFixed(2)+' m';
+  var baseM=threadMm/1000;
+  var threadM=baseM*(topF+bobF);
+  var threadWithWaste=threadM*(1+loss/100);
+  var calib=measured===null?'':('\n实测/估算比 = '+(measured/threadWithWaste).toFixed(3)+'（实测 '+measured.toFixed(2)+' m，估算 '+threadWithWaste.toFixed(2)+' m，可按此校准系数）');
+  lastResult='针数 = '+stitches.toFixed(0)+' 针\n基础几何线长 = '+baseM.toFixed(2)+' m\n理论用线量 = '+threadM.toFixed(2)+' m（面线系数 '+topF+' + 底线系数 '+bobF+'）\n含损耗用线 = '+threadWithWaste.toFixed(2)+' m（损耗 '+loss+'%）'+calib;
   const __g3='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+stitches.toFixed(0)+'</div><div class="label">总针数</div></div>'+
     '<div class="data-card"><div class="num">'+threadM.toFixed(2)+' m</div><div class="label">理论用线量</div></div>'+
     '<div class="data-card"><div class="num">'+threadWithWaste.toFixed(2)+' m</div><div class="label">含损耗用线量</div></div>'+
     '</div>'+
-    '<p style="font-size:13px;color:var(--text-light);margin-top:8px;">'+area.toFixed(0)+' cm² 绣花，针密度 '+density.toFixed(0)+' 针/cm²、针距 '+stitch.toFixed(2)+'mm，共约 <strong>'+stitches.toFixed(0)+' 针</strong>，理论用线 <strong>'+threadM.toFixed(2)+' m</strong>（含 8% 损耗约 '+threadWithWaste.toFixed(2)+' m）。</p>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  _lastData={area:area,stitch:stitch,density:density};
+    '<p style="font-size:13px;color:var(--text-light);margin-top:8px;">'+area.toFixed(0)+' cm² 绣花，针密度 '+density.toFixed(0)+' 针/cm²、针距 '+stitch.toFixed(2)+'mm，共约 <strong>'+stitches.toFixed(0)+' 针</strong>；基础几何线长 '+baseM.toFixed(2)+' m，按面线系数 '+topF+'、底线系数 '+bobF+' 得理论用线 <strong>'+threadM.toFixed(2)+' m</strong>，按损耗 '+loss+'% 计约 '+threadWithWaste.toFixed(2)+' m。'+(measured!==null?('实测 '+measured.toFixed(2)+' m，实测/估算比 '+(measured/threadWithWaste).toFixed(3)+'。'):'')+'</p>'+
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">简化几何估算：未区分针型、跳线、底线与布厚，系数须按实测/供应商工艺单校准，不作为确定采购量。</p>';
+  document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  _lastData={area:area,stitch:stitch,density:density,topFactor:topF,bobbinFactor:bobF,lossPct:loss,measuredM:measured};
   _lastSummary=stitches.toFixed(0)+'针 / 用线'+threadM.toFixed(1)+'m';
 }
 function confirmCalc(){
