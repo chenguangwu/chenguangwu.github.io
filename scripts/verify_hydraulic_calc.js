@@ -600,6 +600,13 @@ const CASES = [
   ref: "旧英文卡片用拼音 Daohongxi Shuitousunshi Maishen；修复后改为 Inverted Siphon Head Loss & Burial Depth。源码守卫锁 title-en。",
 },
 {
+  slug: "hydraulic/calc-pressure-capacity",
+  inputs: {},
+  clicks: ["var p=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/hydraulic-phrases.json','utf8');var ok=p.indexOf('Calc Pressure Capacity')<0&&p.indexOf('Calc Speed Itinerary')<0&&p.indexOf('Daohongxi Shuitousunshi Maishen')<0&&p.indexOf('Accumulator Capacity Calculator')>=0&&p.indexOf('Hydraulic Cylinder Force, Speed & Stroke Calculator')>=0&&p.indexOf('Inverted Siphon Head Loss & Burial Depth')>=0;document.getElementById('res').innerHTML=(ok?'PHRASEFIX OK':'PHRASEFIX BAD');"],
+  expect: ["PHRASEFIX OK"],
+  ref: "运行时短语词典仍残留 Calc Pressure Capacity / Calc Speed Itinerary / 拼音标题，分类卡片英文名会回退；已按 _en_override 权威英文标题批量修正。",
+},
+{
   slug: "hydraulic/calc-4",
   inputs: { diameter: "50", head: "2", cd: "0.62" },
   expect: ["孔口面积平均流速 v=Q/A"],
