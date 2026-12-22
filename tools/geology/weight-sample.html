@@ -160,7 +160,7 @@
 </div>
 <div class="toolbar"><button class="btn primary" type="button" onclick="calc();saveHistory()">🧮 计算</button><button class="btn" type="button" onclick="copyRes()">📋 复制结果</button><button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button></div>
 <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__weight_sampleExport()">导出明细 CSV</button></div><div class="result-box" id="res"></div> <div id="weight_sampleTable"></div> <div id="weight_sampleDiff"></div> <div id="weight_sampleChart"></div> <div id="weight_sampleHist"></div>
-<div class="info-box">💡 Gy 公式：采样相对方差 σ²=C·d³·(1/w−1)/m；相对误差 σ_rel=√σ²；最小样重 m_min=C·d³·(1/w−1)/σ²_tol。d 单位 cm，m 单位 g。</div>
+<div class="info-box">💡 Gy 公式：采样相对方差 σ²=C·d³·(1/w−1)/m；相对误差 σ_rel=√σ²；最小样重 m_min=C·d³·(1/w−1)/σ²_tol。d 单位 cm，m 单位 g。C 为需按物料标定的采样常数（非通用值），本模型仅用于最小样重初算，不覆盖采样偏倚与缩分误差。</div>
 <div class="tool-notes" style="--tool-accent:#A16207;">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -244,9 +244,9 @@ function calc(){
   else confLevel='差（误差>50%）';
   var advice;
   if(adequate){
-    advice='样品重量满足代表性要求，当前样重为最小样重的 '+ratio.toFixed(2)+' 倍。';
+    advice='在本模型假设下，当前样重达到最小样重下限（为最小样重的 '+ratio.toFixed(2)+' 倍）。这不等于实际样品已具备代表性：采样精度还受采样偏倚、混匀、缩分、粒度分布与水分等影响，需按规范复核。';
   }else{
-    advice='样品重量不足！需增加至 '+mMinKg.toFixed(4)+' kg（当前仅 '+mKg+' kg，差距 '+(mMinKg-mKg).toFixed(4)+' kg）。';
+    advice='按本模型假设，当前样重不足，建议至少增至 '+mMinKg.toFixed(4)+' kg（当前 '+mKg+' kg，差距 '+(mMinKg-mKg).toFixed(4)+' kg）；实际样量还须结合采样方法与缩分流程确定。';
   }
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+relErr.toFixed(3)+'%</div><div class="label">相对采样误差 σ_rel</div></div>'+
@@ -260,9 +260,10 @@ function calc(){
     '<div class="data-card"><div class="num">'+C+'</div><div class="label">采样常数 C</div></div>'+
     '<div class="data-card"><div class="num">'+invW.toFixed(3)+'</div><div class="label">富集因子 (1/w−1)</div></div>'+
     '</div>'+
-    '<div class="info-box" style="margin-top:8px;color:'+(adequate?'#065F46':'#B91C1C')+';">采样代表性：<strong>'+(adequate?'满足':'不满足')+'</strong> · 误差等级：<strong>'+confLevel+'</strong></div>'+
+    '<div class="info-box" style="margin-top:8px;color:'+(adequate?'#065F46':'#B91C1C')+';">Gy 模型样重校核：<strong>'+(adequate?'模型假设下达标':'模型假设下样重不足')+'</strong> · 误差等级：<strong>'+confLevel+'</strong></div>'+
+    '<div class="info-box" style="margin-top:4px;font-size:12px;color:var(--text-muted);">提示：本页是最小样重估算模型，采样常数 C 需随矿种、粒度分布、品位与选别条件标定；模型不覆盖采样偏倚、混匀/缩分误差及水分等，不能单凭本结果宣称样品具有代表性。</div>'+
     '<div class="info-box" style="margin-top:4px;">'+advice+'</div>';
-  lastResult='采样代表性计算（Gy公式）\n颗粒尺寸 d = '+d+' mm ('+dCm.toFixed(4)+' cm)\n样品重量 m = '+mKg+' kg ('+mG+' g)\n目标品位 w = '+wPct+'%\n采样常数 C = '+C+'\n允许相对误差 = '+tol+'%\n--- 计算结果 ---\n相对采样方差 σ² = '+relVar.toExponential(4)+'\n相对采样误差 σ_rel = '+relErr.toFixed(4)+'%\n绝对误差 = '+absErr.toFixed(4)+'% (品位)\n最小样重 m_min = '+mMinKg.toFixed(4)+' kg ('+mMin.toFixed(2)+' g)\n样重/最小样重 = '+ratio.toFixed(3)+'\n采样代表性 = '+(adequate?'满足':'不满足')+'\n误差等级 = '+confLevel+'\n建议：'+advice;
+  lastResult='采样代表性计算（Gy公式）\n颗粒尺寸 d = '+d+' mm ('+dCm.toFixed(4)+' cm)\n样品重量 m = '+mKg+' kg ('+mG+' g)\n目标品位 w = '+wPct+'%\n采样常数 C = '+C+'\n允许相对误差 = '+tol+'%\n--- 计算结果 ---\n相对采样方差 σ² = '+relVar.toExponential(4)+'\n相对采样误差 σ_rel = '+relErr.toFixed(4)+'%\n绝对误差 = '+absErr.toFixed(4)+'% (品位)\n最小样重 m_min = '+mMinKg.toFixed(4)+' kg ('+mMin.toFixed(2)+' g)\n样重/最小样重 = '+ratio.toFixed(3)+'\nGy 模型样重校核 = '+(adequate?'模型假设下达标':'模型假设下样重不足')+'\n误差等级 = '+confLevel+'\n建议：'+advice+'（仅GY模型初算，不构成实际代表性结论）';
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
@@ -460,7 +461,7 @@ else document.addEventListener('DOMContentLoaded', __weight_sampleBoot);
 <li>方案优化：放大颗粒或提高要求时重算 m_min，指导破碎缩分流程</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">公式（Gy）：相对方差 σ²=C·d³·(1/w−1)/m，d 最大颗粒尺寸(cm)、w 目标品位(小数)、m 样重(g)、C 物料常数（金属矿常用 0.5）。相对误差 σ_rel=√(σ²)×100%；最小样重 m_min=C·d³·(1/w−1)/(允许相对误差)²。本地计算，单位 d(mm→/10)、m(kg→×1000g)。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：d=2mm（0.2cm）、m=5kg（5000g）、w=1.5%、允许误差 10%、C=0.5 → σ²=0.5×0.2³×65.667/5000=5.253×10⁻⁵，σ_rel=0.725%（优秀），m_min=26.27 g（0.0263 kg）；当前 5000g 为最小样重的 190.4 倍，代表性满足。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：d=2mm（0.2cm）、m=5kg（5000g）、w=1.5%、允许误差 10%、C=0.5 → σ²=0.5×0.2³×65.667/5000=5.253×10⁻⁵，σ_rel=0.725%（优秀），m_min=26.27 g（0.0263 kg）；当前 5000g 为最小样重的 190.4 倍，Gy 模型假设下样重达标（不等于实际代表性已获保证，需按规范复核偏倚与缩分误差）。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>为什么颗粒越大样重要多？</dt><dd>Gy 公式 m_min∝d³，颗粒尺寸增大样重须立方级增长才能保持同等误差。故采样后须逐级破碎缩分，而非直接取大样，否则细粒会过度代表。</dd>

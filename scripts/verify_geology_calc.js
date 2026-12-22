@@ -217,11 +217,11 @@ const CASES = [
   },
 {
     "slug": "geology/wutanyichangjieyi",
-    "inputs": { "amp": "800", "width": "120", "grad": "10", "atype": "grav" },
+    "inputs": { "amp": "800", "width": "120", "grad": "10", "atype": "mag" },
     "expect": [
-      "估算埋深 ≈ 91.6 m"
+      "磁异常埋深初估 ≈ 91.6 m"
     ],
-    "ref": "Peters 半宽法埋深 ≈ 半宽 W / 1.31 = 120 / 1.31 = 91.603 → 91.6 m。注入非默认(默认 amp=500/width=80/grad=6 → 80/1.31=61.1 m)，默认态不出现 91.6。"
+    "ref": "仅磁异常套用 Peters 半宽法埋深初估 ≈ 半宽 W / 1.31 = 120 / 1.31 = 91.603 → 91.6 m。注入非默认(默认 amp=500/width=80/grad=6 → 80/1.31=61.1 m)，默认态不出现 91.6。"
   },
   // ── 零用例收敛（2026-10-09）────────────────────────────
   {
@@ -648,6 +648,24 @@ const CASES = [
   { slug: "geology/dip-strike", inputs: {}, clicks: ["var k='tb_history_'+location.pathname;localStorage.setItem(k,'[]');function sv(id,v){document.getElementById(id).value=v;}sv('x1','0');sv('y1','0');sv('z1','0');sv('x2','10');sv('y2','0');sv('z2','10');sv('x3','20');sv('y3','0');sv('z3','20');calc();var n0=JSON.parse(localStorage.getItem(k)||'[]').length;sv('x3','0');sv('y3','40');sv('z3','30');calc();var h=document.getElementById('dip_strikeTable').innerHTML;var ok=n0===0&&h.indexOf('结论')<0&&h.indexOf('Verdict')<0;document.getElementById('__tbProbe').textContent='DIPSTATE '+(ok?'OK':'BAD n0='+n0);"], expect:["DIPSTATE OK"], ref:"第368批：共线退化结果不得写入历史；历史表移除无专业依据的通过/未通过列，只保留时间、输入与结果。成功计算恰好新增 1 条。" }
 ,{ slug:"geology/huanjingdizhipingjia", inputs:{"n0":"水质-化学需氧量","c0":"18","s0":"20","n1":"水质-氨氮","c1":"1","s1":"1","n2":"土壤-镉","c2":"0.4","s2":"0.3","n3":"土壤-铅","c3":"60","s3":"90","n4":"噪声-昼间","c4":"65","s4":"60"}, clicks:["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('不计算跨介质合成 P')>=0&&h.indexOf('跨介质合成 P（仅演示）')<0&&h.indexOf('不输出')>=0;document.getElementById('__tbProbe').textContent='GEOMIX '+(ok?'OK':'BAD '+h.slice(0,120));"], expect:["GEOMIX OK"], ref:"第490批：默认同时含水质/土壤/噪声时不再计算或展示跨介质合成 P，也不给统一等级，只按介质给参考 P。" }
 ,{ slug:"geology/huanjingdizhipingjia", inputs:{"n0":"水质-化学需氧量","c0":"18","s0":"20","n1":"水质-氨氮","c1":"1","s1":"1","n2":"水质-总磷","c2":"0.2","s2":"0.2","n3":"水质-总氮","c3":"1","s3":"1","n4":"水质-pH","c4":"7","s4":"6"}, clicks:["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('演示 P（单一介质）')>=0&&h.indexOf('跨介质合成 P（仅演示）')<0;document.getElementById('__tbProbe').textContent='GEOSINGLE '+(ok?'OK':'BAD '+h.slice(0,120));"], expect:["GEOSINGLE OK"], ref:"第490批：仅保留同一介质时仍给演示 P，但明确是单一介质、非跨介质合成。" }
+,{ slug:"geology/sample-1", inputs:{v0:"30",v1:"2",v2:"4",v3:"200",v4:"ceil"}, expect:["理论值 7.50","取 8 段","12000 元","60.0 m³"], ref:"槽探工程量估算支持可调采样段长/单价与余段处理：30m、2m²、段长4m、单价200元/m³ → 开挖量60.0m³、采样段数⌈30/4⌉=8段、成本60×200=12000元；默认段长2m/单价150元时不出现7.50/8/12000。" }
+,{ slug:"geology/sample-1", inputs:{v0:"10",v1:"1",v2:"30",v3:"150"}, expect:["SEGZERO OK"], clicks:["document.getElementById('v2').value='0';calc();var h=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='SEGZERO '+(h.indexOf('采样段长需大于 0')>=0?'OK':'BAD '+h.slice(0,80));"], ref:"段长 0 不得当默认值或产生 Infinity；须明确阻断提示。" }
+,{ slug:"geology/spacing-4", inputs:{v0:"10000",v1:"100",len1:"1000",len2:"500",d2:"100",edge:"include"}, expect:["11 × 6","理论工程数（行列相乘）","66","10000.00 m²"], ref:"矩形勘探区：长1000m/间距100m 两端布点=11列，宽500m/间距100m=6行，总工程数66；网度单元100×100=10000.00m²。" }
+,{ slug:"geology/spacing-4", inputs:{v0:"0",v1:"100"}, expect:["勘探面积为 0，无勘探工程量"], ref:"面积 0 为合法边界但不产生工程数卡片，应提示无勘探工程量而不是输出 0 个工程。" }
+,{ slug:"geology/dip-strike", inputs:{x1:"0",y1:"0",z1:"100",x2:"100",y2:"0",z2:"87.5",x3:"0",y3:"100",z3:"87.5"}, expect:["10.0° 倾角"], ref:"缓倾斜预设反算：gx=gy=tan10°/√2≈0.1247，Δx=100 → z2=z3≈87.5，三点法倾角 atan(√2×0.125)=10.0°；旧坐标82.4得倾角约14.0°。" }
+,{ slug:"geology/dip-strike", inputs:{x1:"0",y1:"0",z1:"100",x2:"50",y2:"0",z2:"38.8",x3:"0",y3:"50",z3:"38.8"}, expect:["60.0° 倾角"], ref:"陡倾斜预设反算：gx=gy=tan60°/√2≈1.2247，Δx=50 → z2=z3=38.8，倾角约60.0°；旧坐标13.4得倾角约67.8°。" }
+,{ slug:"geology/calc-1", inputs:{drillLen:"5",threshold:"100",unit:"mm"}, clicks:["var a={value:'100'},b={value:'250'};document.querySelectorAll=function(){return [a,b];};__rqdConvertSegments('mm','cm');var f=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/geology/calc-1.html','utf8');var ok=a.value==='10'&&b.value==='25'&&f.indexOf('\"threshold\":100,\"unit\":\"cm\"')>=0&&f.indexOf('\"threshold\":10,\"unit\":\"cm\"')<0;document.getElementById('__tbProbe').textContent='RQDUNIT '+(ok?'OK':'BAD '+a.value+'/'+b.value);"], expect:["RQDUNIT OK"], ref:"切换单位须换算已填岩芯段（100mm→10cm、250mm→25cm）；厘米预设阈值应为100mm而非10（旧预设10与阈值固定按mm口径矛盾）。" }
+,{ slug:"geology/stats-analysis-2", inputs:{data:"20.4\nabc\n22.1"}, expect:["第 2 行不是有效数值","不能静默跳过"], ref:"非法行 abc 必须报错阻断并指明行号，不得静默丢弃后继续统计。" }
+,{ slug:"geology/stats-analysis-2", inputs:{data:"20.4\n18.6\n22.1\n19.3\n21.5"}, expect:["仅为统计推算参考，不作建议取值"], ref:"n=5<6 时 γs 公式结果只作统计推算参考，不再标为建议取值。" }
+,{ slug:"geology/wutanyichangjieyi", inputs:{amp:"800",width:"120",grad:"10",atype:"grav"}, expect:["重力异常：本页不使用磁异常 Peters 半宽法系数 1.31 估算埋深"], ref:"重力异常不得套用磁异常 Peters 系数1.31估深；应说明需改用适合密度体的模型或定量反演。" }
+,{ slug:"geology/wutanyichangjieyi", inputs:{}, clicks:["calc();document.getElementById('width').value='0';calc();document.getElementById('__tbProbe').textContent='WUTSTALE '+(lastResult===''?'OK':'BAD');"], expect:["WUTSTALE OK"], ref:"校验失败后须清空 lastResult，避免复制按钮仍复制上一组有效解译结果。" }
+,{ slug:"geology/mineral-hardness", inputs:{h:"7"}, expect:["最接近的标准矿物： 石英（莫氏 7）","不是矿物鉴定结论","等硬度矿物靠相互刻划不可靠"], ref:"结果仍给最近标准矿物对照，但必须明确非鉴定结论、等硬度互划不可靠，避免被当成鉴定依据。" }
+
+,{ slug:"geology/sanweidizhijianmocanshu", inputs:{h:"12",dip:"0",L:"400",S:"250"}, clicks:["document.getElementById('dens').value='';calc();var h=document.getElementById('res').innerHTML;var ok=lastResult.indexOf('未填体重')>=0&&h.indexOf('NaN')<0&&h.indexOf('Infinity')<0;document.getElementById('__tbProbe').textContent='SANWEI0 '+(ok?'OK':'BAD '+lastResult.slice(0,120));"], expect:["SANWEI0 OK"], ref:"倾角 0°、体重留空均为合法态：承重/厚度照算且水平投影不留 NaN/Infinity，矿石量显示未填体重。" }
+,{ slug:"geology/estimate-grade-reserve", inputs:{area:"80000",thick:"5",dens:"2.6",grade:"1.5"}, expect:["不等同于经勘查分类的正式储量"], ref:"结果须注明均匀性假设及非正式储量属性，避免把几何体积法概算当勘查储量。" }
+
+,{ slug:"geology/dizhishujutongji", inputs:{data:"12.5,13.2,11.8"}, clicks:["calc();document.getElementById('data').value='12.5,abc,13.2';calc();document.getElementById('__tbProbe').textContent='DZSTALE '+(lastResult===''?'OK':'BAD');"], expect:["DZSTALE OK"], ref:"数据含非法字符时必须报错并清空 lastResult，避免复制按钮继续复制上一组统计结果。" }
+
 ]
 
 

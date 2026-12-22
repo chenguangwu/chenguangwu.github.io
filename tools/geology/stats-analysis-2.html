@@ -229,14 +229,15 @@ T6,13.1</textarea>
 function escText(t){return String(t).replace(/[<>&"]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});}
 function calc(){
 var lines=document.getElementById("data").value.split("\n").map(function(s){return s.trim();}).filter(function(s){return s.length>0;});
-var arr=[];
-lines.forEach(function(ln){
+var arr=[],badLines=[];
+lines.forEach(function(ln,idx){
 var p=ln.split(/[,，\t ]+/);
 var v=parseFloat(p.length>1?p[1]:p[0]);
-if(isNaN(v))return;
+if(!isFinite(v)){badLines.push(idx+1);return;}
 var nm=p.length>1?p[0]:("第"+arr.length+1+"组");
 arr.push({name:nm,v:v});
 });
+if(badLines.length){document.getElementById("res").innerHTML='<p class="tip-error">第 '+badLines.join('、')+' 行不是有效数值；请删除或修正这些行后再统计，不能静默跳过。</p>';return;}
 if(arr.length<2){document.getElementById("res").innerHTML='<p>请至少输入 2 组试验值（每行一个值，或「编号,值」）</p>';return;}
 var n=arr.length,sum=0;
 arr.forEach(function(o){sum+=o.v;});
@@ -256,8 +257,8 @@ const __g2='<p>试验组数：<strong>'+n+'</strong></p>'+
 '<p>标准差：<strong>'+sd.toFixed(3)+'</strong>　变异系数：<strong>'+(cv===null?'—（均值为 0）':(cv*100).toFixed(2)+'%')+'</strong></p>'+
 '<p>最大值：<strong>'+vs[n-1].toFixed(2)+'</strong>　最小值：<strong>'+vs[0].toFixed(2)+'</strong></p>'+
 '<p>统计修正系数 γs：<strong>'+(g===null?'—':g.toFixed(4))+'</strong></p>'+
-'<p>标准值（建议取值）：<strong>'+(fk===null?'—':fk.toFixed(2))+'</strong></p>'+
-'<p style="font-size:13px;color:var(--text-muted);">岩土参数标准值按 γs = 1 −(1.704/√n + 4.678/n²)·δ 修正，δ 为变异系数；样本少于 6 组时建议补充试验。</p>'+
+'<p>'+(n>=6?'标准值（建议取值）：':'标准值：')+'<strong>'+(fk===null?'—':fk.toFixed(2))+'</strong>'+(n<6?'<span style="font-size:13px;color:var(--text-muted);">（样本 n='+n+'&lt;6，仅为统计推算参考，不作建议取值）</span>':'')+'</p>'+
+'<p style="font-size:13px;color:var(--text-muted);">岩土参数标准值按 γs = 1 −(1.704/√n + 4.678/n²)·δ 修正，δ 为变异系数；该式在样本少于 6 组时不再作为建议取值，页面仅保留统计推算参考，应补充试验后复核。</p>'+
 '<table><thead><tr><th>试样</th><th>试验值</th><th>相对均值偏差</th></tr></thead><tbody>'+rows+'</tbody></table>';document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 calc();function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}

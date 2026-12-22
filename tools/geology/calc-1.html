@@ -140,7 +140,7 @@
 
     <div class="card formula-box">
   <h3>📐 计算公式</h3>
-  <div class="formula-eq">RQD = Σ(长度 ≥ 阈值的岩芯段，段长统一换算为 mm：cm×10、m×1000) ÷ (钻孔总长 × 1000) × 100%。校验：钻孔总长须大于 0，段长 &gt;0 才计入统计，阈值随所选长度单位换算。判据：RQD ≥90 很好、≥75 好、≥50 一般、≥25 差、&lt;25 很差。</div>
+  <div class="formula-eq">RQD = Σ(长度 ≥ 阈值的岩芯段，段长统一换算为 mm：cm×10、m×1000) ÷ (钻孔总长 × 1000) × 100%。阈值始终按 mm 输入与比较，不随输入单位换算；切换输入单位时页面会把已填的岩芯段长度自动换算到新单位。校验：钻孔总长须大于 0，段长 &gt;0 才计入统计。判据：RQD ≥90 很好、≥75 好、≥50 一般、≥25 差、&lt;25 很差。</div>
   <p class="formula-desc">岩芯段在裂隙、破碎带处断开；仅计入长度不小于阈值（默认 100 mm）的完整段，本工具按 Deere 标准分级评价岩体质量。</p>
 </div>
 <div class="input-row">
@@ -525,8 +525,32 @@ function __calc_1Presets(){
     TBKit.preset.bar('#calc_1Presets',[{label:'默认参数',labelEn:'Default',values:{'drillLen':'10.0', 'threshold':'100', 'unit':'mm'}},
   {"label":"3m 钻孔 完整岩芯","labelEn":"3m run, intact core","values":{"drillLen":3,"threshold":100,"unit":"mm"}},
   {"label":"10m 深孔 一般岩体","labelEn":"10m run, fair rock mass","values":{"drillLen":10,"threshold":100,"unit":"mm"}},
-  {"label":"5m 破碎带 单位厘米","labelEn":"5m fractured zone in cm","values":{"drillLen":5,"threshold":10,"unit":"cm"}}],function(){ calcRQD(); });
+  {"label":"5m 破碎带 单位厘米","labelEn":"5m fractured zone in cm","values":{"drillLen":5,"threshold":100,"unit":"cm"}}],function(){ var u=document.getElementById('unit'); if(u){ var prev=window.__rqdUnitSeen||'mm'; if(prev!==u.value){ __rqdConvertSegments(prev,u.value); window.__rqdUnitSeen=u.value; } } calcRQD(); });
 }
+function __rqdConvertSegments(fromU, toU){
+  var f={mm:1,cm:10,m:1000};
+  if(fromU===toU||!f[fromU]||!f[toU]) return;
+  var ratio=f[fromU]/f[toU];
+  var segs=document.querySelectorAll('#segments .seg-val');
+  for(var i=0;i<segs.length;i++){
+    var raw=String(segs[i].value||'').trim();
+    if(raw==='') continue;
+    var v=parseFloat(raw);
+    if(!isFinite(v)) continue;
+    segs[i].value=String(Math.round(v*ratio*1000)/1000);
+  }
+}
+(function(){
+  var u=document.getElementById('unit');
+  if(!u) return;
+  window.__rqdUnitSeen=u.value;
+  u.addEventListener('change',function(){
+    var prev=window.__rqdUnitSeen||'mm';
+    __rqdConvertSegments(prev,u.value);
+    window.__rqdUnitSeen=u.value;
+    calcRQD();
+  });
+})();
 var __calc_1_f0=(typeof calcRQD==='function')?calcRQD:null;
 if(__calc_1_f0){
     calcRQD=function(){ var __r=__calc_1_f0.apply(null,arguments); try{ __calc_1Extras(); }catch(e){} return __r; };
