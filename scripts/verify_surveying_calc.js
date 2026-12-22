@@ -1640,6 +1640,14 @@ const CASES = [
     "ref": "第859批：共线重叠/触边 (0,0)(4,0)(4,3)(0,3)(0,1)(3,1)(3,0)(1,0) 必须识别非相邻边重叠并提示检查顶点顺序。"
   }
 
+,
+{
+  slug: "surveying/end-area-volume",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/surveying/end-area-volume.html','utf8');var ok=h.indexOf('但这不能推出断面面积沿路线处处线性变化')>=0&&h.indexOf('不等于沿线处处线性变化')>=0&&h.indexOf('即断面面积沿路线线性变化')<0;document.getElementById('__tbProbe').textContent='EVNOCONV '+(ok?'OK':'BAD');"],
+  expect: ["EVNOCONV OK"],
+  ref: "第846批复核：两端平均等于中截面只能保证两法代数相等，不能反推断面面积沿路线处处线性变化；修正公式框/FAQ/引据表/动态提示的错误等价表述。"
+}
+
 ];
 
 async function main() {
