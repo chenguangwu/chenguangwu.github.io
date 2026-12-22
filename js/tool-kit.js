@@ -263,17 +263,51 @@
     var fieldKeys=(fields||[]).map(function(f){return typeof f==='object'&&f?f.key:f;});
     var labelMap={};
     (fields||[]).forEach(function(f){if(typeof f==='object'&&f){labelMap[f.key]=f.label;}});
+    function missing(d){return fieldKeys.filter(function(k){return !d||typeof d[k]==='undefined';});}
+    function label(k){return labelMap[k]||k;}
+    function note(text){
+      box.innerHTML='';
+      var wrap=el('div',{class:'tbk-history'});
+      var hd=el('div',{class:'tbk-history-hd'});
+      var sp=el('span',{});
+      sp.textContent=text;
+      hd.appendChild(sp);wrap.appendChild(hd);box.appendChild(wrap);
+      return wrap;
+    }
+    var a=history.list();
+    if(!a.length){box.innerHTML='';return null;}
+    var cur=a[0].d||{},cm=missing(cur);
+    if(cm.length){
+      return note(isEn()?('Latest record is missing field(s): '+cm.map(label).join(', ')+'; comparison is unavailable.'):('最近记录缺少字段：'+cm.map(label).join('、')+'，无法完整对比。'));
+    }
+    var skipped=[],prevIdx=-1;
+    for(var i=1;i<a.length;i++){
+      var d0=a[i].d||{},ms=missing(d0);
+      if(!ms.length){prevIdx=i;break;}
+      ms.forEach(function(k){if(skipped.indexOf(k)<0)skipped.push(k);});
+    }
+    if(prevIdx<0){
+      if(a.length>1){
+        return note(isEn()?('Older record is missing field(s): '+skipped.map(label).join(', ')+'; comparison is unavailable.'):('上一条记录缺少字段：'+skipped.map(label).join('、')+'，无法完整对比。'));
+      }
+      box.innerHTML='';return null;
+    }
     var d = history.diffLast(fieldKeys);
-    if (!d) { box.innerHTML = ''; return null; }
-    var keys = Object.keys(d);
-    if (!keys.length) { box.innerHTML = ''; return null; }
+    var keys = d?Object.keys(d):[];
+    if (!keys.length){
+      if(skipped.length){
+        return note(isEn()?('Skipped older record(s) missing fields: '+skipped.map(label).join(', ')+'; no comparable change.'):('已跳过缺少字段的旧记录：'+skipped.map(label).join('、')+'，暂无可比变化。'));
+      }
+      box.innerHTML = ''; return null;
+    }
     var parts = [];
     keys.forEach(function (k) { parts.push((labelMap[k]||k) + ' ' + fmt(d[k].from) + ' → ' + fmt(d[k].to)); });
+    var suffix = skipped.length ? (isEn()?(' (Skipped older record(s) missing fields: '+skipped.map(label).join(', ')+'; compared with an earlier complete record.)'):('（已跳过缺少字段的旧记录：'+skipped.map(label).join('、')+'，改与更早完整记录比较）')) : '';
     box.innerHTML = '';
     var wrap = el('div', { class: 'tbk-history' });
     var hd = el('div', { class: 'tbk-history-hd' });
     var sp = el('span', {});
-    sp.textContent = (isEn() ? 'Vs last calculation: ' : '与上次计算相比：') + parts.join(' · ');
+    sp.textContent = (isEn() ? 'Vs last calculation: ' : '与上次计算相比：') + parts.join(' · ') + suffix;
     hd.appendChild(sp);
     wrap.appendChild(hd);
     box.appendChild(wrap);
