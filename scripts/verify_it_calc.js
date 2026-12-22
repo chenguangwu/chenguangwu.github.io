@@ -22695,6 +22695,41 @@ const CASES = [
     ref: "第1060批：UTF-16BE 高代理项后必须跳过配对低代理项，😀 编码为 330 075 336 000 且不得误报孤立代理项。",
   },
   {
+    slug: "it/text-to-octal",
+    inputs: { input: "Hi", encoding: "utf8", sep: " " },
+    clicks: ["convert();swapContent();var p=document.getElementById('oct2text-panel').style.display,o=document.getElementById('inputOct').value,t=document.getElementById('outputText').value;document.getElementById('__tbProbe').textContent='OCTSWAP '+(p==='block'&&o==='110 151'&&t==='Hi'?'OK':'BAD '+p+'|'+o+'|'+t);"],
+    expect: ["OCTSWAP OK"],
+    ref: "交换按钮应由文本→八进制切换到八进制→文本，并把原输出送入输入框还原原文；旧实现覆盖输入后再次编码。",
+  },
+  {
+    slug: "it/text-to-octal",
+    inputs: { inputOct: "110 151", encoding: "utf8" },
+    clicks: ["switchTab('oct2text');convertOctToText();swapContent();var p=document.getElementById('text2oct-panel').style.display,i=document.getElementById('input').value,o=document.getElementById('output').value;document.getElementById('__tbProbe').textContent='OCTSWAP2 '+(p==='block'&&i==='Hi'&&o==='110 151'?'OK':'BAD '+p+'|'+i+'|'+o);"],
+    expect: ["OCTSWAP2 OK"],
+    ref: "八进制→文本页交换应切回文本→八进制并放入解出的文本，重新编码为原八进制。",
+  },
+  {
+    slug: "it/text-to-octal",
+    inputs: { input: "中", encoding: "ascii" },
+    clicks: ["convert();var v=document.getElementById('output').value,n=(document.getElementById('textNote').textContent||'');document.getElementById('__tbProbe').textContent='OCTERRV '+((v===''&&/ASCII/.test(n))?'OK':'BAD '+v+'|'+n);"],
+    expect: ["OCTERRV OK"],
+    ref: "文本→八进制编码失败时错误提示必须显示在当前面板的 textNote，并清空输出；旧实现只写隐藏的 octNote。",
+  },
+  {
+    slug: "it/text-to-octal",
+    inputs: { encoding: "ascii" },
+    clicks: ["switchTab('batch');var ins=document.querySelectorAll('.batch-input');ins[0].value='Hi';ins[1].value='中';batchConvert();var h=document.getElementById('batchResults').innerHTML||'';document.getElementById('__tbProbe').textContent='OCTBATCH '+((h.indexOf('110 151')>=0&&/第 2 行/.test(h))?'OK':'BAD '+h.slice(0,120));"],
+    expect: ["OCTBATCH OK"],
+    ref: "批量 ASCII 转换遇到非法行须逐行报错且保留其他合法行结果，不能抛错中断并保留旧结果。",
+  },
+  {
+    slug: "it/text-to-octal",
+    inputs: { input: "Infinity", encoding: "utf8" },
+    clicks: ["convert();var h=document.getElementById('viz').innerHTML||'';document.getElementById('__tbProbe').textContent='OCTINF '+((h.indexOf('>I</span>')>=0&&h.indexOf('>y</span>')>=0&&h.indexOf('无效值')<0)?'OK':'BAD');"],
+    expect: ["OCTINF OK"],
+    ref: "输入文本恰为 Infinity 时是可编码文本，可视化不得被通用 Infinity/NaN 文本扫描误判为无效值。",
+  },
+  {
     slug: "it/text-to-hex",
     inputs: { inputHex: "4G" },
     clicks: ["convertHexToText();var n=document.getElementById('outputText').placeholder||'';document.getElementById('__tbProbe').textContent='HEX1060 '+((!document.getElementById('outputText').value&&/十六进制字符/.test(n))?'OK':'BAD '+n);"],
@@ -25746,7 +25781,7 @@ async function main() {
       console.log(`✅ ${c.slug}  (via ${r.via})  — ${c.ref}`);
     } else {
       fails.push(c.slug);
-      console.log(`❌ ${c.slug}  ${r.why}`);
+      console.log(`❌ ${c.slug}  ${r.why}  [${String(c.ref||"").slice(0,60)}]`);
       if (r.errs && r.errs.length) console.log("     errs: " + JSON.stringify(r.errs));
       if (r.sample) console.log("     got: " + r.sample.slice(0, 200));
     }

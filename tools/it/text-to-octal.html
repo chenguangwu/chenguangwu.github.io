@@ -207,7 +207,7 @@
       <textarea id="input" placeholder="输入要转换为八进制的文本..." oninput="convert()">Hello</textarea>
 
       <label style="margin-top:16px;">八进制输出</label>
-      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__text_to_octalExport()">导出明细 CSV</button></div><textarea id="output" placeholder="八进制结果..." readonly aria-label="八进制结果..."></textarea> <div id="text_to_octalTable"></div> <div id="text_to_octalDiff"></div> <div id="text_to_octalChart"></div> <div id="text_to_octalHist"></div>
+      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__text_to_octalExport()">导出明细 CSV</button></div><textarea id="output" placeholder="八进制结果..." readonly aria-label="八进制结果..."></textarea> <p id="textNote" style="font-size:12px;color:var(--text-muted);margin-top:8px;"></p> <div id="text_to_octalTable"></div> <div id="text_to_octalDiff"></div> <div id="text_to_octalChart"></div> <div id="text_to_octalHist"></div>
     </div>
 
     <div id="oct2text-panel" style="display:none;">
@@ -363,6 +363,8 @@ function switchTab(tab){
   document.getElementById('batch-panel').style.display = tab === 'batch' ? 'block' : 'none';
   document.getElementById('viz').style.display = tab === 'text2oct' ? 'block' : 'none';
   if(tab === 'batch') initBatch();
+  if(tab === 'text2oct') octNote('');
+  if(tab === 'oct2text') textNote('');
 }
 
 function getSeparator(){
@@ -381,6 +383,7 @@ function getEncoding(){
 
 function octMsg(zh,en){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?en:zh;}
 function octNote(txt){var n=document.getElementById('octNote');if(n)n.textContent=txt||'';}
+function textNote(txt){var n=document.getElementById('textNote');if(n)n.textContent=txt||'';}
 function textToBytes(text, encoding){
   if(encoding === 'ascii'){
     var bytes = [];
@@ -507,6 +510,8 @@ function octalToBytes(octalStr){
 }
 
 function convert(){
+  if(currentTab === 'oct2text'){ convertOctToText(); return; }
+  if(currentTab === 'batch'){ batchConvert(); return; }
   var text = document.getElementById('input').value;
   var sep = getSeparator();
   var padDigits = getPadDigits();
@@ -514,7 +519,8 @@ function convert(){
 
   if(!text){
     document.getElementById('output').value = '';
-    const __h0='<span style="color:var(--text-muted);">请输入文本</span>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('viz').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('viz').innerHTML=__h0;
+    textNote('');
+    document.getElementById('viz').innerHTML='<span style="color:var(--text-muted);">请输入文本</span>';
     updateStats(0, 0, 0);
     return;
   }
@@ -523,13 +529,16 @@ function convert(){
     var bytes = textToBytes(text, encoding);
   }catch(e){
     document.getElementById('output').value='';
-    octNote(octMsg('转换失败：'+e.message,'Conversion failed: '+e.message));
+    document.getElementById('viz').innerHTML='';
+    updateStats(0, 0, 0);
+    var msg=octMsg('转换失败：'+e.message,'Conversion failed: '+e.message);
+    textNote(msg); octNote(msg);
     return;
   }
   var parts = bytesToOctal(bytes, padDigits);
   var __octBaseNote=encoding==='ascii'?octMsg('编码：ASCII 单字节（只接受 0–127）','Encoding: ASCII single byte (0–127 only)'):(encoding==='utf16'?octMsg('编码：UTF-16BE（每字符 2 字节，代理对占 4 字节）','Encoding: UTF-16BE (2 bytes per code unit, 4 bytes for surrogate pairs)'):octMsg('编码：UTF-8（严格 UTF-8，非 ASCII 为多字节）','Encoding: UTF-8 (strict UTF-8; non-ASCII uses multiple bytes)'));
   if((sep === '\\' || sep === '0' || sep === '') && padDigits === 'auto') __octBaseNote += octMsg('；无分隔符/前缀格式已固定 3 位以保证可逆','; separator-less/prefixed output is fixed at 3 digits so it stays reversible');
-  octNote(__octBaseNote);
+  octNote(__octBaseNote); textNote('');
   var joinSep = (sep === '\\' || sep === '0') ? '' : sep;
   document.getElementById('output').value = parts.join(joinSep);
 
@@ -547,7 +556,7 @@ function convert(){
     if(displayCh < ' ' || displayCh === '\u007f') displayCh = '·';
     vizHtml += '<span class="byte-row"><span class="ch">' + ToolBox.escHtml(displayCh) + '</span><span class="bits">' + charOct + '</span></span>';
   }
-  const __h1=vizHtml;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('viz').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('viz').innerHTML=__h1;
+  document.getElementById('viz').innerHTML=vizHtml;
 
   updateStats(chars.length, bytes.length, parts.length);
   addToHistory(text, document.getElementById('output').value, 'text2oct');
@@ -559,6 +568,7 @@ function convertOctToText(){
 
   if(!octalStr.trim()){
     document.getElementById('outputText').value = '';
+    octNote('');
     return;
   }
 
@@ -590,13 +600,17 @@ function updateStats(charCount, byteCount, octCount){
 
 function swapContent(){
   if(currentTab === 'text2oct'){
-    var temp = document.getElementById('input').value;
-    document.getElementById('input').value = document.getElementById('output').value;
-    convert();
-  } else if(currentTab === 'oct2text'){
-    var temp = document.getElementById('inputOct').value;
-    document.getElementById('inputOct').value = document.getElementById('outputText').value;
+    var oct = document.getElementById('output').value;
+    if(!oct) return;
+    switchTab('oct2text');
+    document.getElementById('inputOct').value = oct;
     convertOctToText();
+  } else if(currentTab === 'oct2text'){
+    var txt = document.getElementById('outputText').value;
+    if(!txt) return;
+    switchTab('text2oct');
+    document.getElementById('input').value = txt;
+    convert();
   }
 }
 
@@ -621,9 +635,10 @@ function clearAll(){
   document.getElementById('output').value = '';
   document.getElementById('inputOct').value = '';
   document.getElementById('outputText').value = '';
-  const __h2='';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('viz').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('viz').innerHTML=__h2;
-  const __h3='';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('batchInputs').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('batchInputs').innerHTML=__h3;
-  const __h4='';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('batchResults').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('batchResults').innerHTML=__h4;
+  document.getElementById('viz').innerHTML='';
+  document.getElementById('batchInputs').innerHTML='';
+  document.getElementById('batchResults').innerHTML='';
+  textNote(''); octNote('');
   updateStats(0, 0, 0);
 }
 
@@ -653,13 +668,17 @@ function batchConvert(){
   inputs.forEach(function(input, index){
     var text = input.value;
     if(!text) return;
-    var bytes = textToBytes(text, encoding);
-    var parts = bytesToOctal(bytes, padDigits);
-    var result = parts.join(joinSep);
-    resultsHtml += '<div class="batch-line"><div style="flex:1;padding:10px;border:1px solid var(--border);border-radius:6px;font-family:monospace;font-size:13px;word-break:break-all;" class="batch-result">' + ToolBox.escHtml(result) + '</div><button type="button" class="btn success" onclick="ToolBox.copyText(this.previousElementSibling.textContent)">复制</button></div>';
+    try{
+      var bytes = textToBytes(text, encoding);
+      var parts = bytesToOctal(bytes, padDigits);
+      var result = parts.join(joinSep);
+      resultsHtml += '<div class="batch-line"><div style="flex:1;padding:10px;border:1px solid var(--border);border-radius:6px;font-family:monospace;font-size:13px;word-break:break-all;" class="batch-result">' + ToolBox.escHtml(result) + '</div><button type="button" class="btn success" onclick="ToolBox.copyText(this.previousElementSibling.textContent)">复制</button></div>';
+    }catch(e){
+      var err=octMsg('第 '+(index+1)+' 行转换失败：'+e.message,'Line '+(index+1)+' failed: '+e.message);
+      resultsHtml += '<div class="batch-line"><div style="flex:1;padding:10px;border:1px solid var(--danger);border-radius:6px;font-size:13px;color:var(--danger);" class="batch-error">' + ToolBox.escHtml(err) + '</div></div>';
+    }
   });
-
-  const __h6=resultsHtml;if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){document.getElementById('batchResults').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('batchResults').innerHTML=__h6;
+  document.getElementById('batchResults').innerHTML=resultsHtml;
 }
 
 var HISTORY_KEY = 'toolbox_oct_history';
@@ -667,7 +686,7 @@ var HISTORY_KEY = 'toolbox_oct_history';
 function addToHistory(input, output, direction){
   try{
     var history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-    var item = {input: input, output: output, direction: direction, time: Date.now()};
+    var item = {input: input, output: output, direction: direction, encoding: getEncoding(), sepValue: document.getElementById('sep').value, padDigits: getPadDigits(), time: Date.now()};
     history.unshift(item);
     if(history.length > 10) history = history.slice(0, 10);
     localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
@@ -696,7 +715,7 @@ function renderHistory(){
       var dir = item.direction === 'text2oct' ? '文→八' : '八→文';
       html += '<div class="history-item" onclick="loadHistory(' + index + ')"><span>[' + dir + '] ' + ToolBox.escHtml(item.input.substring(0, 30)) + '...</span><span class="time">' + timeStr + '</span></div>';
     });
-    const __h8=html;if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h8;
+    list.innerHTML=html;
   } catch(e){
     const __h9='<p style="color:var(--text-muted);font-size:13px;">暂无历史记录</p>';if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h9;
   }
@@ -707,6 +726,9 @@ function loadHistory(index){
     var history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
     var item = history[index];
     if(!item) return;
+    if(item.encoding) document.getElementById('encoding').value = item.encoding;
+    if(item.sepValue !== undefined) document.getElementById('sep').value = item.sepValue;
+    if(item.padDigits) document.getElementById('padDigits').value = item.padDigits;
     if(item.direction === 'text2oct'){
       switchTab('text2oct');
       document.getElementById('input').value = item.input;
@@ -753,6 +775,14 @@ window.clearHistory = clearHistory;
 
 generateRefTable();
 convert();
+['encoding','sep','padDigits'].forEach(function(id){
+  var el=document.getElementById(id);
+  if(el) el.addEventListener('change', function(){
+    if(currentTab === 'text2oct') convert();
+    else if(currentTab === 'oct2text') convertOctToText();
+    else if(currentTab === 'batch') batchConvert();
+  });
+});
 
 })();
 </script><script>
@@ -823,7 +853,7 @@ function __text_to_octalRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                switchTab();
+                if(typeof switchTab === 'function') switchTab('text2oct');
             }catch(e2){}
             __text_to_octal_skip=false;
         });
