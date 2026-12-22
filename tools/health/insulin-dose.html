@@ -397,15 +397,20 @@ function calc() {
   const isf = parseFloat(document.getElementById('isf').value);
   const carbs = parseFloat(document.getElementById('carbs').value);
   const activeRaw = String(document.getElementById('activeIns').value).trim();
-  const active = activeRaw === '' ? 0 : parseFloat(activeRaw);
+  const active = activeRaw === '' ? NaN : parseFloat(activeRaw);
   const exercise = parseFloat(document.getElementById('exercise').value);
 
   // G10-48：分母为 0 会得 Infinity/NaN，负输入会得出误导性剂量。
   // 任一无效都必须清空主结果、明细、标尺，并置 __insulin_dose_ok=false 阻止写历史。
   const enIns=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
   let bad = '';
-  if(!isFinite(cur) || !isFinite(tgt) || !isFinite(icr) || !isFinite(isf) || !isFinite(carbs) || !isFinite(active) || !isFinite(exercise)){
+  if(activeRaw===''){ bad = enIns ? 'Please explicitly enter active insulin (enter 0 if none); a blank value is not treated as zero.' : '请明确填写活性胰岛素（没有则填 0），留空不按 0 处理。';
+  } else if(!isFinite(cur) || !isFinite(tgt) || !isFinite(icr) || !isFinite(isf) || !isFinite(carbs) || !isFinite(active) || !isFinite(exercise)){
     bad = enIns ? 'Please enter valid values for blood glucose, carb ratio, sensitivity and carbs.' : '请填写有效的血糖、碳水系数、敏感系数与碳水摄入数值。';
+  } else if(cur <= 0 || tgt <= 0){
+    bad = enIns ? 'Current and target blood glucose must be greater than zero.' : '当前血糖与目标血糖须大于 0，0 不能用于剂量计算。';
+  } else if(cur <= 3.9){
+    bad = enIns ? 'Current blood glucose is at or below 3.9 mmol/L (hypoglycemia range). Treat hypoglycemia first; no insulin dose is calculated.' : '当前血糖 ≤ 3.9 mmol/L，属低血糖范围；请先按低血糖处理，不计算胰岛素剂量。';
   } else if(icr <= 0 || isf <= 0){
     bad = enIns ? 'Carb ratio (ICR) and insulin sensitivity (ISF) must be greater than zero.' : '碳水系数（ICR）与胰岛素敏感系数（ISF）须大于 0，不能为 0 或负数。';
   } else if(cur < 0 || tgt < 0 || carbs < 0 || active < 0 || exercise < 0){

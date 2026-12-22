@@ -468,12 +468,15 @@ function estimatePercentile(height, sex){
   const median = sex === 'male' ? 172.5 : 160.5;
   const sd = 6.5;
   const z = (height - median) / sd;
-  if(z < -2) return 'P3以下';
-  if(z < -1) return 'P10-P25';
-  if(z < 0) return 'P25-P50';
-  if(z < 1) return 'P50-P75';
-  if(z < 2) return 'P75-P90';
-  return 'P97以上';
+  // 正态分布 CDF（Abramowitz & Stegun 7.1.26 erf 近似），直接用 z 对应百分位，避免区间标签与 z 不对应
+  var az=Math.abs(z)/Math.SQRT2, k=1/(1+0.3275911*az);
+  var po=(((1.061405429*k-1.453152027)*k+1.421413741)*k-0.284496736)*k+0.254829592;
+  var cdf=1-po*k*Math.exp(-az*az);
+  var pct=(z>=0?0.5+0.5*cdf:0.5-0.5*cdf)*100;
+  var pStr=pct<0.1?'<0.1':pct.toFixed(1);
+  if(pct<3) return 'P3以下（约 P'+pStr+'）';
+  if(pct>97) return 'P97以上（约 P'+pStr+'）';
+  return '约 P'+pStr;
 }
 
 function calc(){

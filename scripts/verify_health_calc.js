@@ -334,8 +334,8 @@ const CASES = [
   {
     slug: "health/blood-type-calculator",
     inputs: { fatherType: "A", motherType: "B", pType: "O" },
-    expect: ["AB 56.3%"],
-    ref: "注入非默认(默认 fatherType=A/motherType=A/pType=A→A 93.8% O 6.3%、无 AB)：父A+母B 血型遗传组合 ⇒ AB 56.3%、A 18.8%、B 18.8%、O 6.3%。锚『AB 56.3%』仅此组合产出，默认态 A+A 无 AB 概率。"
+    expect: ["可能出现：A型、B型、AB型、O型"],
+    ref: "父A+母B 表型均可能纯合/杂合，仅凭表型只列可能血型不给概率；默认 A+A 也不含该可能表型列举。"
   },
   {
     slug: "health/breath-timer",
@@ -600,7 +600,7 @@ const CASES = [
       "childHeight": "42"
     },
     "expect": [
-      "cm\n预测范围: 43.5 - 53.5 cm\n42 cm\n42 cm\n42.0 cm\nP3以下\n42cm\n42cm\n49cm"
+      "cm\n预测范围: 43.5 - 53.5 cm\n42 cm\n42 cm\n42.0 cm\nP3以下（约 P<0.1）\n42cm\n42cm\n49cm"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"father\":\"42\",\"mother\":\"42\",\"age\":\"42\",\"childHeight\":\"42\"}，输出区含「cm\n预测范围: 43.5 - 53.5 cm\n42 cm\n42 cm\n42.0…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1128,8 +1128,10 @@ const CASES = [
   "ref": "第1304批·首次快捷添加混入默认美式修复：去掉初始化与重置的 addDrink 预置，页面从空列表开始；旧版末尾 addDrink() 预置一杯 95mg、resetDrinks 也预置 ⇒ BAD。真机空列表点绿茶仅 1 行 28mg，重置回 0 行 0mg。"
 }
   ,{ slug:"health/gfr-calculator", inputs:{age:"130",cr:"1.4",weight:"70",height:"175"}, expect:["--"], ref:"第395批：Cockcroft/MDRD 不适用于 >120 岁极端年龄，(140−年龄) 会变负；超范围须清空 eGFR 与分期，不能显示负值。" }
-  ,{ slug:"health/gfr-calculator", inputs:{age:"62",cr:"1.4",weight:"70",height:"50",wtBasis:"ibw"}, expect:["--"], ref:"第395批：身高 50 cm 代入 Devine 得负 IBW，选择 IBW 口径时须清空结果，不能拿负体重算 Cockcroft。" }
-
+  ,{ slug:"health/gfr-calculator", inputs:{age:"62",cr:"1.4",weight:"70",height:"50",wtBasis:"ibw"}, expect:["--"], ref:"第395批：身高 50 cm 代入 Devine 得负 IBW，选择 IBW 口径时须清空结果，不能拿负体重算 Cockcroft。" },
+{ slug:"health/child-height-predictor", inputs:{father:"175",mother:"160",age:"10",childHeight:"140"}, clicks:["var p1=estimatePercentile(150.75,'female');var p2=estimatePercentile(172.85,'female');var p3=estimatePercentile(120,'female');document.getElementById('__tbProbe').textContent='CHPCT '+((p1.indexOf('6.7')>=0&&p2.indexOf('97.1')>=0&&p3.indexOf('P3以下')>=0)?'OK':'BAD '+p1+' / '+p2+' / '+p3);"], expect:["CHPCT OK"], ref:"儿童身高预测：百分位按 z 的正态 CDF 实际值显示（z=-1.5≈P6.7、z=1.9≈P97.1），不再用不对应的 P10-P25/P75-P90 区间。" },
+{ slug:"health/insulin-dose", inputs:{currentBg:"8.5",targetBg:"5.5",icr:"10",isf:"2.5",carbs:"60",activeIns:"",exercise:"1"}, clicks:["var t0=String(document.getElementById('breakdown').innerHTML);var ok0=__insulin_dose_ok===false&&document.getElementById('doseVal').textContent==='--'&&t0.indexOf('明确填写活性胰岛素')>=0;document.getElementById('activeIns').value='0';document.getElementById('currentBg').value='0';calc();var ok1=__insulin_dose_ok===false&&String(document.getElementById('breakdown').innerHTML).indexOf('须大于 0')>=0;document.getElementById('currentBg').value='3.5';calc();var ok2=__insulin_dose_ok===false&&String(document.getElementById('breakdown').innerHTML).indexOf('低血糖范围')>=0;document.getElementById('currentBg').value='8.5';calc();var ok3=__insulin_dose_ok===true&&document.getElementById('doseVal').textContent!=='--';document.getElementById('res2').textContent='INSULIN '+((ok0&&ok1&&ok2&&ok3)?'OK':'BAD '+[ok0,ok1,ok2,ok3]);"], expect:["INSULIN OK"], ref:"胰岛素剂量：活性胰岛素留空不静默按 0、血糖 0 拒绝、当前血糖≤3.9 mmol/L 低血糖停算；正常输入恢复出剂量。" },
+{ slug:"health/blood-type-calculator", inputs:{fatherType:"A",motherType:"B",pType:"O"}, clicks:["var t1=String(document.getElementById('bloodResult').innerHTML);document.getElementById('fatherType').value='AB';document.getElementById('motherType').value='O';calcBloodType();var t2=String(document.getElementById('bloodResult').innerHTML);var ok=t1.indexOf('不给出概率')>=0&&t1.indexOf('%')<0&&t2.indexOf('50.0%')>=0&&t2.indexOf('不给出概率')<0;document.getElementById('bloodResult').innerHTML='<p>BTYPE '+(ok?'OK':'BAD')+'</p>';"], expect:["BTYPE OK"], ref:"血型遗传：A/B 表型有纯合/杂合歧义时只列可能 ABO 血型、不输出伪精确概率；AB×O 基因型唯一时仍给出 50% 概率，且页面不再宣称推算 Rh。" }
 ];
 
 async function main() {
