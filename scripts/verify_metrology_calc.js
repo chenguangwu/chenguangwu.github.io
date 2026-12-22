@@ -551,6 +551,7 @@ const CASES = [
   { slug: "metrology/measurement-cg", inputs: { USL: "10", LSL: "0", s: "-1" }, expect: ["测量标准差 s」必须大于 0"], ref: "负标准差拒绝；旧版 s 作分母取负仍出比率。" },
   { slug: "metrology/measurement-cgk", inputs: { USL: "10", LSL: "0", xbar: "5", s: "-1" }, expect: ["测量标准差 s」必须大于 0"], ref: "负标准差拒绝；均值出规格允许 Cgk 为负，但 s 必须为正。" },
   { slug: "metrology/uncertainty-propagation-sum", inputs: { c1: "1", u1: "-0.3", c2: "1", u2: "0.4" }, expect: ["标准不确定度 u₁」不能为负数"], ref: "负标准不确定度拒绝；旧版平方后符号丢失仍出有效 u_c。" },
+  { slug: "metrology/uncertainty-propagation-sum", inputs: { c1: "-1", u1: "0.3", c2: "1", u2: "0.4" }, clicks: ["var s=__upsSweep();var z=document.getElementById('__tbProbe');z.textContent='UPSSWEEP '+((s&&s.labels.length===7)?'OK':'BAD');"], expect: ["UPSSWEEP OK"], ref: "灵敏系数允许为负或零（标准不确定度 u 才须非负）；旧扫描要求 c1>0 会把负系数误判为拒绝，现按实际数值出图。" },
   { slug: "metrology/uncertainty-propagation-product", inputs: { x1: "10", u1: "-0.2", x2: "5", u2: "0.1" }, expect: ["标准不确定度 u₁」不能为负数"], ref: "负标准不确定度拒绝；旧版平方后仍出相对不确定度。" },
   { slug: "metrology/uncertainty-propagation-product", inputs: { x1: "0", u1: "0.2", x2: "5", u2: "0.1" }, expect: ["变量 x₁」是本计算的分母，不能为 0"], ref: "自变量为零（分母）拒绝；旧版附表仅查有限性仍生成非有限值并记历史。" },
   { slug: "metrology/ndc-number", inputs: { PV: "-5", GRR: "1" }, expect: ["不得为负"], ref: "负 PV 拒绝，不产生负 NDC。" },
