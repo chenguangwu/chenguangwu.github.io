@@ -142,7 +142,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入买入价、卖出价与期间股息，求持有期收益率。">Compute holding period return from buy and sell prices and dividends received.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">股票持有期收益率（本页代码口径）：r=(卖出价−买入价+股息)÷买入价×100（%）；联动量：资本利得率=(卖出价−买入价)÷买入价×100（%）、股息收益率=股息÷买入价×100（%，买入价为 0 时分母按 1 兜底）。校验：三项空值即提示并中止。判据：无固定分级，总收益由资本利得与股息两部分同向叠加构成。</div>
+      <div class="formula-eq">股票持有期收益率（本页代码口径）：r=(卖出价−买入价+股息)÷买入价×100（%）；联动量：资本利得率=(卖出价−买入价)÷买入价×100（%）、股息收益率=股息÷买入价×100（%）。校验：三项空值即提示并中止；买入价为 0 时按分母校验提示并中止，不写入明细、历史或导出。判据：无固定分级，总收益由资本利得与股息两部分同向叠加构成。</div>
       <p class="formula-desc">输入买入价、卖出价与期间股息，求持有期收益率。</p>
     </div>
 
@@ -324,13 +324,18 @@ function resetForm(){document.getElementById('P0').value = '100';
 calcTool();
 
 function __holding_return_stockNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
+function __holding_return_stockValid(){
+    var P0=__holding_return_stockNum('P0'),P1=__holding_return_stockNum('P1'),D=__holding_return_stockNum('D');
+    if(!isFinite(P0)||!isFinite(P1)||!isFinite(D)) return false;
+    if(P0===0) return false;
+    return isFinite((P1-P0+D)/P0*100)&&isFinite((P1-P0)/P0*100)&&isFinite(D/P0*100);
+}
 function __holding_return_stockExtras(){
     function __holding_return_stockRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
+    if (!__holding_return_stockValid()) {var __t0=document.getElementById('holding_return_stockTable');if(__t0)__t0.innerHTML='';return;}
     var P0=num('P0'),P1=num('P1'),D=num('D');
     var r=(P1-P0+D)/P0*100;
-    if (!isFinite(__holding_return_stockNum('P0')) || !isFinite(__holding_return_stockNum('P1')) || !isFinite(__holding_return_stockNum('D'))) return;
-    if (P0===0) return;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     TBKit.matrix.table('#holding_return_stockTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -346,7 +351,7 @@ function __holding_return_stockExtras(){
     TBKit.util.diffBox('#holding_return_stockDiff',['r']);
 }
 function __holding_return_stockExport(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || typeof __holding_return_stockValid === 'function' && !__holding_return_stockValid()) return;
     try { TBKit.util.exportTable('#holding_return_stockTable','holding-return-stock.csv'); } catch(e){}
 }
 function __holding_return_stockPresets(){

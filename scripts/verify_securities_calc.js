@@ -163,6 +163,20 @@ const CASES = [
     ref: "注入非默认(默认 50/1000/950/10)：近似到期收益率 = [C + (F−P)/n] ÷ [(F+P)/2] = [60 + 80/12] ÷ 960 = 6.94%；当前收益率 = C/P = 60/920 = 6.52%。默认态 5.66%/5.26% 均不命中。"
   },
   {
+    slug: "securities/ytm-approx",
+    inputs: { c: "50", f: "-1000", p: "1000", n: "10" },
+    clicks: ["calcTool();var t=document.getElementById('ytm_approxTable');var r=document.getElementById('result').textContent||'';document.getElementById('__tbProbe').textContent='YTMDIVCLR '+((t.innerHTML===''&&r.indexOf('Infinity')<0)?'OK':'BAD '+t.innerHTML+'|'+r);"],
+    expect: ["YTMDIVCLR OK"],
+    ref: "F+P=0 时近似到期收益率分母为 0；须清空辅助表并阻断明细/历史/导出，结果区不得出现 Infinity。"
+  },
+  {
+    slug: "securities/holding-return-stock",
+    inputs: { P0: "0", P1: "110", D: "2" },
+    clicks: ["calcTool();var t=document.getElementById('holding_return_stockTable');var r=document.getElementById('result').textContent||'';document.getElementById('__tbProbe').textContent='STKDIVCLR '+((t.innerHTML===''&&r.indexOf('Infinity')<0)?'OK':'BAD '+t.innerHTML+'|'+r);"],
+    expect: ["STKDIVCLR OK"],
+    ref: "买入价为 0 时持有期收益率/股息率分母为 0；须清空辅助表，不得写入历史或导出，结果区不得出现 Infinity。"
+  },
+  {
     slug: "securities/beta-calc",
     inputs: { riskFree: "2.5", mktReturn: "11" },
     expect: ["14.80%", "E(R) = 2.5% + 1.45 × (11% - 2.5%)"],
