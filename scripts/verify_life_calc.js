@@ -13,6 +13,10 @@ const { runCase } = require("./verify_it_calc.js");
 
 const CASES = [
   { slug: "life/bill-splitter",
+    clicks: ["document.getElementById('person-count').value='';initPersons();var h=document.getElementById('simple-result').innerHTML;document.getElementById('__tbProbe').textContent='BILLCLEAR '+((h.indexOf('1–100')>=0&&h.indexOf('¥')<0)?'OK':'BAD '+h);"],
+    expect: ["BILLCLEAR OK"],
+    ref: "清空人数必填项后不得继续展示上一次分摊结果：原 initPersons 仅标红输入框直接 return，旧 total/人数明细仍留在 simple-result，可复制出过期金额。修复后清空人数时清空 __billSplitLast 并把结果区改为 1–100 整数提示，提示中不含 ¥ 结果。默认态无 BILLCLEAR 探针串 ⇒ 强判别。" },
+  { slug: "life/bill-splitter",
     clicks: ["var x=__advSplitAmounts([{amount:0.03,involved:[0,1]}],3,1,3);document.getElementById('__tbProbe').textContent='SPLITZERO '+x.map(function(v){return v.toFixed(2);}).join('|');"],
     expect: ["SPLITZERO 0.02|0.01|0.00"], ref: "未参与人员不得因配平被扣成负数。" },
 {

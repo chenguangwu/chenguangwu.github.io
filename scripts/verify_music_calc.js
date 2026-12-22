@@ -506,6 +506,12 @@ const CASES = [
     expect: ["A4EDIT OK"],
     ref: "第1065批：A4 自定义输入清空/越界时，失焦必须恢复标准 440 Hz，不能输入框空白而内部仍沿用旧参考频率。空值触发 finishA4Edit 后 a4Input 回填 440；默认态输入框本就是 440、探针串不存在 ⇒ 锚不逃生。"
   },
+  {
+    slug: "music/freq-note-converter",
+    clicks: ["window.__fncSetA4(880);var e=document.getElementById('a4Input');e.value='';onCustomA4();var h=document.getElementById('note2freq').innerHTML;document.getElementById('__tbProbe').textContent='A4LIVE '+((h.indexOf('A4 参考频率需在 200–1000 Hz')>=0&&h.indexOf('A4 参考：')<0)?'OK':'BAD '+h);"],
+    expect: ["A4LIVE OK"],
+    ref: "A4 输入清空/越界时，未失焦前结果区也不能继续显示旧参考频率 880 Hz 的音符换算：原 onCustomA4 对空值/越界直接忽略，输入框已空但 note2freq/freq2note/参考表仍保留上一次 880 Hz 结果。修复后实时显示 200–1000 Hz 提示并清空旧复制值与参考表，失焦再恢复 440 Hz。默认态无 A4LIVE 探针串 ⇒ 强判别。"
+  },
 
 
 {

@@ -25,6 +25,16 @@ const anyStub = () => new Proxy({}, {
   set() { return true; },
 });
 
+// 页面大量动态错误提示走 i18nText('toast.msgNNN')；旧桩直接原样返回 key，
+// 既让错误提示绕过 ERRORISH 被当成正常结果，也可能把 key 当成残留内容。
+const I18N_MSG = {};
+try {
+  const common = fs.readFileSync('js/common.js', 'utf8');
+  for (const m of common.matchAll(/"((?:toast\.)?msg\d+)"\s*:\s*"((?:[^"\\]|\\.)*)"/g)) {
+    I18N_MSG[m[1]] = m[2].replace(/\\"/g, '"').replace(/\\n/g, '\n');
+  }
+} catch (e) {}
+
 function build(raw, url) {
   return new JSDOM(raw, {
     runScripts: 'dangerously', url, pretendToBeVisual: true,
@@ -43,7 +53,14 @@ function build(raw, url) {
         debounce: (fn) => function (...a) { return fn.apply(this, a); },
         $: (id) => w.document.getElementById(id),
       };
-      w.i18nText = (k) => String(k == null ? '' : k);
+      w.i18nText = (k, fb) => {
+        if (k == null || k === '') return fb != null ? String(fb) : '';
+        const kk = String(k);
+        if (I18N_MSG[kk] != null) return I18N_MSG[kk];
+        const bare = kk.replace(/^toast\./, '');
+        if (I18N_MSG[bare] != null) return I18N_MSG[bare];
+        return fb != null ? String(fb) : kk;
+      };
       const ctx = new Proxy({}, {
         get(t, k) {
           if (k === 'canvas') return { width: 600, height: 300 };
@@ -83,7 +100,7 @@ function visibleText(el) {
   }
   return norm(el.textContent);
 }
-const ERRORISH = /请(输入|填写|选择|勾选|先)|无效|不合法|应在|不能为|必须|⚠|❌|失败|错误|Invalid|Please|must be/i;
+const ERRORISH = /请(输入|填写|选择|勾选|先|检查|修正)|无效|不合法|应在|不能为|不能|不得|必须|须|需在|需为|需大于|大于\s*0|小于|≥|≤|整数|正数|非负|有效数值|应为|错误|⚠|❌|失败|尚未|未填写|未确认|不含|超过|范围|toast\.msg|^msg\d+|Invalid|Please|must be|required|out of range/i;
 
 // 结果区候选：站点统一容器。最终取「真正随输入变化」的那个（见主循环），
 // 因为有些页的 .result-box 里还塞了静态段（截面表/示意图），直接取会把静态文本当结果。
@@ -96,10 +113,12 @@ function boxCandidates(w) {
   return out;
 }
 
-// 页面主计算入口：优先取 on* 内联回调名，其次退化为 calc/calcTool/calculate/compute。
+// 页面主计算入口：只取输入事件内联回调，不能把 onclick 的 setUnit1 / addGuest /
+// switchTab 等副作用按钮当计算入口——旧版 runCalc 全调一遍会污染页面状态
+// （如图片 DPI 的 setUnit1() 无参调用把 currentUnit1 置 undefined，制造假残留）。
 function calcEntry(raw) {
   const names = [];
-  const re = /on(?:input|change|keyup|click)="([A-Za-z_$][\w$]*)\(/g;
+  const re = /on(?:input|change|keyup)="([A-Za-z_$][\w$]*)\(/g;
   let m; while ((m = re.exec(raw))) if (!names.includes(m[1])) names.push(m[1]);
   for (const d of ['calcTool', 'calc', 'calculate', 'compute', 'update', 'run']) {
     if (new RegExp(`function ${d}\\s*\\(|${d}\\s*=\\s*function`).test(raw) && !names.includes(d)) names.push(d);
@@ -126,24 +145,47 @@ for (const f of files) {
       .filter((e) => TEXTY.includes(String(e.type || 'text').toLowerCase()) && e.id);
     if (!els.length) { skipNoBox++; continue; }
 
-    const entry = calcEntry(raw);
-    const runCalc = () => { for (const n of entry) { try { w.eval(n + '()'); } catch (e2) {} } };
     const fire = (e) => {
-      try { e.dispatchEvent(new w.Event('input', { bubbles: true })); } catch (e2) {}
-      try { e.dispatchEvent(new w.Event('change', { bubbles: true })); } catch (e2) {}
+      for (const ev of ['input', 'change', 'keyup']) {
+        try { e.dispatchEvent(new w.Event(ev, { bubbles: true })); } catch (e2) {}
+      }
     };
 
     const orig = els.map((e) => e.value);
-    const altOf = (v) => (/^-?\d+(\.\d+)?$/.test(v) ? String(parseFloat(v) * 2 || 7) : (v ? v + 'X' : '7'));
-    const setAll = (fn) => { for (let i = 0; i < els.length; i++) els[i].value = fn(i, String(orig[i] || '')); };
+    const altOf = (v, type) => {
+      const s = String(v == null ? '' : v).trim();
+      if (/^-?\d+(\.\d+)?$/.test(s)) return String(parseFloat(s) * 2 || 7);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+        const d = new Date(s + 'T00:00:00Z');
+        if (!isNaN(d.getTime())) { d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
+      }
+      if (/^\d{2}:\d{2}$/.test(s)) {
+        const parts = s.split(':');
+        const h = (parseInt(parts[0], 10) + 1) % 24;
+        return String(h).padStart(2, '0') + ':' + parts[1];
+      }
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) { d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 16); }
+      }
+      if (/^[A-Za-z]{1,4}\d{2,}$/.test(s)) {
+        return s.replace(/(\d+)$/, (m) => String(parseInt(m, 10) + 1).padStart(m.length, '0'));
+      }
+      return s ? s + 'X' : '7';
+    };
+    const setAll = (fn) => {
+      for (let i = 0; i < els.length; i++) {
+        els[i].value = fn(i, String(orig[i] || ''), String(els[i].type || 'text').toLowerCase());
+        fire(els[i]);
+      }
+    };
     const texts = () => cands.map((c) => visibleText(c));
 
     // 先取默认态，再全量改值：挑「文本真的变了」的容器作为结果区。
-    setAll((i, v) => v); runCalc();
     const tDef = texts();
-    setAll((i, v) => altOf(v)); runCalc();
+    setAll((i, v, type) => altOf(v, type));
     const tAlt = texts();
-    setAll((i, v) => v); runCalc();
+    setAll((i, v) => v);
 
     let ci = -1, best = 0;
     for (let k = 0; k < cands.length; k++) {
@@ -160,22 +202,23 @@ for (const f of files) {
     for (let i = 0; i < els.length; i++) {
       const el = els[i];
       const v = String(orig[i] || '');
-      const alt = /^-?\d+(\.\d+)?$/.test(v) ? String(parseFloat(v) * 2 || 7) : (v ? v + 'X' : '7');
+      const alt = altOf(v, String(el.type || 'text').toLowerCase());
 
       // ① 先改成明显不同的值 ⇒ R1（证明该字段确实参与计算）
-      el.value = alt; fire(el); runCalc();
-      const R1 = norm(box.textContent);
+      el.value = alt; fire(el);
+      const R1 = visibleText(box);
       // ② 从「改值态」直接清空 ⇒ R2
-      el.value = ''; fire(el); runCalc();
-      const R2 = norm(box.textContent);
+      el.value = ''; fire(el);
+      const R2 = visibleText(box);
       // ③ 复原
-      el.value = v; fire(el); runCalc();
+      el.value = v; fire(el);
 
       if (R1 === R0) { unused++; continue; }        // 改值也不影响结果 ⇒ 死输入，不在本专项
       // 关键：清空后结果若仍等于「改值态」的文本，说明清空根本没触发重算 ⇒ 残留旧结果。
       // 反例①：清空后走 `|| 默认值` 兜底，结果回到默认态文本（R2 === R0 且 ≠ R1）⇒ 不算残留。
       // 反例②：__tbInputGuard 对「空」与「格式错」给同一条提示（R2 === R1 但都是错误提示）⇒ 不算残留。
-      if (R2 === R1 && !ERRORISH.test(R2)) staleFields.push(el.id);
+      // 反例③：结果已清空/隐藏（R2 === ''）⇒ 本来就失效，不算残留。
+      if (R2 && R2 === R1 && !ERRORISH.test(R2)) staleFields.push(el.id);
     }
 
     if (staleFields.length) {

@@ -182,6 +182,12 @@ const CASES = [
   },
   {
     "slug": "geology/dizhibianlujilubiao",
+    "inputs": { "dFrom": "20.00", "dTo": "25.50", "litho": "泥岩" },
+    "expect": ["岩性：泥岩"],
+    "ref": "岩性/颜色/结构/描述/孔号/回次编辑时必须实时刷新编录预览：原只给 dFrom/dTo 绑了 oninput，改岩性等字段后预览仍是旧内容（需再点生成按钮）。补 oninput=calc() 后输入事件即更新为岩性：泥岩（默认态为强风化花岗岩，不命中）⇒ 强判别。"
+  },
+  {
+    "slug": "geology/dizhibianlujilubiao",
     "inputs": { "holeId": "ZK205", "run": "5", "dFrom": "20.00", "dTo": "20.00" },
     "expect": ["终止深度须大于起始深度（零厚度不允许）"],
     "ref": "复核失败：旧实现只判 dTo<dFrom，零厚度与负深度可入库；现要求 dFrom≥0 且 dTo>dFrom，并清空旧结果。"
