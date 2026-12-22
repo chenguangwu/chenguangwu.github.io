@@ -780,8 +780,8 @@ const CASES = [
   {
     "slug": "agriculture/assessor-1",
     "inputs": { "theoryYield": "600", "actualYield": "560", "fieldLoss": "18", "threshLoss": "12", "method": "machine" },
-    "expect": ["6.67%", "实测可收总量：600.0kg/亩"],
-    "ref": "差值 600−560 = 40，已分项 18+12 = 30 ⇒ 未分项 10；总损失 40，实测可收总量 = 560+40 = 600；损失率 = 40÷600 = 6.67%。默认态（450/415/15/10，7.78%/450.0）两条均不命中。旧实现只取「理论−实际」且分母写死理论产量，分项旁路不参与主结果。"
+    "expect": ["6.67%", "核算总量：600.0kg/亩"],
+    "ref": "差值 600−560 = 40，已分项 18+12 = 30 ⇒ 未分项 10；总损失 40，核算总量 = 560+40 = 600；损失率 = 40÷600 = 6.67%。默认态（450/415/15/10，7.78%/450.0）两条均不命中。旧实现只取「理论−实际」且分母写死理论产量，分项旁路不参与主结果。"
   },
   {
     "slug": "agriculture/calc-12",
@@ -2089,7 +2089,7 @@ const CASES = [
   { slug:"agriculture/estimate-area-yield", clicks:["document.getElementById('area').value='0';var r=calc(true);document.getElementById('__tbProbe').textContent='YRET '+r;"], expect:["YRET false"], ref:"面积为 0 时主 calc 返回 false；旧包装只看 doSave 仍写 TBKit 历史。修复后无效主动计算不写历史。" },
   { slug:"agriculture/estimate-area-density", clicks:["document.getElementById('area').value='0';var r=calc(true);document.getElementById('__tbProbe').textContent='DRET '+r;"], expect:["DRET false"], ref:"面积 0 时存栏无效，主 calc 返回 false；修复后包装不再写 TBKit 历史。" },
   { slug:"agriculture/calculator-calc-ratio", inputs:{"nNeed":"1","pNeed":"1.0004","kNeed":"0","area":"1"}, expect:["2500:2501:0"], ref:"按输入 4 位小数放大：10000:10004:0 约分得 2500:2501:0；旧固定 ×1000 并取整得 1:1:0。" },
-  { slug:"agriculture/continuous-cropping-index", inputs:{}, clicks:["var fs=globalThis.__tbFs,b='';if(fs.readFileSync(process.cwd()+'/tools/agriculture/assessor-1.html','utf8').indexOf('实测可收总量')>=0)b+='A';if(fs.readFileSync(process.cwd()+'/guides/assessor-1-guide.html','utf8').indexOf('实测可收总量')>=0)b+='G';document.getElementById('__tbProbe').textContent='STRAW '+b;"], expect:["STRAW "], ref:"收获损失分母统一为核算总量；未分项由理论产量差额推算，不能称实测。" }
+  { slug:"agriculture/continuous-cropping-index", inputs:{}, clicks:["var fs=globalThis.__tbFs,b='';if(fs.readFileSync(process.cwd()+'/tools/agriculture/assessor-1.html','utf8').indexOf('实测可收总量')>=0)b+='A';if(fs.readFileSync(process.cwd()+'/guides/assessor-1-guide.html','utf8').indexOf('实测可收总量')>=0)b+='G';document.getElementById('__tbProbe').textContent='STRAW '+(b?'BAD:'+b:'OK');"], expect:["STRAW OK"], ref:"收获损失分母统一为核算总量；未分项由理论产量差额推算，不能称实测。" }
 ,
 {
   slug: "agriculture/crop-rotation",
