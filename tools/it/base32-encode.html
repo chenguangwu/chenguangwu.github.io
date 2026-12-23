@@ -186,10 +186,14 @@
 <li>Google Authenticator 等 TOTP 密钥通常以 Base32 存储，便于人工抄写。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">编码 &quot;Hello&quot;</div><div class="dd-ex-body">输入 `Hello` → 输出 `JBSWY3DP`（不含填充时为 8 字符；Base32 仅用 A–Z 与 2–7）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: encode hello and foobar with standard padding</div><div class="dd-ex-body">在编码输入框输入 hello，按 UTF-8 字节依次每 5 位一组映射，得到 NBSWY3DP；长度正好 8 个字符，没有等号填充。输入 foobar 得到 MZXW6YTBOI======，末尾补 6 个等号把输出补到 8 的倍数；若勾选不使用填充，则输出去掉末尾等号，但标准模式解码这种省略填充的串会被拒绝。中文“你好”按 UTF-8 每字 3 字节参与分组，标准输出为 4S62BZNFXU======，解码回文本仍是原字。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: decode with padding rules and non-UTF-8 bytes</div><div class="dd-ex-body">解码 MZXW6YTBOI====== 时页面校验长度与填充数量，还原出 foobar；若粘贴省略等号的 MZXW6YTBOI，标准模式提示缺少 6 个填充，必须显式勾选允许省略填充才放行。填充位置错误或长度不完整会直接报错，而不会自行修补。若输入的 Base32 解出的是非合法 UTF-8 字节，文本结果留空并提示改用 Hex 字段查看原始字节，Hex 仍给出逐字节十六进制，避免把损坏字节静默替换成替换字符。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>Base32 与 Base64 有何区别？</dt><dd>Base32 字符集仅 32 个且无小写，抗误读更强但体积更大（约 8/5 倍）。</dd>
 <dt>为什么 Base32 末尾有等号填充？</dt><dd>Base32 每 5 字节（40 位）切成 8 个 5 位组；原文长度不是 5 的倍数时，末组不足 5 位，需补 0 并用 = 填充到 8 个字符（可能补 1、3、4 或 6 个等号）。标准模式解码要求补齐填充；本页默认拒绝缺填充串，勾选「允许省略填充」后才按 RFC 4648 规则补回解码。</dd>
+<dt>How does standard Base32 differ from Base64, and why is padding enforced?</dt><dd>Base32 用 32 个字符表示每 5 位一组，常见字母表是大写 A 到 Z 加 2 到 7，而 Base64 每 6 位一组、字符表更大；同样 5 字节内容编码后通常比 Base64 更长，但只使用大写字母和数字，适合不区分大小写或不便使用符号的场景。标准要求输出补成 8 的倍数，每个等号代表被省略的填充位数，缺填充或填充数量不对就无法确定末组有效位数；允许省略填充只是方便处理外部无填充文本，不代表标准格式。解码前去空白并把字母转大写，但非法字符、填充出现在中间或末组长度不合法仍会拒绝。</dd>
+<dt>Does the tool upload input or keep the last result for copy?</dt><dd>输入文本在浏览器本地转成 UTF-8 字节后编码，解码也在本地完成，不会上传服务器；结果、Hex 与统计展示只在当前页面存在。空输入时点编码或解码只提示先输入，不产生空结果；编码或解码失败会使之前的结果失效，此时点复制没有可复制内容并提示先成功执行一次操作。解码结果为非 UTF-8 时文本框留空且不标记为可复制，需改复制 Hex；编码填充勾选与解码允许省略填充是独立选项，切换后应重新执行对应操作，不要假定旧输出自动更新。</dd>
 </dl>
 </div>
 </section>
@@ -593,6 +597,22 @@ else document.addEventListener('DOMContentLoaded', __base32_encodeBoot);
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Base32 每 5 字节（40 位）切成 8 个 5 位组；原文长度不是 5 的倍数时，末组不足 5 位，需补 0 并用 = 填充到 8 个字符（可能补 1、3、4 或 6 个等号）。标准模式解码要求补齐填充；本页默认拒绝缺填充串，勾选「允许省略填充」后才按 RFC 4648 规则补回解码。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does standard Base32 differ from Base64, and why is padding enforced?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Base32 用 32 个字符表示每 5 位一组，常见字母表是大写 A 到 Z 加 2 到 7，而 Base64 每 6 位一组、字符表更大；同样 5 字节内容编码后通常比 Base64 更长，但只使用大写字母和数字，适合不区分大小写或不便使用符号的场景。标准要求输出补成 8 的倍数，每个等号代表被省略的填充位数，缺填充或填充数量不对就无法确定末组有效位数；允许省略填充只是方便处理外部无填充文本，不代表标准格式。解码前去空白并把字母转大写，但非法字符、填充出现在中间或末组长度不合法仍会拒绝。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does the tool upload input or keep the last result for copy?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "输入文本在浏览器本地转成 UTF-8 字节后编码，解码也在本地完成，不会上传服务器；结果、Hex 与统计展示只在当前页面存在。空输入时点编码或解码只提示先输入，不产生空结果；编码或解码失败会使之前的结果失效，此时点复制没有可复制内容并提示先成功执行一次操作。解码结果为非 UTF-8 时文本框留空且不标记为可复制，需改复制 Hex；编码填充勾选与解码允许省略填充是独立选项，切换后应重新执行对应操作，不要假定旧输出自动更新。"
       }
     }
   ]

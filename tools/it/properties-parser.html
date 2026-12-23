@@ -110,6 +110,22 @@
         "@type": "Answer",
         "text": "因为 .properties 传统上按 ISO-8859-1 读取，非 Latin-1 字符必须转义成 \\uXXXX 形式。注意区分 API：Properties.load(InputStream) 仍使用 ISO-8859-1，基于 Reader/Writer 的加载保存按其字符集；Java 9 起部分工具默认 UTF-8，但老版本与多数工具仍按旧规则处理。若不想转义，可统一使用 UTF-8 并确认读取端配置一致；跨系统交换时保留转义形式最保险。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "How are separators and escaped characters recognized in a key or value?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "每行先去行首空白，注释以井号或感叹号开头跳过；键在首个未转义等号、冒号或空白处结束，若由空白分隔，会跳过后续空白并再吞掉至多一个等号或冒号，然后跳过空白开始取值。反斜杠可转义等号、冒号、空格、井号、感叹号与反斜杠，使它成为键或值的一部分而不被当作分隔符；解析按逐字符状态机处理，不会因为值里出现占位字符而误解码 U 码点。换行统一识别回车换行、单独回车与换行三种形式，避免旧式 CRLF 在值尾留下多余回车。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are Java-style properties the same as Windows INI files?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "两者都是键值文本但规则不同：标准 properties 只有井号和感叹号注释，没有 INI 常见的分号注释与方括号分节，重复键由后值覆盖，键和值可包含 Unicode 转义与续行，本页按这套规则解析。解析结果只在本页展示与复制，不上传输入；输入错误时会报告行号并指出问题在键还是值，修正后重新解析即可。若实际文件是带节名的 INI 或 YAML，应改用对应工具，不要期待本页按节结构解析；解析也不展开系统变量或外部引用，只处理文本本身。"
+      }
     }
   ]
 }
@@ -189,10 +205,14 @@
 </ul>
 <div class="dd-example"><div class="dd-ex-title">解析</div><div class="dd-ex-body">`app.name=Demo
 app.port=8080` → {app.name:&quot;Demo&quot;, app.port:&quot;8080&quot;}.</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: keys separated by equals, colon, whitespace and a bare key</div><div class="dd-ex-body">输入 app.name=工具、# 注释、db.host : localhost、db.port 5432、empty 五行：首行拆成键 app.name、值“工具”；井号开头的注释整行跳过；db.host 后在空格处结束键，空格后可选吞掉一个冒号再取 localhost；db.port 以空白分隔，取到值 5432；只有键名 empty 没有分隔符时值为空串。行首空白不计入键名，空行与感叹号开头的注释也跳过；若同一个键出现多次，后面的值覆盖前面的值。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: continuations, escaped characters and <a class="term-link" href="/tools/it/unicode-lookup.html">Unicode</a> escapes</div><div class="dd-ex-body">输入 long=first 加奇数个反斜杠结尾再接一行 second，续行会把两行拼成值 firstsecond，并去掉下一行行首空白；若行尾是偶数个反斜杠则只是字面反斜杠，不会吞掉下一行。greeting=\u4f60\u597d 会按四位十六进制解码成“你好”，键与值都支持这种写法；值中的反斜杠加 n 或 t 分别还原成换行与制表符，未知转义丢弃反斜杠只保留字符。非法 U 码点转义例如不足四位十六进制会报错并指出行号，而不是原样输出半截转义。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>支持注释吗？</dt><dd>`#` 或 `!` 开头行为注释。</dd>
 <dt>为什么中文显示成 \uXXXX？</dt><dd>因为 .properties 传统上按 ISO-8859-1 读取，非 Latin-1 字符必须转义成 \uXXXX 形式。注意区分 API：Properties.load(InputStream) 仍使用 ISO-8859-1，基于 Reader/Writer 的加载保存按其字符集；Java 9 起部分工具默认 UTF-8，但老版本与多数工具仍按旧规则处理。若不想转义，可统一使用 UTF-8 并确认读取端配置一致；跨系统交换时保留转义形式最保险。</dd>
+<dt>How are separators and escaped characters recognized in a key or value?</dt><dd>每行先去行首空白，注释以井号或感叹号开头跳过；键在首个未转义等号、冒号或空白处结束，若由空白分隔，会跳过后续空白并再吞掉至多一个等号或冒号，然后跳过空白开始取值。反斜杠可转义等号、冒号、空格、井号、感叹号与反斜杠，使它成为键或值的一部分而不被当作分隔符；解析按逐字符状态机处理，不会因为值里出现占位字符而误解码 U 码点。换行统一识别回车换行、单独回车与换行三种形式，避免旧式 CRLF 在值尾留下多余回车。</dd>
+<dt>Are Java-style properties the same as Windows INI files?</dt><dd>两者都是键值文本但规则不同：标准 properties 只有井号和感叹号注释，没有 INI 常见的分号注释与方括号分节，重复键由后值覆盖，键和值可包含 Unicode 转义与续行，本页按这套规则解析。解析结果只在本页展示与复制，不上传输入；输入错误时会报告行号并指出问题在键还是值，修正后重新解析即可。若实际文件是带节名的 INI 或 YAML，应改用对应工具，不要期待本页按节结构解析；解析也不展开系统变量或外部引用，只处理文本本身。</dd>
 </dl>
 </div>
 </section>
