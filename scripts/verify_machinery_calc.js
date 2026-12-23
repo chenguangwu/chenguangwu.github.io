@@ -877,6 +877,24 @@ const CASES = [
   "clicks": ["calc();document.getElementById('v_d2').value='';calc();var ok=!lastResult;document.getElementById('__tbProbe').textContent='TDCOPY '+(ok?'OK':'BAD:'+String(lastResult).slice(0,40))"],
   "expect": ["TDCOPY OK"],
   "ref": "卡「螺纹传动-空输入后仍可复制旧结果」：清空必填项后缺项提示分支（含输入守卫）必须清空 lastResult，复制不得带出上次力矩/自锁结论。"
+},
+{
+"slug": "machinery/chain-wear-elongation",
+"clicks": ["document.getElementById('chainPitch').value='19.05';document.getElementById('spanLinks').value='20';document.getElementById('measuredLength').value='386.5';document.getElementById('limitPct').value='2';calc();var r=compute();document.getElementById('__tbProbe').textContent='CWEL '+r.nominal.toFixed(2)+' '+r.elong.toFixed(3)+' '+(r.margin>0?'POS':'NEG');"],
+"expect": ["CWEL 381.00 1.444 POS"],
+"ref": "链条磨损：节距19.05×20节=381.00mm，实测386.5mm，伸长率1.444%，低于2%阈值裕量为正。"
+},
+{
+"slug": "machinery/chain-wear-elongation",
+"clicks": ["document.getElementById('chainPitch').value='19.05';document.getElementById('spanLinks').value='20';document.getElementById('measuredLength').value='380';document.getElementById('limitPct').value='2';calc();"],
+"expect": ["实测偏短，请复核输入或测量方式"],
+"ref": "链条磨损：实测长度短于理论长度时明确提示复核，不把负伸长率当作正常磨损。"
+},
+{
+"slug": "machinery/chain-wear-elongation",
+"clicks": ["document.getElementById('chainPitch').value='19.05';document.getElementById('spanLinks').value='2.5';document.getElementById('measuredLength').value='0';document.getElementById('limitPct').value='2';calc();"],
+"expect": ["跨越节数必须为 1–10000 的整数", "实测长度必须大于 0"],
+"ref": "链条磨损：非整数跨越节数与0实测长度均拦截，不静默计算。"
 }
 ];
 
