@@ -125,6 +125,22 @@
         "@type": "Answer",
         "text": "常见原因是标签未闭合、非法字符未转义、存在多个根元素或不可见 BOM。先确认源文本是合法 XML，再检查 DOMParser 返回的 parsererror 信息。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么数字和布尔值变成了字符串？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "XML 本身没有类型系统，所有文本都是字符数据；转换器通常保留原字符串，避免把前导零编号（如 \"001\"）误转成数字 1。需要数值类型时应在消费端按 schema 显式转换并校验。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "属性名和子元素同名时怎么办？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "例如 <a id=\"1\"><id>2<\/id><\/a> 中属性与子元素都叫 id，常见约定用 @id 与 id（或 #id）区分；若不约定命名空间，转换结果可能互相覆盖。设计 XML 时应避免同名，或在转换配置中指定属性前缀。"
+      }
     }
   ]
 }
@@ -209,12 +225,16 @@
 </ul>
 <div class="dd-example"><div class="dd-ex-title">转换</div><div class="dd-ex-body">`&lt;name&gt;Tom&lt;/name&gt;` → `{&quot;name&quot;:&quot;Tom&quot;}`.</div></div>
 <div class="dd-example"><div class="dd-ex-title">嵌套与重复元素</div><div class="dd-ex-body">`&lt;items&gt;&lt;item id=&quot;1&quot;&gt;A&lt;/item&gt;&lt;item id=&quot;2&quot;&gt;B&lt;/item&gt;&lt;/items&gt;` 转换时同名 item 合并为数组，每个 item 同时保留 `@id` 属性与 `#text` 文本，便于前端按数组遍历。</div></div>
+<div class="dd-example"><div class="dd-ex-title">重复元素与属性的输出形态</div><div class="dd-ex-body">输入 &lt;root&gt;&lt;item id=&quot;1&quot;&gt;A&lt;/item&gt;&lt;item id=&quot;2&quot;&gt;B&lt;/item&gt;&lt;/root&gt;，常见输出为 {&quot;root&quot;:{&quot;item&quot;:[{&quot;@id&quot;:&quot;1&quot;,&quot;#text&quot;:&quot;A&quot;},{&quot;@id&quot;:&quot;2&quot;,&quot;#text&quot;:&quot;B&quot;}]}}。属性加 @ 前缀、文本放 #text 是常见约定，但不同转换器也可能用 _attributes 或 value 键，接入前应以本页实际输出为准。</div></div>
+<div class="dd-example"><div class="dd-ex-title">混合内容与 CDATA 的边界</div><div class="dd-ex-body">输入 &lt;p&gt;Hello &lt;b&gt;world&lt;/b&gt;&lt;/p&gt; 属于混合内容，JSON 对象只保留键值而无法完整表达文本与子元素的先后顺序，转换后可能丢失顺序或合并成两个字段；需要保留排版时应改用 XML 或 HTML，而不是转 JSON。CDATA 如 &lt;note&gt;&lt;![CDATA[a &amp;lt; b]]&gt;&lt;/note&gt; 会作为纯文本 &quot;a &amp;lt; b&quot; 处理，实体字符会被解码，JSON 输出时再按规则转义。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>属性怎么转？</dt><dd>常加 @ 前缀，如 `&lt;a id=&quot;1&quot;&gt;` → `{&quot;a&quot;:{&quot;@id&quot;:&quot;1&quot;}}`。</dd>
 <dt>为什么单个元素有时是对象有时是数组？</dt><dd>这是 XML 转 JSON 的经典问题：XML 无法表达「数组」概念，转换器只能按出现次数推断，导致同一字段在只有一项时是对象、多项时是数组，消费端代码容易出错。解决办法是在转换时显式声明哪些路径强制为数组，或在消费端统一做归一化处理。</dd>
 <dt>XML 声明和命名空间会影响结果吗？</dt><dd>`&lt;?xml ...?&gt;` 声明不会成为结果字段；带命名空间的标签名会保留前缀（如 `ns:item`），消费端需按实际键名取值。</dd>
 <dt>解析失败时怎么排查？</dt><dd>常见原因是标签未闭合、非法字符未转义、存在多个根元素或不可见 BOM。先确认源文本是合法 XML，再检查 DOMParser 返回的 parsererror 信息。</dd>
+<dt>为什么数字和布尔值变成了字符串？</dt><dd>XML 本身没有类型系统，所有文本都是字符数据；转换器通常保留原字符串，避免把前导零编号（如 &quot;001&quot;）误转成数字 1。需要数值类型时应在消费端按 schema 显式转换并校验。</dd>
+<dt>属性名和子元素同名时怎么办？</dt><dd>例如 &lt;a id=&quot;1&quot;&gt;&lt;id&gt;2&lt;/id&gt;&lt;/a&gt; 中属性与子元素都叫 id，常见约定用 @id 与 id（或 #id）区分；若不约定命名空间，转换结果可能互相覆盖。设计 XML 时应避免同名，或在转换配置中指定属性前缀。</dd>
 </dl>
 </div>
 </section>

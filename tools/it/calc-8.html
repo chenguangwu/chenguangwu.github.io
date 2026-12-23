@@ -109,6 +109,22 @@
         "@type": "Answer",
         "text": "JWT 的 Header 与 Payload 使用 Base64url 编码而非加密，解码后得到 UTF-8 字节；若按 Latin-1 直接解释会乱码，应按 UTF-8 解码再解析 JSON。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "JWT 和 Session Cookie 怎么选？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "JWT 适合无状态 API 和跨服务鉴权，但撤销与权限变更较麻烦；Session 便于服务端集中吊销，却需要共享会话存储。浏览器端建议把令牌放在 HttpOnly、Secure、SameSite 的 Cookie 中，降低 XSS 读取风险，避免把长期令牌放进 localStorage。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么 JWT 用 Base64url 而不是标准 Base64？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Base64url 把 + 和 / 替换为 - 和 _，并去掉末尾 = 填充，使令牌可直接放进 URL、Header 或 Cookie 而不需要额外百分号编码；三段之间用点号连接，解析时按点号切分即可。"
+      }
     }
   ]
 }
@@ -484,12 +500,16 @@ else document.addEventListener('DOMContentLoaded', __calc_8Boot);
 </ul>
 <div class="dd-example"><div class="dd-ex-title">解码</div><div class="dd-ex-body">`eyJhbG...` 三段以 . 分隔，Base64url 解码后：header={&quot;alg&quot;:&quot;HS256&quot;,&quot;typ&quot;:&quot;JWT&quot;}，payload={&quot;sub&quot;:&quot;123&quot;,&quot;exp&quot;:1700000000}。</div></div>
 <div class="dd-example"><div class="dd-ex-title">检查过期时间</div><div class="dd-ex-body">Payload 中 `&quot;exp&quot;:1700000000` 表示到期 Unix <a class="term-link" href="/tools/life/timestamp.html">时间戳</a>约 2023-11-15；当前时间超过该值即已过期，解码器只展示字段，不会替服务端做授权判断。</div></div>
+<div class="dd-example"><div class="dd-ex-title">HS256 签名不能靠解码器验证</div><div class="dd-ex-body">JWT 第三段是签名，HS256 为 <a class="term-link" href="/tools/it/hmac-generator.html">HMAC</a>-SHA256(base64url(header)+&quot;.&quot;+base64url(payload), secret)。例如 header={&quot;alg&quot;:&quot;HS256&quot;,&quot;typ&quot;:&quot;JWT&quot;}、payload={&quot;sub&quot;:&quot;123&quot;,&quot;role&quot;:&quot;admin&quot;}，没有密钥时只能解码查看内容，不能验证签名真伪；服务端必须固定允许的算法并验签，同时拒绝 alg=none 的令牌。Payload 只是 Base64url 编码而非加密，不要放入密码、密钥或敏感个人信息。</div></div>
+<div class="dd-example"><div class="dd-ex-title">时间声明与吊销限制</div><div class="dd-ex-body">exp 是过期时间、nbf 是生效时间、iat 是签发时间，都是 Unix 秒级时间戳；例如 exp=1700000000 对应北京时间 2023-11-15 06:13:20（UTC 2023-11-14 22:13:20）。服务端应校验 exp/nbf 并允许少量时钟偏差（常见 30–120 秒）；JWT 本身无状态，签发后难以单条吊销，通常用短有效期配合 refresh token 或服务端黑名单。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>解码 JWT 能验证真伪吗？</dt><dd>不能，仅看内容；验签需服务端密钥。</dd>
 <dt>解码出来的内容可信吗？</dt><dd>未经验签的 Payload 不可信。Base64url 只是编码，任何人都可伪造一份看起来合法的 JWT。只有用正确密钥（对称）或公钥（非对称）验签通过、且 exp/nbf/iss/aud 全部校验合格之后，其中的声明才可作为授权依据。</dd>
 <dt>exp、nbf、iat 分别是什么？</dt><dd>三者都是 Unix 秒级时间戳：exp 是过期时间，nbf 是生效时间（此前无效），iat 是签发时间；服务端应结合时钟偏差校验这些声明。</dd>
 <dt>为什么中文内容要特别处理？</dt><dd>JWT 的 Header 与 Payload 使用 Base64url 编码而非加密，解码后得到 UTF-8 字节；若按 Latin-1 直接解释会乱码，应按 UTF-8 解码再解析 <a class="term-link" href="/tools/data/calc-2.html">JSON</a>。</dd>
+<dt>JWT 和 Session Cookie 怎么选？</dt><dd>JWT 适合无状态 API 和跨服务鉴权，但撤销与权限变更较麻烦；Session 便于服务端集中吊销，却需要共享会话存储。浏览器端建议把令牌放在 HttpOnly、Secure、SameSite 的 Cookie 中，降低 XSS 读取风险，避免把长期令牌放进 localStorage。</dd>
+<dt>为什么 JWT 用 Base64url 而不是标准 Base64？</dt><dd>Base64url 把 + 和 / 替换为 - 和 _，并去掉末尾 = 填充，使令牌可直接放进 URL、Header 或 Cookie 而不需要额外百分号编码；三段之间用点号连接，解析时按点号切分即可。</dd>
 </dl>
 </div>
 </section>
