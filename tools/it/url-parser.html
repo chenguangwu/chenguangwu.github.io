@@ -252,10 +252,14 @@
 <li>核对重定向规则：把 URL 拆开看清协议、主机、端口、路径与查询，确认规则匹配的是哪一部分。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">解析</div><div class="dd-ex-body">`https://ex.com:8080/p?a=1&amp;b=2#top` → protocol=https, host=ex.com:8080, port=8080, path=/p, query=a=1&amp;b=2, hash=top.</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: default example URL with port and query</div><div class="dd-ex-body">解析 https://www.example.com:8080/path/to/page?query=value&amp;foo=bar#hash 得到协议 https:、主机名 www.example.com、端口 8080、host 为 www.example.com:8080、路径 /path/to/page、问号后参数原文 ?query=value&amp;foo=bar、片段 #hash、来源 https://www.example.com:8080。参数表展开为两行：query 对应 value，foo 对应 bar，两者都只有一个值；点复制结构化结果可得到相同字段，默认不包含登录账号与口令。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: duplicate query keys and percent-decoded Chinese value</div><div class="dd-ex-body">解析 https://example.com/search?tag=a&amp;tag=b&amp;q=%E4%B8%AD%E6%96%87#top 得协议 https:、主机 example.com、未显式写端口时按默认值处理，路径 /search，片段 #top。问号后的参数按出现顺序保留：tag 出现两次，值数组为 a 和 b，不会合并或覆盖；q 的百分号串还原为中文，值数组只有一个元素。若链接含账号口令前缀且未勾选复制时包含凭据，保存历史默认脱敏，把账号口令移除并把 token、secret、signature 等敏感值替换为星号，勾选保存完整地址才会本机保存原串。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>默认端口要显示吗？</dt><dd>浏览器 URL API 会把 http:80、https:443 这类默认端口规范化为空，结构化的端口字段常显示为空；非默认端口（如 8080、8443）原样保留，完整 href 仍保留你输入的形态。</dd>
 <dt>为什么解析不出查询参数？</dt><dd>常见原因：查询串里有未编码的 #（会被当作片段标识符，其后内容不属于查询）、多个 ? 导致切分错误，或参数值里含 &amp; 却未编码。另外相对 URL 需先基于一个基准 URL 解析，直接解析会缺少协议与主机部分。</dd>
+<dt>How does the parser handle missing pieces, invalid URLs, duplicate keys and empty values?</dt><dd>输入用浏览器原生 URL 构造器解析，缺少路径或端口时端口显示为空但访问时按协议默认值处理，缺少问号参数或片段时对应字段显示空值占位而非报错；空输入提示输入 URL，无法解析的字符串给出错误提示且不保留旧结果。问号部分用 getAll 形式展开，同名参数逐行保留为值列表，交换顺序只影响行的排列不影响值集合；只有参数名没有等号、值为空串时仍作为一条键值出现。片段只作为 hash 原样展示，不继续拆成子参数；所有字段先做文本转义再渲染，避免把 URL 里的尖括号当成标签。</dd>
+<dt>How does the builder rebuild a URL from edited fields, and what is stored locally?</dt><dd>构建页把协议、主机、端口、路径、查询参数与片段重新拼接，参数表可逐行添加或删除键值，多个同名键按行顺序输出，生成结果只用于复制与检查，不会替你访问该地址。构建时端口留空走协议默认值，路径缺少前导斜杠时页面按自身规则拼接；协议必须带冒号形式才被识别为合法方案。历史记录优先只保存脱敏版本，默认移除账号口令并遮蔽 token、secret、signature 等敏感参数；只有勾选保存完整地址才会把完整串写入当前浏览器本地存储，清除站点数据或更换浏览器后历史会丢失。</dd>
 </dl>
 </div>
 </section>
@@ -794,6 +798,22 @@ else document.addEventListener('DOMContentLoaded', __url_parserBoot);
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "常见原因：查询串里有未编码的 #（会被当作片段标识符，其后内容不属于查询）、多个 ? 导致切分错误，或参数值里含 & 却未编码。另外相对 URL 需先基于一个基准 URL 解析，直接解析会缺少协议与主机部分。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does the parser handle missing pieces, invalid URLs, duplicate keys and empty values?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "输入用浏览器原生 URL 构造器解析，缺少路径或端口时端口显示为空但访问时按协议默认值处理，缺少问号参数或片段时对应字段显示空值占位而非报错；空输入提示输入 URL，无法解析的字符串给出错误提示且不保留旧结果。问号部分用 getAll 形式展开，同名参数逐行保留为值列表，交换顺序只影响行的排列不影响值集合；只有参数名没有等号、值为空串时仍作为一条键值出现。片段只作为 hash 原样展示，不继续拆成子参数；所有字段先做文本转义再渲染，避免把 URL 里的尖括号当成标签。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does the builder rebuild a URL from edited fields, and what is stored locally?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "构建页把协议、主机、端口、路径、查询参数与片段重新拼接，参数表可逐行添加或删除键值，多个同名键按行顺序输出，生成结果只用于复制与检查，不会替你访问该地址。构建时端口留空走协议默认值，路径缺少前导斜杠时页面按自身规则拼接；协议必须带冒号形式才被识别为合法方案。历史记录优先只保存脱敏版本，默认移除账号口令并遮蔽 token、secret、signature 等敏感参数；只有勾选保存完整地址才会把完整串写入当前浏览器本地存储，清除站点数据或更换浏览器后历史会丢失。"
       }
     }
   ]

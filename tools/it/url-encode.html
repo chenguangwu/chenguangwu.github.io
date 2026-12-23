@@ -317,10 +317,14 @@
 <li>排查跳转或接口签名时还原编码后的链接。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">编码 &quot;a b&amp;c=1&quot;</div><div class="dd-ex-body">输入 `a b&amp;c=1` → 输出 `a%20b%26c%3D1`（空格→%20、&amp;→%26、=→%3D）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: component mode with ASCII and Chinese phrase</div><div class="dd-ex-body">在默认 encodeURIComponent 模式且不勾选空格转加号时，输入 Hello World 加一个中文问句，得到 Hello%20World!%20%E4%BD%A0%E5%A5%BD%EF%BC%8C%E4%B8%96%E7%95%8C%EF%BC%9F。空格变为 %20，中文按 UTF-8 每字节写成三位百分号，感叹号与标点按原生规则处理；反向粘贴百分号串并切到解码即可还原原文。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: uri mode and plus-for-space mode</div><div class="dd-ex-body">uri 模式把 https://example.com/a b 这类带空格的整条链接处理为 https://example.com/a%20b，协议、斜杠、问号、等号与井号原样保留，只处理空格与中文。component 模式会连 : / ? &amp; = 也一起转成百分号。另输入 a+b c&amp;d=e 并勾选空格转加号时，字面加号先变成 %2B、空格变为 +，得到 a%2Bb+c%26d%3De；解码时先还原 + 为空格再把 %2B 还原为 +，往返不丢加号。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>加号 + 和 %20 一样吗？</dt><dd>不一样。+ 表示空格仅出现在 application/x-www-form-urlencoded（表单提交）约定中；按 RFC 3986 的 URI 查询串，空格应写 %20，而字面加号需转义为 %2B。本工具勾选「空格编码为 +」时才按表单约定处理。</dd>
 <dt>哪些字符必须编码？</dt><dd>按 RFC 3986，URL 结构字符（: / ? # [ ] @ ! $ &amp; ' ( ) * + , ; =）在参数值中必须编码，否则会被当作分隔符；非保留字符为字母数字与 - . _ ~；非 ASCII 先按 UTF-8 编码再逐字节百分号转义。空格在 URI 中应编码为 %20；+ 仅在表单编码约定下表示空格，作为字面加号时应编码为 %2B。</dd>
+<dt>When should component mode be used instead of uri mode?</dt><dd>参数值放进查询串的某个键值对时应选 component，因为它会把斜杠、问号、与号、等号等结构符也转义，避免值里的 &amp; 或 = 被解析成额外的参数分隔。整条链接只替换空格与中文、保留 URL 结构时应选 uri，若用 component 处理整条链接会把协议分隔符和路径斜杠都转成百分号，得到的串不能再直接当链接使用。浏览器原生 encodeURIComponent 不转义 ! 单引号 圆括号 与星号，与严格 RFC 3986 的非保留字符范围略有差异；若对接系统要求严格转义这些字符，需要自行补转。</dd>
+<dt>What do the size change rate and UTF-8 byte counts mean, and does input leave the browser?</dt><dd>输入与输出的可见字符数量分别统计，UTF-8 占用字节按实际存储字节计，一个汉字通常占 3 字节，百分号处理后每个字节变成 3 个 ASCII 字符，因此中文较多的文本占用空间会明显增加。变化率等于输出占用字节减输入占用字节再除以输入占用字节乘 100%，输入为空或未变时显示 0，不代表处理失败。所有转换与统计都在浏览器本地完成，输入不会上传服务器；解析问号后内容时按 &amp; 与 = 切分并逐段还原，非法百分号序列可能无法完全恢复，遇到报错应检查源串是否被截断。</dd>
 </dl>
 </div>
 </section>
@@ -1128,6 +1132,22 @@ else document.addEventListener('DOMContentLoaded', __url_encodeBoot);
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "按 RFC 3986，URL 结构字符（: / ? # [ ] @ ! $ & ' ( ) * + , ; =）在参数值中必须编码，否则会被当作分隔符；非保留字符为字母数字与 - . _ ~；非 ASCII 先按 UTF-8 编码再逐字节百分号转义。空格在 URI 中应编码为 %20；+ 仅在表单编码约定下表示空格，作为字面加号时应编码为 %2B。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "When should component mode be used instead of uri mode?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "参数值放进查询串的某个键值对时应选 component，因为它会把斜杠、问号、与号、等号等结构符也转义，避免值里的 & 或 = 被解析成额外的参数分隔。整条链接只替换空格与中文、保留 URL 结构时应选 uri，若用 component 处理整条链接会把协议分隔符和路径斜杠都转成百分号，得到的串不能再直接当链接使用。浏览器原生 encodeURIComponent 不转义 ! 单引号 圆括号 与星号，与严格 RFC 3986 的非保留字符范围略有差异；若对接系统要求严格转义这些字符，需要自行补转。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What do the size change rate and UTF-8 byte counts mean, and does input leave the browser?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "输入与输出的可见字符数量分别统计，UTF-8 占用字节按实际存储字节计，一个汉字通常占 3 字节，百分号处理后每个字节变成 3 个 ASCII 字符，因此中文较多的文本占用空间会明显增加。变化率等于输出占用字节减输入占用字节再除以输入占用字节乘 100%，输入为空或未变时显示 0，不代表处理失败。所有转换与统计都在浏览器本地完成，输入不会上传服务器；解析问号后内容时按 & 与 = 切分并逐段还原，非法百分号序列可能无法完全恢复，遇到报错应检查源串是否被截断。"
       }
     }
   ]
