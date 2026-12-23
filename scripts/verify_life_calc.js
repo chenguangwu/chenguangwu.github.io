@@ -5639,6 +5639,11 @@ const CASES = [
   expect: ["BDRANGE OK"],
   ref: "公式框须声明 N≤D 适用区间与 N>D 必然重复；节流须补末次输入；无效结果不得导出当前明细。"
 },{
+slug: "life/birthday-paradox",
+clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/birthday-paradox.html','utf8');var ok=h.indexOf('1 - exp(-N(N-1)/(2D))')>=0&&h.indexOf('D x (D-1)')>=0&&h.indexOf('动态提示')>=0&&h.indexOf('样本越大越准')<0;document.getElementById('__tbProbe').textContent='BDFAQ '+(ok?'OK':'BAD');"],
+expect: ["BDFAQ OK"],
+ref: "公式表同步自定义 D 与近似式适用条件：精确式写成 D 的降阶乘、近似式标注 1-exp(-N(N-1)/(2D)) 仅在 N≪D 可用，删除固定 365 的『样本越大越准』旧表述。"
+},{
   slug: "life/birthday-paradox",
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/birthday-paradox.html','utf8');var st=h.slice(h.indexOf('function __birthday_paradoxExport'));var body=st.slice(0,st.indexOf('function __birthday_paradoxPresets'));var ok=body.indexOf('typeof csvCell')>=0&&body.indexOf('typeof save!==')>=0&&!/if \\(typeof TBKit ===/.test(body);document.getElementById('__tbProbe').textContent='BDCSV '+(ok?'OK':'BAD');"],
   expect: ["BDCSV OK"],
