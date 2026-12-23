@@ -89,6 +89,22 @@
         "@type": "Answer",
         "text": "正常的压缩器会完整保留 at-rule 及其嵌套块，不会破坏。风险来自两处：一是压缩器对现代语法（如 @layer、原生嵌套）支持滞后；二是 CSS hack（如 *height）可能被当作无效声明删除。压缩后应在目标浏览器实测关键样式。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "What whitespace and comments are removed, and what is intentionally preserved?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "扫描时先识别注释与引号字符串、url() 片段，再只对代码段折叠空白；块注释 /* 到 */ 整个移除，未闭合的注释会截断后续内容需先修正。代码段中连续空白折成一个空格，花括号、冒号、分号、逗号和大于号两侧空白去掉，紧邻右花括号的分号去掉，首尾空白清理。引号内空格、转义引号与 url 数据必须保留，否则会改变 content 或地址；选择器中的组合空格和属性值必需空格仍保留，但更激进的单位省略、颜色简写、重复规则合并本页不做。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why is the reported byte count actually a character count, and what about invalid CSS?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "页面显示的原始字节与压缩后数值取自文本字符长度，英文样式表里与 ASCII 字节数一致，若包含中文注释或非 ASCII 内容则字符数小于 UTF-8 占用字节，评估 CDN 传输体积时应以实际编码字节为准。节省比例按 1 减去压缩后长度除以原始长度再四舍五入，原始为空时显示 0%，不会除零。该工具按文本规则压缩而不做完整语法校验，缺少括号或属性写错的样式仍可能被原样输出；上线前应在浏览器中确认样式生效，并保留未压缩源文件以便维护。"
+      }
     }
   ]
 }
@@ -436,10 +452,14 @@ else document.addEventListener('DOMContentLoaded', __css_minifyBoot);
 <li>把内联在 HTML 里的 &lt;style&gt; 块压缩后再嵌入，减少文档体积，适用于关键 <a class="term-link" href="/tools/it/css-formatter.html">CSS</a> 内联优化首屏渲染。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">压缩</div><div class="dd-ex-body">注释与多余空白移除，体积常降 20–50%。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: minify the default two-rule stylesheet with a comment</div><div class="dd-ex-body">默认示例包含 .btn 与 .box 两条规则、注释“主按钮”和换行缩进，原始字符数 86；压缩后注释被移除、选择器与花括号间空白消失、分号紧贴右花括号时去掉分号，得到 .btn{color:#fff;background:#1D4ED8}.box{margin:0 auto}，长度 54，页面节省约 37%。颜色值、属性名与属性值内容保持不变，margin 的 0 auto 这类必需空格保留一个。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: preserve quoted strings and url() contents</div><div class="dd-ex-body">输入 .a { content: &quot;a: b ; c&quot;; background: url(&quot;x a.png&quot;); margin: 0   auto; }：引号字符串与 url 括号内内容作为原样片段保留，因此字符串里的冒号、分号和空格不会被当成语法压缩；只压缩代码段空白，得到 .a{content:&quot;a: b ; c&quot;;background:url(&quot;x a.png&quot;);margin:0 auto}。原始 73 字符、输出 62 字符，节省约 15%；若字符串里本来就需要连续空格或分号，压缩后仍保持原样。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>压缩会删注释吗？</dt><dd>会，含版权注释如需保留用特殊标记。</dd>
 <dt>压缩会破坏 @media 或 @supports 吗？</dt><dd>正常的压缩器会完整保留 at-rule 及其嵌套块，不会破坏。风险来自两处：一是压缩器对现代语法（如 @layer、原生嵌套）支持滞后；二是 CSS hack（如 *height）可能被当作无效声明删除。压缩后应在目标浏览器实测关键样式。</dd>
+<dt>What whitespace and comments are removed, and what is intentionally preserved?</dt><dd>扫描时先识别注释与引号字符串、url() 片段，再只对代码段折叠空白；块注释 /* 到 */ 整个移除，未闭合的注释会截断后续内容需先修正。代码段中连续空白折成一个空格，花括号、冒号、分号、逗号和大于号两侧空白去掉，紧邻右花括号的分号去掉，首尾空白清理。引号内空格、转义引号与 url 数据必须保留，否则会改变 content 或地址；选择器中的组合空格和属性值必需空格仍保留，但更激进的单位省略、颜色简写、重复规则合并本页不做。</dd>
+<dt>Why is the reported byte count actually a character count, and what about invalid CSS?</dt><dd>页面显示的原始字节与压缩后数值取自文本字符长度，英文样式表里与 ASCII 字节数一致，若包含中文注释或非 ASCII 内容则字符数小于 UTF-8 占用字节，评估 CDN 传输体积时应以实际编码字节为准。节省比例按 1 减去压缩后长度除以原始长度再四舍五入，原始为空时显示 0%，不会除零。该工具按文本规则压缩而不做完整语法校验，缺少括号或属性写错的样式仍可能被原样输出；上线前应在浏览器中确认样式生效，并保留未压缩源文件以便维护。</dd>
 </dl>
 </div>
 </section>
