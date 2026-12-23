@@ -2181,6 +2181,25 @@ const CASES = [
     ref: "跨页一致性：AS（美属萨摩亚，ISO 3166-1 alpha-2）在 bic-lookup 的 ISO 集合内，旧 bic-validator COUNTRY_CODES 缺 AS 被判无效；补齐后 8 位 ASDFASFA 国家码 AS 判有效且格式通过。默认预填 CHASUS33 ⇒ 不命中。",
   },
   {
+    slug: "finance/bic-validator",
+    inputs: { input: "ASDFZZFA" },
+    expect: ["国家代码： ZZ ⚠️", "离线国家码表未收录该代码；无法仅凭本表确认其是否为有效 ISO 代码"],
+    ref: "离线表边界：格式合法但国家码 ZZ 不在快照内，须输出「未收录、无法确认」，不得断言明确无效。",
+  },
+  {
+    slug: "finance/bic-validator",
+    inputs: {},
+    clicks: ["var fs=__tbFs,root=process.cwd(),pages=['bic-validator','swift-bic-validator','bic-lookup'].map(function(n){return fs.readFileSync(root+'/tools/finance/'+n+'.html','utf8');}),js=fs.readFileSync(root+'/js/bic-country-codes.js','utf8');var ok=pages.every(function(h){return h.indexOf('/js/bic-country-codes.js')>=0&&h.indexOf('window.BIC_COUNTRY_TABLE')>=0&&h.indexOf('offline-2026-12')>=0;})&&js.indexOf(\"version: 'offline-2026-12'\")>=0&&js.indexOf('https://www.iso.org/iso-3166-country-codes.html')>=0;document.getElementById('__tbProbe').textContent='BICSHARED '+(ok?'OK':'BAD');"],
+    expect: ["BICSHARED OK"],
+    ref: "版本化单一数据源：三页均只引用 /js/bic-country-codes.js 的 BIC_COUNTRY_TABLE，共享快照含内部版本 offline-2026-12 与 ISO 官方来源链接，页面提示可追溯来源与版本。",
+  },
+  {
+    slug: "finance/swift-bic-validator",
+    inputs: { input: "ASDFASFA" },
+    expect: ["国家代码： AS ✅ 有效", "✅ BIC 代码格式有效"],
+    ref: "跨页一致性：swift-bic-validator 与 bic-validator、bic-lookup 使用同一共享国家码表，AS（美属萨摩亚）合法且格式通过。",
+  },
+  {
     slug: "finance/curp-validator",
     inputs: { input: "GOMC800101HDFLRN09" },
     expect: ["校验位： 9（期望 1）"],

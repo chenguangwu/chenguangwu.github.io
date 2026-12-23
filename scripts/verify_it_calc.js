@@ -25453,6 +25453,11 @@ async function runCaseInner(c) {
   // 页面以 <script src=".../js/qrcode.js"> 引入 QR 库，而 harness 不加载外部脚本；
   // 若本页确实引用了它，就把构造函数作为 new Function 形参注入，让内联脚本能真实生成矩阵。
   // 未引用该库的页面拿到 undefined，行为与改造前逐字节一致。
+  // Shared BIC country-code snapshot (pages load /js/bic-country-codes.js via <script src>).
+  const pageBicTable = /js\/bic-country-codes\.js/.test(html)
+    ? (() => { try { const sb = { window: {} }; require("vm").runInNewContext(fs.readFileSync(path.join(ROOT, "js/bic-country-codes.js"), "utf8"), sb); return sb.window.BIC_COUNTRY_TABLE; } catch (e) { return undefined; } })()
+    : undefined;
+  try { win.BIC_COUNTRY_TABLE = pageBicTable; win.BIC_COUNTRY_CODES = pageBicTable && pageBicTable.codes; } catch (e) { /* ignore */ }
   const pageQrcode = /js\/qrcode\.js/.test(html) ? loadQrcodeCtor() : undefined;
   const pageAztec = /js\/aztec-lib\.js/.test(html) ? loadAztecLib() : undefined;
   // 用全局注入而非 new Function 形参：页面内联脚本里对 qrcode / Aztec 的引用本就是
