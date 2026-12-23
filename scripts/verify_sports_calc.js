@@ -515,9 +515,9 @@ async function main() {
   },
 
   { slug: "sports/taiquandao-hengti-xiapi-defen",
-    clicks: ["var k='tb_history_'+location.pathname;localStorage.setItem(k,'[]');var n0=JSON.parse(localStorage.getItem(k)).length;resetAll();var n1=JSON.parse(localStorage.getItem(k)).length;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/taiquandao-hengti-xiapi-defen.html','utf8');var ok=n0===0&&n1===0&&h.indexOf('onclick=\"swapValues()\" title=\"互换横踢与下劈的得分、尝试及有效次数\"')>=0;document.getElementById('__tbProbe').textContent='TKDH '+(ok?'OK':'BAD n1='+n1);"],
+    clicks: ["var k='tb_history_'+location.pathname;localStorage.setItem(k,'[]');var n0=JSON.parse(localStorage.getItem(k)).length;resetAll();var n1=JSON.parse(localStorage.getItem(k)).length;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/taiquandao-hengti-xiapi-defen.html','utf8');var ok=n0===0&&n1===0&&h.indexOf('swapValues')<0&&h.indexOf('aria-label=\"横踢\"')<0&&h.indexOf('aria-label=\"下劈\"')<0;document.getElementById('__tbProbe').textContent='TKDH '+(ok?'OK':'BAD n1='+n1);"],
     expect: ["TKDH OK"],
-    ref: "复核失败：resetAll 调用 calc() 默认保存，重置会新增默认记录。现改 calc(false)，且互换按钮文案明确同时交换得分、尝试及有效次数。" },
+    ref: "resetAll 不新增历史；横踢/下劈为不同技术环节，已移除跨量互换按钮与覆盖可见标签的通用 aria-label。" },
   { slug: "sports/shejiansanbubanjing", inputs: { data: "1,0\n3,0\n5,0" },
     clicks: ["calc();var ok=lastResult!=='';document.getElementById('data').value='1,0';calc();ok=ok&&lastResult===''&&document.getElementById('resRefBar').innerHTML==='';calc();ok=ok&&lastResult===''&&document.getElementById('resRefBar').innerHTML==='';document.getElementById('__tbProbe').textContent='ARCSTALE '+(ok?'OK':'BAD');"],
     expect: ["ARCSTALE OK"],
