@@ -161,7 +161,7 @@
 
     <p style="color:var(--text-light);font-size:13px;margin-bottom:12px;" data-zh="JavaScript 代码格式化：基于词法分析规范化缩进、保留字符串与注释、支持箭头函数与解构。">Format JavaScript with normalized indentation while preserving strings and comments</p>
     <div class="toolbar">
-  <div id="js_formatterPresets"></div><button type="button" class="btn primary" id="beautifyBtn" onclick="doBeautify()">美化</button><button class="btn" type="button" onclick="__js_formatterExport()">导出明细 CSV</button>
+  <div id="js_formatterPresets"></div><button type="button" class="btn primary" id="beautifyBtn" onclick="doBeautify()">美化</button><button class="btn" type="button" onclick="__js_formatterExportCurrent()">导出当前结果 CSV</button><button class="btn" type="button" onclick="__js_formatterExport()">导出历史 CSV</button>
   <button type="button" class="btn primary" id="minifyBtn" onclick="doMinify()">压缩</button>
   <button type="button" class="btn" onclick="doValidate()">校验</button>
   <button type="button" class="btn" onclick="ToolBox.copyText(document.getElementById('output').textContent)">复制</button>
@@ -489,7 +489,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __js_formatter_last=0,__js_formatter_skip=false;
+var __js_formatter_skip=false;
 var __jsLastOp='beautify';
 function __js_formatterSnap(){
     var out={};
@@ -574,8 +574,6 @@ function __js_formatterExtras(){
     if(!res) return;
     var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__js_formatter_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -585,7 +583,6 @@ function __js_formatterExtras(){
         }
         if(same&&String(last[rk])===String(res)) return;
     }
-    __js_formatter_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
@@ -593,6 +590,17 @@ function __js_formatterExtras(){
     rec.__tbScore=__js_formatterScore();
     TBKit.history.record(rec);
     __js_formatterRender(keys,rk,en);
+}
+function __js_formatterExportCurrent(){
+if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportCsv) return;
+var err=(document.getElementById('err')||{}).textContent||'';
+if(/^\s*❌/.test(err)){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('当前操作失败，无法导出结果','error'); return; }
+var out=(document.getElementById('output')||{}).textContent||'';
+if(!out||out==='等待输入...'){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('暂无当前结果可导出','error'); return; }
+var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
+var rows=[[en?'Field':'字段',en?'Value':'内容'],[en?'Operation':'操作',__jsLastOp],[en?'Status':'状态',err||(en?'OK':'成功')],[en?'Output':'输出',out]];
+var ok=TBKit.util.exportCsv(en?'js-formatter-current-en.csv':'js-formatter-current.csv',rows);
+if(!ok && typeof ToolBox!=='undefined' && ToolBox.showToast) ToolBox.showToast('当前结果导出失败','error');
 }
 function __js_formatterExport(){
     if (typeof TBKit === 'undefined') return;
