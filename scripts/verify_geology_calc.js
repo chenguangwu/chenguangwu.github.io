@@ -672,6 +672,9 @@ const CASES = [
 
 ,{ slug:"geology/dizhishujutongji", inputs:{data:"12.5,13.2,11.8"}, clicks:["calc();document.getElementById('data').value='12.5,abc,13.2';calc();document.getElementById('__tbProbe').textContent='DZSTALE '+(lastResult===''?'OK':'BAD');"], expect:["DZSTALE OK"], ref:"数据含非法字符时必须报错并清空 lastResult，避免复制按钮继续复制上一组统计结果。" }
 
+,{ slug:"geology/diqiuwulishujujisuan", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/geology/diqiuwulishujujisuan.html','utf8');var ok=h.indexOf('双程传播距离 d (m)')>=0&&h.indexOf('反射深度 H = v × t / 2 = d / 2')>=0&&h.indexOf('结果不能独立反演深度')>=0&&h.indexOf('仅在垂直入射与水平界面假设下成立')>=0&&h.indexOf('假设垂直入射、水平反射界面；d 为双程传播距离')>=0;document.getElementById('__tbProbe').textContent='GEOPSH '+((ok)?'OK':'BAD');"], expect:["GEOPSH OK"], ref:"物探数据计算：明确 d 为双程传播距离、t 为双程走时，v=d/t、H=d/2 仅在垂直入射/水平界面假设下成立，并说明结果不能独立反演深度。"}
+,{ slug:"geology/diqiuwuliyingyong", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/geology/diqiuwuliyingyong.html','utf8');var ok=h.indexOf('不代表保证可达深度')>=0&&h.indexOf('不构成精度保证')>=0&&h.indexOf('适用于简单孤立磁源')>=0&&h.indexOf('要求反射界面清晰且速度模型合理')>=0;document.getElementById('__tbProbe').textContent='GEOAPP '+((ok)?'OK':'BAD');"], expect:["GEOAPP OK"], ref:"物探应用：注意事项明确电法 AB/2/各垂直分辨率均为经验或理想估计，受装置/目标/地电条件影响，Peters 半宽法与 Widess λ/4 各自的适用前提，不构成精度保证。"}
+
 ]
 
 
