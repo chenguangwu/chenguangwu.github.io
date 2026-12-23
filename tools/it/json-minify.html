@@ -184,10 +184,14 @@
 <li>压缩接口负载：把去掉缩进的 <a class="term-link" href="/tools/data/calc-2.html">JSON</a> 作为请求体发送，减少传输字节，尤其适合高频调用的内部接口。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">压缩</div><div class="dd-ex-body">多行 JSON 压缩为单行，体积通常降 10–30%。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: minify pretty JSON with array and booleans</div><div class="dd-ex-body">压缩模式输入三行对象：第一行左花括号，第二行键 a 为 1，第三行键 b 为 true 与 false 的数组，最后右花括号并带两空格缩进与换行。页面重排为紧凑串，得到 {&quot;a&quot;:1,&quot;b&quot;:[true,false]}；原始按 UTF-8 计 34 字节，输出 24 字节，压缩率约 29.4%，数据内容与键顺序不变，只移除排版空白。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: minify with Chinese text and UTF-8 byte counting</div><div class="dd-ex-body">输入带两空格缩进且包含中文值“工具”的对象，键为 name、tags、ok；压缩后输出为紧凑串，中文仍按原字符保留，不转成转义序列。原始占用 58 字节，输出 44 字节，压缩率约 25.9%；因为中文每个字符占 3 字节，体积按实际 UTF-8 占用计算而不是按字符个数。切到美化模式则按两空格缩进重排并换行，方便阅读和比较差异。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>压缩 JSON 还能解析吗？</dt><dd>能，合法 JSON 不依赖换行。</dd>
 <dt>压缩会丢数据吗？</dt><dd>不会。JSON 规范明确忽略记号之间的空白，键名与字符串值内部的内容不受影响，去掉缩进、换行与空格后的解析结果完全一致。唯一要小心的是手写拼接 JSON 时误删了字符串值内部的空格——那属于内容而非格式。</dd>
+<dt>Why does compression rate become zero or negative, and what does the tool do on parse failure?</dt><dd>压缩率等于 1 减去输出占用字节除以原始占用字节，再乘 100% 并保留一位小数；原始为空时按 0 处理。很短的文本或本来就已紧凑的串重新序列化后可能不变甚至因转义而变长，此时压缩率为 0 或负数，页面会提示小体积内容可保留美化格式，而不是保证一定节省空间。输入无法解析时显示解析失败原因并清空输出，不保留旧结果；尾随逗号、注释、单引号键或未转义换行都不符合标准语法。</dd>
+<dt>Does minifying change my data, and how do I handle JSON5-style input?</dt><dd>标准解析后再重新序列化只改变空白和缩进，不改变字符串、数值、布尔值与数组顺序；但重复键通常只保留最后一个，极大整数超出安全范围时可能丢失精度，特殊数值也不是标准 JSON，实际结果需自行核对。页面附带的 JSON5 写法纠错提示用于发现尾随逗号、注释或单引号等常见写法，提示不等于自动修复，修正后仍需能通过标准解析才会输出。所有压缩与美化都在浏览器本地完成，输入不上传，复制结果前请确认模式是压缩还是美化。</dd>
 </dl>
 </div>
 </section>
@@ -533,6 +537,22 @@ else document.addEventListener('DOMContentLoaded', __json_minifyBoot);
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "不会。JSON 规范明确忽略记号之间的空白，键名与字符串值内部的内容不受影响，去掉缩进、换行与空格后的解析结果完全一致。唯一要小心的是手写拼接 JSON 时误删了字符串值内部的空格——那属于内容而非格式。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does compression rate become zero or negative, and what does the tool do on parse failure?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "压缩率等于 1 减去输出占用字节除以原始占用字节，再乘 100% 并保留一位小数；原始为空时按 0 处理。很短的文本或本来就已紧凑的串重新序列化后可能不变甚至因转义而变长，此时压缩率为 0 或负数，页面会提示小体积内容可保留美化格式，而不是保证一定节省空间。输入无法解析时显示解析失败原因并清空输出，不保留旧结果；尾随逗号、注释、单引号键或未转义换行都不符合标准语法。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does minifying change my data, and how do I handle JSON5-style input?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "标准解析后再重新序列化只改变空白和缩进，不改变字符串、数值、布尔值与数组顺序；但重复键通常只保留最后一个，极大整数超出安全范围时可能丢失精度，特殊数值也不是标准 JSON，实际结果需自行核对。页面附带的 JSON5 写法纠错提示用于发现尾随逗号、注释或单引号等常见写法，提示不等于自动修复，修正后仍需能通过标准解析才会输出。所有压缩与美化都在浏览器本地完成，输入不上传，复制结果前请确认模式是压缩还是美化。"
       }
     }
   ]

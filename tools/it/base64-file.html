@@ -69,7 +69,44 @@
 <!-- TOOLBOX-TOOL-RUNTIME -->
 
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Data URI 有大小限制吗？", "acceptedAnswer": {"@type": "Answer", "text": "浏览器和邮件系统对 URL / data URI 长度有限制（常见几 MB 到几十 MB 不等），大文件应改用普通文件链接而非内联，否则可能截断或拖慢页面。"}}, {"@type": "Question", "name": "内联图片会影响性能吗？", "acceptedAnswer": {"@type": "Answer", "text": "Data URI 省了一次请求，但无法被浏览器单独缓存、且体积比原文件大约 33%，适合小图标；大图仍建议用独立文件 + 缓存。"}}]}
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Data URI 有大小限制吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "浏览器和邮件系统对 URL / data URI 长度有限制（常见几 MB 到几十 MB 不等），大文件应改用普通文件链接而非内联，否则可能截断或拖慢页面。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "内联图片会影响性能吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Data URI 省了一次请求，但无法被浏览器单独缓存、且体积比原文件大约 33%，适合小图标；大图仍建议用独立文件 + 缓存。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why are invalid data URIs rejected or decoding errors shown?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "只有完整匹配 data 冒号 媒体类型 分号 base64 逗号 数据 形式的输入才会剥离前缀并采用其中媒体类型；含逗号但前缀不合法或数据段含非法字符时会直接拒绝，而不是把它当普通 Base64 猜测。普通 Base64 必须整体通过校验，空白、缺失补齐等可能触发无效提示，解码失败时不生成文件也不保留旧下载。逐字符取编码填入无符号 8 位数组再构造二进制对象，任何非预期字符都会让字节流损坏或解码中止，所以遇到报错应先核对是否复制完整、是否混入换行以外的说明文字。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does the page upload files or keep them after closing, and what about large files?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "读取本地文件与还原下载都在浏览器内完成，文件内容不会上传服务器；生成的下载链接是临时对象地址，页面说明会随后释放，刷新或关闭页面后不保留原文件。编码后体积通常比原始字节增加约三分之一，特别大的文件可能占用较多内存并短暂阻塞页面，建议先压缩或分片处理；还原后的字节数按易读单位显示，可能与文件管理器显示的磁盘占用不同。安全上不要执行来源不明的可执行文件，下载前先确认媒体类型、扩展名与大小是否符合预期。"
+      }
+    }
+  ]
+}
 </script>
 
 <script src="/js/tool-kit.js" defer></script>
@@ -174,10 +211,14 @@
 <li>把证书、字体等二进制资源转成可粘贴的文本形式。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">图片转 Data URI</div><div class="dd-ex-body">选择一个 PNG 文件，工具在本地读取并输出 data:image/png;base64,iVBORw0KGgo... 形式字符串，可直接放入 &lt;img src=&quot;...&quot;&gt; 或 <a class="term-link" href="/tools/it/css-formatter.html">CSS</a> background。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: decode data URI text/plain, hello</div><div class="dd-ex-body">把 data:text/plain;base64,SGVsbG8= 粘贴到解码框，前缀被剥离且媒体类型取 text/plain；SGVsbG8= 还原出 5 个字节的 Hello，输出字节数 5 B，文件名 decoded.txt，可点击生成临时下载链接。若输入只有 SGVsbG8= 而没有 data 前缀，则按普通 Base64 整体校验，媒体类型取默认二进制，文件名 decoded.bin。编码方向选一个 5 B 的文本文件会得到 8 个 Base64 字符，体积变成 160%，这是小文件补齐带来的固定开销。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: encode 300 ASCII bytes and decode image/svg+xml data URI</div><div class="dd-ex-body">编码方向选择 300 个 ASCII 字节的文件，输出约 400 个字符，膨胀约 33.3%，勾选加上 data 前缀后会带上对应媒体类型；解码方向把 data:image/svg+xml;base64,PHN2Zz48L3N2Zz4= 粘贴进去，媒体类型识别为 image/svg+xml，还原出 11 个字节，文件名自动取 decoded.svg。若媒体类型是未收录的冷门类型，会先去掉 + 语法后缀与 x- 或 vnd. 前缀，再取末段作为扩展名，仍取不到时使用 bin；文件名只是自动建议，不保证与原始上传文件名相同。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>Data URI 有大小限制吗？</dt><dd>浏览器和邮件系统对 URL / data URI 长度有限制（常见几 MB 到几十 MB 不等），大文件应改用普通文件链接而非内联，否则可能截断或拖慢页面。</dd>
 <dt>内联图片会影响性能吗？</dt><dd>Data URI 省了一次请求，但无法被浏览器单独缓存、且体积比原文件大约 33%，适合小图标；大图仍建议用独立文件 + 缓存。</dd>
+<dt>Why are invalid data URIs rejected or decoding errors shown?</dt><dd>只有完整匹配 data 冒号 媒体类型 分号 base64 逗号 数据 形式的输入才会剥离前缀并采用其中媒体类型；含逗号但前缀不合法或数据段含非法字符时会直接拒绝，而不是把它当普通 Base64 猜测。普通 Base64 必须整体通过校验，空白、缺失补齐等可能触发无效提示，解码失败时不生成文件也不保留旧下载。逐字符取编码填入无符号 8 位数组再构造二进制对象，任何非预期字符都会让字节流损坏或解码中止，所以遇到报错应先核对是否复制完整、是否混入换行以外的说明文字。</dd>
+<dt>Does the page upload files or keep them after closing, and what about large files?</dt><dd>读取本地文件与还原下载都在浏览器内完成，文件内容不会上传服务器；生成的下载链接是临时对象地址，页面说明会随后释放，刷新或关闭页面后不保留原文件。编码后体积通常比原始字节增加约三分之一，特别大的文件可能占用较多内存并短暂阻塞页面，建议先压缩或分片处理；还原后的字节数按易读单位显示，可能与文件管理器显示的磁盘占用不同。安全上不要执行来源不明的可执行文件，下载前先确认媒体类型、扩展名与大小是否符合预期。</dd>
 </dl>
 </div>
 </section>
