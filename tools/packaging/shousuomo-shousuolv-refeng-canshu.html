@@ -578,6 +578,41 @@ function __shousuomo_shousuolv_refeng_canshuExtras(){
     TBKit.history.record(rec);
     __shousuomo_shousuolv_refeng_canshuRender(keys,rk,en);
 }
+function __pkgResRows(host,en){
+  var rows=[];
+  if(!host) return rows;
+  function clean(n){return String(n&&n.textContent!=null?n.textContent:'').replace(/\s+/g,' ').trim();}
+  try{
+    var cards=host.querySelectorAll('.data-card');
+    for(var i=0;i<cards.length;i++){
+      var l=clean(cards[i].querySelector('.label')), v=clean(cards[i].querySelector('.num'));
+      if(l||v) rows.push([l||'—',v||'—']);
+    }
+    var trs=host.querySelectorAll('table tbody tr');
+    for(var j=0;j<trs.length;j++){
+      var cells=trs[j].querySelectorAll('th,td');
+      if(cells.length>=2){
+        var parts=[];
+        for(var k=1;k<cells.length;k++) parts.push(clean(cells[k]));
+        rows.push([clean(cells[0]),parts.join(' | ')]);
+      }
+    }
+    var notes=host.querySelectorAll('.info-box,.tip-box');
+    for(var m=0;m<notes.length;m++){
+      var nt=clean(notes[m]); if(nt) rows.push([en?'Note':'说明',nt]);
+    }
+    for(var n=0;n<host.childNodes.length;n++){
+      if(host.childNodes[n].nodeType===3){
+        var dt=String(host.childNodes[n].textContent||'').replace(/\s+/g,' ').trim();
+        if(dt) rows.push([en?'Note':'说明',dt]);
+      }
+    }
+    if(!rows.length){
+      var ft=clean(host); if(ft) rows.push([en?'Result':'结果',ft]);
+    }
+  }catch(e){}
+  return rows;
+}
 function __shousuomo_shousuolv_refeng_canshuExport(){
     if (typeof TBKit === 'undefined') return;
     if(!__tbOk){var __en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();ToolBox.showToast(__en?'No valid result to export; correct the inputs and recalculate.':'当前没有有效结果可导出，请修正参数后再计算。','warning');return;}
@@ -591,8 +626,10 @@ function __shousuomo_shousuolv_refeng_canshuExport(){
           if(k==='v2'){try{var sel=document.getElementById('v2');var opt=sel&&sel.options[sel.selectedIndex];if(opt)val=opt.textContent.trim();}catch(e){}}
           rows.push([lab||k,val]);
         });
-        var res=__shousuomo_shousuolv_refeng_canshuResText();
-        rows.push([en?'Result':'结果',res||'']);
+        var host=document.getElementById('res');
+        var rrows=__pkgResRows(host,en);
+        rows.push([en?'Result item':'结果项',en?'Value':'数值']);
+        rrows.forEach(function(r){rows.push(r);});
         TBKit.util.exportCsv('shousuomo-shousuolv-refeng-canshu.csv',rows);
     }catch(e){}
 }
