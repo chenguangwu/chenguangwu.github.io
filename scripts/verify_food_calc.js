@@ -1933,8 +1933,12 @@ const CASES = [
   clicks: ["var row=document.querySelector('#pepperList .pepper-item');row.querySelector('.pepper-count').value='2';calcPepper();document.getElementById('__tbProbe').textContent=document.getElementById('pepperResult').innerHTML;"],
   expect: ["不输出混合物 SHU 或辣度等级"],
   ref: "第846批：未填辣椒用量/菜品总质量时不得输出混合物 SHU 或辣度等级，只显示个数合计与品种参考区间。"
-}
+},
 
+// 周餐计划：示例 2 份番茄鸡蛋面 + 燕麦碗 + 鸡胸饭，同单位按份数合并
+{ slug:"food/meal-planner", clicks:["loadSample();document.getElementById('__tbProbe').textContent='MP '+document.getElementById('shopList').textContent;"], expect:["番茄 — 4 个","鸡蛋 — 4 个","面条 — 200 g","燕麦 — 50 g","香蕉 — 1 根"], ref:"示例：番茄鸡蛋面 2 份 ⇒ 番茄 2×2=4 个、鸡蛋 4 个、面条 100×2=200 g；其余各 1 份。" },
+// 周餐计划：同名不同单位不合并，同单位继续累加
+{ slug:"food/meal-planner", clicks:["loadSample();state.entries.push({day:2,meal:'晚餐',dish:'加餐',servings:1,ings:[{name:'番茄',amount:200,unit:'g'},{name:'鸡蛋',amount:1,unit:'个'}]});renderAll();document.getElementById('__tbProbe').textContent='MPU '+document.getElementById('shopList').textContent;"], expect:["番茄 — 4 个","番茄 — 200 g","鸡蛋 — 5 个"], ref:"同名食材番茄在个/g两种单位下分列不合并；鸡蛋同为个则 4+1=5 个。" },
 ];
 async function main() {
   const only = process.argv.slice(2);
