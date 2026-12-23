@@ -6,7 +6,7 @@ window.INDUSTRY_INFO = {
   'finance'              : { name: '金融财务', icon: '💰', hot: 9163375 },
   'design'               : { name: '设计创意', icon: '🎨', hot: 7127109 },
   'image'                : { name: '图像处理', icon: '🖼️', hot: 6073178 },
-  'office'               : { name: '办公文档', icon: '📄', hot: 5005141 },
+  'office'               : { name: '办公文档', icon: '📄', hot: 5014683 },
   'health'               : { name: '健康医疗', icon: '❤️', hot: 3523953 },
   'healthcare'           : { name: '医疗保健', icon: '🩺', hot: 3291610 },
   'legal'                : { name: '法律合规', icon: '⚖️', hot: 2645193 },

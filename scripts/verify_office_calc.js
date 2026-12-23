@@ -520,6 +520,26 @@ const CASES = [
   "expect": ["SSTRUCT766 OK"],
   "ref": "第766批：拆分页结构检测降级——检测异常显示“执行失败”风险+重试/确认继续按钮，依赖缺失显示“依赖未加载”，检测成功且为 0 才显示“未检测到”；提取入口 doExtract 拦截未确认降级状态，确认按钮与重试函数独立，结果摘要披露结构可能缺失。"
 }
+,
+{
+  "slug": "office/pdf-page-organizer",
+  "inputs": {},
+  "clicks": [
+    "sources=[{name:'a.pdf',pageCount:2}];items=[{id:1,src:0,pageIndex:0,rot:0,selected:false},{id:2,src:0,pageIndex:1,rot:0,selected:false}];originalOrder=[1,2];selectAll(true);rotateSelected();document.getElementById('__tbProbe').textContent='PDFO '+items.map(function(x){return x.pageIndex+':'+x.rot;}).join(',');"
+  ],
+  "expect": ["PDFO 0:90,1:90"],
+  "ref": "PDF 页面整理：全选后批量旋转 90°，两页均变为 90° 且页码身份不变；验证批量选择与旋转路径。"
+}
+,
+{
+  "slug": "office/pdf-page-organizer",
+  "inputs": {},
+  "clicks": [
+    "sources=[{name:'a.pdf',pageCount:2}];items=[{id:1,src:0,pageIndex:0,rot:0,selected:false},{id:2,src:0,pageIndex:1,rot:0,selected:false}];originalOrder=[1,2];undoStack=[];toggleSel(1,true);deleteSelected();var n1=items.length;undoDelete();var n2=items.length;moveItem(0,1);document.getElementById('__tbProbe').textContent='PDFD '+n1+' '+n2+' '+items.map(function(x){return x.pageIndex;}).join(',')+' '+document.getElementById('compareBox').textContent;"
+  ],
+  "expect": ["PDFD 1 2 1,0","删除 1","位置变化 2"],
+  "ref": "删除选中页后只剩 1 页，撤销恢复 2 页；下移/上移后页序变为 1,0，对比页显示位置变化 2 与删除计数。"
+}
 
 ];
 // 单例超时：office 两个 PDF 页的「注入失败态」会等待 pdfjsReady 轮询，该 Promise 在
