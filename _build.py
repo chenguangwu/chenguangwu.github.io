@@ -2611,9 +2611,17 @@ def _lastmod_for(url, today):
     return _LASTMOD_MAP.get(_canon_sitemap_url(url), today)
 
 
-def generate_sitemap(tools, category_inds=None):
+def _site_last_updated():
+    """站点级兜底日期：取已持久化 lastmod 映射的最大值，避免跨时区构建日漂移。"""
+    vals = [v for v in _LASTMOD_MAP.values() if isinstance(v, str) and v]
+    if vals:
+        return max(vals)
     from datetime import datetime
-    today = datetime.now().strftime('%Y-%m-%d')
+    return datetime.now().strftime('%Y-%m-%d')
+
+
+def generate_sitemap(tools, category_inds=None):
+    today = _site_last_updated()
     lines = ['<?xml version="1.0" encoding="UTF-8"?>']
     lines.append('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
     lines.extend(_localized_url_blocks('https://chenguangwu.github.io/', today, 'daily', '1.0'))
@@ -2766,8 +2774,7 @@ def generate_sitemap_index(sub_urls, today):
 
 
 def generate_html_sitemap(tools):
-    from datetime import datetime
-    today = datetime.now().strftime('%Y-%m-%d')
+    today = _site_last_updated()
     
     ind_tools = {}
     for t in tools:
@@ -7201,11 +7208,26 @@ def main():
             all_urls.append('https://chenguangwu.github.io/tools/%s/index.html' % ind)
     guides_dir = os.path.join(ROOT, 'guides')
     if os.path.isdir(guides_dir):
+        if os.path.isfile(os.path.join(guides_dir, 'index.html')):
+            all_urls.append('https://chenguangwu.github.io/guides/index.html')
         for fn in sorted(os.listdir(guides_dir)):
             if fn.endswith('.en.html'):
                 continue  # 孤儿化：与 generate_sitemap() 键域保持一致，英文副本不入 lastmod 映射
             if fn.endswith('.html') and fn != 'index.html':
                 all_urls.append('https://chenguangwu.github.io/guides/%s' % fn)
+    games_dir = os.path.join(ROOT, 'games')
+    if os.path.isdir(games_dir):
+        from urllib.parse import quote
+        for fn in sorted(os.listdir(games_dir)):
+            if not fn.endswith('.html'):
+                continue
+            try:
+                _head = open(os.path.join(games_dir, fn), encoding='utf-8', errors='ignore').read(4096)
+            except Exception:
+                _head = ''
+            if re.search(r'<meta\s+name="robots"\s+content="[^"]*noindex', _head, re.I):
+                continue
+            all_urls.append('https://chenguangwu.github.io/games/%s' % quote(fn))
     if os.path.isfile(os.path.join(ROOT, 'chains.html')):
         all_urls.append('https://chenguangwu.github.io/chains.html')
     if os.path.isfile(os.path.join(ROOT, 'about.html')):
