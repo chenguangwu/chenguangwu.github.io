@@ -94,7 +94,7 @@
       "name": "效率系数怎么取？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "受回料比例、螺杆漏流、加料不均与剪切温升影响，新生产线取 0.85~0.95，老化设备或高粘度料取更低。建议以实测标定后回填，避免产能虚高。"
+        "text": "本页效率按百分数输入（如 40 表示 40%）。不同设备与工艺文献会给出 30–50%、0.85–0.95 等不同口径，定义与基准未必相同，本页不把任一区间当标准；受回料比例、螺杆漏流、加料不均与剪切温升影响，请以实测标定后回填。"
       }
     }
   ]
@@ -176,7 +176,7 @@
     </div>
 
     <div class="toolbar">
-      <div id="extrusion_ratePresets"></div><button type="button" class="btn primary" onclick="calc()">计算产量</button><button class="btn" type="button" onclick="__extrusion_rateExport()">导出明细 CSV</button>
+      <div id="extrusion_ratePresets"></div><button type="button" class="btn primary" onclick="calc()">计算产量</button><button class="btn" type="button" onclick="__extrusion_rateExportCurrent()">导出当前结果 CSV</button><button class="btn" type="button" onclick="__extrusion_rateExport()">导出历史 CSV</button>
       <button type="button" class="btn" onclick="copyResult()">复制结果</button>
     </div>
 
@@ -220,7 +220,7 @@
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>产量为什么随转速近似线性？</dt><dd>螺槽体积流量 ∝ 转速（每转排量固定），质量产量 = 体积流量×密度×效率，故在效率稳定时与转速近似线性。高转速下漏流与剪切发热会拉低实际效率。</dd>
-<dt>效率系数怎么取？</dt><dd>受回料比例、螺杆漏流、加料不均与剪切温升影响，新生产线取 0.85~0.95，老化设备或高粘度料取更低。建议以实测标定后回填，避免产能虚高。</dd>
+<dt>效率系数怎么取？</dt><dd>本页效率按百分数输入（如 40 表示 40%）。不同设备与工艺文献会给出 30–50%、0.85–0.95 等不同口径，定义与基准未必相同，本页不把任一区间当标准；受回料比例、螺杆漏流、加料不均与剪切温升影响，请以实测标定后回填。</dd>
 </dl>
 </div>
 </section>
@@ -421,7 +421,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __extrusion_rate_last=0,__extrusion_rate_skip=false;
+var __extrusion_rate_skip=false;
 function __extrusion_rateSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -442,11 +442,6 @@ function __extrusion_rateResText(){
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0, 2000);
 }
-function __extrusion_rateScore(t){
-    var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
-}
 function __extrusion_rateTime(t){
     var d=new Date(t);
     function q(x){return (x<10?'0':'')+x;}
@@ -455,12 +450,11 @@ function __extrusion_rateTime(t){
 function __extrusion_rateRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Status':'状态',rk]);
         var rows=arr.map(function(it){
             var row=[__extrusion_rateTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            row.push(it.d.__tbStatus==='ok'?(en?'Calculated':'计算成功'):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -470,7 +464,7 @@ function __extrusion_rateRender(keys,rk,en){
             __extrusion_rate_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbStatus') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -481,19 +475,17 @@ function __extrusion_rateRender(keys,rk,en){
             }catch(e2){}
             __extrusion_rate_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__extrusion_rateTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#extrusion_rateChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
     }catch(e3){}
 }
 function __extrusion_rateExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__extrusion_rate_skip) return;
+    if (typeof __extrValid !== 'undefined' && !__extrValid) {
+        var t=document.getElementById('extrusion_rateTable'); if(t) t.innerHTML='';
+        var ch=document.getElementById('extrusion_rateChart'); if(ch) ch.innerHTML='';
+        var df=document.getElementById('extrusion_rateDiff'); if(df) df.innerHTML='';
+        return;
+    }
     var snap=__extrusion_rateSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -501,8 +493,6 @@ function __extrusion_rateExtras(){
     if(!res) return;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__extrusion_rate_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -512,13 +502,35 @@ function __extrusion_rateExtras(){
         }
         if(same&&String(last[rk])===String(res)) return;
     }
-    __extrusion_rate_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__extrusion_rateScore(res);
+    rec.__tbStatus='ok';
     TBKit.history.record(rec);
     __extrusion_rateRender(keys,rk,en);
+}
+function __extrusion_rateExportCurrent(){
+if (typeof __extrValid === 'undefined' || !__extrValid) { if (typeof ToolBox !== 'undefined' && ToolBox.showToast) ToolBox.showToast('请先修正输入，再导出当前结果','error'); return; }
+if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportCsv) return;
+var en=(function(){try{if(TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+var D=strictNum('screwDia'),rpm=strictNum('screwRpm'),rho=strictNum('density'),p=strictNum('pitch'),h=strictNum('channelDepth'),eff=strictNum('efficiency');
+var flowArea=Math.PI/4*(D*D-Math.pow(D-2*h,2)),vpr=flowArea*p/1000,vpm=vpr*rpm,vps=vpm/60,out=vps*rho*(eff/100),kgh=out*3.6;
+var rows=[
+[en?'Item':'项目',en?'Value':'数值'],
+[en?'Screw diameter (mm)':'螺杆直径 (mm)',D],
+[en?'Screw speed (rpm)':'螺杆转速 (rpm)',rpm],
+[en?'Density (g/cm³)':'材料密度 (g/cm³)',rho],
+[en?'Pitch (mm)':'螺距 (mm)',p],
+[en?'Channel depth (mm)':'螺槽深度 (mm)',h],
+[en?'Efficiency (%)':'效率 (%)',eff],
+[en?'Volume per revolution (cm³/rev)':'每转排量 (cm³/rev)',vpr.toFixed(2)],
+[en?'Volume per minute (cm³/min)':'每分钟排量 (cm³/min)',vpm.toFixed(0)],
+[en?'Output (kg/h)':'挤出产量 (kg/h)',kgh.toFixed(1)],
+[en?'Daily output (kg/day, 24h)':'日产量 (kg/天，24h)',(kgh*24).toFixed(0)],
+[en?'Monthly output (t/month, 30d)':'月产量 (吨/月，30天)',(kgh*24*30/1000).toFixed(1)]
+];
+var ok=TBKit.util.exportCsv(en?'extrusion-rate-current-en.csv':'extrusion-rate-current.csv',rows);
+if(!ok && typeof ToolBox!=='undefined' && ToolBox.showToast) ToolBox.showToast('当前结果导出失败','error');
 }
 function __extrusion_rateExport(){
     if (typeof TBKit === 'undefined') return;
