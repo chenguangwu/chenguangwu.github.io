@@ -45,6 +45,19 @@ const CASES = [
     "ref": "年均=3/8000=0.0004mm/年<0.001稳定断层、风险低（默认50/10000→0.0050/疑似活动/中；swapValues 50/10000→10000/50 输出活动断层/高风险，注入失败均不命中 0.0004/稳定/低）"
   },
     {
+    "slug": "geology/duanceng-xingzhi-weiyi-huodongxing-panding",
+    "inputs": { "v0": "-3", "v1": "8000" },
+    "expect": ["位移量须为非负数"],
+    "ref": "负位移无物理意义：必须提示输入累计错距绝对值，不得把负速率归入稳定断层。"
+  },
+  {
+    "slug": "geology/duanceng-xingzhi-weiyi-huodongxing-panding",
+    "inputs": { "v0": "0", "v1": "8000" },
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/geology/kengtan-chuanmai-yanmai-quyang-fangshi.html','utf8'),d=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/geology/duanceng-xingzhi-weiyi-huodongxing-panding.html','utf8');var ok=d.indexOf('仅为教学经验阈值')>=0&&d.indexOf('不构成工程判定')>=0&&d.indexOf('判定活动性等级与工程风险。')<0&&h.indexOf('等效正方形周长')>=0&&h.indexOf('不替代断面设计')>=0&&h.indexOf('近似周长×长')<0;document.getElementById('__tbProbe').textContent='GEOASSUME '+(ok?'OK':'BAD');"],
+    "expect": ["0.0000 mm/年", "稳定断层（经验分级）", "GEOASSUME OK"],
+    "ref": "断层与坑探明确假设边界：断层速率阈值仅为教学经验参考、不构成工程判定；坑探 1.3 为默认松方经验系数、2√A 为等效正方形周长，粗估不替代断面设计与施工组织。"
+  },
+    {
     "slug": "geology/kengtan-chuanmai-yanmai-quyang-fangshi",
     "inputs": { "v0": "80", "v1": "6" },
     "expect": ["480.0 m³", "624.0 m³", "391.9 m²"],
