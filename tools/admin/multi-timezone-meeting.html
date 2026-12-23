@@ -200,6 +200,8 @@ function wallToUtc(y,m,d,h,mi,tz){
 function addDays(y,m,d,n){var t=new Date(Date.UTC(y,m-1,d+n));return {y:t.getUTCFullYear(),m:t.getUTCMonth()+1,d:t.getUTCDate()};}
 function fmtLocal(utcMs,tz){var p=partsAt(utcMs,tz);return p.y+'-'+pad(p.m)+'-'+pad(p.d)+' '+pad(p.h)+':'+pad(p.mi);}
 function fmtTime(utcMs,tz){var p=partsAt(utcMs,tz);return pad(p.h)+':'+pad(p.mi);}
+function sameLocalDate(a,b,tz){var x=partsAt(a,tz),y=partsAt(b,tz);return x.y===y.y&&x.m===y.m&&x.d===y.d;}
+function fmtRange(start,end,tz){return fmtLocal(start,tz)+'–'+(sameLocalDate(start,end,tz)?fmtTime(end,tz):fmtLocal(end,tz));}
 function hhmm(v){ var a=String(v||'09:00').split(':'); return {h:Number(a[0]),mi:Number(a[1])}; }
 function makeOptions(sel){return ZONES.map(function(z){return '<option value="'+z[0]+'"'+(z[0]===sel?' selected':'')+'>'+esc(isEn()?z[2]:z[1])+'</option>';}).join('');}
 function defaultRows(){
@@ -339,14 +341,14 @@ function renderCards(common,per,win,dur){
   var lines=[];
   box.innerHTML=common.map(function(x,i){
     var title=tr('共同空档 '+(i+1),'Common slot '+(i+1))+' · '+Math.round((x.end-x.start)/60000)+tr(' 分钟',' min');
-    var chips=per.map(function(p){return '<span class="mtz-chip">'+esc(p.r.name||tzLabel(p.r.tz))+' · '+esc(fmtLocal(x.start,p.r.tz))+'–'+esc(fmtTime(x.end,p.r.tz))+'</span>';}).join('');
-    lines.push(title+'\n'+tr('基准','Reference')+' '+win.refTz+': '+fmtLocal(x.start,win.refTz)+'–'+fmtTime(x.end,win.refTz)+'\n'+per.map(function(p){return (p.r.name||tzLabel(p.r.tz))+': '+fmtLocal(x.start,p.r.tz)+'–'+fmtTime(x.end,p.r.tz);}).join('\n'));
-    return '<div class="mtz-card"><h4>'+esc(title)+'</h4><div style="font-size:13px;color:var(--text-muted);">'+esc(tr('基准时区','Reference zone'))+' '+esc(win.refTz)+' · '+esc(fmtLocal(x.start,win.refTz))+'–'+esc(fmtTime(x.end,win.refTz))+'</div><div>'+chips+'</div></div>';
+    var chips=per.map(function(p){return '<span class="mtz-chip">'+esc(p.r.name||tzLabel(p.r.tz))+' · '+esc(fmtRange(x.start,x.end,p.r.tz))+'</span>';}).join('');
+    lines.push(title+'\n'+tr('基准','Reference')+' '+win.refTz+': '+fmtRange(x.start,x.end,win.refTz)+'\n'+per.map(function(p){return (p.r.name||tzLabel(p.r.tz))+': '+fmtRange(x.start,x.end,p.r.tz);}).join('\n'));
+    return '<div class="mtz-card"><h4>'+esc(title)+'</h4><div style="font-size:13px;color:var(--text-muted);">'+esc(tr('基准时区','Reference zone'))+' '+esc(win.refTz)+' · '+esc(fmtRange(x.start,x.end,win.refTz))+'</div><div>'+chips+'</div></div>';
   }).join('');
   __meet.last.text=lines.join('\n\n');
   var first=common[0],tbl=document.getElementById('meetTable');
   if(first){
-    tbl.innerHTML='<h3 style="font-size:15px;margin:16px 0 6px;">'+esc(tr('首个共同空档的当地时间','Local times of the first common slot'))+'</h3><table><thead><tr><th>'+esc(tr('参与者','Participant'))+'</th><th>'+esc(tr('时区','Time zone'))+'</th><th>'+esc(tr('当地开始','Local start'))+'</th><th>'+esc(tr('当地结束','Local end'))+'</th></tr></thead><tbody>'+per.map(function(p){return '<tr><td>'+esc(p.r.name||tzLabel(p.r.tz))+'</td><td>'+esc(p.r.tz)+'</td><td>'+esc(fmtLocal(first.start,p.r.tz))+'</td><td>'+esc(fmtTime(first.end,p.r.tz))+'</td></tr>';}).join('')+'</tbody></table>';
+    tbl.innerHTML='<h3 style="font-size:15px;margin:16px 0 6px;">'+esc(tr('首个共同空档的当地时间','Local times of the first common slot'))+'</h3><table><thead><tr><th>'+esc(tr('参与者','Participant'))+'</th><th>'+esc(tr('时区','Time zone'))+'</th><th>'+esc(tr('当地开始','Local start'))+'</th><th>'+esc(tr('当地结束','Local end'))+'</th></tr></thead><tbody>'+per.map(function(p){return '<tr><td>'+esc(p.r.name||tzLabel(p.r.tz))+'</td><td>'+esc(p.r.tz)+'</td><td>'+esc(fmtLocal(first.start,p.r.tz))+'</td><td>'+esc(fmtLocal(first.end,p.r.tz))+'</td></tr>';}).join('')+'</tbody></table>';
   } else tbl.innerHTML='';
 }
 function copyResult(){

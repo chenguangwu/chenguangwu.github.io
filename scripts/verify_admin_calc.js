@@ -164,7 +164,7 @@ const CASES = [
   clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/admin/multi-timezone-meeting.html','utf8');var ok=h.indexOf(\"bar(x.iv,'#93c5fd',y)\")>=0&&h.indexOf('var cy=base-rowH')>=0&&h.indexOf(\"bar(common,'#059669',cy)\")>=0&&h.indexOf(\"bar(x.iv,'#93c5fd')\")<0;document.getElementById('__tbProbe').textContent='MTZBAR '+(ok?'OK':'BAD');"],
   expect: ["MTZBAR OK"],
   ref: "时间轴 Canvas 每位参与者色条须按自身行 y 绘制，共同时段单独一行；旧 bar 固定用 base-rows*rowH，所有色条叠在首行。"
-}
+},{ slug:"admin/multi-timezone-meeting", inputs:{}, clicks:["var a=Date.UTC(2026,11,1,15,30),b=Date.UTC(2026,11,1,16,30);document.getElementById('__tbProbe').textContent='MTZR '+fmtRange(a,b,'Asia/Shanghai')+' | '+fmtRange(a,b,'UTC');"], expect:["MTZR 2026-12-01 23:30–2026-12-02 00:30 | 2026-12-01 15:30–16:30"], ref:"跨午夜共同时间终点须带日期（上海 23:30→次日 00:30），同日区间仍可省略终止日期（UTC 15:30–16:30）。" }
 ,{
   slug: "admin/analysis-30",
   inputs: { data: "A,0,0\nB,100,80" },
