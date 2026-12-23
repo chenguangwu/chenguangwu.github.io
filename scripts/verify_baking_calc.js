@@ -384,6 +384,10 @@ const CASES = [
 // 第十七批：convert-temp 英文态复制按当前语言生成，不得携带「风炉等效」等固定中文串。
 { slug:"baking/convert-temp", clicks:["var __cap='';ToolBox.copyText=function(t){__cap=t;};if(typeof TBKit==='undefined'||!TBKit){TBKit={};}TBKit.util=TBKit.util||{};TBKit.util.isEn=function(){return true;};calc();copyRes();document.getElementById('__tbProbe').textContent='CTC '+((__cap.indexOf('Convection equivalent')>=0&&__cap.indexOf('Absolute temperature')>=0&&__cap.indexOf('Rankine')>=0&&!/风炉等效|兰金|绝对温度/.test(__cap))?'OK':'BAD '+__cap);"], expect:["CTC OK"], ref:"180℃/补偿17℃：结构化结果在复制时按 en 生成 Convection equivalent / Absolute temperature / Rankine；修复前 __ctState.text 在计算时固定拼中文，切换语言不改变已拼好的字符串。" },
 
+// 酸种喂养规划：正向 20g/100% 保留 20g + 40g 面粉 + 40g 水 = 100g、100%
+{ slug:"baking/sourdough-feeding", clicks:["document.getElementById('__tbProbe').textContent='SF '+document.getElementById('res').textContent;"], expect:["100.0 g","100.0 %","0.0 g"], ref:"正向默认：保留 20g、加粉 40g、加水 40g，总量 100g、水合率 100%、丢弃 0g。若水合率被忽略会偏离。" },
+// 酸种喂养规划：反算目标 120g、1:1:1 需要保留 40g，现有 20g 须提示缺口 20g
+{ slug:"baking/sourdough-feeding", clicks:["document.getElementById('mode').value='reverse';modeChanged();document.getElementById('targetTotal').value='120';document.getElementById('flourPerStarter').value='1';document.getElementById('feedHydration').value='100';calc();document.getElementById('__tbProbe').textContent='SFR '+document.getElementById('res').textContent;"], expect:["40.0 g","20.0 g","库存缺口","60.0 g"], ref:"反算 120g 目标，总量系数 3 ⇒ 需保留 40g；现有 20g 缺口 20g，现有库存最大可做 60g；不得虚构酵种或把缺口当 0。" },
 ];
 async function main() {
   const only = process.argv.slice(2);
