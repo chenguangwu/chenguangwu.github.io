@@ -1378,6 +1378,21 @@ const CASES = [
 
   { slug: "optical/telescope-magnification", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/optical/telescope-magnification.html','utf8');var ok=h.indexOf('if (!__telescope_valid)')>=0&&h.indexOf('当前结果无效，未导出')>=0;document.getElementById('__tbProbe').textContent='TELXPORT576 '+(ok?'OK':'BAD');"], expect: ["TELXPORT576 OK"], ref: "第576批：导出共享 __telescope_valid；零/负焦距计算失败后旧表不能导出。" }
   ,
+  {
+    slug: "optical/mirror-imaging",
+    inputs: { u: "-300", R: "200" },
+    clicks: ["if(typeof TBKit==='undefined')globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};var c=document.getElementById('mrigChart'),t=document.getElementById('mirror_imagingTable');c.innerHTML='<svg>old</svg>';t.innerHTML='<table><tr><td>old</td></tr></table>';calcTool();document.getElementById('__tbProbe').textContent='MRIGBAD '+((c.innerHTML===''&&t.innerHTML==='')?'OK':'BAD c='+c.innerHTML.length+' t='+t.innerHTML.length);"],
+    expect: ["MRIGBAD OK"],
+    ref: "球面镜成像：非正物距拒绝主区计算时，必须同时清空旧的图表与明细表，不得保留上一次有效曲线/表格；旧探针只查图表未查明细表。"
+  }
+  ,{
+    slug: "optical/gaussian-beam-waist",
+    inputs: { lam: "650", f: "-50", D: "10" },
+    clicks: ["if(typeof TBKit==='undefined')globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};var c=document.getElementById('gbw0Chart'),t=document.getElementById('gaussian_beam_waistTable');c.innerHTML='<svg>old</svg>';t.innerHTML='<table><tr><td>old</td></tr></table>';calcTool();document.getElementById('__tbProbe').textContent='GBWBAD '+((c.innerHTML===''&&t.innerHTML==='')?'OK':'BAD c='+c.innerHTML.length+' t='+t.innerHTML.length);"],
+    expect: ["GBWBAD OK"],
+    ref: "高斯光束束腰：非正焦距拒绝主区计算时，必须同时清空旧的图表与明细表，不得保留负束腰曲线或旧表；旧探针只查图表未查明细表。"
+  }
+
 ];
 
 async function main() {
