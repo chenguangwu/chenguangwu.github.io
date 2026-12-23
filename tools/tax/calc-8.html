@@ -168,7 +168,7 @@
     <div class="result-box" id="res"></div> <div id="calc_8Table"></div> <div id="calc_8Diff"></div> <div id="calc_8Chart"></div> <div id="calc_8Hist"></div>
 
     <div class="tip-box tip-info">
-      📖 <strong>税率表（综合所得/全年一次性奖金）</strong>：年应纳税所得额 ≤3.6万 3%（速算扣除0）；3.6-14.4万 10%（2520）；14.4-30万 20%（16920）；30-42万 25%（31920）；42-66万 30%（52920）；66-96万 35%（85920）；>96万 45%（181920）。
+      📖 <strong>税率表（综合所得年度 / 全年一次性奖金月均定档）</strong>：综合所得年应纳税所得额 ≤3.6万 3%（速算扣除0）；3.6-14.4万 10%（2520）；14.4-30万 20%（16920）；30-42万 25%（31920）；42-66万 30%（52920）；66-96万 35%（85920）；>96万 45%（181920）。全年一次性奖金单独计税按奖金÷12查找按月换算表：≤3000 3%（0）；3000-12000 10%（210）；12000-25000 20%（1410）；25000-35000 25%（2660）；35000-55000 30%（4410）；55000-80000 35%（7160）；>80000 45%（15160）。
     </div>
     <div class="tip-box tip-info">
       🧮 <strong>速算扣除数是怎么来的？</strong>逐档推导：第 k 档速算扣除数 = 上一档速算扣除数 + 上一档上限 ×（本档税率 − 上一档税率）。它等于「按上一档逐段累加」与「全额按本档税率」的差额，所以能一步算出税额：税 = 应纳税所得额 × 本档税率 − 本档速算扣除数。逐档验算：10% 档 0 + 3.6万×(10%−3%) = 2520；20% 档 2520 + 14.4万×(20%−10%) = 16920；25% 档 16920 + 30万×(25%−20%) = 31920；30% 档 31920 + 42万×(30%−25%) = 52920；35% 档 52920 + 66万×(35%−30%) = 85920；45% 档 85920 + 96万×(45%−35%) = 181920。
@@ -251,6 +251,23 @@ var BRACKETS = [
   { upTo: Infinity, rate: 0.45, quick: 181920 }
 ];
 
+// 按月换算后的综合所得税率表（全年一次性奖金单独计税用）
+var BONUS_BRACKETS = [
+  { upTo: 3000,    rate: 0.03, quick: 0 },
+  { upTo: 12000,   rate: 0.10, quick: 210 },
+  { upTo: 25000,   rate: 0.20, quick: 1410 },
+  { upTo: 35000,   rate: 0.25, quick: 2660 },
+  { upTo: 55000,   rate: 0.30, quick: 4410 },
+  { upTo: 80000,   rate: 0.35, quick: 7160 },
+  { upTo: Infinity, rate: 0.45, quick: 15160 }
+];
+function findBonusBracket(monthlyEq){
+  for(var i = 0; i < BONUS_BRACKETS.length; i++){
+    if(monthlyEq <= BONUS_BRACKETS[i].upTo) return BONUS_BRACKETS[i];
+  }
+  return BONUS_BRACKETS[BONUS_BRACKETS.length - 1];
+}
+
 // 综合所得税额 = 应纳税所得额 × 税率 - 速算扣除数
 function taxOnIncome(taxable){
   if(taxable <= 0) return 0;
@@ -294,13 +311,16 @@ function __edApply(){
 }
 
 function calc(){
-  var bonus = parseFloat(document.getElementById('bonus').value) || 0;
-  var salary = parseFloat(document.getElementById('salary').value) || 0;
-  var social = parseFloat(document.getElementById('social').value) || 0;
-  var extra = parseFloat(document.getElementById('extra').value) || 0;
+  function readNum(id){ var raw=String((document.getElementById(id)||{}).value||'').trim(); if(raw==='') return 0; var v=Number(raw); return isFinite(v)?v:NaN; }
+  var bonus = readNum('bonus');
+  var salary = readNum('salary');
+  var social = readNum('social');
+  var extra = readNum('extra');
   var res = document.getElementById('res');
 
+  if(!isFinite(bonus) || !isFinite(salary) || !isFinite(social) || !isFinite(extra)){ res.innerHTML='<p style="color:var(--danger);">请输入有效数值</p>'; return; }
   if(bonus < 0 || salary < 0){ res.innerHTML='<p style="color:var(--danger);">金额不能为负</p>'; return; }
+  if(social < 0 || extra < 0){ res.innerHTML='<p style="color:var(--danger);">扣除金额不能为负</p>'; return; }
   // 空态守卫：工资与年终奖均为 0 时不比较/推荐计税方案
   if(bonus <= 0 && salary <= 0){
     res.innerHTML='<p style="color:var(--text-muted);">请填写月工资或年终奖金额后再比较两种计税方式。</p>';
@@ -314,31 +334,25 @@ function calc(){
 
   // 方法一：单独计税
   var monthlyEq = bonus / 12;
-  var b = findBracket(monthlyEq);
+  var b = findBonusBracket(monthlyEq);
   var separateTax = bonus * b.rate - b.quick;
   if(separateTax < 0) separateTax = 0;
   var salaryTax = taxOnIncome(baseTaxable);
   var separateTotalTax = salaryTax + separateTax;
 
-  // 方法二：并入综合所得
-  var mergedTaxable = baseTaxable + bonus;
+  // 方法二：并入综合所得——保留工资未用完的扣除，合并后再统一截零
+  var mergedRaw = annualSalary - 60000 - social - extra + bonus;
+  var mergedTaxable = Math.max(0, mergedRaw);
   var mergedTax = taxOnIncome(mergedTaxable);
   // 并入后工资部分税额 = mergedTax（已含全部），无单独年终奖税
   var mergedTotalTax = mergedTax;
 
-  var bestMethod, diff;
-  if(separateTotalTax <= mergedTotalTax){
-    bestMethod = 'separate';
-    diff = mergedTotalTax - separateTotalTax;
-  } else {
-    bestMethod = 'merged';
-    diff = separateTotalTax - mergedTotalTax;
-  }
+  var diff = Math.abs(separateTotalTax - mergedTotalTax);
+  var sepBest = separateTotalTax < mergedTotalTax - 1e-9;
+  var merBest = mergedTotalTax < separateTotalTax - 1e-9;
+  var equalTax = !sepBest && !merBest;
 
-  var sepBest = bestMethod === 'separate';
-  var merBest = bestMethod === 'merged';
-
-  const __g2='<div class="method-card' + (sepBest ? ' best' : '') + '">' +
+  var __g2='<div class="method-card' + (sepBest ? ' best' : '') + '">' +
       '<div class="method-title">① 单独计税' + (sepBest ? '<span class="best-tag">推荐省税</span>' : '') + '</div>' +
       '<div class="tax-big">' + money(separateTax) + '</div>' +
       '<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">年终奖应纳税额（全年合计应纳税 ' + money(separateTotalTax) + '）</div>' +
@@ -352,11 +366,16 @@ function calc(){
       '<div class="tax-big">' + money(mergedTax) + '</div>' +
       '<div style="font-size:12px;color:var(--text-muted);margin-top:2px;">并入后全年合计应纳税 ' + money(mergedTotalTax) + '（已含工资与年终奖）</div>' +
       '<div class="calc-step">' +
-        '并入后应纳税所得额 = ' + money(baseTaxable) + ' + ' + money(bonus) + ' = <code>' + money(mergedTaxable) + '</code><br>' +
+        '年度工资税基（未截零）= ' + money(annualTaxable) + '，并入后应纳税所得额 = max(0, ' + money(annualTaxable) + ' + ' + money(bonus) + ') = <code>' + money(mergedTaxable) + '</code><br>' +
         '应纳税额 = <code>' + money(mergedTaxable) + '</code> × 税率 − 速算扣除数 = <strong>' + money(mergedTax) + '</strong>' +
       '</div>' +
-    '</div>' +
-    '<div class="tip-box tip-success" style="margin-top:12px;">✅ 推荐方案：<strong>' + (sepBest ? '单独计税' : '并入综合所得') + '</strong>，可少缴税 <strong>' + money(diff) + '</strong>（两种方式差额）</div>';res.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    '</div>';
+  if(equalTax){
+    __g2 += '<div class="tip-box tip-info" style="margin-top:12px;">⚖️ 两种方案应纳税额相同（差额 <strong>' + money(0) + '</strong>），可按申报与发放便利选择。</div>';
+  } else {
+    __g2 += '<div class="tip-box tip-success" style="margin-top:12px;">✅ 推荐方案：<strong>' + (sepBest ? '单独计税' : '并入综合所得') + '</strong>，可少缴税 <strong>' + money(diff) + '</strong>（两种方式差额）</div>';
+  }
+  res.innerHTML=String(__g2).replace(/Infinity|NaN/g,'—');
 }
 
 function copyRes(){
