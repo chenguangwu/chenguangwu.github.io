@@ -12,7 +12,7 @@ window.INDUSTRY_INFO = {
   'legal'                : { name: '法律合规', icon: '⚖️', hot: 2645193 },
   'marketing'            : { name: '营销推广', icon: '📢', hot: 2617764 },
   'science'              : { name: '科学研究', icon: '🔬', hot: 2251708 },
-  'travel'               : { name: '旅行出行', icon: '✈️', hot: 2220971 },
+  'travel'               : { name: '旅行出行', icon: '✈️', hot: 2220970 },
   'biz'                  : { name: '商业办公', icon: '💼', hot: 1537839 },
   'edu'                  : { name: '教育学习', icon: '📖', hot: 1422515 },
   'fun'                  : { name: '娱乐游戏', icon: '🎮', hot: 1369632 },
