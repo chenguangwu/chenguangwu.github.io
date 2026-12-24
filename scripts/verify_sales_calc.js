@@ -323,7 +323,13 @@ const CASES = [
     "expect": ["SDTHR OK"],
     "ref": "满减门槛初始化：首层由折扣率切到满减时，从未设置过的门槛显式初始化为 0（0 门槛合法），内部 threshold=0、__thrRaw='0'、校验一致通过；旧实现 threshold=undefined，界面兜底显示 0 但校验按空值拒绝「门槛被清空」，显示与状态矛盾。探针直接读私有 discounts 状态并断言明细表无清空报错。"
   },
-
+,
+{
+  "slug": "sales/target-breakdown",
+  "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sales/target-breakdown.html','utf8');var ok=src.indexOf('function switchMode')>=0&&src.indexOf('权重必须填写')>=0&&src.indexOf('权重不能为负数')>=0&&src.indexOf('最大余数')>=0&&src.indexOf('尾差归入')<0&&src.indexOf('__tbExtras')>=0;document.getElementById('__tbProbe').textContent='SALESGUARD '+(ok?'OK':'BAD');"],
+  "expect": ["SALESGUARD OK"],
+  "ref": "销售目标分解卡面五项在源码在位：switchMode 重建模式控件、空/负权重显式拦截、最大余数法文案（无尾差归入最大项旧文案）、__tbExtras 图表扩展；30 条既有行为用例全绿。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

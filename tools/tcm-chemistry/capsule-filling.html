@@ -324,8 +324,15 @@ function switchTab(name, btn){
 function calcAngle(){
   const h = +document.getElementById('height').value || 0;
   const D = +document.getElementById('diameter').value || 0;
-  const rb = +document.getElementById('bulkDensity').value || 0;
-  const rt = +document.getElementById('tapDensity').value || 0;
+  const rbRaw = String(document.getElementById('bulkDensity').value || '').trim();
+  const rtRaw = String(document.getElementById('tapDensity').value || '').trim();
+  let rb = 0, rt = 0;
+  if(rbRaw !== '' || rtRaw !== ''){
+    if(rbRaw === '' || rtRaw === ''){ document.getElementById('flowResult').innerHTML='<p style="color:var(--danger)">⚠ 松密度与振实密度需同时填写，或同时留空跳过压缩性计算（空值不按 0 处理）</p>'; ToolBox.showToast(i18nText(), 'error'); return; }
+    rb = Number(rbRaw); rt = Number(rtRaw);
+    if(!isFinite(rb) || !isFinite(rt) || rb <= 0 || rt <= 0){ document.getElementById('flowResult').innerHTML='<p style="color:var(--danger)">⚠ 松密度与振实密度须为大于 0 的数值</p>'; ToolBox.showToast(i18nText(), 'error'); return; }
+    if(rt < rb){ document.getElementById('flowResult').innerHTML='<p style="color:var(--danger)">⚠ 振实密度不能小于松密度（ρt 应 ≥ ρb）；请核对输入，避免出现负 Carr 指数</p>'; ToolBox.showToast(i18nText(), 'error'); return; }
+  }
 
   if(h <= 0 || D <= 0){ document.getElementById('flowResult').innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的堆高与直径</p>'; ToolBox.showToast(i18nText(), 'error'); return; } // TCMCAPCLR
 
@@ -371,6 +378,9 @@ function calcAngle(){
   html += `（h=粉堆高度${h}mm，r=底半径${r.toFixed(1)}mm）`;
   html += '</div>';
 
+  if(!rb || !rt){
+    html += '<div class="tip-box tip-info"><strong>压缩性评价：</strong>未填写松密度/振实密度，已跳过 Hausner 比与 Carr 指数计算（空值不按 0 处理）。</div>';
+  }
   if(hausner){
     html += '<div class="tip-box tip-info">';
     html += `<strong>压缩性评价：</strong><br>`;
@@ -397,10 +407,13 @@ function calcAngle(){
 function calcFill(){
   const target = +document.getElementById('targetWeight').value || 0;
   const density = +document.getElementById('fillDensity').value || 0;
-  const moisture = +document.getElementById('moisture').value || 0;
+  const moistureRaw = String(document.getElementById('moisture').value || '').trim();
   const mesh = +document.getElementById('mesh').value;
 
   if(target <= 0 || density <= 0){ document.getElementById('fillResult').innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的目标装量/密度</p>'; ['capsule_fillingTable','capsule_fillingDiff','capsule_fillingChart','capsule_fillingHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';}); ToolBox.showToast(i18nText(), 'error'); return; } // TCMCAPCLR2
+  if(moistureRaw === ''){ document.getElementById('fillResult').innerHTML='<p style="color:var(--danger)">⚠ 请填写含水量（0–100%，空值不按 0% 处理）</p>'; ['capsule_fillingTable','capsule_fillingDiff','capsule_fillingChart','capsule_fillingHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';}); ToolBox.showToast(i18nText(), 'error'); return; }
+  const moisture = Number(moistureRaw);
+  if(!isFinite(moisture) || moisture < 0 || moisture > 100){ document.getElementById('fillResult').innerHTML='<p style="color:var(--danger)">⚠ 含水量须为 0–100% 的数值</p>'; ['capsule_fillingTable','capsule_fillingDiff','capsule_fillingChart','capsule_fillingHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';}); ToolBox.showToast(i18nText(), 'error'); return; }
 
   // 所需填充体积
   const volNeeded = target / (density * 1000); // mL

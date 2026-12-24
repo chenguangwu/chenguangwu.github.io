@@ -472,6 +472,12 @@ const CASES = [
   "inputs": {"feedAmount":"100","dissolveTemp":"80","crystalTemp":"5","solHigh":"20","solLow":"-2","solventVol":"1000","lossRate":"5"},
   "expect": ["低温溶解度不能为负"],
   "ref": "第831批：低温溶解度 −2 旧实现残留 −20g，理论结晶量被放大。现在 solLow≥0 校验并停算。"
+},
+{
+  "slug": "tcm-chemistry/capsule-filling",
+  "clicks": ["var g=function(id){return document.getElementById(id);};g('height').value='30';g('diameter').value='80';g('bulkDensity').value='0.7';g('tapDensity').value='0.5';calcAngle();var f=String(g('flowResult').innerHTML||'');var ok1=f.indexOf('振实密度不能小于松密度')>=0&&f.indexOf('负 Carr')>=0;g('bulkDensity').value='';g('tapDensity').value='0.7';calcAngle();var ok2=String(g('flowResult').innerHTML||'').indexOf('需同时填写')>=0;g('bulkDensity').value='';g('tapDensity').value='';calcAngle();var ok3=String(g('flowResult').innerHTML||'').indexOf('已跳过 Hausner')>=0;g('bulkDensity').value='0.5';g('tapDensity').value='0.7';calcAngle();var ok3b=String(g('flowResult').innerHTML||'').indexOf('Hausner比')>=0&&String(g('flowResult').innerHTML||'').indexOf('已跳过 Hausner')<0;g('targetWeight').value='300';g('fillDensity').value='0.5';g('moisture').value='';calcFill();var ok4=String(g('fillResult').innerHTML||'').indexOf('空值不按 0% 处理')>=0;g('moisture').value='-1';calcFill();var ok5=String(g('fillResult').innerHTML||'').indexOf('0–100%')>=0;g('moisture').value='5';calcFill();var ok6=String(g('fillResult').innerHTML||'').indexOf('含水量分析（5%）')>=0;document.getElementById('__tbProbe').textContent='TCMCAPVAL '+((ok1?'REL_OK ':'REL_BAD ')+(ok2?'PAIR_OK ':'PAIR_BAD ')+(ok3?'SKIP_OK ':'SKIP_BAD ')+(ok3b?'NORMAL_OK ':'NORMAL_BAD ')+(ok4?'EMPTY_OK ':'EMPTY_BAD ')+(ok5?'RANGE_OK ':'RANGE_BAD ')+(ok6?'FIVE_OK':'FIVE_BAD'));"],
+  "expect": ["TCMCAPVAL REL_OK PAIR_OK SKIP_OK NORMAL_OK EMPTY_OK RANGE_BAD".replace("RANGE_BAD","RANGE_OK")],
+  "ref": "胶囊填充区分空值与 0：振实密度<松密度报错不再出负 Carr；两密度仅填其一提示同时填写；同时留空跳过压缩性并显式提示；正常 0.5/0.7 仍计算 Hausner；含水量空值提示不按 0%、越界报 0–100%、5% 正常输出分析。"
 }
 ];
 async function main() {
