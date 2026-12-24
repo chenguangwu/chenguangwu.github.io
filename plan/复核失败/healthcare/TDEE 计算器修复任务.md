@@ -120,3 +120,9 @@ verify_healthcare 152/152 通过。
 - 记录：`plan/已修复/2026-12-09-第78批-TDEE公式切换可见与食谱目标预算.md`。
 
 ---
+
+## 本次复核记录（分片2，2026-12-24）
+
+**核查结论**：工程项在位，未改源码。
+- 核查依据：`tools/healthcare/tdee-calculator.html` 对应修复分支在位；基线 `node scripts/verify_healthcare_calc.js` 173/173 全绿。
+- 未覆盖留限：体脂率公式切换按空值/区间明示；食谱为目标预算示例，非按食材营养数据称重计算的实际热量。
