@@ -89,6 +89,22 @@
         "@type": "Answer",
         "text": "二者作用不同：liveness 判断容器是否存活，失败会重启；readiness 判断能否接收流量，失败会把它从 Service 后端摘除但不重启。只配 liveness 会让启动慢的服务被反复杀死；二者配合才能做到启动期间不接流、死锁后自动恢复。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "生成的是完整生产清单吗，还需要检查哪些字段？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "它只是最小可用的部署与服务骨架，所有字段由四个输入直接映射生成，不包含命名空间、环境配置项、密钥、资源限额、健康探针、滚动策略、卷挂载或网络策略，也不会查询集群当前状态。清单中的名字规则、端口范围、副本上限和镜像引用只做本地表单校验，不连接集群或镜像仓库，不能保证镜像真实存在或权限正确。用于生产前应按团队规范补充标签、注解、资源配置与安全上下文，并在测试集群做服务端校验和灰度发布。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "纯前端生成的数据会发到集群吗，重置和导出做什么？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "计算按钮按当前输入重新生成文本，重置按钮把四个字段恢复为 web、nginx:latest、80 与 2 并立即重算；页面没有连接集群、执行命令或调用远程接口的能力。结果区展示完整 yaml 文本，可手工选中复制，导出明细按钮导出的是工具的历史统计与快照表而非直接下发清单。所有校验与模板拼接都在浏览器本地完成，输入不会上传，也不会持久化为集群配置；刷新页面回到默认值。"
+      }
     }
   ]
 }
@@ -436,10 +452,14 @@ else document.addEventListener('DOMContentLoaded', __kubernetes_yaml_generatorBo
 <li>给新服务生成初始清单：填镜像、端口与副本数得到 Deployment 与 Service，再按需要补探针与资源限制。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">填镜像与副本数 → Deployment + ClusterIP Service。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 A：默认参数生成部署与服务清单</div><div class="dd-ex-body">页面打开即以名称 web、镜像 nginx:latest、端口 80、副本数 2 计算出一份双资源清单。前半是 apps/v1 的 Deployment，metadata 名称与 app 标签均为 web，replicas 为 2，容器名与镜像使用同一配置并声明 containerPort 80；中间用三个连字符分隔；后半是 v1 的 Service，选择器匹配 app: web，端口与目标端口均为 80，类型 ClusterIP。镜像值外层总加单引号，避免被 yaml 解析成其他类型。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 B：自定义名称、镜像、端口与零副本</div><div class="dd-ex-body">把名称改为 api-gw、镜像改为 registry.example.com/team/api:1.2.3、端口改为 8080、副本数改为 0 后计算，Deployment 与 Service 的名称、标签、容器端口和选择器全部同步更新，副本数明确写成 0 表示缩容到零仍属合法输入，镜像仍以单引号字符串输出。若名称含大写字母、空格或下划线，或超过 63 个字符会提示不符合 DNS-1123；端口写成小数或超出 1 到 65535、副本数为空或负数、镜像以井号开头或含空白引号都会显示对应错误并清空旧结果。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>如何暴露外网？</dt><dd>Service 改 NodePort/LoadBalancer 或加 Ingress。</dd>
 <dt>为什么要配 readiness 与 liveness 探针？</dt><dd>二者作用不同：liveness 判断容器是否存活，失败会重启；readiness 判断能否接收流量，失败会把它从 Service 后端摘除但不重启。只配 liveness 会让启动慢的服务被反复杀死；二者配合才能做到启动期间不接流、死锁后自动恢复。</dd>
+<dt>生成的是完整生产清单吗，还需要检查哪些字段？</dt><dd>它只是最小可用的部署与服务骨架，所有字段由四个输入直接映射生成，不包含命名空间、环境配置项、密钥、资源限额、健康探针、滚动策略、卷挂载或网络策略，也不会查询集群当前状态。清单中的名字规则、端口范围、副本上限和镜像引用只做本地表单校验，不连接集群或镜像仓库，不能保证镜像真实存在或权限正确。用于生产前应按团队规范补充标签、注解、资源配置与安全上下文，并在测试集群做服务端校验和灰度发布。</dd>
+<dt>纯前端生成的数据会发到集群吗，重置和导出做什么？</dt><dd>计算按钮按当前输入重新生成文本，重置按钮把四个字段恢复为 web、nginx:latest、80 与 2 并立即重算；页面没有连接集群、执行命令或调用远程接口的能力。结果区展示完整 yaml 文本，可手工选中复制，导出明细按钮导出的是工具的历史统计与快照表而非直接下发清单。所有校验与模板拼接都在浏览器本地完成，输入不会上传，也不会持久化为集群配置；刷新页面回到默认值。</dd>
 </dl>
 </div>
 </section>
