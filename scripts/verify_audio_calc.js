@@ -146,6 +146,13 @@ const CASES = [
   "expect": ["ECHOA11Y OK"],
   "ref": "第360批：波形滑块无音频/加载中须 aria-disabled=true 且移出 Tab 顺序；有音频恢复 tabindex=0；播放、定位、暂停与语言切换时 aria-valuetext 更新为「当前时间 / 总时长」。"
 }
+  ,{
+    "slug": "audio/audio-sample-rate",
+    "inputs": {"srcRate":"96000","dstRate":"48000","bitDepth":"16","channels":"2","duration":"60"},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/audio/audio-sample-rate.html','utf8');var ok=h.indexOf('pickedSrc')>=0&&h.indexOf('decodeMismatch')>=0&&h.indexOf('decode may already have resampled')>=0&&h.indexOf('解码阶段可能已重采样')>=0&&h.indexOf('__asrInvalidateConverted')>=0&&h.indexOf('峰值保护已启用（峰值未超 0.99，无需缩放）')>=0;document.getElementById('__tbProbe').textContent='ASRDEC '+(ok?'OK':'BAD');"],
+    "expect": ["ASRDEC OK"],
+    "ref": "第28批：解码采样率与所选源/目标不一致时均提示可能已在解码阶段重采样（覆盖 96k→48k 解码→48k 目标场景）；目标变化/历史回填/预设经 __asrInvalidateConverted 失效，峰值保护按开关与是否缩放分别展示。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

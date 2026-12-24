@@ -224,6 +224,13 @@ const CASES = [
   expect: ["REACHCPM OK"],
   ref: "第883批：深挖算例用触达 40 万当 CPM 分母，算出 500 元/千人，与 CPM=费用/总曝光×1000 不符；现按 200 万曝光得 100 元/千人，并补 CPR 0.5 元/人。"
 }
+  ,{
+    "slug": "advertising/ad-size",
+    "inputs": {"width":"1920","height":"1080","fromUnit":"px","dpi":"96"},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/advertising/ad-size.html','utf8');var ok=h.indexOf('Enter width and height before copying')>=0&&h.indexOf('Enter valid dimensions and DPI before copying')>=0&&h.indexOf('Invalid unit; nothing copied')>=0&&h.indexOf('CSS 布局参考')>=0&&h.indexOf('不代表屏幕真实物理像素密度')>=0;document.getElementById('__tbProbe').textContent='ADUNITS '+(ok?'OK':'BAD');"],
+    "expect": ["ADUNITS OK"],
+    "ref": "第28批：复制入口四处 toast 全部中英双语；96 DPI 选项与公式说明明确为 CSS 布局参考（非设备真实密度、PPI≠打印网点 DPI），不把换算当物理屏幕密度。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);
