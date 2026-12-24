@@ -4562,6 +4562,20 @@ const CASES = [
     ref: "第81批：270° 的 sin=−1、cos=0、cot=0；旧版 cos≈−1.8e-16 未吸附，象限判断落到坐标轴上但 cot 残留负零附近的小数。",
   },
   {
+    slug: "science/trigonometry-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('x').value='180';document.getElementById('mode').value='deg';calculate();var h=document.getElementById('output').innerHTML;function cv(n){var i=h.indexOf('<div class=\"name\">'+n+'</div>');if(i<0)return'?';var k=h.indexOf('val\">',i);return h.slice(k+5,h.indexOf('</div>',k+5));}var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='TRG180 '+(cv('tan')==='0'&&cv('sec = 1/cos')==='-1'?'OK':'BAD_'+cv('tan')+'/'+cv('sec = 1/cos'));"],
+    expect: ["TRG180 OK"],
+    ref: "复核重做：180° 是 90° 偶数倍，cos=−1、tan=0、sec=−1，不能因 nearMultiple(90) 把 cos 判 0、tan/sec 误报未定义。"
+  },
+  {
+    slug: "science/trigonometry-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('x').value='360';document.getElementById('mode').value='deg';calculate();var h=document.getElementById('output').innerHTML;function cv(n){var i=h.indexOf('<div class=\"name\">'+n+'</div>');if(i<0)return'?';var k=h.indexOf('val\">',i);return h.slice(k+5,h.indexOf('</div>',k+5));}var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='TRG360 '+(cv('tan')==='0'&&cv('sec = 1/cos')==='1'?'OK':'BAD_'+cv('tan')+'/'+cv('sec = 1/cos'));"],
+    expect: ["TRG360 OK"],
+    ref: "复核重做：360° 的 cos=1、tan=0、sec=1；zeroCos 只认 90° 奇数倍，偶数倍不能判未定义。"
+  },
+  {
     slug: "science/calc-cycle",
     inputs: { formula: "CuSO4..5H2O" },
     expect: ["水合物分段为空"],
