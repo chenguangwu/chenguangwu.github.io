@@ -62,3 +62,7 @@
 ## 再次复核失败（静态检查）
 
 第 179 批承诺无文本时提示输入。`tools/text/text-to-ascii-art.html:138-150,264-268` 初次加载计算并缓存默认 HELLO 字符画，输入框没有输入时重算绑定；用户清空文本后直接点击导出，`:370-380` 只检查旧的 `window.__text_to_ascii_artRaw`，仍下载旧 HELLO 而不提示输入。此为静态推导，未实际下载验证。
+
+## 复核重做记录（2026-12-24，分片1 独立核实）
+
+本轮修复：`tools/text/text-to-ascii-art.html` 的 `__text_to_ascii_artExportArt()` 先读取 `#src` 当前值 trim，空输入直接提示「请先输入要转换的文本」并 return（再检查缓存 raw），清空后点导出不再下载旧 HELLO 字符画。验证：verify text 34/34 通过。
