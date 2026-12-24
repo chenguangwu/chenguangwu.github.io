@@ -119,7 +119,7 @@
       "name": "能导出清单吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "可复制或打印页面；纯前端无云端导出，按需自行留存。"
+        "text": "可复制当前明细或导出 CSV；纯前端无云端留存，按需自行留存。"
       }
     }
   ]
@@ -228,11 +228,11 @@
 <li>家属共同核对账目</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">按遗体接运、火化、骨灰寄存、礼仪布置等分类逐行填费用，工具分类汇总并本地保存，便于随时查看总额。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例（演示）</div><div class="dd-ex-body">接运 800 + 火化 1200 + 骨灰寄存 300 + 告别礼仪 2000 + 餐饮杂费 1000 = 总计 5300 元；勾选「简办」去掉礼仪与餐饮后约 2300 元，差额一目了然。数据仅本地保存。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例（演示）</div><div class="dd-ex-body">例：逐行录入接运 800、火化 1200、骨灰寄存 300、告别礼仪 2000、餐饮杂费 1000，工具按五类分类汇总，总计 5300 元，并按 10% 给出机动费用建议；删除某项后总额与分类占比自动重算。数据仅本地保存。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>费用会上传吗？</dt><dd>不上传，全部存浏览器本地，关页不清缓存即可保留。</dd>
-<dt>能导出清单吗？</dt><dd>可复制或打印页面；纯前端无云端导出，按需自行留存。</dd>
+<dt>能导出清单吗？</dt><dd>可复制当前明细或导出 CSV；纯前端无云端留存，按需自行留存。</dd>
 </dl>
 </div>
 </section>
@@ -301,7 +301,13 @@ var CATS = {
 function loadStorage(){
   try{
     var d = localStorage.getItem(STORAGE_KEY);
-    if(d) items = JSON.parse(d);
+    if(d){
+      var parsed=JSON.parse(d);
+      if(Array.isArray(parsed)){
+        items=parsed.filter(function(x){return x&&typeof x.name==='string'&&Object.prototype.hasOwnProperty.call(CATS,x.cat)&&isFinite(Number(x.amt))&&Number(x.amt)>=0;})
+          .map(function(x,i){return {id:Number(x.id)||Date.now()+i,name:x.name,cat:x.cat,amt:Math.round(Number(x.amt)*100)/100};});
+      }else{ items=[]; }
+    }
   }catch(e){ items = []; }
 }
 function saveStorage(){
@@ -411,6 +417,7 @@ function render(){
   var html = '';
   items.forEach(function(i,idx){
     var c = CATS[i.cat];
+    if(!c) return;
     html += '<div class="item-row">' +
       '<span class="cat-tag" style="background:' + c.bg + ';color:' + c.color + ';">' + c.name + '</span>' +
       '<span class="iname">' + ToolBox.escHtml(i.name) + '</span>' +
@@ -619,7 +626,7 @@ function __funeral_budget_plannerReadRecord(rec){
     var raw=rec&&rec.__budgetItems, parsed=null;
     if(typeof raw==='string'){ try{ parsed=JSON.parse(raw); }catch(eP){} }
     if(!Array.isArray(parsed)) return null;
-    var valid=parsed.every(function(x){return x&&typeof x.name==='string'&&typeof x.cat==='string'&&isFinite(Number(x.amt))&&Number(x.amt)>=0;});
+    var valid=parsed.every(function(x){return x&&typeof x.name==='string'&&typeof x.cat==='string'&&Object.prototype.hasOwnProperty.call(CATS,x.cat)&&isFinite(Number(x.amt))&&Number(x.amt)>=0;});
     return valid?parsed:null;
 }
 function __funeral_budget_plannerApplyRecord(parsed){
