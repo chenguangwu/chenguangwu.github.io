@@ -5147,6 +5147,14 @@ const CASES = [
     expect: ["FLEXGEN COL_OK CSS_OK ROW_OK STATIC_OK"],
     ref: "flexbox-generator 预览支持可调容器高度/项目数量/基准高度与不同项目高度，stretch 下项目 height:auto 可拉伸；垂直主轴 space-between 有固定高度可分配；预览不设 align-content，导出 CSS 不含预览专用的 height/align-content。"
   }
+  ,
+  {
+    slug: "design/isometric-grid",
+    clicks: ["var sz=document.getElementById('size'),lw=document.getElementById('lineWidth'),bg=document.getElementById('bgColor'),ln=document.getElementById('lineColor'),out=document.getElementById('cssOutput'),pv=document.getElementById('preview');bg.value='#1a1a2e';ln.value='#4338ca';sz.value='40';lw.value='1';generate();var c1=String(out.value||'');var ok1=c1.indexOf('background-color: #1a1a2e')>=0&&c1.indexOf('repeating-linear-gradient(30deg, #4338ca 0 1px, transparent 1px 20px)')>=0&&c1.indexOf('repeating-linear-gradient(150deg, #4338ca 0 1px, transparent 1px 20px)')>=0;sz.value='10';lw.value='5';generate();var c2=String(out.value||'');var gap2=5,eff2=4;var ok2=c2.indexOf('#4338ca 0 4px, transparent 4px 5px')>=0&&(Math.abs(2*gap2-10)<1e-9);sz.value='40';lw.value='5';generate();var c3=String(out.value||'');var ok3=c3.indexOf('#4338ca 0 5px, transparent 5px 20px')>=0;var pvOk=String(pv.style.cssText||'').indexOf(c3)>=0||String(pv.getAttribute('style')||'').indexOf(c3)>=0;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/isometric-grid.html','utf8');var ok4=src.indexOf('周期固定为 s·sin30° = 0.5s')>=0&&src.indexOf('有效线宽自动收窄为 0.5s−1px')>=0&&src.indexOf('三层')<0;document.getElementById('__tbProbe').textContent='ISOGRID '+((ok1?'P40_OK ':'P40_BAD ')+(ok2?'P10_OK ':'P10_BAD ')+(ok3?'W40_OK ':'W40_BAD ')+(pvOk?'PREVIEW_OK ':'PREVIEW_BAD ')+(ok4?'DOC_OK':'DOC_BAD'));"],
+    expect: ["ISOGRID P40_OK P10_OK W40_OK PREVIEW_OK DOC_OK"],
+    ref: "isometric-grid 两组 repeating-linear-gradient 30°/150° 以固定垂直周期 0.5s 绘制连续平行线：s=40 时周期 20px，同向线水平间距 2×20=40＝s；s=10、线宽 5 时周期仍 5px、有效线宽收窄为 4px 保持 1px 透明间隔，水平间距 10＝s；预览与复制 CSS 一致；说明文字不再声称周期不小于线宽+1。"
+  }
+
 ];
 
 // 第986批：色板源数据一致性（官方值 / 阶数 / 单调性 / 预设复用）
