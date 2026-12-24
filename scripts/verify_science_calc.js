@@ -368,8 +368,8 @@ const CASES = [
   {
     slug: "science/density-physics",
     inputs: { m: "0.003", V: "0.0012" },
-    expect: ["2.500 kg/m³", "0.400000"],
-    ref: "ρ=0.003/0.0012=2.5 kg/m³（原实现 rho.toFixed(0) 会显示为 3）；比容 1/ρ=0.4 m³/kg → 0.400000",
+    expect: ["2.500 kg/m³", "0.400"],
+    ref: "ρ=0.003/0.0012=2.5 kg/m³；比容 1/ρ=0.4 m³/kg。自适应有效数字（0.4 保留 3 位小数），不再固定六位补零。",
   },
   {
     slug: "science/density-physics",
@@ -386,8 +386,8 @@ const CASES = [
   {
     slug: "science/density-physics",
     inputs: { m: "1.5", V: "0.0006" },
-    expect: ["156.070", "2.500000"],
-    ref: "ρ=2500 kg/m³ → lb/ft³ = 2500×0.062428 = 156.070（新增卡片，替代原无意义的 V/ρ「m⁶/kg」）；g/cm³ = 2500/1000 = 2.5 → 2.500000",
+    expect: ["156.070", "2.500"],
+    ref: "ρ=2500 kg/m³ → lb/ft³ = 2500×0.062428 = 156.070；g/cm³ = 2500/1000 = 2.5 → 2.500（自适应有效数字，不再固定六位补零）。",
   },
   {
     slug: "science/density-physics",
@@ -395,6 +395,20 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ["4000 kg/m³"],
     ref: "SMS-88 清账：m=4 kg、V=0.001 m³ → ρ=4000 kg/m³（≥100 分支）。旧版 `rho>=100?rho.toFixed(0):rho.toFixed(3)+' kg/m³'` 因三元优先级使 ≥100 分支丢失单位，结果卡与数据表只显示「4000」；现两分支均带 kg/m³。默认 m=2/V=0.001 得 2000 kg/m³ 不含本串，零逃生。",
+  },
+  {
+    slug: "science/density-physics",
+    inputs: { m: "1e308", V: "1e-308" },
+    clicks: ["calcTool()"],
+    expect: ["超出有限数值范围"],
+    ref: "密度上溢：m=1e308、V=1e-308 ⇒ ρ=1e616=∞。主结果/明细/历史/导出不得再按有效态生成 Infinity 或破折号有限值；须拦截并提示超出有限数值范围。",
+  },
+  {
+    slug: "science/density-physics",
+    inputs: { m: "10000000", V: "1" },
+    clicks: ["calcTool()"],
+    expect: ["1e-7"],
+    ref: "极小正密度比容：ρ=1e7 kg/m³，比容 1/ρ=1e-7 m³/kg。自适应有效数字按科学计数法显示 1e-7，不得被固定六位小数舍成 0.000000。",
   },
 
   // ── 物理单位换算（默认同量纲）───────────────────────────────
@@ -5161,6 +5175,12 @@ const CASES = [
     ref: "m=0：主计算拒绝，包装后的附加明细不得再按有限数生成 1/T=Infinity 表格；旧版 extras 只查 isFinite(0)=true ⇒ 表格含 Infinity/Inf，探针变 BAD。默认 0.5/50 合法 ⇒ 不命中。",
   },
   {
+    slug: "science/spring-oscillation-period",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/spring-oscillation-period.html','utf8');var ok=h.indexOf('var ok=isFinite(T)&&isFinite(f)&&isFinite(w)&&T>0&&f>0&&w>0')>=0&&h.indexOf('if(!__c.ok)')>=0&&h.indexOf('__springMainValid')>=0;document.getElementById('__tbProbe').textContent='SPROVF '+(ok?'OK':'BAD');"],
+    expect: ["SPROVF OK"],
+    ref: "极端量级上溢/下溢：核心 ok 统一校验 T/f/ω 均为有限正值；f=1/T 下溢为 0 时判失败，主结果提示超出范围，明细表清空、不写历史、导出被 __springMainValid 拦截，不得再生成 Infinity/未定义明细。",
+  },
+  {
     slug: "science/voltage-divider-calculator",
     inputs: {},
     clicks: ["setCalc('r1');document.getElementById('vin').value='10';document.getElementById('vinUnit').value='V';document.getElementById('r1Unit').value='ohm';document.getElementById('r2Unit').value='ohm';document.getElementById('r2').value='0.4';document.getElementById('r1').value='';document.getElementById('voutDesired').value='5';calc();document.getElementById('__tbProbe').textContent='VDP '+document.getElementById('r1').value+' '+document.getElementById('resVout').textContent;"],
@@ -5489,6 +5509,11 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/barcode-pharmacode.html','utf8');var ok=h.indexOf('下载条码 PNG')>=0&&h.indexOf('下载条码 SVG')>=0&&h.indexOf('function __pharmaDownload')>=0&&h.indexOf('image/svg+xml')>=0&&h.indexOf('单轨宽窄条')>=0&&h.indexOf('3 到 131070')>=0&&h.indexOf('1 到 131070')<0;document.getElementById('data').value='PHARMAEX_'+(ok?'OK':'BAD');"],
     expect: ["PHARMAEX_OK"],
     ref: "Pharmacode 导出与范围统一：新增 PNG/SVG 条码下载与模块宽度/安静区设置，复制按钮明确只复制文字说明；输入、简介、SEO 与规格表统一为实际单轨 3–131070（最多 16 条、无校验位），删除 2 起与 3a/3a+1 双轨矛盾说法。",
+  },
+  { slug: "science/barcode-pharmacode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/barcode-pharmacode.html','utf8');var ok=h.indexOf('window.__pharmaLast=null')>=0&&h.indexOf('var sc=last.scale||1')>=0&&h.indexOf('(bits.length+q*2)*sc')>=0&&h.indexOf('(q+i)*sc')>=0;document.getElementById('data').value='PHARMASVG_'+(ok?'OK':'BAD');"],
+    expect: ["PHARMASVG_OK"],
+    ref: "非法输入清空 __pharmaLast，禁止下载上次成功条码；SVG 按 last.scale 放大条宽与总宽（x/width/总宽均乘 sc），1 px 与 10 px 档 SVG 尺寸随之变化。",
   },
   { slug: "science/rc-time-constant",
     clicks: ["document.getElementById('resistance').value='1';document.getElementById('rUnit').value='1000';document.getElementById('capacitance').value='1';document.getElementById('cUnit').value='0.000001';document.getElementById('voltage').value='0';calc();"],

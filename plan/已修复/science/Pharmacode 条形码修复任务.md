@@ -110,3 +110,16 @@ Pharmacode 图像导出部分：`tools/science/barcode-pharmacode.html:226-234,2
 未真机比对 PNG/SVG 条码宽度与标准模块比例；编码库为共享 `js/barcode-lib.js`，未改动。
 
 ---
+
+---
+
+## 分片4 复核重做（2026-12-24）
+
+- **复核结论**：导出缓存清空、SVG 随缩放档变化、范围口径既有修复成立；本次补一处静态英文残留。
+- **源码核实**（`tools/science/barcode-pharmacode.html`）：
+  - 非法输入：`B.pharmacode()` 返回 `!res.ok` 时 `window.__pharmaLast=null`，下载器无缓存即提示「请先生成条码」，不再导出上次成功图。
+  - SVG 缩放：`__pharmaDownload('svg')` 取 `sc=last.scale||1`，总宽 `(bits.length+q*2)*sc`、条 x=`(q+i)*sc`、条宽 `sc`，1/10 px 档 SVG 尺寸随缩放变化；PNG 走 canvas `toBlob`。
+  - 范围口径：简介/SEO/JSON-LD/规格表/指南均为 3–131070，无 1 起/双轨矛盾；英文译层 dict 正确。**本次修复**：静态英文首段旧写 "between 1 and 131070"，与 data-zh（3）不一致，改为 3 and 131070。
+- **指南核实**：`guides/barcode-pharmacode-guide.html` 与 `i18n/guides` 均为 3~131070，无旧 1–131070 残留。
+- **验证**：`node scripts/verify_science_calc.js barcode-pharmacode` 3/3 通过（新增 PHARMASVG 源码探针：非法清缓存 + SVG 按 scale 放大）。
+- **未覆盖**：未真机比对 PNG/SVG 条宽比例与印刷可读性；共享编码库 `js/barcode-lib.js` 未改动。
