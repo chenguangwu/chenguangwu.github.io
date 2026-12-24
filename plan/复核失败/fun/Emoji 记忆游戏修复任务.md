@@ -28,3 +28,9 @@
 源码对照词库、`nextLevel` 和展示间隔；`node scripts/verify_fun_calc.js memory-game pattern-memory emoji-memory` 6/6。未运行浏览器或高关卡实测。
 
 ---
+
+## 分片5复核重做（2026-12-24，留阻塞）
+
+- **静态复核**：`nextLevel()` 序列长度 `Math.min(level+2, emojis.length)`（:264），展示间隔下限 `Math.max(500,1000-level*50)`（:288），13 关后长度不再增长、间隔不再缩短；页面无明确最高关卡/通关目标。
+- **阻塞原因**：可持续难度曲线、封顶或通关规则属产品选择，需产品口径裁断；本轮未改源码。
+- **验证**：`node scripts/verify_fun_calc.js` 204/204（基线未下降）。

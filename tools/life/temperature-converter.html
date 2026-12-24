@@ -397,6 +397,7 @@
 const HK='temp_converter_history';
 let _lastVal={c:25,f:77,k:298.15,r:536.67,re:20};
 var __tempRaw='25';
+var __tempErr={on:false,below:false,overflow:false};
 function __tempRawVal(id){var e=document.getElementById(id);return e?e.value:'';}
 
 function switchTab(tab,btn){
@@ -471,7 +472,7 @@ function updateAll(c,sourceUnit,sourceValue){
   if(sourceUnit) _lastSource={unit:sourceUnit,value:(sourceValue!==undefined?sourceValue:c)};
   const srcId=({c:'celsius',f:'fahrenheit',k:'kelvin',r:'rankine',re:'reaumur'})[(_lastSource&&_lastSource.unit)||'c']||'';
   // 派生单位任一结果溢出为 Infinity/NaN 时，按无效输入处理：不落历史、不可复制导出。
-  if(!isFinite(c)||!isFinite(f)||!isFinite(k)||!isFinite(r)||!isFinite(re)){ showTempError(true,false); return; }
+  if(!isFinite(c)||!isFinite(f)||!isFinite(k)||!isFinite(r)||!isFinite(re)){ showTempError(true,false,true); return; }
   // 正在输入的那个框不要回写：否则每敲一位就被 toFixed(2) 重排，多位数（如 12.5）会被吞
   const activeId=(typeof document!=='undefined'&&document.activeElement)?document.activeElement.id:'';
   const setVal=(id, v)=>{ if(id===activeId || id===srcId) return; const el=document.getElementById(id); if(el) el.value=v.toFixed(2); };
@@ -520,16 +521,19 @@ function invalidateTemp(){
   const feel=document.getElementById('feelBox'); if(feel) feel.innerHTML='<div class="result-box" style="color:var(--text-muted);">'+(tempIsEn()?'No valid result — please fix the input.':'无有效结果，请修正输入。')+'</div>';
   const mercury=document.getElementById('mercury'); if(mercury) mercury.style.height='0%';
 }
-function showTempError(on, belowAbs){
+function showTempError(on, belowAbs, overflow){
   const el=document.getElementById('tempError');
   if(!el) return;
+  __tempErr={on:on,below:!!belowAbs,overflow:!!overflow};
   el.style.display=on?'block':'none';
   if(!on){el.textContent='';return;}
   invalidateTemp();
   const en=tempIsEn();
   el.textContent=belowAbs
     ?(en?'Temperature cannot be below absolute zero (−273.15 °C / 0 K / −459.67 °F).':'温度不能低于绝对零度（−273.15 ℃ / 0 K / −459.67 ℉）')
-    :(en?'Please enter a valid temperature.':'请输入有效的温度数值');
+    :overflow
+      ?(en?'The value exceeds the computable temperature range. Reduce the magnitude or check the input.':'数值超出可计算的温度范围，请减小量级或检查输入。')
+      :(en?'Please enter a valid temperature.':'请输入有效的温度数值');
 }
 function fromCelsius(){
   __tempRaw=__tempRawVal('celsius');
@@ -570,7 +574,7 @@ function fromReaumur(){
   const c=re/0.8;
   showTempError(false);updateAll(c,'re',re);
 }
-function setTemp(c){showTempError(false);var el=document.getElementById('celsius');if(el)el.value=String(c);updateAll(c,'c',c);}
+function setTemp(c){showTempError(false);var el=document.getElementById('celsius');if(el)el.value=String(c);__tempRaw=String(c);updateAll(c,'c',c);}
 function resetForm(){setTemp(25);}
 function saveRecord(){
   if(!_lastExact||!_lastSource||!_lastVal){ToolBox.showToast(tempIsEn()?'No valid temperature to save':'无有效温度可保存');return;}
@@ -663,8 +667,8 @@ function __tempChart(){
 window.addEventListener('toolbox:langchange', function(){ try{ __tempChart(); }catch(e){} try{ renderHistory(); }catch(e){} try{ if(_lastVal) updateFeel(_lastVal.c); }catch(e){}
   try{
     var te=document.getElementById('tempError');
-    if(te&&te.style.display==='block'){ var below=/绝对零度|absolute zero/i.test(te.textContent); showTempError(true,below); }
-    else if(!_lastVal){ var fb=document.getElementById('feelBox'); if(fb) invalidateTemp(); }
+    if(te&&te.style.display==='block'){ showTempError(true,__tempErr.below,__tempErr.overflow); }
+    else if(!_lastVal){ invalidateTemp(); }
   }catch(e){}
 });
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded', function(){ try{ __tempChart(); }catch(e){} });}else{ __tempChart(); }

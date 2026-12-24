@@ -995,8 +995,8 @@ const CASES = [
   {
     slug: "life/energy-converter",
     inputs: { inputVal: "1000" },
-    expect: ["0.9478171227 BTU"],
-    ref: 'base=1000J, BTU=1000/1055.05585'
+    expect: ["0.9478171203 BTU"],
+    ref: 'base=1000J, BTU=1000/1055.05585262'
   },
   {
     slug: "life/frequency-converter",
@@ -1401,9 +1401,9 @@ const CASES = [
   },
   {
     slug: "life/base-convert",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/base-convert.html','utf8');var i=h.indexOf('if(num === null)');var seg=h.slice(i,i+700);var ok=seg.indexOf(\"getElementById('text')\")<0&&h.indexOf(\"m0=document.getElementById('baseMsg')\")>=0;document.getElementById('__tbProbe').textContent='BASEISO '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/base-convert.html','utf8');var i=h.indexOf('if(num === null)');var seg=h.slice(i,i+700);var ok=seg.indexOf(\"getElementById('text')\")<0&&seg.indexOf(\"'ascii'\")<0&&seg.indexOf(\"'unicode'\")<0&&h.indexOf(\"m0=document.getElementById('baseMsg')\")>=0;document.getElementById('__tbProbe').textContent='BASEISO '+(ok?'OK':'BAD');"],
     expect: ["BASEISO OK"],
-    ref: "数值非法只清数值派生区与错误提示，保留独立文本区；清空数值时同步清残留错误提示。"
+    ref: "复核失败重做 数值非法只清数值派生区(bin/oct/dec/hex/custom)与错误提示，独立文本区及其 ASCII/Unicode 转换结果保留；清空数值时同步清残留错误提示。"
   },
   {
     slug: "life/date-difference-calculator",
@@ -5508,6 +5508,12 @@ const CASES = [
 },
 {
   slug: "life/unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var sh=h.indexOf('function saveHistory(');var ch=h.indexOf('function clearHistory(');var seg=h.slice(sh,ch);var ok=seg.indexOf('prevHistory')>=0&&seg.indexOf('if(!__ok){ history = prevHistory; }')>=0&&h.slice(ch,ch+260).indexOf('prevHistory')>=0;document.getElementById('__tbProbe').textContent='UNITROLL '+(ok?'OK':'BAD');"],
+  expect: ["UNITROLL OK"],
+  ref: "复核失败重做 保存/清空历史先改内存再写存储，存储失败未回滚，界面仍显示已保存/已清空。修复后保存与清空前快照 history，写入失败回滚旧记录并重绘；删除单条原有回滚保持不变。源码守卫断言；存储异常下保存/清空/删除及刷新复核。"
+},
+{
+  slug: "life/unit-converter",
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var n=(h.match(/val !== 0 && baseVal === 0/g)||[]).length;var ok=n>=2;document.getElementById('__tbProbe').textContent='UNITUNDER '+(ok?'OK':'BAD');"],
   expect: ["UNITUNDER OK"],
   ref: "C片 极小非零 dBm 转瓦时下溢为 0，isFinite(0) 通过而显示零瓦无精度警告。修复后两侧换算在中间基准值下溢为 0 时按超范围提示，不输出精确零。源码守卫断言；极小 dBm、正常值与双向转换复核。"
@@ -5613,6 +5619,14 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync('tools/life/frequency-converter.html','utf8');var ok=h.indexOf('换算结果超出数值可表示范围')>=0&&h.indexOf('__frequency_converterValid = true')>=0&&h.indexOf('frequency-converter-current.csv')>=0&&h.indexOf('ratio>=0.95 && ratio<=1.05')>=0&&h.indexOf('toolbox:langchange')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FREQLANG '+(ok?'OK':'BAD');"],
   expect: ["FREQLANG OK"],
   ref: "复核失败：1e308 GHz 溢出后仍显示 -- 与周期 0，参照把 5 Hz 写成约等于 20 Hz，导出只有截断历史，英文动态仍中文。现溢出拦截、比例表述、当前完整 CSV、动态双语与语言重绘。" },
+{ slug: "life/frequency-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/life/frequency-converter.html','utf8');var i=h.indexOf('let periodMs = null');var seg=h.slice(i,i+520);var ok=seg.indexOf('if(!isFinite(periodMs))')>=0&&seg.indexOf('return;')>=0&&h.indexOf('window.__frequency_converterValid = false;')>=0&&h.indexOf('window.__frequency_converterCurrent = null;')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FREQPERIOD '+(ok?'OK':'BAD');"],
+  expect: ["FREQPERIOD OK"],
+  ref: "复核失败重做：周期非有限时下溢仍置有效并保存快照；清空/重置未清有效标记与当前快照，导出读到旧结果。修复后周期非有限即按无效返回、不存快照；clearAll 同步重置有效标记与当前快照。" },
+{ slug: "life/temperature-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/life/temperature-converter.html','utf8');var ok=h.indexOf('__tempErr={on:false,below:false,overflow:false}')>=0&&h.indexOf(\"showTempError(true,false,true)\")>=0&&h.indexOf('__tempRaw=String(c)')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TEMPRAW '+(ok?'OK':'BAD');"],
+  expect: ["TEMPRAW OK"],
+  ref: "复核失败重做：setTemp(预设/重置/历史回填)未同步 __tempRaw 缓存，CSV 原始输入行写旧值；派生溢出与空值共用同一提示；无效态语言切换不刷新。修复后 setTemp 同步原始串、溢出单独提示、错误类型留存并在语言切换时按类型重绘。" },
 {
   slug: "life/energy-converter",
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/energy-converter.html','utf8');var ok=h.indexOf('1055.05585262')>=0&&h.indexOf('1054.68')>=0&&h.indexOf('GB 28050-2011')>=0&&h.indexOf('1169/2011')>=0&&h.indexOf('1.5 V × 2 Ah = 3 Wh = 10,800 J')>=0&&h.indexOf('log10E = 4.8 + 1.5M')>=0&&h.indexOf('不能用于灾害损失或烈度判断')>=0;document.getElementById('__tbProbe').textContent='ENGREF '+(ok?'OK':'BAD');"],

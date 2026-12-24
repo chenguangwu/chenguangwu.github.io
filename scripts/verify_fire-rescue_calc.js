@@ -120,6 +120,19 @@ const CASES = [
   "ref": "单层大空间（btype=3）应把楼层数按 1 计：报警区域 2 个、建筑总面积 2000 m²；预期醒目提示文案，默认多层态不含该串 ⇒ 可判别。原代码 if(btype===1) 与 else 分支完全相同，楼层数对单层多算。"
 },
 {
+  "slug": "fire-rescue/fire-alarm-zone",
+  "inputs": {
+    "floors": "9",
+    "floorArea": "2000",
+    "fireZones": "1.5",
+    "height": "3.5"
+  },
+  "expect": [
+    "层数与防火分区数需为正整数"
+  ],
+  "ref": "分区数 1.5 不得被 parseInt 截断成 1 后通过整数校验；改用 parseFloat 后 Number.isInteger 必须拦截非整数。"
+},
+{
   "slug": "fire-rescue/fire-extinguisher-selection",
   "inputs": {
     "area": "800"

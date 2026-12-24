@@ -272,7 +272,7 @@
 <li>自制蜡烛时对比大豆蜡、石蜡、蜂蜡等的燃速差异，选出符合目标时长的配方。</li>
 <li>按每天燃烧 4 小时的假设折算使用天数，用于产品标注与成本评估。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">燃速模型</div><div class="dd-ex-body">有效蜡量 = 重量 × 0.85（约 15% 为残留不可燃）；烛芯系数：1 根=1、2 根≈1.7、3 根≈2.3（多芯加速非线性）；综合燃速 = 蜡材基础燃速 × 烛芯系数 × 温度系数；燃烧小时 = 有效蜡量 ÷ 综合燃速；可用天数 = 燃烧小时 ÷ 4。基础燃速(g/h)：蜂蜡 6、大豆蜡 7、椰子蜡 7.5、混合蜡 8、棕榈蜡 8.5、石蜡 9。</div></div>
+<div class="dd-example"><div class="dd-ex-title">燃速模型</div><div class="dd-ex-body">有效蜡量 = 重量 × 0.85（约 15% 为残留不可燃）；烛芯系数：1 根=1、2 根≈1.7、3 根≈2.3（多芯加速非线性）；综合燃速 = 蜡材基础燃速 × 烛芯系数 × 温度系数；燃烧小时 = 有效蜡量 ÷ 综合燃速；可用天数 = 燃烧小时 ÷ 每日使用小时数（向下取整；4 小时仅为示例）。基础燃速(g/h)：蜂蜡 6、大豆蜡 7、椰子蜡 7.5、混合蜡 8、棕榈蜡 8.5、石蜡 9。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">200 g 大豆蜡单芯、温度系数 1.0：有效蜡量 = 200×0.85 = 170 g；燃速 = 7×1×1 = 7 g/h；燃烧 = 170/7 ≈ 24.3 小时；每天 4 小时可用约 6 天。若改双芯，燃速 = 7×1.7 = 11.9 g/h，时长降至约 14.3 小时。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
@@ -564,14 +564,16 @@ function __candle_burn_timeSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    // 蜡材是自定义按钮组（非表单控件），需随快照一并记录，历史回填时才能恢复同一蜡材。
+    out.__tbWax = selectedType;
     return out;
 }
 function __candle_burn_timeResText(){
-    var r=document.querySelector('.result-box');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    var main=document.getElementById('burnResult');
+    var sub=document.getElementById('burnDesc');
+    var t=((main?main.textContent:'')+' '+(sub?sub.textContent:'')).replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text|请输入蜡烛重量|Enter candle weight|直径须|Daily use hours|请选择有效|Diameter must)/.test(t)) return '';
     return t.slice(0, 2000);
 }
 function __candle_burn_timeScore(t){
@@ -601,6 +603,10 @@ function __candle_burn_timeRender(keys,rk,en){
         TBKit.history.mount('#candle_burn_timeHist',function(rec){
             __candle_burn_time_skip=true;
             try{
+                if(rec.__tbWax && WAX_TYPES.some(function(t){return t.id===rec.__tbWax;})){
+                    selectedType=rec.__tbWax;
+                    renderTypes();
+                }
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
@@ -666,10 +672,15 @@ function __candle_burn_timeExport(){
 }
 function __candle_burn_timePresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#candle_burn_timePresets',[{label:'默认参数',labelEn:'Default',values:{'weight':'200', 'diameter':'70', 'wicks':'1', 'temp':'1.0'}},
-  {'label':'单芯常温','labelEn':'Single Wick Room','values':{'weight':'200','diameter':'70','wicks':'1','temp':'1.0'}},
-  {'label':'三芯温暖','labelEn':'Triple Wick Warm','values':{'weight':'300','diameter':'80','wicks':'3','temp':'1.1'}},
-  {'label':'户外通风','labelEn':'Outdoor Ventilated','values':{'weight':'150','diameter':'60','wicks':'2','temp':'0.85'}}],function(){ calc(); });
+    TBKit.preset.bar('#candle_burn_timePresets',[{label:'默认参数',labelEn:'Default',values:{'weight':'200', 'diameter':'70', 'wicks':'1', 'temp':'1.0', 'dailyHours':'4', 'waxType':'soy'}},
+  {'label':'单芯常温','labelEn':'Single Wick Room','values':{'weight':'200','diameter':'70','wicks':'1','temp':'1.0','dailyHours':'4','waxType':'soy'}},
+  {'label':'三芯温暖','labelEn':'Triple Wick Warm','values':{'weight':'300','diameter':'80','wicks':'3','temp':'1.1','dailyHours':'4','waxType':'blend'}},
+  {'label':'户外通风','labelEn':'Outdoor Ventilated','values':{'weight':'150','diameter':'60','wicks':'2','temp':'0.85','dailyHours':'4','waxType':'paraffin'}}],function(p){
+    if(p && p.values && p.values.waxType && WAX_TYPES.some(function(t){return t.id===p.values.waxType;})){
+      selectedType=p.values.waxType; renderTypes();
+    }
+    calc();
+  });
 }
 var __candle_burn_time_f0=(typeof calc==='function')?calc:null;
 if(__candle_burn_time_f0){

@@ -92,3 +92,9 @@
 `tools/nephrology/ckd-staging.html`：① `__ckdRefBar` 的标题改为语言感知（英文 `eGFR reference scale (mL/min/1.73m²)`，中文保留原题），分段标签沿用 `TBKit.chart.refBar` 的 `{zh,en}` 双语对象；② 补 `toolbox:langchange` 监听，调用原始计算函数，切换后结果、风险与随访重绘。Puppeteer 以真实 `document.documentElement.lang='en-US'` + 语言事件验证：eGFR 150/UACR 20 结果全英文（G1/A1/Low risk），参考标尺为 `G1 Normal … G5 Failure`，无汉字；页面无报错。`verify_nephrology_calc.js` 67/67。UACR 300 端点、风险分层与随访间隔的指南版本仍待专业裁断，本轮未擅改。
 
 ---
+
+## 分片5复核重做（2026-12-24，留阻塞）
+
+- **静态复核**：对照本卡历次记录与现源码，可机械落地项（空态守卫/无效态清旧结果/数值有限性/语言切换重绘/历史回填等）在前批已落地并在现源码存活；本轮未发现可独立剥离、可静态验证的新机械缺陷，未改源码。
+- **阻塞原因**：残留项属肾内科临床阈值、诊断分期、用药处方、指南版本或模型口径，须对照权威指南、实测数据与真机浏览器核验后裁断；按 MASTER §2.1 专业边界不编造标准、不下诊断或处方建议。
+- **验证**：`node scripts/verify_nephrology_calc.js` 144/144（基线未下降）。
