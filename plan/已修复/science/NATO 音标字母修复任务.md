@@ -92,3 +92,14 @@
 - verify：`verify_science_calc.js` 726/726 未回退。
 
 ---
+
+---
+
+## 分片4 复核重做（2026-12-24）
+
+- **复核结论**：两个子项既有修复均在源码成立。
+- **源码核实**（`tools/science/nato-phonetic.html`）：
+  - 模式选中：`setMode(m)` 先归一为 key（nato/abc/ansi，无参默认 ansi），再按 key 切换 `active` 类与 `aria-pressed`；旧历史回放无 `__natoMode` 字段时走无参 `setMode()`，ANSI 按钮正确高亮，不再三按钮全不选中。
+  - 反向解码：`__natoReverseMap()` 只取当前 `modeIdx` 对应词表（`ALPHA[k][modeIdx]`）建反查表，跨模式词按未知词保留方括号；方向提示、编码/解码空态、未识别词列表与保留说明均经 `__nT(zh,en)` 按 `TBKit.util.isEn()` 切换，英文态无固定中文。
+- **验证**：`node scripts/verify_science_calc.js nato-phonetic` 8/8 通过。
+- **未覆盖**：未真机三模式逐词反解；分隔符/未知词边界规则保留现状。

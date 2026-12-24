@@ -2530,9 +2530,9 @@ const CASES = [
       "x": "42"
     },
     "expect": [
-      "√42 = 6.48074069841"
+      "√42 ≈ 6.48074069841"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\"}，输出区含「42\nx = 42 √42 = 6.481 √x 6.481 −√x -6.48…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\"}，输出区含「√42 ≈ 6.481」；42 非完全平方，显示值四舍五入后无法还原 42，标 ≈。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "science/sample-size-calculator",
@@ -3134,6 +3134,13 @@ const CASES = [
     ref: "多操作数：乘除保留尾随有效零（2.0×3.0=6.0，不再转 Number 丢零）；加法位次计入指数（1.2e2 末位在十位，121 修约为 120）；半值取偶 2.2+0.05=2.25→2.2。"
   },
   {
+    slug: "science/significant-figures",
+    inputs: {},
+    clicks: ["var err='';var res='';try{var dp=Math.min(sigDecimals('0.01'),sigDecimals('0.035'));var tie=__fmtRhe(__rhe(0.01+0.035,dp),dp);var nontie=__fmtRhe(__rhe(0.0451,dp),dp);res=(tie==='0.04'&&nontie==='0.05')?'OK':'BAD tie='+tie+' nontie='+nontie;}catch(e){err=String(e);}var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SIGTIE_'+(err?('ERR '+err):res);"],
+    expect: ["SIGTIE_OK"],
+    ref: "二进制加和在十进制精确半值附近有 ±1e-15 尘埃：0.01+0.035=0.045 应半偶修约到 0.04（旧版浮点偏上判 >半值得 0.05）；0.0451 非半值仍应进到 0.05。",
+  },
+  {
     slug: "science/equation-balancer",
     inputs: { eqInput: "NH3 = NH + NH4 + N3H" },
     clicks: ["balance();var h=String(document.getElementById('resultArea').innerHTML).replace(/<[^>]+>/g,' ');document.getElementById('eqInput').value='EQRANGE_'+(h.indexOf('有限搜索范围内未找到全正系数')>=0&&h.indexOf('不等于方程式无解')>=0?'OK':'BAD '+h.slice(0,80));"],
@@ -3217,6 +3224,13 @@ const CASES = [
     clicks: ["setMode(2);document.getElementById('chi2').value='1000000';document.getElementById('df2').value='1000000';calculate();var o=String(document.getElementById('output').textContent||document.getElementById('output').innerHTML);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/p-value-calculator.html','utf8');var ok=h.indexOf('if(!ok) return NaN')>=0&&h.indexOf('Wilson–Hilferty')>=0&&o.indexOf('Wilson–Hilferty')>=0;document.getElementById('chi2').value='CHIBIG '+(ok?'OK':'BAD');"],
     expect: ["CHIBIG OK"],
     ref: "大自由度卡方：gammp(500000,500000) 在 499 项内不收敛必须返回 NaN；chiSquareCDF(1e6,1e6) 应约 0.5（旧实现 0.739745），并明确标注 Wilson–Hilferty 近似。探针同时检查不收敛信号、中心值与说明文案。"
+  },
+  {
+    slug: "science/p-value-calculator",
+    inputs: {},
+    clicks: ["setMode(2);document.getElementById('chi2').value='500';document.getElementById('df2').value='200';calculate();var o=String(document.getElementById('output').textContent||document.getElementById('output').innerHTML);var ok=o.indexOf('2.97604e-27')>=0&&o.indexOf('10⁻³⁰⁸')<0;document.getElementById('__tbProbe').textContent='PVCHISF '+(ok?'OK':'BAD_'+o.slice(-60));"],
+    expect: ["PVCHISF OK"],
+    ref: "χ²=500、df=200（WH 变换 z≈10.75）上尾 p≈2.98e-27，远高于双精度下溢下限；旧实现 1−Φ(z) 在 z>8 被截为 1 得 0 并误标「<1e-308 下溢」。现直接取正态上尾 Q(z)，给出 e-27 量级而非下溢界限。",
   },
   {
     slug: "science/chi-square-calculator",
@@ -5466,6 +5480,11 @@ const CASES = [
     expect: ["CHEMSCALE_OK"],
     ref: "化学计算器 pH 色标超界提示：pH<0 或 >14 时指示器虽钳在端点，但同时给出「已超出色标 0–14 / 不是恰好等于端点 / 仍按 10^(−pH) 与 25℃ Kw 计算」说明；旧版无任何超界提示。",
   },
+  { slug: "science/chemistry-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/chemistry-calculator.html','utf8');var scoreLine=h.slice(h.indexOf('__chemistry_calculatorScore(t)'),h.indexOf('function __chemistry_calculatorTime'));var ok=scoreLine.indexOf('⚠️|⚠')<0&&scoreLine.indexOf('|超出|')<0&&scoreLine.indexOf('超出支持范围')>=0&&h.indexOf('computed value')>=0;document.getElementById('phValue').value='CHEMHIST_'+(ok?'OK':'BAD');"],
+    expect: ["CHEMHIST_OK"],
+    ref: "有效 pH 超界结果（如 pH=-1）不应被通用历史评分当错误：评分正则不再仅凭 ⚠ 或裸「超出」判 0，错误分支由 .molar-result 结构化成功态拦截；超界提示走 __t 中英双语。",
+  },
   { slug: "science/barcode-pharmacode",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/barcode-pharmacode.html','utf8');var ok=h.indexOf('下载条码 PNG')>=0&&h.indexOf('下载条码 SVG')>=0&&h.indexOf('function __pharmaDownload')>=0&&h.indexOf('image/svg+xml')>=0&&h.indexOf('单轨宽窄条')>=0&&h.indexOf('3 到 131070')>=0&&h.indexOf('1 到 131070')<0;document.getElementById('data').value='PHARMAEX_'+(ok?'OK':'BAD');"],
     expect: ["PHARMAEX_OK"],
@@ -5849,6 +5868,13 @@ const CASES = [
     "√144 = 12"
   ],
   "ref": "第527批：完全平方数仍用等号，√144 = 12，不能被统一改成近似。"
+},
+{
+  "slug": "science/root-calculator",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/root-calculator.html','utf8');var i=h.indexOf('function __rootApprox');var seg=h.slice(i,i+220);var ok=seg.indexOf('rd*rd!==x')>=0&&h.indexOf('const approx=__rootApprox(r,x,prec)')>=0&&h.indexOf('const approx=__rootApprox(r,ax,prec)')>=0;document.getElementById('output').textContent='ROOTROUND_'+(ok?'OK':'BAD');"],
+  "expect": ["ROOTROUND_OK"],
+  "ref": "完全平方数按所选有效数字四舍五入后无法还原原数也应标 ≈：__rootApprox 除判 r*r!==x 外，再把显示值 rd 平方回代比对；正负两分支都走该函数。旧版仅按未格式化根判等号，6 位显示值也写成等号。",
 },
 {
   "slug": "science/root-calculator",
