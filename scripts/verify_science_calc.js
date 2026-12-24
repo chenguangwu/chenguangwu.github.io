@@ -4018,6 +4018,13 @@ const CASES = [
     ref: "第72批：普朗克长度改为「由基本常数组合出的特征尺度，并非已证实的最小长度」；电子荷质比符号改为 |e|/mₑ 并说明是绝对值、方向由电荷符号决定。旧版称最小有意义长度、符号写成带符号的 e/mₑ。"
   },
   {
+    slug: "science/physics-constants",
+    inputs: {},
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/physics-constants.html','utf8');var ok=src.indexOf('data:bk.map(function(b){return b.n;})')>=0&&src.indexOf('values:bk.map')<0;document.getElementById('__tbProbe').textContent='PCCHART '+(ok?'OK':'BAD');"],
+    expect: ["PCCHART OK"],
+    ref: "筛选后的量级桶柱状图必须按列表计数出柱：旧调用传 values，而 chart.bar 只读 cfg.data/series，导致无柱子；现改传 data，搜索 speed of light 命中 1 项，对应桶应有 ≥1 个 rect。",
+  },
+  {
     slug: "science/tide-height-estimator",
     inputs: { inputDate: "2026-06-21", inputLat: "30" },
     clicks: ["calc();"],
@@ -4518,6 +4525,13 @@ const CASES = [
     clicks: ["var f=FORMULAS.modern.find(function(x){return x.id==='halflife';});var a=f.calc({v:null},{v:10},{v:5},{v:0});var b=f.calc({v:20},{v:10},{v:null},{v:5});var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='HLVAL_'+((a&&a._error&&a._error.indexOf('半衰期必须大于 0')>=0&&b&&b._error&&b._error.indexOf('不能大于初始数量')>=0)?'OK':'BAD_'+JSON.stringify([a,b]));"],
     expect: ["HLVAL_OK"],
     ref: "第81批：半衰期 T=0 拒绝；反求时间 N=20>N₀=10 拒绝（t≥0 只能衰减）；旧版分别除以 0 得 Infinity、log(0.5) 得负时间。",
+  },
+  {
+    slug: "science/physics-calculator",
+    inputs: {},
+    clicks: ["var f=FORMULAS.modern.find(function(x){return x.id==='halflife';});var a=f.calc({v:50},{v:100},{v:0},{v:null});var b=f.calc({v:100},{v:100},{v:0},{v:null});var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='HLZERO_'+((a&&a._error&&a._error.indexOf('无解')>=0&&b&&b._error&&b._error.indexOf('不唯一')>=0)?'OK':'BAD_'+JSON.stringify([a,b]));"],
+    expect: ["HLZERO_OK"],
+    ref: "半衰期 t=0 边界：N=50≠N₀=100 时模型恒有 N=N₀，属无解（非不唯一）；N=N₀=100 时任一半衰期都满足，属不唯一。旧版把两者都报成「不唯一」。",
   },
   {
     slug: "science/vector-calculator",
