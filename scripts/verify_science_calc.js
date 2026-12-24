@@ -3703,7 +3703,7 @@ const CASES = [
   {
     slug: "science/battery-life-calculator",
     inputs: { cap: "5000", curr: "200" },
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/battery-life-calculator.html','utf8');var ok=h.indexOf('(100-p)+\\'% 已用\\'')>=0&&h.indexOf('hours*(100-p)/100')>=0&&h.indexOf('hours*p/100')>=0;document.getElementById('batteryText').textContent='BATT_'+((ok)?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/battery-life-calculator.html','utf8');var ok=h.indexOf('(100-p)+\\'% 已用\\'')>=0&&h.indexOf('hours*(100-p)/100')>=0&&h.indexOf('hours*p/100')>=0&&h.indexOf('const pcts=[100,90,75,50,25,10,5,0];')>=0;document.getElementById('batteryText').textContent='BATT_'+((ok)?'OK':'BAD');"],
     expect: ["BATT_OK"],
     ref: "导出时间表口径：p 是剩余电量百分比，剩余时间=hours*p/100，已用时间=hours*(100−p)/100。旧版把已用行标成 p% Used（90% Used 只有总续航 10%）且标签全英文；现中文态输出 (100−p)% 已用、p% 剩余。真机 5000 mAh/200 mA 已核 10% 已用=2小时8分钟、90% 剩余=19小时8分钟、0% 已用=0 秒。"
   },
