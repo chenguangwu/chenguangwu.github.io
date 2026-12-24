@@ -34,3 +34,9 @@
 - 真机 Puppeteer 中英双语：中文 CSV 含「HSE检查得分 20 / 20、达标率 100%、评价等级 优秀、证据/备注、整改责任人、自评限制」及逐项得分；英文 CSV 对应 `HSE score / Compliance rate / Final grade / Evidence/notes / Remediation owner / Self-assessment limit`；否决项 CSV 评级「不合格」并带「不达标关键项：特种作业持证」；无 pageerror。
 
 ---
+
+## 分片5复核重做（2026-12-24，核对闭环）
+
+- **核对前批真机记录**：中英双语 CSV 含 HSE 得分/达标率/评价等级/证据备注/整改责任人/自评限制及逐项得分；否决项评级「不合格」并带关键项；无 pageerror。✓
+- **验证**：`node scripts/verify_project_calc.js` 25/25。
+- **未覆盖**：HSE 评分阈值与否决项口径须安全管理专业核验；未真机复测。
