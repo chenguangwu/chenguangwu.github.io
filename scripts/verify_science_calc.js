@@ -3760,6 +3760,13 @@ const CASES = [
   },
   {
     slug: "science/kinetic-energy",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/kinetic-energy.html','utf8');var ok=h.indexOf('yLabel:')>=0&&h.indexOf('动能 E_k (J)')>=0&&h.indexOf('Kinetic energy (J)')>=0;document.getElementById('__tbProbe').textContent='KTENYLABEL '+((ok)?'OK':'BAD');"],
+    expect: ["KTENYLABEL OK"],
+    ref: "单系列图仅多系列才渲染图例，纵轴动能单位 J 必须由可见的 yLabel 纵轴标签给出；旧版单位只写在系列名里，单系列图不可见。"
+  },
+  {
+    slug: "science/kinetic-energy",
     inputs: { m: "-2", v: "3" },
     expect: ["常规质量模型"],
     ref: "负质量：旧版虽提示「质量 m 不能为负」但不清图表/表格，质量与动能之积仍按负值扫描。现提示补充常规质量模型说明、清空表格/图表/差异/历史，图表改只画动能-速度平方关系。"
@@ -3905,6 +3912,13 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["Vout 带载 = 7.200 V", "P(R1) = 7680.00 mW"],
     ref: "空载 Vout=9.000 V；RL=9 Ω 与 R2=9 Ω 并联得 4.5 Ω，带载 Vout=12×4.5/(3+4.5)=7.200 V，比空载降 1.800 V；总电流 1.6 A，P(R1)=1.6²×3=7.68 W=7680.00 mW。"
+  },
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: { vin: "12", r1: "3", r2: "9", rload: "0.004", rloadUnit: "ohm" },
+    clicks: ["calc();var ld=document.getElementById('vdLoadDetail').innerHTML;var snap=lastResult.load.rl;document.getElementById('__tbProbe').textContent='VDRL '+(ld.indexOf('0.004 Ω')>=0&&ld.indexOf('0.00 Ω')<0&&snap==='0.004'?'OK':'BAD_'+ld+'/'+snap);"],
+    expect: ["VDRL OK"],
+    ref: "小负载 RL=0.004 Ω：标题、历史快照、复制/导出须共用 3 位有效数字口径；旧版标题 toFixed(2) 显示 0.00 Ω，快照与导出却是 0.004 Ω，前后不一致。"
   },
   {
     slug: "science/calc-stats",
@@ -4997,6 +5011,13 @@ const CASES = [
     clicks: ["document.getElementById('F').value='50';document.getElementById('d').value='10';document.getElementById('theta').value='181';calcTool();"],
     expect: ["夹角限定 0°–180°"],
     ref: "第86批：夹角超过 180° 旧版照算 cos 得错误符号；现限定 0°–180°。",
+  },
+  {
+    slug: "science/work-done",
+    inputs: {},
+    clicks: ["document.getElementById('F').value='50';document.getElementById('d').value='10';document.getElementById('theta').value='181';calcTool();var s=__wkdnSweep();var ch=document.getElementById('wkdnChart').innerHTML;document.getElementById('__tbProbe').textContent='WKDN '+(s===null&&ch.indexOf('svg')<0?'OK':'BAD_'+String(s)+'/'+ch);"],
+    expect: ["WKDN OK"],
+    ref: "θ=181° 非法后图表必须清空：扫描守卫同口径拦截越界夹角返回 null，包装器清空旧图，不得再绘制越界曲线。",
   },
   {
     slug: "science/work-done",
