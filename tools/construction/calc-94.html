@@ -164,7 +164,7 @@
       <div><label for="ew">机械权重</label><input type="number" id="ew" value="0.15" min="0" step="any" style="font-size:16px;" oninput="calc()" aria-label="机械权重" placeholder="如 0.15"></div>
     </div>
     <div class="toolbar">
-      <button class="btn primary" type="button" onclick="calc();saveHistory()">🧮 计算</button>
+      <button class="btn primary" type="button" onclick="if(calc())saveHistory()">🧮 计算</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
@@ -189,6 +189,7 @@
 <script>
 function fmt(n){return n.toLocaleString('zh-CN',{maximumFractionDigits:2});}
 function getV(id){var el=document.getElementById(id);var t=String(el&&el.value==null?'':el.value).trim();if(t==='')return NaN;var v=parseFloat(t);return isNaN(v)?NaN:v;}
+var __c94Valid=false;
 function idx(p1,p0){return p0>0?(p1/p0):1;}
 function calc(){
   var base=getV('baseCost');
@@ -202,7 +203,8 @@ function calc(){
   else if([m1,l1,e1].some(function(v){return !isFinite(v)||v<0;})) bad='报告期价格不能为负';
   else if([mw,lw,ew].some(function(v){return !isFinite(v)||v<0;})) bad='权重不能为负';
   else if(mw+lw+ew<=0) bad='权重之和必须大于 0';
-  if(bad){res.innerHTML='<p style="color:var(--danger);">⚠ '+bad+'。</p>';return;}
+  if(bad){res.innerHTML='<p style="color:var(--danger);">⚠ '+bad+'。</p>';__c94Valid=false;return false;}
+  __c94Valid=true;
   var wsum=mw+lw+ew;
   var wm=wsum>0?mw/wsum:0,wl=wsum>0?lw/wsum:0,we=wsum>0?ew/wsum:0;
   var im=idx(m1,m0),il=idx(l1,l0),ie=idx(e1,e0);
@@ -222,8 +224,10 @@ function calc(){
     '<div class="data-card"><div class="num">'+(wsum>0?wsum.toFixed(2):'0')+'</div><div class="label">权重合计(归一前)</div></div>'+
     '</div>'+
     '<p style="margin-top:8px;font-size:13px;">归一化后权重：材料 '+(wm*100).toFixed(1)+'% / 人工 '+(wl*100).toFixed(1)+'% / 机械 '+(we*100).toFixed(1)+'%。</p>';res.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  return true;
 }
 function copyRes(){
+  if(!__c94Valid){ToolBox.showToast(i18nText(),'warning');return;}
   var text=document.getElementById('res').innerText;
   if(!text||text.trim()===''){ToolBox.showToast(i18nText(),'warning');return;}
   ToolBox.copyText(text);
@@ -236,6 +240,7 @@ function resetAll(){
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_calc94';}}
 function saveHistory(){
+  if(!__c94Valid)return;
   try{
     var data={base:getV('baseCost'),K:document.getElementById('res').innerText.split('\n')[0]};
     var key=historyKey();
