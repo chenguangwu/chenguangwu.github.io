@@ -92,6 +92,22 @@
         "@type": "Answer",
         "text": "只有在 HTTPS 下才算勉强可用。Base64 编码不等于加密，任何抓包者都能还原出明文用户名与密码，因此必须配合 TLS；且它没有登出机制、凭据每次请求都重复发送，面向公网的系统应改用 OAuth 2.0 或会话令牌。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Why should this Basic credential only be used over HTTPS?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Authorization: Basic 只把账号名、冒号和密码做 Base64 编码，Base64 可被任何人直接还原，因此明文等价；若在未加密的 HTTP 连接中发送，沿途网络设备可读到凭据。它适合在 HTTPS 或可信内网中做简单访问控制和调试，不能代替多因素认证，也不应写进公开仓库、截图或日志。页面生成完全在本地进行，不上传账号密码；但输入框内容可能留在浏览器页面与复制结果里，共用电脑用完请清空或刷新，并定期轮换密码。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the URL form output, and why are empty passwords or empty usernames rejected?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "URL 形式把账号名与密码经过百分号转义后放进 https://账号:密码@example.com/，便于在支持该写法的客户端里快速传入或核对转义结果；它默认隐藏，勾选后才显示，且只在生成成功后填写。账号名为空或密码为空且未勾选“允许空密码”时会提示填写并清空输出，避免把不完整凭据当成合法头；勾选允许空密码后可以生成空密码凭据，但账号名仍不能为空。控制字符、账号名中的冒号以及无法编码的孤立代理字符都会被拒绝，错误时三个输出框一并清空，不会残留旧令牌。"
+      }
     }
   ]
 }
@@ -200,10 +216,14 @@
 <li>给内网工具或测试环境快速生成 Authorization 头，直接贴进 curl -H 或 Postman 的 Header 里，省去手工拼接与 Base64 编码。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">`user:pass` → `Basic dXNlcjpwYXNz`（Base64，非加密）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: default admin and secret outputs</div><div class="dd-ex-body">默认账号名为 admin、密码为 secret，工具把 admin:secret 按 UTF-8 取字节再编码得到令牌 YWRtaW46c2VjcmV0，同时输出请求头 Authorization: Basic YWRtaW46c2VjcmV0。URL 输出默认关闭，勾选“显示 URL 形式”后会给出 https://admin:secret@example.com/，其中账号名和密码分别做百分号转义；令牌框与请求头框始终显示同一份凭据，复制按钮会先检查是否有非空结果，未生成时只提示先生成而不复制空串。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: encoding special characters and colon rules</div><div class="dd-ex-body">把账号名改成 a b、密码改成 p@ss，拼接串为 a b:p@ss，编码结果为 YSBiOnBAc3M=；勾选显示 URL 后得到 https://a%20b:p%40ss@example.com/，空格变成 %20、@ 变成 %40。密码里可以含冒号，例如 user:pass:word 会得到 dXNlcjpwYXNzOndvcmQ=，服务端按首个冒号切分账号名和其余密码；但账号名含冒号会被拒绝，因为 RFC 7617 规定 user-id 不得包含冒号。账号名或密码含制表符、换行等控制字符也会报错并清空三个输出框。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>Basic Auth 安全吗？</dt><dd>须配合 HTTPS，否则明文可被截。</dd>
 <dt>Basic Auth 安全吗？</dt><dd>只有在 HTTPS 下才算勉强可用。Base64 编码不等于加密，任何抓包者都能还原出明文<a class="term-link" href="/tools/it/username-generator.html">用户名</a>与密码，因此必须配合 TLS；且它没有登出机制、凭据每次请求都重复发送，面向公网的系统应改用 OAuth 2.0 或会话令牌。</dd>
+<dt>Why should this Basic credential only be used over HTTPS?</dt><dd>Authorization: Basic 只把账号名、冒号和密码做 Base64 编码，Base64 可被任何人直接还原，因此明文等价；若在未加密的 HTTP 连接中发送，沿途网络设备可读到凭据。它适合在 HTTPS 或可信内网中做简单访问控制和调试，不能代替多因素认证，也不应写进公开仓库、截图或日志。页面生成完全在本地进行，不上传账号密码；但输入框内容可能留在浏览器页面与复制结果里，共用电脑用完请清空或刷新，并定期轮换密码。</dd>
+<dt>What is the URL form output, and why are empty passwords or empty usernames rejected?</dt><dd>URL 形式把账号名与密码经过百分号转义后放进 https://账号:密码@example.com/，便于在支持该写法的客户端里快速传入或核对转义结果；它默认隐藏，勾选后才显示，且只在生成成功后填写。账号名为空或密码为空且未勾选“允许空密码”时会提示填写并清空输出，避免把不完整凭据当成合法头；勾选允许空密码后可以生成空密码凭据，但账号名仍不能为空。控制字符、账号名中的冒号以及无法编码的孤立代理字符都会被拒绝，错误时三个输出框一并清空，不会残留旧令牌。</dd>
 </dl>
 </div>
 </section>

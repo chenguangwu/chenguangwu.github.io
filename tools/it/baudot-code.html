@@ -100,6 +100,22 @@
         "@type": "Answer",
         "text": "因为用了换档：同一组 5 位码在字母档（LTRS）与符号档（FIGS）下含义不同。接收方必须与发送方保持同一档位，一旦换档码丢失，后续内容会全部错位——这也是早期电传常见的乱码原因。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does Baudot need letter and figure shift codes?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "ITA2 每个码只有 5 位，共 32 个取值，装不下 26 个字母再加数字与标点，所以同一码值在字母档和数字档中表示不同字符：字母档里码 1 是 E，数字档里码 1 是 3；码 27 和 31 被保留为 FIGS 与 LTRS 切换指令，不表示普通字符。编码器遇到数字或标点会自动补 FIGS，遇到后续字母再补 LTRS；解码器维护当前档位并输出 [FIGS]、[LTRS] 标记，便于核对切换位置。不要手工删掉这些切换码，否则后续字符会按错误档位解释。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What characters are supported, and how are invalid code groups handled?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "支持 26 个英文字母（输入小写会先转大写）、数字 0-9、常见标点与空格、换行，还可用方括号控制标记 [WRU]、[BELL]、[FIGS]、[LTRS]、[NUL] 直接表示控制码；其他文字或表情不会被悄悄替换，而是列入“不受 ITA2 支持，已被明确丢弃”的提示，输出中不含它们。解码时每段令牌必须符合当前格式：二进制恰好 5 位 0/1，十六进制 1 到 2 位，十进制为数字，且值在 0 到 31 之间；任何非法码组都会汇总报错并拒绝生成部分结果，不会跳过坏段继续拼出残缺文本。"
+      }
     }
   ]
 }
@@ -201,10 +217,14 @@
 <li>业余无线电与电报爱好者做收发实验时，用 ITA2 把文字编成 5 位序列，理解早期通信为何要用 LTRS/FIGS 换档来扩展字符集。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">编码</div><div class="dd-ex-body">字母 A 在 ITA2 为 `00011`（含 Figure/Letter 切换位）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: default HELLO WORLD in five-bit groups</div><div class="dd-ex-body">默认格式为二进制 5 位，输入框初始内容是 HELLO WORLD。工具从字母模式开始逐字查 ITA2 表：H=20 写成 10100、E=1 写成 00001、L=18 写成 10010、O=24 写成 11000、空格=4 写成 00100，整串输出 `10100 00001 10010 10010 11000 00100 10011 11000 01010 10010 01001`。这些字母和空格都在字母表中，无需切换档位；把结果切到解码再输入，能按相同表还原出大写 HELLO WORLD，原输入的小写会先转成大写。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: figure shift for punctuation and format switching</div><div class="dd-ex-body">输入 Hi! 时 H 与 I 先按字母表输出 10100 00110；感叹号只在数字与符号表中，工具于是先插入切换码 FIGS=27 即 11011，再输出 ! 的码 13 即 01101，完整结果是 `10100 00110 11011 01101`；解码会显示 HI[FIGS]!，其中方括号是切换标记。若感叹号后面还有字母，工具会再插入 LTRS=31 的 11111 切回字母表。把格式下拉改成十进制时同一串会显示对应十进制数 20 6 27 13；改成十六进制会显示 14 6 1b d，均以空格分隔。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>为何 5 位？</dt><dd>仅 32 组合，需切换数字/字母档。</dd>
 <dt>为什么 5 位只能表示 32 个，却要传字母和数字？</dt><dd>因为用了换档：同一组 5 位码在字母档（LTRS）与符号档（FIGS）下含义不同。接收方必须与发送方保持同一档位，一旦换档码丢失，后续内容会全部错位——这也是早期电传常见的乱码原因。</dd>
+<dt>Why does Baudot need letter and figure shift codes?</dt><dd>ITA2 每个码只有 5 位，共 32 个取值，装不下 26 个字母再加数字与标点，所以同一码值在字母档和数字档中表示不同字符：字母档里码 1 是 E，数字档里码 1 是 3；码 27 和 31 被保留为 FIGS 与 LTRS 切换指令，不表示普通字符。编码器遇到数字或标点会自动补 FIGS，遇到后续字母再补 LTRS；解码器维护当前档位并输出 [FIGS]、[LTRS] 标记，便于核对切换位置。不要手工删掉这些切换码，否则后续字符会按错误档位解释。</dd>
+<dt>What characters are supported, and how are invalid code groups handled?</dt><dd>支持 26 个英文字母（输入小写会先转大写）、数字 0-9、常见标点与空格、换行，还可用方括号控制标记 [WRU]、[BELL]、[FIGS]、[LTRS]、[NUL] 直接表示控制码；其他文字或表情不会被悄悄替换，而是列入“不受 ITA2 支持，已被明确丢弃”的提示，输出中不含它们。解码时每段令牌必须符合当前格式：二进制恰好 5 位 0/1，十六进制 1 到 2 位，十进制为数字，且值在 0 到 31 之间；任何非法码组都会汇总报错并拒绝生成部分结果，不会跳过坏段继续拼出残缺文本。</dd>
 </dl>
 </div>
 </section>
