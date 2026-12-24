@@ -989,6 +989,13 @@ const CASES = [
   },
   {
     slug: "math/arithmetic-series-sum",
+    inputs: { n: "1", a1: "1e308", an: "1e308" },
+    clicks: ["calcTool();var s=__assSweep();var ok=!!s&&Array.isArray(s.dS)&&s.dS.length===1&&s.dS[0]===1e308&&s.dA[0]===1e308;document.getElementById('__tbProbe').textContent='ASSP '+(ok?'OK':'BAD:'+JSON.stringify(s));"],
+    expect: ["ASSP OK"],
+    ref: "复核：n=1、a₁=aₙ=1e308 时前一项和与均值均为有限 1e308；旧代码 Math.round(S*100)/100 溢出成 Infinity 被图表丢弃，现溢出时保留原值，图表应有有效点。"
+  },
+  {
+    slug: "math/arithmetic-series-sum",
     inputs: { n: "2", a1: "1e308", an: "-1e308" },
     expect: ["0.00", "超出双精度范围"],
     ref: "第935批：n=2 首末项互反，和恰为 0；旧式 (an-a1)/(n-1) 得 -Infinity 被显示为破折号，现应明确提示公差不可表示。"
