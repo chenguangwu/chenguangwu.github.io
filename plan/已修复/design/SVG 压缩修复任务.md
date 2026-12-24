@@ -52,3 +52,7 @@ SEO 的中文 description、og:description、twitter:description、WebApplicatio
 - 已核对源码位置：`tools/design/svg-minifier.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：未测搜索展示与复制交互。
+
+## 主Agent复核修正（2026-12-25）
+- 针对再次静态复核：将 `tools/design/svg-minifier.html` 英文 meta `desc-en` 与简介、`i18n/tools/design.json` en-US intro、`i18n/tools/design-body.json` intro/en、`i18n/tools/_en_override.json` ed 统一按实际能力描述为移除注释、XML 声明、元数据与冗余空白，并保留前后并排预览；删除不存在的 default attributes 宣称。中文 SEO 与并排预览本已在位。
+- 回归：`verify_design_calc.js` 新增 SVGDESC 静态守卫（四处来源均不得含 default attributes，页面英文含 XML declarations/metadata 与 side-by-side preview）；源验证通过并随 `_build.py` 重建。

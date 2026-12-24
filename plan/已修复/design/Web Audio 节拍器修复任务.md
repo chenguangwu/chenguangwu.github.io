@@ -77,3 +77,7 @@
 - 已核对源码位置：`tools/design/web-audio-metronome.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：浏览器表现未实测；FAQ 套话待清。
+
+## 主Agent复核修正（2026-12-25）
+- 逐项核对源码：可见 FAQ 与 FAQPage JSON-LD 的「会保存或上传我的内容吗？」均已改为「所有设置和节拍均在本机浏览器处理，不上传服务器；本工具只播放节拍，不生成或保存样式代码，关闭页面即停止播放。」，旧套话「生成的样式与代码仅作快速产出参考」已不存在。
+- 回归：`verify_design_calc.js` 新增 METROFAQ 静态守卫，断言旧套话 0 命中、可见与结构化 FAQ 两处均含只播放节拍声明；四个相关 slug 合计 24/24 通过。

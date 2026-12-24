@@ -57,3 +57,7 @@
 - 已核对源码位置：`tools/design/png-to-svg.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：未运行页面或下载交互。
+
+## 主Agent复核修正（2026-12-25）
+- 针对再次静态复核：将 `tools/design/png-to-svg.html` 的英文 meta `desc-en`、`i18n/tools/design.json` 的 en-US intro 与 `i18n/tools/_en_override.json` 的 `ed` 统一改为「像素块近似（非轮廓描摹），保留原始尺寸与透明度」，删除 tracing/embedding/lossless 宣称；中文文案与 SVG 下载入口此前已在位。
+- 回归：`verify_design_calc.js` 新增 PNGDESC 静态守卫（页面、design.json、_en_override 均不得含 tracing or embedding，且含 pixel-block SVG approximation）；源验证通过并随 `_build.py` 重建。

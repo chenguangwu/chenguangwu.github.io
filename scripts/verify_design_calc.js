@@ -4870,6 +4870,30 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/farnsworth-d15-test.html','utf8');var ok=h.indexOf('function fdClearStale')>=0&&h.indexOf('ST.done = false; ST.res = null;')>=0&&h.indexOf('已填入理想顺序，请重新点击「完成并分析」。')>=0&&h.split('fdClearStale(').length>=6;document.getElementById('__tbProbe').textContent='FDSTALE '+(ok?'OK':'BAD');"],
     expect: ["FDSTALE OK"],
     ref: "本卡静态复核：分析完成后点击填入正确顺序、拖动、箭头点击与键盘换位都必须调用 fdClearStale 清除旧诊断并提示重算；旧实现在填入正确顺序时仅清内部结果、旧结果面板仍显示。"
+  },
+  {
+    slug: "design/png-to-svg",
+    clicks: ["var f=globalThis.__tbFs;var a=f.readFileSync(process.cwd()+'/tools/design/png-to-svg.html','utf8'),b=f.readFileSync(process.cwd()+'/i18n/tools/design.json','utf8'),c=f.readFileSync(process.cwd()+'/i18n/tools/_en_override.json','utf8');var ok=a.indexOf('tracing or embedding')<0&&b.indexOf('tracing or embedding')<0&&c.indexOf('tracing or embedding')<0&&a.indexOf('pixel-block SVG approximation')>=0&&b.indexOf('pixel-block SVG approximation')>=0;document.getElementById('__tbProbe').textContent='PNGDESC '+(ok?'OK':'BAD');"],
+    expect: ["PNGDESC OK"],
+    ref: "本卡静态复核：中英文简介、SEO 与英文覆盖源不得再称描摹/嵌入或无损缩放，须统一说明为像素块近似（非轮廓描摹）并保留原始尺寸与透明度。"
+  },
+  {
+    slug: "design/svg-minifier",
+    clicks: ["var f=globalThis.__tbFs;var files=['/tools/design/svg-minifier.html','/i18n/tools/design.json','/i18n/tools/design-body.json','/i18n/tools/_en_override.json'];var ok=files.every(function(p){var s=f.readFileSync(process.cwd()+p,'utf8');return s.indexOf('default attributes')<0;});var m=f.readFileSync(process.cwd()+'/tools/design/svg-minifier.html','utf8');ok=ok&&m.indexOf('XML declarations, metadata, and redundant whitespace')>=0&&m.indexOf('side-by-side before/after preview')>=0;document.getElementById('__tbProbe').textContent='SVGDESC '+(ok?'OK':'BAD');"],
+    expect: ["SVGDESC OK"],
+    ref: "本卡静态复核：SEO 中文/英文、data-zh 与英文覆盖源须与 generate() 实际能力一致——只移除注释、XML 声明、元数据和冗余空白并保留前后并排预览，不再宣称移除默认属性。"
+  },
+  {
+    slug: "design/web-audio-metronome",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/web-audio-metronome.html','utf8');var n=h.split('不生成或保存样式代码').length-1;var ok=h.indexOf('生成的样式与代码仅作快速产出参考')<0&&n>=2;document.getElementById('__tbProbe').textContent='METROFAQ '+((ok)?'OK':'BAD n='+n);"],
+    expect: ["METROFAQ OK"],
+    ref: "本卡再次复核：可见 FAQ 与 FAQPage JSON-LD 都不得保留「生成的样式与代码仅作快速产出参考」套话，须说明本工具只播放节拍、不生成或保存样式代码。"
+  },
+  {
+    slug: "design/card-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/design/card-generator.json','utf8');var bad=h.indexOf('shadow, padding, and palette and generate CSS')>=0?1:0;var ok=bad===0&&h.indexOf('color pickers for background, border, and shadow colors')>=0;document.getElementById('__tbProbe').textContent='CARDGEN '+((ok)?'OK':'BAD bad='+bad);"],
+    expect: ["CARDGEN OK"],
+    ref: "本卡静态复核：第三层英文词典不得把配色仍写成数字输入框调整，须与页面一致说明圆角/阴影/内边距/边框宽用数字输入、背景/边框/阴影色用颜色选择器。"
   }
 ];
 
