@@ -45,3 +45,9 @@ calc-1.html 明确风险四级为本工具自建简化（非 JNC-7 原文 A/B/C 
 本页动态结果/校验已有英文分支，但缺少 `toolbox:langchange` 重算。现已挂语言事件调用原始计算函数，按当前输入与当前语言重绘结果，复制读取同一 DOM；不额外写历史。Puppeteer 实测中文默认切英文后结果无汉字且页面无报错。`verify_cardiology_calc.js` 150/150、`verify_nephrology_calc.js` 67/67、`verify_rheumatology_calc.js` 63/63。阈值、分级与治疗建议未改。
 
 ---
+
+## 本次复核记录（分片2，2026-12-24）
+
+**核查结论**：工程项在位，未改源码。
+- 核查依据：`tools/cardiology/calc-1.html` 对应修复分支在位；基线 `node scripts/verify_cardiology_calc.js` 171/171 全绿。
+- 未覆盖留限：阈值、分级与治疗建议未改；切换语言重绘结果，复制读取同一 DOM。

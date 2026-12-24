@@ -63,3 +63,9 @@
 本页动态内容已有英文分支但缺少 `toolbox:langchange` 重算，切换/初载可能保留旧语言。现已挂语言事件调用原始计算函数，按当前输入重绘结果、复制读取同一 DOM；不额外写历史。NYHA 页同时修正英文错误提示 `blank does not exercise exercise tolerance` → `blank is not interpreted as exercise tolerance`，并把 0 米说明移出 `<150 m` 分支，改为所有 0 米记录均显示「仅在已完成测试状态下表示完成但未行走、不能单凭距离判终末期」。Puppeteer：三页中文默认切英文后结果无汉字；NYHA Class II + 0 m 英文结果含 0 米说明且无中文提示；页面无报错。`verify_cardiology_calc.js` 150/150、`verify_nephrology_calc.js` 67/67。阈值与临床分级未改。
 
 ---
+
+## 本次复核记录（分片2，2026-12-24）
+
+**核查结论**：工程项在位，未改源码。
+- 核查依据：`tools/cardiology/nyha-classification.html` 对应修复分支在位；基线 `node scripts/verify_cardiology_calc.js` 171/171 全绿。
+- 未覆盖留限：0 米说明已移出 <150 m 分支；阈值与临床分级未改；历史/复制语言态以既有记录为准。
