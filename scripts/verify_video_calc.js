@@ -243,6 +243,22 @@ const CASES = [
 {
   "slug": "video/video-speed",
   "clicks": [
+    "document.getElementById('timecode').value='00:00:00:119';document.getElementById('fps').value='120';fromTimecode();var ms=Number(document.getElementById('ms').value);var bad=document.getElementById('tcResult').innerHTML.indexOf('帧号须在')>=0;document.getElementById('__tbProbe').textContent='TC119 '+((!bad&&ms>=980&&ms<=999)?'OK':'BAD ms='+ms);"
+  ],
+  "expect": ["TC119 OK"],
+  "ref": "高帧率帧号：120fps 帧号 119 合法（最大 119），正则须允许三位帧号且按实际帧率判范围；不得当越界拒绝。"
+},
+{
+  "slug": "video/video-speed",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/video/video-speed.html','utf8');var ok=h.indexOf('params:{h:')>=0&&h.indexOf('if(!r.params)')>=0&&h.indexOf('r.params[k]!=null')>=0;document.getElementById('__tbProbe').textContent='HISTPARAM '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["HISTPARAM OK"],
+  "ref": "历史保存原始输入 params（h/m/s/ms/fps/speed/targetSec），点击历史时恢复参数并重算；旧记录缺 params 时提示只读、不得静默用当前值重算。"
+},
+{
+  "slug": "video/video-speed",
+  "clicks": [
     "document.getElementById('timecode').value='00:00:05';document.getElementById('fps').value='30';document.getElementById('ms').value='500';fromTimecode();"
   ],
   "expect": ["00:00:05"],
@@ -288,6 +304,14 @@ const CASES = [
     "秒须在 0–59"
   ],
   "ref": "秒越界：60秒须按字段提示，不得静默换算成1分钟。"
+},
+{
+  "slug": "video/video-trimmer",
+  "clicks": [
+    "loadedDuration=100;segments=[{start:0,end:80},{start:0,end:80}];renderSegments();var h=document.getElementById('total-info').innerHTML;var ok=h.indexOf('总输出时长（各片段相加）')>=0&&h.indexOf('源视频唯一覆盖时长（合并重叠）')>=0&&h.indexOf('唯一覆盖率')>=0&&h.indexOf('检测到重叠/重复片段')>=0&&h.indexOf('160.0%')>=0&&h.indexOf('80.0%')>=0;document.getElementById('__tbProbe').textContent='OVUNION '+(ok?'OK':'BAD '+h.slice(0,160));"
+  ],
+  "expect": ["OVUNION OK"],
+  "ref": "重叠/重复片段双口径：两段 0–80（源 100s）时总输出 160s、输出/源比 160.0%，唯一覆盖 80s、唯一覆盖率 80.0%；两者分别标注，提示重叠但不自动删除片段。"
 },
 {
   "slug": "video/video-compressor",
