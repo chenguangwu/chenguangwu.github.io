@@ -89,6 +89,22 @@
         "@type": "Answer",
         "text": "至少三件事：一是 HTTPS 的收尾（本工具可生成证书与私钥路径，仍需自行补 HTTP/2 与 80→443 跳转）；二是安全头（HSTS、X-Content-Type-Options，CSP 视情况）；三是上传大小与超时（client_max_body_size、proxy_read_timeout），默认值常不适合实际业务。上线前务必 nginx -t 校验。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "生成的配置能直接放进主配置文件吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不能直接替换完整主配置：本页只生成一个 server 虚拟主机片段，不包含 events、http 全局块、日志、压缩、缓存、重定向或安全响应头，也不写 upstream 负载均衡组与多后端健康检查。它不会访问服务器、检查证书文件是否真实存在、验证私钥与证书是否配对，也不会自动重载服务；把片段放进站点配置后，应先用系统的 nginx 配置测试命令检查语法与上下文，通过后再平滑重载。含空白的路径会按页面提示加引号，但若路径本身含引号等特殊字符仍应人工确认。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "输入会保存或上传吗，导出明细会记录私钥路径吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "计算与校验全在当前页面本地完成，不连接主机、不发网络请求，也不把配置保存到浏览器存储；刷新页面回到默认值。结果区是普通代码框，没有单独的一键复制按钮，可手动选中文本复制。导出明细按钮输出的是工具框架记录的历史快照与统计，其中私钥路径只记录长度而不是明文，避免把服务器目录结构带进导出文件；域名、端口、模式等非敏感项按原值保留。清空或修改表单后需要重新点击计算，重置则恢复默认并重算。"
+      }
     }
   ]
 }
@@ -491,10 +507,14 @@ else document.addEventListener('DOMContentLoaded', __nginx_config_generatorBoot)
 <li>新站点上线前生成配置：填域名、端口与后端地址得到可用的 server 块；需要 TLS 时直接选择「HTTPS 静态站」并填写证书/私钥路径，再按需要补 HTTP/2、80→443 跳转与安全头。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">填域名+端口+根目录 → 输出 server 块。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 A：默认静态站点配置</div><div class="dd-ex-body">页面打开即以静态站点模式、域名 example.com、根目录 /var/www/html、监听端口 80 生成一段 server 块：listen 80、server_name example.com、root /var/www/html、index index.html，location / 内使用 try_files 先找文件再找目录，最后回落 404。结果区以只读代码块展示完整文本；域名留空会输出下划线作为默认匹配，多个域名用空格或逗号分隔后会合并成一行，以星号开头的通配域名也会保留。重置按钮把模式、域名、根目录、端口、证书与私钥路径恢复默认并立即重算。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 B：反向代理、证书模式与非法输入</div><div class="dd-ex-body">切到反向代理模式，根目录输入框改为接收上游地址，例如 http://127.0.0.1:3000，端口改为 8080，域名填两个用逗号分隔的域名后计算：配置只保留一个 server，listen 8080，server_name 为空格连接的两个域名，location / 写入 proxy_pass 上游地址，并附带 Host 与 X-Real-IP 两个请求头。切到证书模式会把监听写成端口加 ssl，并输出 ssl_certificate 与 ssl_certificate_key，两个路径必须以斜杠开头。端口为空、小数或超出 1 到 65535 会标红报错；域名含分号、花括号、井号或引号，静态目录含美元符号，代理上游不是合法 http 或 https 地址都会显示错误并阻止出结果。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>生成后怎么用？</dt><dd>放入 conf.d 并 `nginx -t` 校验后 reload。</dd>
 <dt>生成后还要补什么？</dt><dd>至少三件事：一是 HTTPS 的收尾（本工具可生成证书与私钥路径，仍需自行补 HTTP/2 与 80→443 跳转）；二是安全头（HSTS、X-Content-Type-Options，CSP 视情况）；三是上传大小与超时（client_max_body_size、proxy_read_timeout），默认值常不适合实际业务。上线前务必 nginx -t 校验。</dd>
+<dt>生成的配置能直接放进主配置文件吗？</dt><dd>不能直接替换完整主配置：本页只生成一个 server 虚拟主机片段，不包含 events、http 全局块、日志、压缩、缓存、重定向或安全响应头，也不写 upstream 负载均衡组与多后端健康检查。它不会访问服务器、检查证书文件是否真实存在、验证私钥与证书是否配对，也不会自动重载服务；把片段放进站点配置后，应先用系统的 nginx 配置测试命令检查语法与上下文，通过后再平滑重载。含空白的路径会按页面提示加引号，但若路径本身含引号等特殊字符仍应人工确认。</dd>
+<dt>输入会保存或上传吗，导出明细会记录私钥路径吗？</dt><dd>计算与校验全在当前页面本地完成，不连接主机、不发网络请求，也不把配置保存到浏览器存储；刷新页面回到默认值。结果区是普通代码框，没有单独的一键复制按钮，可手动选中文本复制。导出明细按钮输出的是工具框架记录的历史快照与统计，其中私钥路径只记录长度而不是明文，避免把服务器目录结构带进导出文件；域名、端口、模式等非敏感项按原值保留。清空或修改表单后需要重新点击计算，重置则恢复默认并重算。</dd>
 </dl>
 </div>
 </section>
