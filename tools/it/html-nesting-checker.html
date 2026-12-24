@@ -154,10 +154,14 @@
 <li>接手别人写的模板时先扫一遍嵌套错误，避免 &lt;div&gt; 套在 &lt;p&gt; 里被浏览器自动闭合，导致样式与选择器错位。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">检查</div><div class="dd-ex-body">`&lt;p&gt;&lt;div&gt;&lt;/div&gt;&lt;/p&gt;` → 提示 p 内不应有 div。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 A：默认合法片段通过检查</div><div class="dd-ex-body">输入框默认填入一个包含 div、p、ul、li 的片段，所有标签都按顺序成对闭合。页面逐行扫描开始标签、闭合标签和自闭合写法，遇到开始标签压栈，遇到闭合标签向栈顶查找同名项，全部扫描完后栈为空且没有错配，于是结果区显示嵌套结构合法并清空问题列表；空输入时则同时清空结论与报告，不保留上一次成功提示。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 B：闭合标签跨层与未闭合标签</div><div class="dd-ex-body">把输入改成 div 包住一个 p，却用 div 的闭合标签结尾，页面报告发现 1 个问题：第 1 行的 p 被隐式闭合，因为闭合 div 时它仍在栈顶而没有被自己关上。若只写开始标签忘记闭合，扫描结束后栈里剩余的开始标签会逐个报告为未闭合，并带原始行号；闭合标签没有对应开始标签时报告多余闭合，遇到同名但层级交错的写法会指出哪一层被隐式闭合。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>浏览器为何能渲染？</dt><dd>浏览器会容错修复，但结构不规范。</dd>
 <dt>浏览器自动纠错有什么风险？</dt><dd>风险在于「纠错结果和你预期不一致」：&lt;p&gt; 里出现 &lt;div&gt; 时浏览器会提前闭合 p，后续内容被移出，<a class="term-link" href="/tools/it/css-formatter.html">CSS</a> 后代选择器与 JS 的 DOM 查询都会失配；table 内混入非法子元素则可能被移出表格。这类问题在 Chrome 与 Firefox 下的修复方式还可能不同。</dd>
+<dt>空元素、自闭合语法和特殊元素分别如何处理？</dt><dd>检查器内置空元素名单，包括 area、base、br、col、embed、hr、img、input、link、meta、param、source、track 和 wbr，这些标签压栈时直接跳过，不要求闭合标签；带斜杠的自闭合写法同样跳过。脚本、样式、textarea 和 title 内部按原始文本整体扫描，正文里出现的尖括号不会被误当成标签，HTML 注释也不会进入标签栈。字母大写或小写不敏感比较标签名，但输出保留源代码中的原始拼写和行号，便于直接回到编辑器定位。</dd>
+<dt>这个检查依据浏览器容错规则吗，报告里的行号怎样定位？</dt><dd>不是完全模拟浏览器的容错树构建。它采用严格栈式比对，不会自动补全可选的结束标签，因此写成两个相邻列表项却省略结束标记时，后面的闭合标签可能被报告为隐式闭合或未闭合，需要按报告补齐显式闭合。行号按输入文本中的换行计数，从 1 开始，标签跨多行时取标签起始位置所在行；所有检查在浏览器本地进行，不上传源码、不执行其中的脚本，适合发布前做快速结构核对。</dd>
 </dl>
 </div>
 </section>
@@ -492,6 +496,22 @@ else document.addEventListener('DOMContentLoaded', __html_nesting_checkerBoot);
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "风险在于「纠错结果和你预期不一致」：<p> 里出现 <div> 时浏览器会提前闭合 p，后续内容被移出，CSS 后代选择器与 JS 的 DOM 查询都会失配；table 内混入非法子元素则可能被移出表格。这类问题在 Chrome 与 Firefox 下的修复方式还可能不同。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "空元素、自闭合语法和特殊元素分别如何处理？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "检查器内置空元素名单，包括 area、base、br、col、embed、hr、img、input、link、meta、param、source、track 和 wbr，这些标签压栈时直接跳过，不要求闭合标签；带斜杠的自闭合写法同样跳过。脚本、样式、textarea 和 title 内部按原始文本整体扫描，正文里出现的尖括号不会被误当成标签，HTML 注释也不会进入标签栈。字母大写或小写不敏感比较标签名，但输出保留源代码中的原始拼写和行号，便于直接回到编辑器定位。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "这个检查依据浏览器容错规则吗，报告里的行号怎样定位？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不是完全模拟浏览器的容错树构建。它采用严格栈式比对，不会自动补全可选的结束标签，因此写成两个相邻列表项却省略结束标记时，后面的闭合标签可能被报告为隐式闭合或未闭合，需要按报告补齐显式闭合。行号按输入文本中的换行计数，从 1 开始，标签跨多行时取标签起始位置所在行；所有检查在浏览器本地进行，不上传源码、不执行其中的脚本，适合发布前做快速结构核对。"
       }
     }
   ]
