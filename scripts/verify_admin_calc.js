@@ -225,7 +225,13 @@ const CASES = [
   expect: ["TRHIST OK"],
   ref: "历史快照保存完整有序行程（__tbTrips：城市/类别/天数/夜数）；回放先重建行程明细再统一重算；旧记录缺行程明细时明确提示无法完整恢复。"
 }
-,{ slug:"admin/free-slot-finder", inputs:{}, clicks:["participants=[{name:'A',busy:'23:00-次日01:00'}];document.getElementById('workStart').value='22:00';document.getElementById('workEnd').value='06:00';document.getElementById('duration').value='30';document.getElementById('buffer').value='0';findSlots();document.getElementById('__tbProbe').textContent=document.getElementById('slotResult').textContent;"], expect:["22:00","2 个共同空闲候选","01:00"], forbidden:["23:00-次日01:00（60"], ref:"混合跨日写法 23:00-次日01:00 必须映射到 23:00–25:00，空闲为 22:00–23:00、次日01:00–06:00；旧正则不支持终点带次日标记会整段判无法识别。" }
+,{ slug:"admin/free-slot-finder", inputs:{}, clicks:["participants=[{name:'A',busy:'23:00-次日01:00'}];document.getElementById('workStart').value='22:00';document.getElementById('workEnd').value='06:00';document.getElementById('duration').value='30';document.getElementById('buffer').value='0';findSlots();document.getElementById('__tbProbe').textContent=document.getElementById('slotResult').textContent;"], expect:["22:00","2 个共同空闲候选","01:00"], forbidden:["23:00-次日01:00（60"], ref:"混合跨日写法 23:00-次日01:00 必须映射到 23:00–25:00，空闲为 22:00–23:00、次日01:00–06:00；旧正则不支持终点带次日标记会整段判无法识别。" },
+{
+  "slug": "admin/checker-manager-training-hr",
+  "clicks": ["MODULES.forEach(function(m,mi){m.items.forEach(function(it,ii){document.getElementById('m'+mi+'_'+ii).value='';});});document.getElementById('m0_0').value='2';calc();var res=String(document.getElementById('res').innerHTML);var ok1=res.indexOf('已核查 1/4 项')>=0&&res.indexOf('>100%<')>=0&&res.indexOf('2/2')>=0&&res.indexOf('0/8')<0;globalThis.TBKit=globalThis.TBKit||{};TBKit.util=TBKit.util||{};TBKit.util.exportTable=function(){};var trs=[];var oq=document.querySelector;document.querySelector=function(sel){if(sel==='#secHidden tbody')return {innerHTML:'',appendChild:function(x){trs.push(x);}};return oq.call(document,sel);};__secExport();var t=trs.map(function(tr){return (tr&&tr.children?Array.prototype.map.call(tr.children,function(td){return td.textContent||'';}).join('|'):String(tr&&tr.textContent||''));}).join('||');var ok2=t.indexOf('模块小计（已核查 1/4 项）')>=0&&t.indexOf('2/2')>=0&&t.indexOf('25%')<0;document.getElementById('__tbProbe').textContent='ADMINMOD '+((ok1?'UI_OK ':'UI_BAD ')+(ok2?'CSV_OK':'CSV_BAD'));"],
+  "expect": ["ADMINMOD UI_OK CSV_OK"],
+  "ref": "待核查项按已核查口径剔除：模块仅首项已落实（2 分）其余 3 项待核查时，模块达成率 100%、得分 2/2 并标注已核查 1/4 项，不再显示 25% 或 2/8；导出模块小计同样为 2/2 并标注已核查 1/4 项。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

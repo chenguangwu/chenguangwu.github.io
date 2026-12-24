@@ -185,6 +185,12 @@ const CASES = [
   "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/accessibility/braille-translator.html','utf8');var fn=src.slice(src.indexOf('function renderAlphaRef'),src.indexOf('renderAlphaRef();'));var ok=fn.indexOf('var dotOrder = [1,4,2,5,3,6]')>=0&&fn.indexOf('dotOrder.length')>=0&&fn.indexOf('for(var i = 1; i <= 6; i++)')<0;document.getElementById('__tbProbe').textContent='BRAILREF '+(ok?'OK':'BAD');"],
   "expect": ["BRAILREF OK"],
   "ref": "对照图行列顺序（源码形态，harness 不解析 innerHTML 子节点）：renderAlphaRef 必须复用结果图同一行主序 [1,4,2,5,3,6]（左列 1/2/3，右列 4/5/6），旧的按 1–6 顺序逐格填充循环必须消失。点位映射表正确性由既有 unicode 输出用例（ab/12/1a/A）端到端覆盖。"
+},
+{
+  "slug": "accessibility/accessible-restroom",
+  "clicks": ["globalThis.TBKit=globalThis.TBKit||{};TBKit.util=TBKit.util||{};TBKit.util.isEn=function(){return true;};window.__tbIsEnNow=function(){return true;};document.getElementById('scopeRegion').value='other';document.getElementById('scopeType').value='home';updateScope();var ok1=L(SCOPE_META.other.dims.door)==='Clear door width per local code'&&L(SCOPE_META.other.dims.turn)==='Turning space per local code'&&String(drawLayout).indexOf('L(dims.door)')>=0&&String(drawLayout).indexOf('L(dims.turn)')>=0;var ck=String(document.getElementById('checklistBox').innerHTML||'');var ok2=ck.indexOf('住宅改造：确认门洞')<0&&ck.indexOf('Home renovation: confirm the doorway')>=0;exportChecklist();var ex=String(document.getElementById('exportPreview').value||'');var ok3=ex.indexOf('Limitations: This page does not have the current local clauses')>=0&&ex.indexOf('本页不掌握该地区现行条款')<0&&ex.indexOf('Status: Pending')>=0&&ex.indexOf('核验：')<0;document.getElementById('scopeRegion').value='cn';updateScope();exportChecklist();var ex2=String(document.getElementById('exportPreview').value||'');var ok4=ex2.indexOf('Limitations: GB 50763-2012 is an earlier reference only')>=0&&ex2.indexOf('GB 50763-2012 仅作旧版对照')<0;document.getElementById('__tbProbe').textContent='ACCEN '+((ok1?'DIM_OK ':'DIM_BAD ')+(ok2?'EXTRA_OK ':'EXTRA_BAD ')+(ok3?'OTHER_OK ':'OTHER_BAD ')+(ok4?'CN_OK':'CN_BAD'));"],
+  "expect": ["ACCEN DIM_OK EXTRA_OK OTHER_OK CN_OK"],
+  "ref": "英文态 accessible-restroom 切换其他地区/住宅改造：示意图标注与 extra 清单走 EN 映射；复制文本 Limits 使用 L(scope.limit) 全量英文且状态为 Pending/Pass 而非中文；切回中国大陆限制说明也为英文。"
 }
 ];
 async function main() {

@@ -310,7 +310,13 @@ const CASES = [
   "expect": ["ORTON2025 OK"],
   "ref": "卡「测温锥-零六锥温度与Orton资料不符」：全表按 Orton 官方 2025 温度对照表 Self-Supporting Regular（SSB）、末段 100°C 60°C/h、空气气氛 °C 列校正（06=998、04=1063、6=1222、14=1365 等），并注明锥型/升温速率/气氛与 90°弯倒判据；删除旧的通用未核对免责与 06=952 错值。"
 }
-
+,
+{
+  "slug": "ceramics/ceramic-firing",
+  "clicks": ["globalThis.TBKit={util:{isEn:function(){return true;}},diffBox:function(){},exportTable:function(){}};var cap='',csv='';ToolBox.copyText=function(t){cap=String(t);};ToolBox.downloadText=function(n,c){csv=String(c);};document.getElementById('fireType').value='bisque';renderCurve();var dom=String(document.getElementById('curveStages').innerHTML||'');copyResult();__cfExportCsv();var ok1=dom.indexOf('Passive cooling')>=0&&dom.indexOf('自然降温')<0&&cap.indexOf('Rate Passive cooling')>=0&&csv.indexOf('Passive cooling')>=0&&csv.indexOf('自然降温')<0;var ok2=dom.indexOf('open only below 200°C')>=0&&dom.indexOf('do not open below')<0&&cap.indexOf('open only below 200°C')>=0&&csv.indexOf('do not open below')<0;document.getElementById('fireType').value='glaze';renderCurve();copyResult();__cfExportCsv();var dom2=String(document.getElementById('curveStages').innerHTML||'');var ok3=dom2.indexOf('Passive cooling')>=0&&dom2.indexOf('自然降温')<0&&dom2.indexOf('open only below 200°C')>=0&&cap.indexOf('Passive cooling')>=0&&csv.indexOf('Passive cooling')>=0&&csv.indexOf('do not open below')<0;document.getElementById('__tbProbe').textContent='CFCOOL '+((ok1?'BISQUE_OK ':'BISQUE_BAD ')+(ok2?'DIR_OK ':'DIR_BAD ')+(ok3?'GLAZE_OK':'GLAZE_BAD'));"],
+  "expect": ["CFCOOL BISQUE_OK DIR_OK GLAZE_OK"],
+  "ref": "英文态冷却阶段速率不再输出中文「自然降温」而用 Passive cooling（阶段列表、复制、CSV 三处），开窑说明改为 open only below 200°C，与中文「200°C 以下方可开窑」方向一致；素烧与釉烧两条阶段表都覆盖。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
