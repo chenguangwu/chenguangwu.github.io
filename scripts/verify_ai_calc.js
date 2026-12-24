@@ -186,6 +186,12 @@ const CASES = [
   },
   {
     slug: "ai/cosine-similarity",
+    inputs: { a1: "3", a2: "4", a3: "", b1: "0", b2: "5", b3: "12" },
+    expect: ["0.3077"],
+    ref: "留空分量按 0：a=(3,4,0)、b=(0,5,12)，点积 20、|a|=5、|b|=13 ⇒ 0.3077；空分量不得走附加明细旧值残留分支。",
+  },
+  {
+    slug: "ai/cosine-similarity",
     inputs: { a1: "1", a2: "0", a3: "0", b1: "0", b2: "1", b3: "0" },
     expect: ["0.0000"],
     ref: "正交向量 cos=0；与零向量「无定义」提示区分开。",
@@ -771,6 +777,12 @@ const CASES = [
     clicks: ["var t=document.getElementById('temp'),r=document.getElementById('tempRange');t.value='6';__smSyncRange();var m6=r.max==='6'&&r.value==='6';t.value='0';__smSyncRange();var m0=r.max==='5'&&r.value==='0';document.getElementById('__tbProbe').textContent='SMRANGE '+(m6&&m0?'OK':'BAD');"],
     expect: ["SMRANGE OK"],
     ref: "第235批A：温度数字框为唯一口径，滑块上限随数字框动态扩展；T=6 滑块 max/value=6，T=0 保持 [0,5]；历史回放走同一同步函数。"
+  },
+  {
+    slug: "ai/softmax",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/ai/softmax.html','utf8');var srcStep=h.indexOf('step=\"any\"')>=0;var srcBlank=h.indexOf(\"if(tv==='')\")>=0&&h.indexOf(\"rEl.value='1'\")>=0;var t=document.getElementById('temp'),r=document.getElementById('tempRange');t.value='';__smSyncRange();var blank=r.value==='1';document.getElementById('__tbProbe').textContent='SMSTEP '+(srcStep&&srcBlank&&blank?'OK':'BAD step='+srcStep+' srcBlank='+srcBlank+' blank='+blank);"],
+    expect: ["SMSTEP OK"],
+    ref: "滑块 step=any（源码守卫，非 0.1 步长如 1.25 可与数字框同值）；留空按默认 1 计算时滑块显示 1（桩内复核），不得落到 0。"
   },
   {
     slug: "ai/softmax",
