@@ -90,3 +90,8 @@ verify_endocrinology 29/29 通过；T 值 -2.5/-1.0 边界归属、40–90 适�
 - verify 新增 -2.5、-1.0、空值、非法值探针并更新既有 auto-restore 期望；EN 字典同步。
 
 ---
+
+## 静态复核失败
+
+- 来源卡片 1 的专业裁断承诺统一说明本页仅为非官方教学评分，不呈现 10 年骨折概率或用于治疗决策，且将“低骨折风险/骨质疏松高危”预设改为教学示例。但 `tools/endocrinology/frax-score.html:154` 的首段 `data-zh` 仍称基于 FRAX 评估 10 年骨折概率并辅助治疗决策；页面引入的 `js/tool-i18n.js:603-637,690-697` 在中文态还原该文案，英文词典 `i18n/tools/en/endocrinology/frax-score.json:6` 也仍将其译为相同的旧临床承诺，英文态应用词典见 `js/tool-i18n.js:1155-1175`。
+- `tools/endocrinology/frax-score.html:588-593` 的中英文预设标签仍为“低骨折风险/骨质疏松高危”，未改为教学示例。以上为源码静态对照，未运行页面；临床结论仍需专业核验。
