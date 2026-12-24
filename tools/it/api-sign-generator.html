@@ -97,6 +97,22 @@
         "@type": "Answer",
         "text": "必须带。仅有参数签名会被重放——攻击者截获一次合法请求后可反复提交。做法是加入 timestamp 与 nonce，服务端校验时间戳在允许窗口内（如 5 分钟）、且 nonce 未出现过。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "参数排序、排除规则和三种输入模式分别怎样工作？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "每条参数按 key 原样参与排序，使用字典序升序后以 key=value 形式用 & 连接，值保持原样，不做 URL 编解码或去空格，因此看到的值就是参与签名的值；重复 key 会直接报错，不会覆盖或丢弃。默认排除名为 sign 的字段和空值字段，说明栏会列出被排除的项；逐行模式按每行第一个等号切分，值里可以含 &，查询串模式按 & 分段且不解码，自动模式在行内出现 & 时按查询串处理。空段、缺少等号或 key 前后带空格都会报错并停止签名。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "md5 与 hmac-SHA256 两种算法的拼接差异是什么，密钥如何保管？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "两种算法都先构造相同的排序参数串：md5 模式把 &secret= 加密钥直接接在后面再做摘要，适合只要求拼接密钥的旧接口；hmac-SHA256 模式把密钥当独立密钥，对纯参数串做标准 hmac，不会把密钥拼进消息，强度也更高。密钥框默认用圆点遮挡，可点按钮临时显示；页面在浏览器本地完成计算，不把密钥或参数发到任何服务器，也不写入远端日志。若接口要求 网址编码、字母形态或秒时标格式不同，需要按服务端文档另行处理，不能直接把这里的结果当成通用协议。"
+      }
     }
   ]
 }
@@ -734,10 +750,14 @@ else document.addEventListener('DOMContentLoaded', __api_sign_generatorBoot);
 <li>回调验签：第三方支付或消息推送回调时，按文档约定的字段顺序复算签名，与报文里的 sign 字段比对，确认请求确实来自对方且未被篡改。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">签名</div><div class="dd-ex-body">参数按 key 排序+secret → HMAC-SHA256 签名串，随请求发送。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 A：默认参数用 md5 生成签名</div><div class="dd-ex-body">默认算法为 md5，密钥为 test_secret，参数区有三行：app_id=1001、method=order.create、amount=39.80，输入模式为自动，排除 sign 与空值均勾选。页面按参数名排序后拼出 app_id=1001&amp;amount=39.80&amp;method=order.create，再追加 &amp;secret=test_secret 做 md5，输出 32 位小写值 f9088ff73686301c7add3606932e2f8e；说明栏提示共 3 个参数参与签名且值不做 网址编码。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 B：切换 hmac-SHA256 与防重放字段</div><div class="dd-ex-body">保持同一组参数和密钥，把算法改为 hmac-SHA256，页面用 test_secret 作为密钥对同一个排序串做 hmac，输出 b66a77920c523fbe1c509221e9486df86e5676426e81fa75818bc458ae38d2fa；此时不再往待签串追加 secret。若再勾选防重放，页面会检查是否已有 timestamp 与 nonce，缺失时自动补上当前秒级时间和随机串后再参与排序与签名，输出会随注入值变化，生成注释也会说明是否保留已有值。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>为何要排序？</dt><dd>保证客户端与服务端拼接串一致才能验签。</dd>
 <dt>签名里要不要带<a class="term-link" href="/tools/life/timestamp.html">时间戳</a>？</dt><dd>必须带。仅有参数签名会被重放——攻击者截获一次合法请求后可反复提交。做法是加入 timestamp 与 nonce，服务端校验时间戳在允许窗口内（如 5 分钟）、且 nonce 未出现过。</dd>
+<dt>参数排序、排除规则和三种输入模式分别怎样工作？</dt><dd>每条参数按 key 原样参与排序，使用字典序升序后以 key=value 形式用 &amp; 连接，值保持原样，不做 URL 编解码或去空格，因此看到的值就是参与签名的值；重复 key 会直接报错，不会覆盖或丢弃。默认排除名为 sign 的字段和空值字段，说明栏会列出被排除的项；逐行模式按每行第一个等号切分，值里可以含 &amp;，查询串模式按 &amp; 分段且不解码，自动模式在行内出现 &amp; 时按查询串处理。空段、缺少等号或 key 前后带空格都会报错并停止签名。</dd>
+<dt>md5 与 hmac-SHA256 两种算法的拼接差异是什么，密钥如何保管？</dt><dd>两种算法都先构造相同的排序参数串：md5 模式把 &amp;secret= 加密钥直接接在后面再做摘要，适合只要求拼接密钥的旧接口；hmac-SHA256 模式把密钥当独立密钥，对纯参数串做标准 hmac，不会把密钥拼进消息，强度也更高。密钥框默认用圆点遮挡，可点按钮临时显示；页面在浏览器本地完成计算，不把密钥或参数发到任何服务器，也不写入远端日志。若接口要求 网址编码、字母形态或秒时标格式不同，需要按服务端文档另行处理，不能直接把这里的结果当成通用协议。</dd>
 </dl>
 </div>
 </section>
