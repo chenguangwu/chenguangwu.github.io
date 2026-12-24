@@ -119,3 +119,9 @@
 **验证**：`node scripts/verify_finance_calc.js` 972/972（未回退）。
 
 ---
+
+## 本次复核记录（分片2，2026-12-24）
+
+- **核查结论**：工程项在位/已闭环，未改源码。
+- **核查依据**：`tools/finance/bic-lookup.html` 离线格式 / 分段 / 边界 / 免责标记在位；定向 `node scripts/verify_finance_calc.js bic-lookup` 10/10 全绿；finance 全量基线 1009/1009 未下降。
+- **未覆盖/留限**：4 位机构前缀为离线参考，未对照 SWIFT 官方目录；中文行名检索未承诺实现；不验证完整 BIC 是否已在 SWIFT 注册或当前在用。

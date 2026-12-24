@@ -41,3 +41,9 @@
 - MEID 官方 RS 校验位规则未逐条核对，页面校验位为参考 Luhn Base16/Base10 非标准实现；不验证设备分配、身份或真实性。
 
 ---
+
+## 本次复核记录（分片2，2026-12-24）
+
+- **核查结论**：工程项在位/已闭环，未改源码。
+- **核查依据**：`tools/finance/meid-validator.html` 离线格式 / 分段 / 边界 / 免责标记在位；定向 `node scripts/verify_finance_calc.js meid-validator` 7/7 全绿；finance 全量基线 1009/1009 未下降。
+- **未覆盖/留限**：官方 RS 校验位规则未逐条核对，页面校验位为参考 Luhn Base16/Base10 非标准实现；不验证设备分配、身份或真实性。

@@ -126,3 +126,9 @@
 **验证**：`node scripts/verify_finance_calc.js` 972/972（未回退）。
 
 ---
+
+## 本次复核记录（分片2，2026-12-24）
+
+- **核查结论**：工程项在位/已闭环，未改源码。
+- **核查依据**：`tools/finance/iban-validator.html` 离线格式 / 分段 / 边界 / 免责标记在位；定向 `node scripts/verify_finance_calc.js iban-validator` 7/7 全绿；finance 全量基线 1009/1009 未下降。
+- **未覆盖/留限**：各国 BBAN 模式按 ISO 13616 注册表节选，未逐条核对官方最新版本；未收录国家仅做数学校验。安道尔长度矛盾已在当前源码消除：length=24 = 2 国家码 + 2 校验位 + 20 BBAN，bban `4!n4!n12!n` 合计 20，与长度自洽。

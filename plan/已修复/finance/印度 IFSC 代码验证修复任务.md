@@ -62,3 +62,9 @@
 - 已在页面可见说明中明确：来源为 RBI 官网公开 IFSC 前缀信息、核对日期 2026-11、官方查询入口 `https://www.rbi.org.in → IFSC/MICR Codes`、未逐条对照全量目录与最新合并状态、中文名为常用译名、未声明开放再分发许可、仅作格式校验辅助且不验证分支存在/注册状态；EN 字典同步；verify 新增 IFSCSRC，finance 998/998。
 
 ---
+
+## 本次复核记录（分片2，2026-12-24）
+
+- **核查结论**：工程项在位/已闭环，未改源码。
+- **核查依据**：`tools/finance/ifsc-validator.html` 离线格式 / 分段 / 边界 / 免责标记在位；定向 `node scripts/verify_finance_calc.js ifsc-validator` 7/7 全绿；finance 全量基线 1009/1009 未下降。
+- **未覆盖/留限**：未逐条对照 RBI 全量 IFSC 目录与机构合并状态；再分发许可未声明；不验证分支是否存在或业务是否支持。
