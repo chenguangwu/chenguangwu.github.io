@@ -5038,6 +5038,30 @@ const CASES = [
     clicks: ["window.pauseResume();window.__pgPresetChanged();var i0=String(document.getElementById('canvasInfo').textContent||'');document.getElementById('count').value='100';window.onParamChange();var i1=String(document.getElementById('canvasInfo').textContent||'');var ok=i0.indexOf('粒子: 0 | 已暂停')>=0&&i1.indexOf('粒子: 0 | 已暂停')>=0&&i1.indexOf('粒子: 100')<0;document.getElementById('__tbProbe').textContent='PGCOUNT '+(ok?'OK':'BAD');"],
     expect: ["PGCOUNT OK"],
     ref: "本卡复核：暂停态 onParamChange 立即裁剪多余粒子并重绘，#canvasInfo 优先报告实际 particles.length 而非目标 opts.count；探针在暂停态清空粒子后把目标数量改为 100，断言计数仍显示「粒子: 0 | 已暂停」而非 100。"
+  },
+  {
+    slug: "design/palette-cvd-checker",
+    inputs: { pcInput: "#000000" },
+    expect: ["至少需要 2 种颜色才能比较灰度明度差。"],
+    ref: "本卡来源卡1复核：仅一种有效颜色时不再把空相邻明度差记为 100 分或输出优秀/仍可区分结论，灰度评分区明确提示至少两种颜色。"
+  },
+  {
+    slug: "design/palette-cvd-checker",
+    inputs: { pcInput: "bad1 bad2 bad3" },
+    expect: ["已解析 0 个有效颜色", "另有 3 项无法识别", "bad1", "bad2", "bad3", "未解析到有效 HEX"],
+    ref: "本卡来源卡3复核：没有任何有效颜色时，提前显示空态提示前仍调用 pcReportHtml，全量列出 3 个非法 token 及数量，不再只提示未解析到有效 HEX。"
+  },
+  {
+    slug: "design/palette-cvd-checker",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/palette-cvd-checker.html','utf8');var ok=h.indexOf('按原色映射')>=0&&h.indexOf('较亮色')<0&&h.indexOf('较暗色')<0&&h.indexOf('pcReportHtml(rep, false)')>=0&&h.indexOf('rep.invalid.map(pcEsc)')>=0&&h.indexOf('rep.invalid.slice')<0;document.getElementById('__tbProbe').textContent='PCCORR '+(ok?'OK':'BAD');"],
+    expect: ["PCCORR OK"],
+    ref: "本卡来源卡2复核：修正建议已改为原色→新色的直接映射展示与对应应用按钮，不再用可能因输入顺序颠倒的较亮色/较暗色标签；pcReportHtml 全量列出 invalid，不再截断前 6 项。"
+  },
+  {
+    slug: "design/color-palette",
+    clicks: ["baseHex='#000000';currentScheme='monochromatic';var mono=generatePalette('monochromatic');baseHex='#010101';var mono2=generatePalette('monochromatic');var base=mono2.filter(function(c){return c.name==='主色';})[0];var ok1=!!base&&base.hex==='#010101'&&mono2.length>=2;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/color-palette.html','utf8');var gate=h.indexOf('if (!hexToRgb(baseHex) || paletteStale)')>=0&&h.indexOf('if(paletteStale){ showToast')>=0&&h.indexOf('b.disabled = true;')>=0&&h.indexOf('const effL = s === 0 && (l === 0 || l === 100) ? 50 : l;')>=0&&h.indexOf('if (s === 0) return;')>=0;var ok=ok1&&gate;document.getElementById('__tbProbe').textContent='COLGEN '+(ok?'OK':'BAD');"],
+    expect: ["COLGEN OK"],
+    ref: "本卡三来源复核：单色方案主色保留原始 rgb（#010101 不再经 HSL 往返压成 #000000），按亮度向黑/白插值并去重命名；无彩色（含纯黑/纯白）调色相取 50% 饱和度/亮度且 syncHueSlider 不回写色相；HEX 无效/过期时禁用色块、切换方案不重建、copyValue 按 stale 拦截。"
   }
 ];
 
