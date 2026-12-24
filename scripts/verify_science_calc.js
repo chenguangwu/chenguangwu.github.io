@@ -3983,6 +3983,20 @@ const CASES = [
     ref: "第72批：缺少电子的 Fe^3+ = Fe^2+ 原子守恒但电荷不守恒（3≠2），必须拒绝配平而不是给出 1:1 的伪结果。"
   },
   {
+    slug: "science/equation-balancer",
+    inputs: { eqInput: "Fe^3+ + e^2- = Fe^+" },
+    clicks: ["balance();"],
+    expect: ["单个电子只能写作 e^-"],
+    ref: "复核重做：e^2- 不是单个电子（多电荷），必须报错，不能按 1:1:1 配平并号称电荷守恒。"
+  },
+  {
+    slug: "science/equation-balancer",
+    inputs: { eqInput: "Fe^3+ + e^+ = Fe^4+" },
+    clicks: ["balance();"],
+    expect: ["单个电子只能写作 e^-"],
+    ref: "复核重做：e^+ 是正电子不是电子，必须拒绝；旧版只校验电荷幅值为 1 而接受 e^+。"
+  },
+  {
     slug: "science/physics-constants",
     inputs: {},
     clicks: ["document.getElementById('searchBox').value='speed of light';renderList();var n=document.querySelectorAll('#constList .const-card').length;var q=CONSTANTS.find(function(c){return c.name==='真空中光速'});document.getElementById('__tbProbe').textContent='PCSRCH '+((n>=1&&q&&q.aliases&&q.aliases.indexOf('speed of light')>=0)?'OK':'BAD '+n);"],
