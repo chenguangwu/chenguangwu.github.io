@@ -37,3 +37,10 @@
 ## 本次静态复核：未通过
 
 第 281 批承诺未确认尿量观察完整时，尿量驱动的分期带条件性警示。`tools/nephrology/jixingshensunshang-kdigo-fenqi.html:422-430` 的历史快照省略未勾选字段，第 466-481 行回放未先清除 `uoComplete` 复选框；先勾选该框，再回放原本未确认的尿量驱动记录，会沿用当前勾选状态，使第 296、356-368 行不再给出条件性警示。仅静态推导，未运行页面；临床口径须专业核验。
+
+## 分片5复核重做（2026-12-24，已修复）
+
+- **根因**：历史回放未先清除「尿量观察连续完整」勾选框；快照省略空字段时，当前残留勾选会被沿用，使尿量驱动分期不再给条件性警示。
+- **修复位置**：`tools/nephrology/jixingshensunshang-kdigo-fenqi.html` 回放清空输入前先 `uoComplete.checked=false`。
+- **验证**：`node scripts/verify_nephrology_calc.js` 144/144。
+- **未覆盖**：KDIGO 阈值与临床分期须专科核验；未跑真机回放。
