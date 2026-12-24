@@ -94,3 +94,8 @@
 - 验证：真机 Puppeteer：开启时计算后本页历史键 213 字符，关闭后改体重重算为 0 字符，再开启重算恢复 213 字符；`node scripts/verify_healthcare_calc.js bmi-calculator` 4/4 通过（含 BMIAUTO 源码守卫）。清理后两套历史状态与存储受限路径仍建议真机复核。
 
 ---
+
+
+## 静态复核反例（当前快照）
+
+- 来源卡片 3 的第 204 批记录称增加 100–250 cm 范围后不再输出 Devine/Hamwi 负值。`tools/healthcare/bmi-calculator.html:460-471` 接受 100 cm 并计算这些公式，`:529-534` 直接输出；例如男性 Hamwi 约为 −7.7 kg，仍为负值，与记录不符。此为静态算术核对；公式的临床适用范围仍需专业核验。
