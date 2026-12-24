@@ -364,8 +364,10 @@
         for (var si = 0; si < scripts.length; si++) {
           var m = /var\s+P\s*=\s*(\{[^\n;]*\})\s*;/.exec(scripts[si].textContent || '');
           if (!m) continue;
-          var parsed = JSON.parse(m[1]);
-          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) { paneMap = parsed; break; }
+          try {
+            var parsed = JSON.parse(m[1]);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) { paneMap = parsed; break; }
+          } catch (eOneMap) { continue; }
         }
       } catch (ePaneMap) {}
       tabs.forEach(function (tab) {

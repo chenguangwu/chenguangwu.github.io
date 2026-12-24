@@ -263,7 +263,7 @@
     var fieldKeys=(fields||[]).map(function(f){return typeof f==='object'&&f?f.key:f;});
     var labelMap={};
     (fields||[]).forEach(function(f){if(typeof f==='object'&&f){labelMap[f.key]=f.label;}});
-    function missing(d){return fieldKeys.filter(function(k){return !d||typeof d[k]==='undefined';});}
+    function missing(d){if(!fieldKeys.length)return [];return fieldKeys.filter(function(k){return !d||typeof d[k]==='undefined';});}
     function label(k){return labelMap[k]||k;}
     function note(text){
       box.innerHTML='';
@@ -292,7 +292,7 @@
       }
       box.innerHTML='';return null;
     }
-    var d = history.diffLast(fieldKeys);
+    var d = history.diffLast(fieldKeys.length ? fieldKeys : undefined);
     var keys = d?Object.keys(d):[];
     if (!keys.length){
       if(skipped.length){
