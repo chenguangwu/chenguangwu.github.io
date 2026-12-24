@@ -46,3 +46,10 @@
 本页动态结果此前已具备英文分支但缺少 `toolbox:langchange` 监听。现已挂语言事件调用原始计算函数重绘当前输入，不额外写历史；Puppeteer 实测中文默认切英文后可见结果无汉字，页面无报错。分类 verify 基线全绿。
 
 ---
+
+## 复核重做记录（2026-12-24，分片6 独立核实）
+
+**处置：已修复，移交。**
+- 复核：卡内工具页为 `tools/clinical-lab/convert-glucose-1.html`（非 hba1c-converter.html）。源码 L470 已挂 `toolbox:langchange` 监听，回调尝试重挂原计算函数 `__convert_glucose_1_f0`，缺省回退 `calc()` 重绘当前输入，不额外写历史；与 2026-12-09 记录一致。
+- 本次验证：`node scripts/verify_clinical-lab_calc.js` 233/233；静态源码确认语言事件监听在位。
+- 未覆盖：语言切换真机重绘、医学译文准确性未跑浏览器；临床切点/参考区间口径仍属专业核验范围。

@@ -379,53 +379,54 @@ function calc() {
   detailHtml += '<div class="stat-card"><div class="val">' + (poolLength / swimTime * 60).toFixed(2) + '</div><div class="lbl">速度 (m/min)</div></div>';
   detailHtml += '</div>';
 
-  // Calorie estimate
+  // Calorie estimate (single trip) — depends on weight
+  var metValues = { freestyle: 8.0, backstroke: 7.0, breaststroke: 8.3, butterfly: 13.0 };
+  var met = metValues[strokeType];
+  var hours = swimTime / 3600;
+  var fmtCal = function(v) {
+    if (v > 0 && Math.round(v * 10) === 0) return '<0.1';
+    return v.toFixed(1);
+  };
   if (bwInvalid) {
     detailHtml += '<div class="tip-box tip-warn" style="margin-top:8px;font-size:12px;">体重输入无效（须为 20–200 kg 的有限值），本次未估算热量；游泳效率指标不受影响。</div>';
   } else if (bodyWeight !== null) {
-    var metValues = { freestyle: 8.0, backstroke: 7.0, breaststroke: 8.3, butterfly: 13.0 };
-    var met = metValues[strokeType];
-    var hours = swimTime / 3600;
     var calories = met * bodyWeight * hours;
     var calPer100m = calories / poolLength * 100;
-    var fmtCal = function(v) {
-      if (v > 0 && Math.round(v * 10) === 0) return '<0.1';
-      return v.toFixed(1);
-    };
     detailHtml += '<div class="stat-grid">';
     detailHtml += '<div class="stat-card"><div class="val">' + fmtCal(calories) + '</div><div class="lbl">单趟卡路里 (kcal)</div></div>';
     detailHtml += '<div class="stat-card"><div class="val">' + fmtCal(calPer100m) + '</div><div class="lbl">每100米 (kcal)</div></div>';
     detailHtml += '</div>';
     detailHtml += '<div class="tip-box tip-info" style="margin-top:8px;font-size:12px;">热量按泳姿固定 MET 估算：单趟 kcal = MET × 3.5 × 体重(kg) ÷ 200 × 时间(min)；MET 取值自由泳 8.0、仰泳 7.0、蛙泳 8.3、蝶泳 13.0（Compendium of Physical Activities 的通用泳姿强度）。未计入技术水平、水温与间歇，结果为估算值而非实测消耗。</div>';
+  }
 
-    // 累计（整次训练）热量与趟数
-    var tdRaw = document.getElementById('total-dist') ? String(document.getElementById('total-dist').value).trim() : '';
-    var ttRaw = document.getElementById('total-time') ? String(document.getElementById('total-time').value).trim() : '';
-    var totalDist = tdRaw === '' ? null : parseFloat(tdRaw);
-    var totalTime = ttRaw === '' ? null : parseFloat(ttRaw);
-    var cumErr = '';
-    if (totalDist !== null && (!isFinite(totalDist) || totalDist < 0)) cumErr = '累计距离须为非负有限值';
-    if (totalTime !== null && (!isFinite(totalTime) || totalTime < 0)) cumErr = '累计时间须为非负有限值';
-    if (!cumErr && (totalDist !== null || totalTime !== null)) {
-      var cumHtml = '<div class="stat-grid" style="margin-top:12px;">';
-      if (totalDist !== null) {
-        cumHtml += '<div class="stat-card"><div class="val">' + (totalDist / poolLength).toFixed(1) + ' 趟</div><div class="lbl">累计趟数（按池长 ' + poolLength + ' m）</div></div>';
-      }
-      if (totalTime !== null && totalTime > 0) {
-        cumHtml += '<div class="stat-card"><div class="val">' + fmtCal(met * 3.5 * bodyWeight / 200 * totalTime) + '</div><div class="lbl">整次累计热量 (kcal)</div></div>';
-        if (totalDist !== null && totalDist > 0) {
-          cumHtml += '<div class="stat-card"><div class="val">' + (totalDist / totalTime).toFixed(1) + '</div><div class="lbl">累计平均速度 (m/min)</div></div>';
-          if (met * 3.5 * bodyWeight / 200 > 0) {
-            cumHtml += '<div class="stat-card"><div class="val">' + (totalTime * 60 / (totalDist / poolLength)).toFixed(1) + '</div><div class="lbl">平均每趟用时 (秒)</div></div>';
-          }
-        }
-      }
-      cumHtml += '</div>';
-      cumHtml += '<div class="tip-box tip-info" style="margin-top:8px;font-size:12px;">整次累计热量按同一 MET 与总时长折算（MET × 3.5 × 体重 ÷ 200 × 分钟），已含热身与间歇的粗略平均；若训练中各段泳姿或强度不同，应按分段分别估算后相加，结果更接近实测。</div>';
-      detailHtml += cumHtml;
-    } else if (cumErr) {
-      detailHtml += '<div class="tip-box tip-warn" style="margin-top:8px;font-size:12px;">' + cumErr + '，本次未计算累计项；效率与单趟热量不受影响。</div>';
+  // 累计（整次训练）：趟数、平均速度、平均每趟用时不依赖体重；仅整次累计热量需要体重
+  var tdRaw = document.getElementById('total-dist') ? String(document.getElementById('total-dist').value).trim() : '';
+  var ttRaw = document.getElementById('total-time') ? String(document.getElementById('total-time').value).trim() : '';
+  var totalDist = tdRaw === '' ? null : parseFloat(tdRaw);
+  var totalTime = ttRaw === '' ? null : parseFloat(ttRaw);
+  var cumErr = '';
+  if (totalDist !== null && (!isFinite(totalDist) || totalDist < 0)) cumErr = '累计距离须为非负有限值';
+  if (totalTime !== null && (!isFinite(totalTime) || totalTime < 0)) cumErr = '累计时间须为非负有限值';
+  var hasWeight = bodyWeight !== null && !bwInvalid;
+  if (!cumErr && (totalDist !== null || totalTime !== null)) {
+    var cumHtml = '<div class="stat-grid" style="margin-top:12px;">';
+    if (totalDist !== null) {
+      cumHtml += '<div class="stat-card"><div class="val">' + (totalDist / poolLength).toFixed(1) + ' 趟</div><div class="lbl">累计趟数（按池长 ' + poolLength + ' m）</div></div>';
     }
+    if (hasWeight && totalTime !== null && totalTime > 0) {
+      cumHtml += '<div class="stat-card"><div class="val">' + fmtCal(met * 3.5 * bodyWeight / 200 * totalTime) + '</div><div class="lbl">整次累计热量 (kcal)</div></div>';
+    }
+    if (totalDist !== null && totalDist > 0 && totalTime !== null && totalTime > 0) {
+      cumHtml += '<div class="stat-card"><div class="val">' + (totalDist / totalTime).toFixed(1) + '</div><div class="lbl">累计平均速度 (m/min)</div></div>';
+      cumHtml += '<div class="stat-card"><div class="val">' + (totalTime * 60 / (totalDist / poolLength)).toFixed(1) + '</div><div class="lbl">平均每趟用时 (秒)</div></div>';
+    }
+    cumHtml += '</div>';
+    if (hasWeight) {
+      cumHtml += '<div class="tip-box tip-info" style="margin-top:8px;font-size:12px;">整次累计热量按同一 MET 与总时长折算（MET × 3.5 × 体重 ÷ 200 × 分钟），已含热身与间歇的粗略平均；若训练中各段泳姿或强度不同，应按分段分别估算后相加，结果更接近实测。</div>';
+    }
+    detailHtml += cumHtml;
+  } else if (cumErr) {
+    detailHtml += '<div class="tip-box tip-warn" style="margin-top:8px;font-size:12px;">' + cumErr + '，本次未计算累计项；效率与单趟热量不受影响。</div>';
   }
 
   // Level assessment
