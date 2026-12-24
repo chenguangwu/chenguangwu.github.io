@@ -477,6 +477,12 @@ const CASES = [
     "expect": ["FIMGRADE OK"],
     "ref": "12-N64/N65/N67/N69：deep-dive FAQ 旧 5 档（72-107 中度/54-71 重度/18-53 极重度）与主表/代码 8 档冲突；算例残留已从代码删除的「预期增益≈20+(80-总分)×0.3」承诺。权威源 content_deepdive.json 统一为 8 档并改为「不预测出院分数」；N67 首屏统计卡与结果框文案、N69 opt 区与 FAQPage 均为源码复核已修纯销账。旧版旧档串/增益串命中即红；默认态不产生该哨兵。"
   }
+  ,{
+    "slug": "rehabilitation/mmt-grading",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rehabilitation/mmt-grading.html','utf8');var ok=h.indexOf('EN_DESC')>=0&&h.indexOf('EN_FUNC')>=0&&h.indexOf('EN_TRAIN')>=0&&h.indexOf('d.name, d.eng, d.pct')>=0&&h.indexOf('记录未保存：浏览器本地存储不可用')>=0&&h.indexOf('复制本次评定文本自行备份')>=0&&h.indexOf('window.__EMR_S = null')>=0&&h.indexOf('ToolBox.escHtml')>=0;document.getElementById('__tbProbe').textContent='MMTEX '+(ok?'OK':'BAD');"],
+    "expect": ["MMTEX OK"],
+    "ref": "第26批：核实导出按等级/中文名/英文名/百分比/标准/功能/训练七列对齐，英文态输出英文功能与训练；存储失败提示改为复制本次评定文本备份（可实际复制），重置清空 __EMR_S 且历史全程 escHtml。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

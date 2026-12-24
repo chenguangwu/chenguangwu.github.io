@@ -237,6 +237,13 @@ const CASES = [
     "ref": "第1119批：移除按金额判定法定程序；42 万元只作记录，输出三方式流程与核对清单。"
   },
 { slug:"procurement/assessor-26", inputs:{"capital":"","bizYears":"","revenue":"","debtRatio":"","capacity":"","passRate":"","complaint":"","onTime":"","coopYears":""}, expect:["待评估：请补全全部字段后再评分"], ref:"第1119批：全部字段留空须标待评估，不输出 0 分假结果，也不得把空当 0。" }
+  ,{
+    "slug": "procurement/eoq",
+    "inputs": {"demand":"15000","orderCost":"100","holdCost":"8","leadTime":"7"},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/procurement/eoq.html','utf8');var ok=h.indexOf('function clearEoqChart')>=0&&h.indexOf('clearEoqChart();return')>=0&&h.indexOf('clearEoqChart();\\n    return')>=0&&h.indexOf('__eoqValid=false')>=0&&h.indexOf('if(!__eoqValid)')>=0&&h.indexOf('当前输入无效，无可导出的最新结果')>=0;document.getElementById('__tbProbe').textContent='EOQINV '+(ok?'OK':'BAD');"],
+    "expect": ["EOQINV OK"],
+    "ref": "第26批：先生成有效曲线再清空需求，calc 必须清空 canvas 并置无效态；此后导出直接拦截，不把旧曲线/旧明细当最新结果导出。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

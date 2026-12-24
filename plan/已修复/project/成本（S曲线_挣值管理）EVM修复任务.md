@@ -139,3 +139,7 @@
 - **阻塞原因**：残留项属 项目管理挣值（EVM）模型口径、阈值或历史快照回填；按 MASTER §2.1 专业边界不编造标准值，须对照权威标准/实测数据与真机浏览器裁断。
 - **验证**：
 ode scripts/verify_project_calc.js 25/25（基线未下降）。
+
+## 主Agent复核修正（2026-12-25）
+
+第26批：核对四张来源卡对应修复均已在位——周期删除为原生 button 带 delAria、改名/增删同步重算与焦点管理、fcReason 五类原因分流（含 planEnded 与 overflow/badDate）、仅有限正 SPI 且日期有效才预测，导出以 null 输出「—」不写 Infinity/NaN/Invalid Date；既有强判别用例覆盖，project 25/25，英文探针 0，归档。

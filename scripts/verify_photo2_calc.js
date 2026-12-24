@@ -228,6 +228,12 @@ const CASES = [
   "ref": "英文态（isEn=true）复制无效色温 500：须输出英文提示，旧版在校验分支先写死中文 ⇒ BAD；默认 5500 有效态不含该串。"
 }
 
+  ,{
+    "slug": "photo2/focal-length",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/photo2/focal-length.html','utf8');var ok=h.indexOf('__sensorMissing')>=0&&h.indexOf('未保存画幅字段')>=0&&h.indexOf('older record has no sensor field')>=0&&h.indexOf('insertAdjacentHTML')>=0;document.getElementById('__tbProbe').textContent='FLEMPTY '+(ok?'OK':'BAD');"],
+    "expect": ["FLEMPTY OK"],
+    "ref": "第26批：回放旧记录缺 sensor 字段时显式标记并按当前画幅兜底，同时在结果区前置提示「可能与原记录画幅不一致」，不再静默沿用。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

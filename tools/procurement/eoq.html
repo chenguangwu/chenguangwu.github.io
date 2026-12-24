@@ -263,9 +263,12 @@
 </div>
 
 <script>
+var __eoqValid=false;
+function clearEoqChart(){var c=document.getElementById('chart');if(c){try{var x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);}catch(e){}}}
 function fmt(n){ if(!isFinite(n)) return '--'; return n.toLocaleString('zh-CN',{maximumFractionDigits:2,minimumFractionDigits:2}); }
 
 function calc(){
+  __eoqValid=false;
   var rawD=String(document.getElementById('demand').value||'').trim(),rawS=String(document.getElementById('orderCost').value||'').trim(),rawH=String(document.getElementById('holdCost').value||'').trim();
   var numOk=function(v){return /^[+]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(v);};
   if(!numOk(rawD)||!numOk(rawS)||!numOk(rawH)){document.getElementById('stats').innerHTML='<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">请输入有效参数</div></div>';document.getElementById('detailResult').innerHTML='<p style="color:var(--text-muted);">年需求、订货成本、持有成本须为大于 0 的有限数字（不自动截断超大数据）。</p>';return;}
@@ -275,20 +278,20 @@ function calc(){
 
   if(D<=0||S<=0||H<=0){
     document.getElementById('stats').innerHTML='<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">请输入有效参数</div></div>';
-    document.getElementById('detailResult').innerHTML='<p style="color:var(--text-muted);">所有参数需大于0</p>';
+    document.getElementById('detailResult').innerHTML='<p style="color:var(--text-muted);">所有参数需大于0</p>';clearEoqChart();
     return;
   }
   // 586：提前期不得静默替换为空/0 或截断到 3650；非法值字段级拒绝并提示，
   // 避免输入 4000 仍按 3650 计算、或清空后 ROP 变 0 的误导结果。
   if(LTraw===''||!isFinite(LTv)||LTv<0||LTv%1!==0||LTv>3650){
     document.getElementById('stats').innerHTML='<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">提前期须为 0–3650 的整数天数</div></div>';
-    document.getElementById('detailResult').innerHTML='<p style="color:var(--text-muted);">请填写 0 到 3650 之间的整数采购提前期（天），留空、负数、小数或超过 3650 均不出 ROP。</p>';
+    document.getElementById('detailResult').innerHTML='<p style="color:var(--text-muted);">请填写 0 到 3650 之间的整数采购提前期（天），留空、负数、小数或超过 3650 均不出 ROP。</p>';clearEoqChart();
     return;
   }
   var LT=LTv;
 
   var eoq=Math.sqrt(2*D*S/H);
-  if(!isFinite(D)||!isFinite(S)||!isFinite(H)||!isFinite(eoq)||eoq<=0){document.getElementById('stats').innerHTML='<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">数值过大导致结果溢出</div></div>';document.getElementById('detailResult').innerHTML='<p style="color:var(--text-muted);">当前输入使中间或最终结果超出可表示范围，已停止计算；请缩小数量级，不会静默截断输入。</p>';return;}
+  if(!isFinite(D)||!isFinite(S)||!isFinite(H)||!isFinite(eoq)||eoq<=0){document.getElementById('stats').innerHTML='<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">数值过大导致结果溢出</div></div>';document.getElementById('detailResult').innerHTML='<p style="color:var(--text-muted);">当前输入使中间或最终结果超出可表示范围，已停止计算；请缩小数量级，不会静默截断输入。</p>';clearEoqChart();return;}
   var orders=D/eoq;
   var cycle=365/orders;
   var orderCostTotal=orders*S;
@@ -311,6 +314,7 @@ function calc(){
     '<p>再订货点 = 日均需求 '+fmt(daily)+' × 提前期 '+fmt(LT,0)+' = <strong>'+fmt(reorderPoint)+' 件</strong>（不含安全库存）</p>'+
     '<p style="font-size:12px;color:var(--text-muted);">在EOQ点，年订货成本 = 年持有成本，总成本最小化。</p>';document.getElementById('detailResult').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
+  __eoqValid=true;
   drawChart(D,S,H,eoq);
 }
 
@@ -572,6 +576,7 @@ function __eoqExtras(){
 }
 function __eoqExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!__eoqValid){try{ToolBox.showToast('当前输入无效，无可导出的最新结果；请先修正参数。','warning');}catch(e){}return;}
     try{
         var box=document.querySelector('#eoqTable');
         if(!box||!box.querySelector('tr')){
