@@ -103,3 +103,7 @@
 - 验证：`verify_office_calc.js` 新增 PROT765：暂停时 `markThumbDirty(0,true)` 不改变已有 canvas 并置脏；恢复后 Fake IntersectionObserver 观察到全部 2 个缩略图（含已渲染干净页）；源码断言 `renderThumbCanvas` 三处暂停中止检查及跳页遵守暂停；office 34/34。
 
 ---
+
+## 复核重做记录（2026-12-24，分片1 独立核实）
+
+未修改，保留。原因：原卡指替换文件解析失败后旧 IntersectionObserver/版本已切换未恢复，需损坏/多页 PDF 真机实测后重建加载状态机。
