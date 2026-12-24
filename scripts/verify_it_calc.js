@@ -26216,6 +26216,14 @@ Array.prototype.push.apply(CASES, [
   "expect": ["PPFIX OK"],
   "ref": "复核失败：{abc}=1 不再被误判为 JSON；JSON 嵌套值转 properties 明确报错不产出 [object Object]；操作类型与显式状态用于历史判分。"
  }
+,
+ {
+  "slug": "it/time-format-converter",
+  "inputs": { "inTime": "-1" },
+  "clicks": ["var u=document.getElementById('tsUnit');u.value='us';convertTime();var out=document.getElementById('out').innerHTML;var ok1=out.indexOf('精度说明')>=0&&out.indexOf('1969')>=0&&__tfc_state==='ok';var src=globalThis.__tbFs.readFileSync('./tools/it/time-format-converter.html','utf8');var ok2=src.indexOf('tsUnit')>=0&&src.indexOf('UTC+8 可表示范围')>=0&&src.indexOf('当前没有可复制的有效结果')>=0;document.getElementById('__tbProbe').textContent='TFCFIX '+((ok1&&ok2)?'OK':'BAD');"],
+  "expect": ["TFCFIX OK"],
+  "ref": "复核失败：预设同步设置单位；负微秒/纳秒按 floor 保留 1970 前毫秒并提示精度；UTC+8 越界捕获报错；复制/导出失败态拦截。"
+ }
 
 ]);
 

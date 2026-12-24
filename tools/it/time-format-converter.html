@@ -203,6 +203,8 @@
   </div>
 </div>
 <script>
+var __tfc_state='fail';
+function __tfcFloorDiv(big,div){ return big>=0n ? big/div : -((-big + div - 1n)/div); }
 function parseInput(v, unit) {
   if (v == null) return null;
   // 纯数字时间戳：unit 为显式选择（sec/ms/us/ns）时按所选单位换算；auto 按绝对值位数分档。
@@ -212,20 +214,20 @@ function parseInput(v, unit) {
   if (tm) {
     const digits = tm[2].length;
     const big = BigInt(tm[1] + tm[2]);
-    let ms, u;
+    let ms, u, lost=false;
     if (unit === 'sec')      { ms = Number(big * 1000n);     u = '秒'; }
     else if (unit === 'ms')  { ms = Number(big);             u = '毫秒'; }
-    else if (unit === 'us')  { ms = Number(big / 1000n);     u = '微秒'; }
-    else if (unit === 'ns')  { ms = Number(big / 1000000n);  u = '纳秒'; }
+    else if (unit === 'us')  { lost=(big % 1000n)!==0n; ms = Number(__tfcFloorDiv(big,1000n));     u = '微秒'; }
+    else if (unit === 'ns')  { lost=(big % 1000000n)!==0n; ms = Number(__tfcFloorDiv(big,1000000n)); u = '纳秒'; }
     else {
       // 11–13 位均按毫秒：2001-09-09 之前的毫秒戳不足 13 位（如 12 位），旧逻辑漏判后交给 Date 解析导致误报
       if (digits <= 10)      { ms = Number(big * 1000n);    u = '秒'; }
       else if (digits <= 13) { ms = Number(big);           u = '毫秒'; }
-      else if (digits <= 16) { ms = Number(big / 1000n);    u = '微秒'; }
-      else if (digits <= 19) { ms = Number(big / 1000000n); u = '纳秒'; }
+      else if (digits <= 16) { lost=(big % 1000n)!==0n; ms = Number(__tfcFloorDiv(big,1000n));    u = '微秒'; }
+      else if (digits <= 19) { lost=(big % 1000000n)!==0n; ms = Number(__tfcFloorDiv(big,1000000n)); u = '纳秒'; }
       else return null; // 20 位以上：超出可表示范围
     }
-    return { date: new Date(ms), unit: u };
+    return { date: new Date(ms), unit: u, precisionLost: lost };
   }
   const dm = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (dm) {
@@ -254,6 +256,7 @@ function fmt(date) {
 }
 
 function convertTime() {
+  __tfc_state='fail';
   const v = (document.getElementById('inTime').value || '').trim();
   const unitSel = document.getElementById('tsUnit');
   const unit = unitSel ? unitSel.value : 'auto';
@@ -272,15 +275,25 @@ function convertTime() {
     const autoNote = unit === 'auto' ? '（自动识别；位数有歧义时请手动选择单位）' : '';
     out.push(`<p>采用单位：${parsed.unit}${autoNote}</p>`);
   }
+  let isoText, bjText;
+  try {
+    isoText=d.toISOString();
+    bjText=new Date(d.getTime() + 8*3600*1000).toISOString().replace('T',' ').replace('Z','');
+  } catch(e) {
+    document.getElementById('out').innerHTML='<p style="color:var(--danger)">⚠ 该时间超出 UTC+8 可表示范围，无法同时给出 ISO8601 与北京时间对照，请缩小时间范围。</p>';
+    return;
+  }
   out.push(`<p>本地时间：<strong>${fmt(d)}</strong></p>`);
-  out.push(`<p>ISO8601：<strong>${d.toISOString()}</strong></p>`);
+  out.push(`<p>ISO8601：<strong>${isoText}</strong></p>`);
   out.push(`<p>Unix 秒：<strong>${ts}</strong></p>`);
   out.push(`<p>Unix 毫秒：<strong>${ms}</strong></p>`);
-  out.push(`<p>相对北京时间（UTC+8）：<strong>${new Date(d.getTime() + 8*3600*1000).toISOString().replace('T',' ').replace('Z','')}</strong></p>`);
-  const __h1=out.join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('out').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('out').innerHTML=__h1;
+  out.push(`<p>相对北京时间（UTC+8）：<strong>${bjText}</strong></p>`);
+  if(parsed.precisionLost) out.push('<p>精度说明：微秒/纳秒输入余数不足 1 毫秒，已按向过去（floor）取整到整毫秒，不保留亚毫秒。</p>');
+  const __h1=out.join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('out').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('out').innerHTML=__h1; __tfc_state='ok';
 }
 
 function copyResult() {
+  if(__tfc_state!=='ok'){ ToolBox.showToast('当前没有可复制的有效结果，请先修正输入后再转换。','warning'); return; }
   const text = document.getElementById('out').innerText || '';
   if (!text.trim()) {
     ToolBox.showToast(i18nText('toast.msg680'), 'warning');
@@ -314,9 +327,7 @@ function __time_format_converterResText(){
     return t.slice(0, 2000);
 }
 function __time_format_converterScore(t){
-    var s=String(t||'');
-    if(/[❌✗]|⚠️|⚠|无效|未通过|不正确|失败|错误|无法解析|合法值|必须|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
+    return __tfc_state==='ok' ? 1 : 0;
 }
 function __time_format_converterTime(t){
     var d=new Date(t);
@@ -373,7 +384,6 @@ function __time_format_converterExtras(){
     var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__time_format_converter_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -392,23 +402,21 @@ function __time_format_converterExtras(){
     __time_format_converterRender(keys,rk,en);
 }
 function __time_format_converterExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#time_format_converterTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__time_format_converterSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
-            __time_format_converterRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#time_format_converterTable','time-format-converter.csv'); } catch(e){}
+    if(__tfc_state!=='ok'){ alert('当前没有可导出的有效结果，请先修正输入后再转换。'); return; }
+    var outEl=document.getElementById('out'); var text=outEl?String(outEl.innerText||outEl.textContent||'').trim():'';
+    var inp=document.getElementById('inTime'); var input=inp?String(inp.value||''):'';
+    var unitSel=document.getElementById('tsUnit'); var unit=unitSel?unitSel.value:'auto';
+    var esc=(typeof csvCell==='function')?csvCell:function(v){v=String(v==null?'':v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+    var csv=[[ '时间','输入','单位','当前结果' ],[new Date().toLocaleString(),input,unit,text]].map(function(r){return r.map(esc).join(',');}).join('\r\n');
+    if(typeof downloadText==='function') downloadText('time-format-converter.csv',csv,'text/csv;charset=utf-8');
+    else try { TBKit.util.exportTable('#time_format_converterTable','time-format-converter.csv'); } catch(e){}
 }
 function __time_format_converterPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#time_format_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'inTime':'1700000000'}},
-  {"label":"Unix 秒","labelEn":"Unix seconds","values":{"inTime":"1700000000"}},
-  {"label":"毫秒时间戳","labelEn":"Milliseconds","values":{"inTime":"1700000000000"}},
-  {"label":"微秒时间戳","labelEn":"Microseconds","values":{"inTime":"1700000000000000"}}],function(){ convertTime(); });
+    TBKit.preset.bar('#time_format_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'inTime':'1700000000','tsUnit':'auto'}},
+  {"label":"Unix 秒","labelEn":"Unix seconds","values":{"inTime":"1700000000","tsUnit":"sec"}},
+  {"label":"毫秒时间戳","labelEn":"Milliseconds","values":{"inTime":"1700000000000","tsUnit":"ms"}},
+  {"label":"微秒时间戳","labelEn":"Microseconds","values":{"inTime":"1700000000000000","tsUnit":"us"}}],function(){ convertTime(); });
 }
 var __time_format_converter_f0=(typeof convertTime==='function')?convertTime:null;
 if(__time_format_converter_f0){
