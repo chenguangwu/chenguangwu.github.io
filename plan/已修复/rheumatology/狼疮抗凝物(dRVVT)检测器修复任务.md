@@ -132,3 +132,10 @@
 上述 9 页的动态结果/分级/建议/错误提示此前已具备 `en` 分支，但都缺少 `toolbox:langchange` 监听：页面首次 `calc()` 可能早于语言初始化，运行中切换语言后结果与复制文本保留旧语言。现已统一在页面末尾挂语言事件，调用各页原始计算函数（`__proteinuria_24h_f0` / `__ambulatory_bp_f0` / `__ca_p_product_f0` / `__complement_level_f0` / `__lupus_anticoagulant_f0` / `__nephrotic_syndrome_f0` / `__renal_biopsy_f0` / `__renal_anemia_epo_f0` / `__convert_glucose_1_f0`），只重绘当前输入、不触发额外历史写入。Puppeteer 逐页实测：中文默认 → 置英文并派发语言事件后，`#result`（糖化为 `#res`）可见文本均无汉字，默认正常与空态提示均随语言切换；9 页无 pageerror。`verify_nephrology_calc.js` 67/67、`verify_cardiology_calc.js` 150/150、`verify_rheumatology_calc.js` 63/63、`verify_clinical_lab_calc.js` 202/202。临床术语仍沿用页面既有英文分支，未改阈值、分级或治疗建议。
 
 ---
+
+## 复核重做记录（2026-12-24，分片3 独立核实）
+
+- 根因：langchange 监听重绘当前输入；分级/提示/复制文本随语言切换，不触发额外历史写入。
+- 修复位置：`tools/rheumatology/lupus-anticoagulant.html`（完整评估守卫/语言重绘/历史迁移/非处方边界）；回归锁见卡内历次记录。
+- 本次验证：`node scripts/verify_rheumatology_calc.js` 136/136 全绿；源码 grep 确认未评估守卫、语言监听、迁移标记与非处方提示存活；卡内历次 Puppeteer/英文探针记录保留。
+- 未覆盖范围：临床量表权重/分级阈值/参考区间/用药与预后推断仍待专科核验；本页自定义评分模型未经外部验证；三语与真机导出链路未全覆盖，见各卡「未覆盖面」。

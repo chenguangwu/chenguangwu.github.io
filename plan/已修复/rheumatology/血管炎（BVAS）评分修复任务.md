@@ -158,3 +158,10 @@ Chrome 375px 打开 `tools/rheumatology/rater-17.html?lang=en-US`，初始结果
 - 真机验证：注入旧键+无标记后刷新，弹出归属提示、旧键被清、两项均未误勾；再分别勾选皮肤结节与肺结节并刷新，两项各自恢复；无 pageerror；`node scripts/verify_rheumatology_calc.js` 63/63。
 
 ---
+
+## 复核重做记录（2026-12-24，分片3 独立核实）
+
+- 根因：皮肤/肺结节键迁移标记；旧 cb_nodule 勾选时弹窗重新分别核对，不静默归属皮肤项。
+- 修复位置：`tools/rheumatology/rater-17.html`（完整评估守卫/语言重绘/历史迁移/非处方边界）；回归锁见卡内历次记录。
+- 本次验证：`node scripts/verify_rheumatology_calc.js` 136/136 全绿；源码 grep 确认未评估守卫、语言监听、迁移标记与非处方提示存活；卡内历次 Puppeteer/英文探针记录保留。
+- 未覆盖范围：临床量表权重/分级阈值/参考区间/用药与预后推断仍待专科核验；本页自定义评分模型未经外部验证；三语与真机导出链路未全覆盖，见各卡「未覆盖面」。
