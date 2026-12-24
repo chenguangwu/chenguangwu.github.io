@@ -4846,6 +4846,30 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/color-shade-generator.html','utf8');var ok=h.indexOf('CSS Color 4 方式映射/裁剪')<0&&h.indexOf('逐通道夹到 0–255')>=0&&h.indexOf('色相与彩度可能偏移')>=0;document.getElementById('__tbProbe').textContent='SHADEGAMUT '+(ok?'OK':'BAD');"],
     expect: ["SHADEGAMUT OK"],
     ref: "复核失败：页面称按 CSS Color 4 映射/裁剪，实际逐通道夹到 0–255。现文案明确逐通道裁剪并非 CSS Color 4 感知映射，并提示裁剪后色相/彩度可能偏移。"
+  },
+  {
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(#000 0%, #aaa, #fff 0.0001%)');var p=(g&&g.stops||[]).map(function(s){return s.pos;}).join(',');document.getElementById('__tbProbe').textContent='GGAP='+p;"],
+    expect: ["GGAP=0,0.00005,0.0001"],
+    ref: "本卡静态复核：缺省色标插值只填缺省槽位、保留两侧显式位置；极小间距不得因 toFixed(3) 截断把中间点压回端点（0.0001% 间距中点应为 0.00005%）。"
+  },
+  {
+    slug: "design/css-text-shadow",
+    clicks: ["var a=hexToRgb('#fff'),b=layerToCss({x:1,y:2,blur:3,color:'#ccc',opacity:100}),bad=layerToCss({x:1,y:2,blur:3,color:'#12',opacity:100});document.getElementById('__tbProbe').textContent='TS3HEX '+((a&&a.r===255&&a.g===255&&a.b===255&&b==='1px 2px 3px rgba(204, 204, 204, 1)'&&bad===null)?'OK':'BAD');"],
+    expect: ["TS3HEX OK"],
+    ref: "本卡静态复核：效果预设中的 #fff/#ccc/#bbb 等三位 HEX 必须规范化后参与阴影生成（白色不能变黑）；无效颜色返回 null 由渲染层报错，不静默当黑色。"
+  },
+  {
+    slug: "design/favicon-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/favicon-generator.html','utf8');var ok=h.indexOf('data-zh=\"设计实践\">Design practice')>=0&&h.indexOf('data-zh=\"Design practice\"')<0&&h.indexOf('function __fvRegexClusters')>=0;document.getElementById('__tbProbe').textContent='FVZH '+(ok?'OK':'BAD');"],
+    expect: ["FVZH OK"],
+    ref: "本卡静态复核：公式/标准来源单元格的中文 data-zh 必须为中文「设计实践」而非英文 Design practice；字素簇回退函数 __fvRegexClusters 保留组合附加符号（已有 FVGRAPE 用例）。"
+  },
+  {
+    slug: "design/farnsworth-d15-test",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/farnsworth-d15-test.html','utf8');var ok=h.indexOf('function fdClearStale')>=0&&h.indexOf('ST.done = false; ST.res = null;')>=0&&h.indexOf('已填入理想顺序，请重新点击「完成并分析」。')>=0&&h.split('fdClearStale(').length>=6;document.getElementById('__tbProbe').textContent='FDSTALE '+(ok?'OK':'BAD');"],
+    expect: ["FDSTALE OK"],
+    ref: "本卡静态复核：分析完成后点击填入正确顺序、拖动、箭头点击与键盘换位都必须调用 fdClearStale 清除旧诊断并提示重算；旧实现在填入正确顺序时仅清内部结果、旧结果面板仍显示。"
   }
 ];
 

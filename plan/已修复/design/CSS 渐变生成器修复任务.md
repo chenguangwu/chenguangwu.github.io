@@ -79,3 +79,8 @@ langchange 监听内补调 updateGradient()/checkContrast()，语言切换后按
 - 已核对源码位置：`tools/design/gradient.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：未做浏览器 CSS 规范对照；需只插值缺省色标、保留显式位置。
+
+## 主Agent复核修正（2026-12-25）
+- 针对末尾静态复核：`tools/design/gradient.html` 的 `parseGradient()` 缺省色标插值改为只写缺省槽位、保留两侧显式位置；当三位小数舍入会把中间点压回任一端点时保留 `toPrecision(12)` 精度（`#000 0%, #aaa, #fff 0.0001%` → `0, 0.00005, 0.0001`），常规值仍保持既有三位小数输出。
+- 其余来源卡逐项复核已在位：双位置色标展开、倒序显式位置回退、`__gradPush` 覆盖 `updateColor/updatePos` 撤销、`toolbox:langchange` 重算对比度与动态文案；未重复改动。
+- 回归：`verify_design_calc.js` 新增 GGAP 极小间距用例；`gradient`、相关 36/36、design 全量 544/544 通过。

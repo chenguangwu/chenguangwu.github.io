@@ -35,3 +35,8 @@
 - 已核对源码位置：`tools/design/farnsworth-d15-test.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：方案未落地。
+
+## 主Agent复核修正（2026-12-25）
+- 逐项核对源码：新增的 `fdClearStale(zh,en)` 将 `ST.done=false`、`ST.res=null` 并在已有结果时替换 `#fdResult` 为需重算提示；`applyMove()`、箭头点击、键盘方向键换位以及点击「填入正确顺序（自检）」均调用该函数，旧结果面板不再残留过期诊断。
+- 回归：新增 FDSTALE 静态守卫，断言状态/结果清理与四处调用在位；`farnsworth-d15-test` 相关 36/36、design 全量 544/544 通过。
+- 限制如实说明：未做真实浏览器/读屏交互测试，依据为源码路径与既有 verify。

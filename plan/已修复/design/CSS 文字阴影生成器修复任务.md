@@ -44,3 +44,7 @@
 - 已核对源码位置：`tools/design/css-text-shadow.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：浏览器复核未做。
+
+## 主Agent复核修正（2026-12-25）
+- 逐项核对源码：`normalizeHex()` 已统一展开 3 位 HEX 并校验 6 位 HEX，`hexToRgb()`/`layerToCss()` 对非法颜色返回 null 由 `render()` 显示格式错误而非静默变黑；`applyEffect()` 已调用 `setActive(0)` 与 `render()`，预设/收藏应用后同步刷新预览与 `#cssOutput`（既有 SHKT 探针在位）。
+- 回归：新增 TS3HEX 运行时用例，验证 `#fff`/`#ccc` 三位简写正确参与阴影生成（白色不再变黑）、非法颜色返回 null；`css-text-shadow` 相关 36/36、design 全量 544/544 通过。

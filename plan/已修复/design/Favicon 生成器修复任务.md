@@ -38,3 +38,7 @@
 - 已核对源码位置：`tools/design/favicon-generator.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：三语展示未核验。
+
+## 主Agent复核修正（2026-12-25）
+- 逐项核对源码：`splitGraphemes()` 回退路径已改用 `__fvRegexClusters()`，按扩展象形/区域指示符/组合附加符号合并字素簇（既有 FVGRAPE 用例覆盖空格、`e\u0301`、家庭 Emoji）；公式/标准来源单元格 `data-zh` 已改为「设计实践」并保留英文 Design practice 作为英文态文本。
+- 回归：新增 FVZH 静态守卫，断言 `data-zh="设计实践"` 在位且不存在 `data-zh="Design practice"`；`favicon-generator` 相关 36/36、design 全量 544/544 通过。
