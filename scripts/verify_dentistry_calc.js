@@ -80,6 +80,18 @@ const CASES = [
      + "默认态（12 次/60%MVC ⇒ 4 分中度）不含「重度磨牙症」与 86400 ⇒ 强判别。该分档为工具自建，页面已标注非 ICSD 原文分级。"
 },
 {
+  "slug": "dentistry/bruxism-force",
+  "inputs": {"episodes":"0","duration":"8","emg":"60","mvc":"600","sleep":"7"},
+  "expect": ["累计负荷"],
+  "ref": "事件次数 0 为合法零值：零事件可计算，峰值力与累计负荷出结果，不被判为非法输入。"
+},
+{
+  "slug": "dentistry/bruxism-force",
+  "clicks": ["document.getElementById('emg').value='0';document.getElementById('episodes').value='20';document.getElementById('duration').value='8';document.getElementById('mvc').value='600';document.getElementById('sleep').value='7';calc();var b=document.getElementById('result').innerHTML;var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='BRXEMG '+(b.indexOf('有效正数')>=0&&got===''?'OK':'BAD b='+b+'|'+got);"],
+  "expect": ["BRXEMG OK"],
+  "ref": "EMG=0 与复制同守卫：肌电比例须为有效正数，拒绝零肌电并拦截复制。"
+},
+{
   "slug": "dentistry/calc-1",
   "inputs": {
     "d": "5",
@@ -490,6 +502,18 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dentistry/tooth-preparation.html','utf8');var ok=h.indexOf('可常规修复。')<0&&h.indexOf('routine restoration is feasible')<0&&h.indexOf('不替代修复专业临床评估')>=0;document.getElementById('__tbProbe').textContent='TOOTHP '+(ok?'OK':'BAD');"],
   "expect": ["TOOTHP OK"],
   "ref": "新增：源码守卫移除可常规修复确定性文案。"
+},
+{
+  "slug": "dentistry/tooth-preparation",
+  "clicks": ["document.getElementById('angle').value='-5';document.getElementById('height').value='5';document.getElementById('diameter').value='8';calc();var b=document.getElementById('result').innerHTML;var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='TOOTHBAD '+(b.indexOf('0–180')>=0&&got===''?'OK':'BAD b='+b+'|'+got);"],
+  "expect": ["TOOTHBAD OK"],
+  "ref": "新增：负聚合角被主计算与复制同一校验拦截，不输出极佳评价。"
+},
+{
+  "slug": "dentistry/tooth-preparation",
+  "inputs": {"angle":"180","height":"5","diameter":"8"},
+  "expect": ["0%"],
+  "ref": "180° 固位力相对值夹到 0%（cos 夹取 ≥0），不出现负值。"
 },
 {
   "slug": "dentistry/dental-arch-development",
