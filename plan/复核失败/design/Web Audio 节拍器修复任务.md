@@ -70,3 +70,10 @@
 上次修复记录称已替换节拍器 FAQ 中的「样式与代码」套话；当前 `tools/design/web-audio-metronome.html:121,219` 的 FAQ 结构化数据和可见问答仍保留「生成的样式与代码仅作快速产出参考」，与修复记录不符。浏览器表现未实测。
 
 ---
+
+## 分片3保留记录（2026-12-24，fix/review-shard3）
+
+- 保留原因：再次复核失败：结构化 FAQ 与可见问答仍保留「生成的样式与代码仅作快速产出参考」套话，与替换记录不符。
+- 已核对源码位置：`tools/design/web-audio-metronome.html`（见卡内历次源码定位）。
+- 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
+- 未覆盖/待裁断：浏览器表现未实测；FAQ 套话待清。

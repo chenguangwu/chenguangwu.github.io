@@ -109,3 +109,10 @@ DOP 和卫星数空值按 0，UERE 为 0 或空值按 3 处理；清空 PDOP 可
 
 - 卡片承诺 PDOP 等必填项留空时清空辅助图表且不输出等级。`tools/surveying/assessor-16.html:251` 清空后返回，但 `:311-312` 的包装器仍调用 `__asExtras()`；`:285-295` 仅检查 UERE，默认 UERE 有值时继续生成图表和明细，空 PDOP 经比较落到“差”分支，并进入历史记录路径。
 - 仅依据源码静态推导，未运行项目代码或测试；定位精度模型需专业核验。
+
+## 分片3保留记录（2026-12-24，fix/review-shard3）
+
+- 保留原因：默认与三预设 PDOP 自校验已修；残留开放静态复核失败：必填项留空后包装器仍调 __asExtras 生成图表/明细并进入历史路径。
+- 已核对源码位置：`tools/surveying/assessor-16.html`（见卡内历次源码定位）。
+- 基线 verify：`node scripts/verify_surveying_calc.js` 349/349 全绿（无回归）。
+- 未覆盖/待裁断：定位精度模型（UERE/HDOP/VDOP 合成）阈值待专业核验；空态图表/历史拦截未闭环。
