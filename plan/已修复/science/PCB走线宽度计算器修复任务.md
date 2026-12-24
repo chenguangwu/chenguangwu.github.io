@@ -64,3 +64,15 @@
 - verify：`verify_science_calc.js` 726/726 通过；标准原文与 PCB 工程适用性仍待专业核验。
 
 ---
+
+---
+
+## 分片4 复核重做（2026-12-24）
+
+- **复核结论**：结果有限性守卫、小值有效数字/科学计数、内外层示例口径三处既有修复成立。
+- **源码核实**（`tools/science/pcb-trace-width.html`）：
+  - 主计算求得面积/宽度后 `!isFinite(...) || !(width_mm>0)` 清旧结果/明细/曲线、`lastResult=null`、不写历史并提示溢出（436-441）；导出 `__ptwExport` 复用同一有限性校验，非有限 toast 取消、不建隐藏表不下载（528-530）。
+  - 小值：`__ptwFmtMils`/`__ptwFmtArea`/`__ptwFmtW` 按量级走有效数字或科学计数（479-486），主结果/明细/历史/CSV 统一口径；`lastResult` 存原始精度（463），历史回放与导出读快照。
+  - 示例按 IPC-2221 内外层系数复算：1 A/10°C/1 oz 外层 ≈0.300 mm（11.83 mils）、内层 ≈0.781 mm，标注层别（277/349-350）；旧「IPC-2152 近似 0.5–0.8 mm 无层别」已删；英文词典 `i18n/tools/en/science/pcb-trace-width.json` 同步（73/80）。
+- **验证**：`node scripts/verify_science_calc.js pcb-trace-width` 4/4 通过。
+- **未覆盖**：未真机核对极大输入导出与 0.001 A 小值 CSV；IPC-2221 公式适用范围、散热/板厚/邻近走线与制造裕量需 PCB 工程专业核验。
