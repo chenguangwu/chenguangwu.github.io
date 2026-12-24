@@ -689,7 +689,11 @@ function calcCharging() {
   } else { chgV = 0; }
   if (!needBattV) battV = 0;
   var __effRaw=String(document.getElementById('ch_efficiency').value==null?'':document.getElementById('ch_efficiency').value).trim();
-  var efficiency = (__effRaw===''?90:parseFloat(__effRaw)) / 100;
+  var effPct=parseFloat(__effRaw);
+  if(__effRaw===''||!Number.isFinite(effPct)||effPct<1||effPct>100){
+    document.getElementById('charging-result').innerHTML='<p style="color:var(--danger)">⚠ 充电效率须为 1–100 的有效百分数，留空不套用默认值。</p>';chargingResultText='';return;
+  }
+  var efficiency = effPct / 100;
 
   if (capacity <= 0 || current <= 0 || efficiency <= 0) {
     const __h2='<p style="color:var(--text-muted);">请输入有效的正数值</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('charging-result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';chargingResultText='';return;}document.getElementById('charging-result').innerHTML=__h2;
@@ -738,7 +742,7 @@ function calcCharging() {
   html += '</p>';
 
   const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('charging-result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';chargingResultText='';return;}document.getElementById('charging-result').innerHTML=__h3;
-  chargingResultText = '电池侧能量' + ToolBox.formatNumber(energyWh, 1) + 'Wh，充电器侧输出功率' + ToolBox.formatNumber(powerW, 1) + 'W' + (needChgV ? '（输出端电压' + ToolBox.formatNumber(chgV, 1) + 'V）' : '') + '，充电效率' + ToolBox.formatNumber(efficiency * 100, 0) + '%，预计充电' + hoursInt + '小时' + minutes + '分钟';
+  chargingResultText = '电池侧能量' + ToolBox.formatNumber(energyWh, 1) + 'Wh，充电器侧输出功率' + ToolBox.formatNumber(powerW, 1) + 'W' + (needChgV ? '（输出端电压' + ToolBox.formatNumber(chgV, 1) + 'V）' : '') + '，充电效率' + ToolBox.formatNumber(efficiency * 100, 0) + '%，预计充电' + hoursInt + '小时' + minutes + '分钟；效率=电池侧能量÷充电器输出端能量，已含输出端到电池的转换与线损，不含适配器/电网输入侧损耗。';
 }
 function copyChargingResult() {
   if (chargingResultText) ToolBox.copyText(chargingResultText);
@@ -889,9 +893,15 @@ function calcSolar() {
   if(__a0===''||__h0===''){document.getElementById('solar-result').innerHTML='<p style="color:var(--danger)">⚠ 请填写「光伏面积」与「日均日照」后再计算。</p>';solarResultText='';return;}
   var area = parseFloat(document.getElementById('solar_area').value) || 0;
   var __seRaw=String(document.getElementById('solar_eff').value==null?'':document.getElementById('solar_eff').value).trim();
-  var eff = (__seRaw===''?20:parseFloat(__seRaw)) / 100;
+  var effPct=parseFloat(__seRaw);
+  var __syRaw=String(document.getElementById('solar_sys_eff').value==null?'':document.getElementById('solar_sys_eff').value).trim();
+  var sysPct=parseFloat(__syRaw);
   var hours = parseFloat(document.getElementById('solar_hours').value) || 0;
-  var sysEff = (parseFloat(document.getElementById('solar_sys_eff').value) || 80) / 100;
+  if(__seRaw===''||!Number.isFinite(effPct)||effPct<0.1||effPct>50||__syRaw===''||!Number.isFinite(sysPct)||sysPct<10||sysPct>100||!Number.isFinite(area)||!Number.isFinite(hours)||area<=0||hours<0){
+    document.getElementById('solar-result').innerHTML='<p style="color:var(--danger)">⚠ 面积须为正、日均日照 ≥0；组件效率 0.1–50、系统效率 10–100，留空不套用默认值。</p>';solarResultText='';return;
+  }
+  var eff = effPct / 100;
+  var sysEff = sysPct / 100;
 
   // 标准太阳辐射 ~1 kW/m2
   var peakPower = area * eff; // kW (峰值功率)
