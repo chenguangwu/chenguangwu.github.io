@@ -280,6 +280,7 @@ function __curIdx(){
 function __syncLockEv(){
   if(__lockEv===null) return;
   var c=__curIdx();
+  if(c.a<0||c.s<0||c.i<0) return;
   __lockEv=evFromIdx(c.a,c.s,c.i);
   __lockLabel();
 }
@@ -300,13 +301,16 @@ function calc(){
     // 锁定曝光：根据当前光圈/ISO 反推维持 EV 的快门档（保持曝光量不变）
     const _ai=strictIdxOfNum(apertures, parseFloat(document.getElementById('aperture').value));
     const _ii=strictIdxOfNum(isos, parseFloat(document.getElementById('iso').value));
+    const _curSi=strictIdxOfNum(shutters, parseShutterValue(document.getElementById('shutter').value));
     if(_ai<0||_ii<0){
       __lockDiag='<div style="padding:10px 12px;border-radius:8px;background:rgba(239,68,68,.10);border-left:3px solid var(--danger);font-size:12.5px;">'+(__expEn()?'Unknown aperture or ISO; cannot keep the locked exposure.':'光圈或 ISO 不是可用档位，无法维持锁定曝光。')+'</div>';
+    } else if(_curSi<0){
+      __lockDiag='<div style="padding:10px 12px;border-radius:8px;background:rgba(239,68,68,.10);border-left:3px solid var(--danger);font-size:12.5px;">'+(__expEn()?'Current shutter is not a valid stop; it was left unchanged. Re-select a shutter stop to keep the locked exposure.':'当前快门不是可用档位，已保留原值；请先重新选择快门档位，再按锁定曝光计算。')+'</div>';
     } else {
       const _N=apertures[_ai], _S=isos[_ii];
       const _t=(_N*_N)/Math.pow(2, __lockEv + Math.log2(_S/100));
       let _best=0,_bd=Infinity;
-      for(let k=0;k<shutters.length;k++){const d=Math.abs(shutters[k]-_t);if(d<_bd){_bd=d;_best=k;}}
+      for(let k=0;k<shutters.length;k++){const d=Math.abs(Math.log2(shutters[k]/_t));if(d<_bd){_bd=d;_best=k;}}
       document.getElementById('shutter').value=shutterValues[_best];
       const _actual=shutters[_best];
       const _stopDelta=Math.log2(_actual/_t);

@@ -4918,6 +4918,36 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/material-color.html','utf8');var a=h.indexOf('Amber:');var seg=h.slice(a,a+140);var ok=seg.indexOf('ffca28')>=0&&seg.indexOf('ffc107')>=0&&seg.indexOf('ffb300')>=0&&seg.indexOf('ffca28')<seg.indexOf('ffc107')&&seg.indexOf('ffc107')<seg.indexOf('ffb300')&&h.indexOf('92400E')<0;document.getElementById('__tbProbe').textContent='MATPAL '+(ok?'OK':'BAD');"],
     expect: ["MATPAL OK"],
     ref: "本卡静态复核：Material 官方色板 Amber 400/500/600 须为 #ffca28/#ffc107/#ffb300、Orange 逐阶单调（不再出现 500 #92400E 倒序跳变）；键盘/焦点与复制回退由既有 MATKB/MATGEN 覆盖。"
+  },
+  {
+    slug: "design/breakpoint-queries",
+    clicks: ["document.getElementById('devs').value='basic';document.getElementById('mode').value='max';calcTool();var h=document.getElementById('result').innerHTML;var a=h.indexOf('1024px'),b=h.indexOf('768px'),c=h.indexOf('640px');var ok=a>=0&&a<b&&b<c&&h.indexOf('≤ 640px')>=0&&h.indexOf('&lt; 640px')<0;document.getElementById('__tbProbe').textContent='BPORD '+(ok?'OK':'BAD');"],
+    expect: ["BPORD OK"],
+    ref: "本卡两项复核：桌面优先默认 basic 须按 1024→768→640 降序输出（宽 400px 时小屏 640 最后出现才能覆盖），且 max-width 注释/预览写 ≤640px 并删除旧 <640px 文案。"
+  },
+  {
+    slug: "design/button-generator",
+    clicks: ["generate();var css=document.getElementById('cssOutput').value;var pc=String(document.getElementById('previewBtn').style.cssText||'');var ok=css.indexOf('font-weight: 500')>=0&&pc.indexOf('font-weight: 500')>=0;document.getElementById('cssOutput').value='BTNWEIGHT '+(ok?'OK':'BAD');"],
+    expect: ["BTNWEIGHT OK"],
+    ref: "本卡复核：预览与导出共用同一 css 字符串，font-weight: 500 已纳入其中；运行时普通态预览计算字重与导出并舍同源一致，悬停态仅附加 transform/box-shadow 不改字重。"
+  },
+  {
+    slug: "design/shutter-speed-calculator",
+    clicks: ["var msgs=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){}}};var old=ToolBox.showToast;ToolBox.showToast=function(m){msgs.push(String(m));};window.showToast=ToolBox.showToast;document.getElementById('focal').value='';__ssExport();ToolBox.showToast=old;delete globalThis.TBKit;var ok=msgs.length>0&&msgs[0].indexOf('导出已取消')>=0;document.getElementById('__tbProbe').textContent='SSXERR '+(ok?'OK':'BAD');"],
+    expect: ["SSXERR OK"],
+    ref: "本卡复核：__ssExport 对空/零焦距及非法裁切/防抖、焦距 >2000、等效焦距超 1/8000、慢于 30s 各无效分支均提示原因并写「导出已取消」；旧实现空焦距直接静默 return。"
+  },
+  {
+    slug: "design/exposure-triangle-calculator",
+    clicks: ["var lb=document.getElementById('lockBtn');if(String(lb.textContent).indexOf('🔓')>=0)toggleLock();document.getElementById('aperture').value='4';document.getElementById('shutter').value='1/60';document.getElementById('iso').value='200';toggleLock();var locked=String(lb.textContent).indexOf('🔓')>=0;document.getElementById('shutter').value='';document.getElementById('aperture').value='5.6';calc();var kept=document.getElementById('shutter').value==='';var diag=String(document.getElementById('lockInfo').innerHTML||'');var err=String(document.getElementById('equiv').innerHTML||'');var ok=locked&&kept&&diag.indexOf('不是可用档位')>=0&&err.indexOf('无法识别')>=0;document.getElementById('__tbProbe').textContent='EXPLOCK '+(ok?'OK':'BAD');"],
+    expect: ["EXPLOCK OK"],
+    ref: "本卡复核：已锁定时若当前快门为空/未知档位，calc 必须在反算覆写前拦截并保留原值，给出锁定诊断与未知档位错误；旧实现先把快门覆写为首档导致未知校验失效。"
+  },
+  {
+    slug: "design/exposure-triangle-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/exposure-triangle-calculator.html','utf8');var i=h.indexOf('function calc()');var seg=h.slice(i,h.indexOf('var __li=',i));var ok=seg.indexOf('Math.abs(Math.log2(shutters[k]/_t))')>=0&&seg.indexOf('Math.abs(shutters[k]-_t)')<0;document.getElementById('__tbProbe').textContent='EXPEV '+(ok?'OK':'BAD');"],
+    expect: ["EXPEV OK"],
+    ref: "本卡复核：锁定反算最近档位须按 abs(log2(快门档位/目标快门)) 的档数差（如目标 0.72s 应选更近的 1s 而非线性秒差更近的 0.5s）；静态守卫断言为 log2 比值且旧线性差分支已删除。"
   }
 ];
 
