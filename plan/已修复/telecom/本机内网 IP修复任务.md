@@ -39,3 +39,7 @@ verify_telecom 35/35 通过；现有候选采集在位。
 - 已核对源码位置：`tools/telecom/local-ip-address.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_telecom_calc.js` 53/53 全绿（无回归）。
 - 未覆盖/待裁断：真机浏览器与受控压测未覆盖；不联网。
+
+## 主Agent复核修正（2026-12-25）
+
+核对现源码：页面基于 WebRTC host candidate 结构化结果统计唯一候选（地址+协议去重），速读按 `unique.length` 与原始计数输出，不再用正则猜文本行；只观测约 3 秒采集窗口，明确不能推断物理网卡数量、不连接外部服务器、mDNS 地址单独标注。复核通过，未改源码；`verify_telecom_calc.js` 全绿。
