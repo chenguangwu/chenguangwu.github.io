@@ -5713,7 +5713,14 @@ ref: "公式表同步自定义 D 与近似式适用条件：精确式写成 D �
     expect: ["EVSEP OK"],
     ref: "第370批：记录与节日表分开导出（记录仅 #tbHistTable、节日表仅 #tbExtra）；节日表保留未覆盖条目及状态；新增本地午夜定时刷新。"
   },
-  
+,
+  {
+    slug: "life/date-add-subtract",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/date-add-subtract.html','utf8');var ok=typeof __dstFoldOffset==='function'&&__dstFoldOffset(300,240)===false&&__dstFoldOffset(240,300)===true&&__dstFoldOffset(300,300)===false&&h.indexOf('__dstFoldOffset(before.getTimezoneOffset(),after.getTimezoneOffset())')>=0&&h.indexOf('__dstFoldOffset(bt.getTimezoneOffset(),at.getTimezoneOffset())')>=0&&h.indexOf('before.getTimezoneOffset()!==after.getTimezoneOffset()')<0&&h.indexOf('bt.getTimezoneOffset()!==at.getTimezoneOffset()')<0;document.getElementById('__tbProbe').textContent='DSTFOLD '+(ok?'OK':'BAD');"],
+    expect: ["DSTFOLD OK"],
+    ref: "夏令时方向判别：前跳偏移由 300 降到 240 不是重复时刻（2024-03-10 01:30 纽约不应提示回拨重复）；回拨偏移由 240 升到 300 才是重复区间。旧实现只比较前后偏移是否不等，把前跳基准/目标误标为回拨重复。"
+  },
 ];
 // ---------------------------------------------------------------- main
 async function main() {

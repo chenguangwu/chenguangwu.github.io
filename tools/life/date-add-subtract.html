@@ -325,6 +325,7 @@ function addYearsMonths(base, years, months){
 
 var __dateOk=false;
 var __lastDateResult=null;
+function __dstFoldOffset(offBefore,offAfter){ return offAfter > offBefore; }
 function calc(){
   const vals = ['y', 'm', 'd', 'h', 'min', 's'].map(num);
   if(vals.some(function(v){ return v === null; })){
@@ -360,9 +361,9 @@ function calc(){
       __dateOk=false;
       return;
     }
-    // 回拨时同一墙钟时间出现两次：比较基准前后 60 分钟（覆盖整段重复区间）的偏移，提示本工具采用浏览器默认偏移。
+    // 回拨时同一墙钟时间出现两次（偏移量 getTimezoneOffset 由小变大）；前跳时偏移由大变小，不是重复。
     const before=new Date(base.getTime()-60*60000),after=new Date(base.getTime()+60*60000);
-    if(before.getTimezoneOffset()!==after.getTimezoneOffset()){
+    if(__dstFoldOffset(before.getTimezoneOffset(),after.getTimezoneOffset())){
       // 仅提示，不阻止计算；具体采用哪一个偏移由浏览器默认解析决定。
       base.__dstAmbiguous=true;
     }
@@ -391,7 +392,7 @@ function calc(){
     const inH=+parts[4], inMin=+parts[5];
     if(newDate.getHours()!==inH || newDate.getMinutes()!==inMin) targetShifted=true;
     const bt=new Date(newDate.getTime()-60*60000), at=new Date(newDate.getTime()+60*60000);
-    if(bt.getTimezoneOffset()!==at.getTimezoneOffset()) targetAmbiguous=true;
+    if(__dstFoldOffset(bt.getTimezoneOffset(),at.getTimezoneOffset())) targetAmbiguous=true;
   }
   const warnLines=[];
   if(targetShifted) warnLines.push('<p style="color:var(--warning,#b7791f);font-size:12px;">目标日期不存在与基准相同的壁钟时刻（前跳当天），浏览器已顺延到相邻有效时刻，请核对结果时间。</p>');
