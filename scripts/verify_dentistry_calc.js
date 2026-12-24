@@ -460,6 +460,12 @@ const CASES = [
   "ref": "新增：Ante 面积比仅作参考，移除固定桥可行性确定性结论（HTML + deepdive 同查）。"
 },
 {
+  "slug": "dentistry/bridge-span",
+  "clicks": ["document.getElementById('missingNum').value='3';document.getElementById('missingTooth1').value='molar';document.getElementById('missingTooth2').value='molar';document.getElementById('missingTooth3').value='molar';updateMissing();var vis=document.getElementById('missingExtra3').style.display;var r=String(document.getElementById('result').innerHTML).replace(/<[^>]*>/g,' ');var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dentistry/bridge-span.html','utf8');var afterOK=h.indexOf('function(){ updateMissing(); })')>=0;document.getElementById('__tbProbe').textContent='BPRESET '+(afterOK&&vis!=='none'&&r.indexOf('930')>=0?'OK':'BAD after='+afterOK+' vis='+vis+' r='+r);"],
+  "expect": ["BPRESET OK"],
+  "ref": "新增：三颗预设 after 回调走 updateMissing 显隐第三牙位，第三颗磨牙计入缺失面积和 930。"
+},
+{
   "slug": "dentistry/root-canal-length",
   "inputs": {"xray":"24","mag":"5","file":"20","remain":"1","stoppoint":"0.5","safe":"0.5"},
   "clicks": ["document.getElementById('remain').value='';var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='RCFILE '+(got.indexOf('插锉法数据不完整')>=0&&got.indexOf('仅按影像法')>=0?'OK':'BAD '+got);"],
@@ -595,6 +601,12 @@ const CASES = [
   "clicks": ["document.getElementById('f_normal').checked=true;document.getElementById('f_punctate').checked=true;calc();var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='SIALOCOPY '+(got===''?'OK':'BAD '+got);"],
   "expect": ["SIALOCOPY OK"],
   "ref": "新增：输入冲突态 copyResult 被拦截。"
+},
+{
+  "slug": "dentistry/sialography",
+  "clicks": ["document.getElementById('f_stricture').checked=true;calc();var b=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='SIASTR '+(b.indexOf('尚未纳入现有疾病特征匹配')>=0&&b.indexOf('导管狭窄/纤细')>=0?'OK':'BAD b='+b);"],
+  "expect": ["SIASTR OK"],
+  "ref": "新增：狭窄征象未建模时出未纳入提示（不静默忽略）。"
 },
 {
   "slug": "dentistry/oral-cancer-screening",
