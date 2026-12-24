@@ -5694,6 +5694,12 @@ const CASES = [
     ref: "setComboWire 改接输入来源是连线变更，必须在函数内立即 __lgSave，不能等下一次增删门或开关才落盘。"
   },
   {
+    slug: "science/logic-gate-simulator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/logic-gate-simulator.html','utf8');var i=h.indexOf('function __lgSave');var j=h.indexOf('function __lgRestore',i);var seg=h.slice(i,j);var ok=seg.indexOf('localStorage.getItem(LG_CKEY) !== __lgPayload')>=0&&seg.indexOf('removeItem(LG_CKEY)')>=0;document.getElementById('__tbProbe').textContent='LGSAVEFB '+(ok?'OK':'BAD');"],
+    expect: ["LGSAVEFB OK"],
+    ref: "复核重做：common.js 的 setItem 兜底会吞掉配额/权限异常，__lgSave 必须靠写入后读回比对（getItem !== payload）触发 catch 并 removeItem 清掉旧状态，否则刷新仍恢复 A=1。"
+  },
+  {
     slug: "science/exp-calculator",
     inputs: {},
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/exp-calculator.html','utf8');var ok=h.indexOf('任意正底数')>=0&&h.indexOf('双曲函数')>=0&&h.indexOf('e 为底的指数运算')<0;document.getElementById('x').value='EXP85DESC '+(ok?'OK':'BAD');"],
