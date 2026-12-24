@@ -278,6 +278,25 @@
 <script>
 let canvas = null, ctx = null, lastColor = '';
 let __pickLoadSeq = 0;
+// 把 8×8 取样画布像素的棋盘单元映射到预览图的真实显示尺寸：
+// 以图片自身左上角为原点（0 0），按 displayedSize / canvasSize 缩放 16px 周期，
+// 使屏幕透明区看到的格子与 __pickCompositeBg() 按画布坐标计算的格子一一对应。
+function __pickPaintDisplayChecker(){
+  const preview = document.getElementById('preview');
+  const display = preview && preview.querySelector ? preview.querySelector('img') : null;
+  if(!display) return;
+  const mode = (document.getElementById('pickBgMode')||{}).value || 'white';
+  if(mode === 'checker' && canvas && ctx){
+    const rect = display.getBoundingClientRect ? display.getBoundingClientRect() : null;
+    const rw = (rect && rect.width) || canvas.width;
+    const rh = (rect && rect.height) || canvas.height;
+    const tw = Math.max(2, 16 * rw / canvas.width);
+    const th = Math.max(2, 16 * rh / canvas.height);
+    display.style.background = 'repeating-conic-gradient(#e5e7eb 0 25%, #fff 0 50%) 0 0 / ' + tw + 'px ' + th + 'px';
+  } else {
+    display.style.background = '';
+  }
+}
 function __pickBgChanged(){
   const mode = (document.getElementById('pickBgMode')||{}).value || 'white';
   const customWrap = document.getElementById('pickCustomBgWrap');
@@ -289,8 +308,10 @@ function __pickBgChanged(){
     else if(mode === 'custom') preview.style.background = (document.getElementById('pickCustomBg')||{}).value || '#fff';
     else preview.style.background = '#fff';
   }
+  __pickPaintDisplayChecker();
   if(lastColor && __pickPos) __applyPick(__pickPos.x, __pickPos.y);
 }
+window.addEventListener('resize', function(){ try{ __pickPaintDisplayChecker(); }catch(e){} });
 function __pickCompositeBg(x, y){
   const mode = (document.getElementById('pickBgMode')||{}).value || 'white';
   if(mode === 'black') return [0,0,0];
@@ -381,6 +402,7 @@ document.getElementById('fileInput').addEventListener('change', (e) => {
         __pickMove(move[0] * step, move[1] * step);
       });
       preview.appendChild(display);
+      __pickPaintDisplayChecker();
       const pp = document.getElementById('pickPrecision');
       if(pp) pp.style.display = 'flex';
       const cx = Math.floor(canvas.width / 2), cy = Math.floor(canvas.height / 2);
