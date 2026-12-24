@@ -82,3 +82,11 @@
 建议对批量字段统一先去首尾空白再校验与生成，并覆盖空白字段和有效字段在预览、复制、CSV 的一致性。
 
 ---
+
+### 本次复核记录（分片2，2026-12-24）
+
+- **核查结论**：开放项已闭环，改源码并验证通过。
+- **根因**：手动清空历史未取消待写 `__utm_builder_timer`（延迟回调可在清空后重写快照）、未刷新共享历史面板、删除异常被静默吞掉；批量必填字段空白判有效。
+- **修复位置**：`tools/marketing/utm-builder.html` `clearHistory()`：清空前 `clearTimeout` 并置空定时器；清 `TBKit.history` 后清空 `#utm_builderHist` 共享面板；删除失败置 `__fail` 并给出随语言提示。批量字段 trim 校验/生成已在 `__utmRowValid`/`__utmParams` 在位。
+- **本次验证**：`node scripts/verify_marketing_calc.js utm-builder` 7/7；行业基线 255/255。
+- **未覆盖/留限**：真机剪贴板、存储禁用/删除异常场景未浏览器实测；历史沿用生成时语言。

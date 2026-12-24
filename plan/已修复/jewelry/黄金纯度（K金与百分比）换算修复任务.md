@@ -87,3 +87,9 @@
 验证：Puppeteer 18K/30K/0K 3 项全过；`verify_jewelry_calc.js` 18/18。
 
 ---
+
+### 本次复核记录（分片2，2026-12-24）
+
+- **核查结论**：开放项在位，未改源码。
+- **核查依据**：`tools/jewelry/convert-31.html` :250 复制出口查 `__goldValid`；:400 `__convert_31Extras()` 在快照/历史/表格/导出前 `if(!__goldValid) return`；空值/非有限/越界/非法单位置 `__goldValid=false` 不写历史，合法 0K/0% 正常换算并记录。`node scripts/verify_jewelry_calc.js convert-31` 5/5。
+- **未覆盖/留限**：反向换算与科学计数法展示沿用既有逻辑；未做真机剪贴板/CSV 复测。
