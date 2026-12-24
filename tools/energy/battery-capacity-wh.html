@@ -346,25 +346,26 @@ function __battery_capacity_whExtras(){
     var mode=(document.getElementById('mode')||{}).value||'ah2wh';
     var reqIds=(mode==='wh2ah'?['wh','v','load']:['ah','v','load']).concat(['usable']);
     var badReq=reqIds.some(function(id){return !isFinite(__battery_capacity_whNum(id));});
-    if (badReq) { var __bt=document.getElementById('battery_capacity_whTable'); if(__bt)__bt.innerHTML=''; return; }
-    var ah=num('ah'),v=num('v'),L=num('load');
-    if(mode==='wh2ah'&&!(v>0)){ var __btv=document.getElementById('battery_capacity_whTable'); if(__btv)__btv.innerHTML=''; return; }
-    if(ah<0||v<0||L<0){ var __bt2=document.getElementById('battery_capacity_whTable'); if(__bt2)__bt2.innerHTML=''; return; }
-    if(ah===0&&v===0&&L===0){ var __bt3=document.getElementById('battery_capacity_whTable'); if(__bt3)__bt3.innerHTML=''; return; }
-    var wh=ah*v;
+    var __uRaw=String(document.getElementById('usable').value==null?'':document.getElementById('usable').value).trim();
+    var __u=parseFloat(__uRaw);
+    if (badReq||__uRaw===''||!isFinite(__u)||__u<=0||__u>100) { var __bt=document.getElementById('battery_capacity_whTable'); if(__bt)__bt.innerHTML=''; return; }
+    var v=num('v'),L=num('load');
+    var ah=mode==='wh2ah'?(v>0?num('wh')/v:NaN):num('ah');
+    if(!isFinite(ah)||ah<0||v<0||L<0){ var __bt2=document.getElementById('battery_capacity_whTable'); if(__bt2)__bt2.innerHTML=''; return; }
+    var wh=ah*v*__u/100;
     var applicable=L>0;
     var hrs=applicable?wh/L:NaN;
     var hrsStr=applicable?hrs.toFixed(2):'不适用';
     var minStr=applicable?(hrs*60).toFixed(0):'不适用';
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-    var __dRows=[['能量 (Wh)', wh.toFixed(0)]];
+    var __dRows=[['可用能量 (Wh)', wh.toFixed(0)]];
     if(mode==='wh2ah'){ __dRows.push(['反算容量 (Ah)', ah.toFixed(4)]); }
-    __dRows.push(['续航 (h)', hrsStr],['续航 (min)', minStr]);
+    __dRows.push(['可用续航 (h)', hrsStr],['可用续航 (min)', minStr]);
     TBKit.matrix.table('#battery_capacity_whTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: __dRows
     });
-    var rec={ah:__battery_capacity_whRaw('ah'), v:__battery_capacity_whRaw('v'), load:__battery_capacity_whRaw('load'), wh:wh};
+    var rec={ah:__battery_capacity_whRaw('ah'), v:__battery_capacity_whRaw('v'), load:__battery_capacity_whRaw('load'), usable:__uRaw, wh:wh};
     if(applicable){ rec.hrs=hrs; }
     TBKit.history.record(rec);
     function __battery_capacity_whRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
