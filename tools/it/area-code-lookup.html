@@ -491,10 +491,15 @@ function __area_code_lookupResText(){
     return t.slice(0, 2000);
 }
 function __area_code_lookupScore(){
-    // 以结果区是否含 danger 错误块判分，不依赖截断后的文本正则，避免长输入把后续错误提示截掉后误判为成功。
+    // 以结果区是否含错误块判分（不依赖截断后的文本正则，避免长输入把后续错误提示截掉后误判为成功）：
+    // 页面错误段落是内联 `style="color:var(--danger)"`（无 danger 类），必须同时识别 style 命中与 ❌/⚠️ 文案，
+    // 否则不支持的字符、未知区号、保留区号等错误会被评分为「通过」。
     var r=document.getElementById('output');
     if(!r) return 0;
-    return r.querySelector('.danger')?0:1;
+    if(r.querySelector && (r.querySelector('.danger') || r.querySelector('[style*="--danger"]'))) return 0;
+    var txt=(r.textContent||'');
+    if(/❌|⚠/.test(txt)) return 0;
+    return 1;
 }
 function __area_code_lookupTime(t){
     var d=new Date(t);

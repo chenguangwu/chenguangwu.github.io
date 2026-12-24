@@ -326,7 +326,7 @@ var EAN_ERR={
   check:['校验位错误：正确的第 13 位应为','Check digit mismatch: the correct 13th digit is']
 };
 var __eanReady=false;
-function __eanInvalidate(){__eanReady=false;var o=document.getElementById('output');if(o)o.innerHTML='';}
+function __eanInvalidate(){__eanReady=false;try{if(typeof __barcode_eanCommitPending==='function')__barcode_eanCommitPending();}catch(e){}var o=document.getElementById('output');if(o)o.innerHTML='';}
 function generate(){
   const input=document.getElementById('data').value;
   const r=buildEAN(input);
@@ -380,7 +380,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __barcode_ean_last=0,__barcode_ean_skip=false,__eanTrail=null;
+var __barcode_ean_last=0,__barcode_ean_skip=false,__eanTrail=null,__barcode_ean_pending=null;
 function __barcode_eanSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -463,9 +463,23 @@ function __barcode_eanExtras(){
     var now=Date.now();
     if(now-__barcode_ean_last<1000){
       if(__eanTrail) clearTimeout(__eanTrail);
-      __eanTrail=setTimeout(function(){ __eanTrail=null; try{__barcode_eanExtras();}catch(e){} },1000);
+      // 捕获本次生成自己的输入/输出快照；延时触发只落库该快照，不重读页面（编辑输入清场或切换模式后既不漏记也不错配）。
+      __barcode_ean_pending={snap:snap,res:res,rk:rk,en:en};
+      __eanTrail=setTimeout(function(){ __eanTrail=null; try{ __barcode_eanCommitPending(); }catch(e){} },1000);
       return;
     }
+    __barcode_eanCommitPending();
+    __barcode_eanCommit(snap,res,rk,en);
+}
+function __barcode_eanCommitPending(){
+    var p=__barcode_ean_pending;
+    if(!p) return;
+    __barcode_ean_pending=null;
+    if(__eanTrail){ clearTimeout(__eanTrail); __eanTrail=null; }
+    try{ __barcode_eanCommit(p.snap,p.res,p.rk,p.en); }catch(e){}
+}
+function __barcode_eanCommit(snap,res,rk,en){
+    var keys=Object.keys(snap);
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -475,7 +489,7 @@ function __barcode_eanExtras(){
         }
         if(same&&String(last[rk])===String(res)) return;
     }
-    __barcode_ean_last=now;
+    __barcode_ean_last=Date.now();
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;

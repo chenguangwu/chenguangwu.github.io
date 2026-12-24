@@ -357,9 +357,19 @@ function decodeZ85(str){
 }
 
 var __b85Valid=false;
+var __b85Pending=null;
+function __b85CommitPending(){
+  // 节流排队中的快照在参数/输入变化或新运算前立即落库：记录的是产生它时的输入、变体与输出，绝不重读页面。
+  var p=__b85Pending;
+  if(!p) return;
+  __b85Pending=null;
+  if(__b85Trail){ clearTimeout(__b85Trail); __b85Trail=null; }
+  try{ __base85_encodeCommit(p.snap,p.res,p.rk,p.en,p.dir); }catch(e){}
+}
 function __b85Invalidate(){
-  // 只标记结果失效（禁止复制/下载旧产物）；不清空显示文本，避免与历史回填/弱用例回显冲突。
+  // 只标记结果失效（禁止复制/下载旧产物）；节流中未落库的快照先按原状态落库，不清空显示文本，避免与历史回填/弱用例回显冲突。
   __b85Valid=false;
+  __b85CommitPending();
 }
 function enc(){
   __b85Invalidate();
@@ -434,10 +444,17 @@ document.addEventListener('DOMContentLoaded',function(){
 var __base85_encode_last=0,__base85_encode_skip=false,__b85Dir='',__b85Trail=null;
 // 输入或变体变更：旧结果立即失效并清空，复制不得再取与当前输入/模式不对应的旧产物。
 (function(){
+  function __b85OnEdit(){
+    __b85Invalidate();
+    var o=document.getElementById('output');
+    if(o) o.value='';
+    var n=document.getElementById('b85Notice');
+    if(n) n.textContent='';
+  }
   var __bIn=document.getElementById('input');
-  if(__bIn&&__bIn.addEventListener) __bIn.addEventListener('input',__b85Invalidate);
+  if(__bIn&&__bIn.addEventListener) __bIn.addEventListener('input',__b85OnEdit);
   var __bVar=document.getElementById('variant');
-  if(__bVar&&__bVar.addEventListener) __bVar.addEventListener('change',__b85Invalidate);
+  if(__bVar&&__bVar.addEventListener) __bVar.addEventListener('change',__b85OnEdit);
 })();
 function __base85_encodeSnap(){
     var out={};
@@ -522,9 +539,16 @@ function __base85_encodeExtras(){
     var now=Date.now();
     if(now-__base85_encode_last<1000){
       if(__b85Trail) clearTimeout(__b85Trail);
-      __b85Trail=setTimeout(function(){ __b85Trail=null; try{__base85_encodeExtras();}catch(e){} },1000);
+      // 捕获本次操作自己的输入/变体/输出快照；延时触发时只落库这份快照，不重读页面（防止后续编辑把新输入与旧输出配对）。
+      __b85Pending={snap:snap,res:res,rk:rk,en:en,dir:__b85Dir};
+      __b85Trail=setTimeout(function(){ __b85Trail=null; try{ __b85CommitPending(); }catch(e){} },1000);
       return;
     }
+    __b85CommitPending();
+    __base85_encodeCommit(snap,res,rk,en,__b85Dir);
+}
+function __base85_encodeCommit(snap,res,rk,en,dir){
+    var keys=Object.keys(snap);
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -534,11 +558,11 @@ function __base85_encodeExtras(){
         }
         if(same&&String(last[rk])===String(res)) return;
     }
-    __base85_encode_last=now;
+    __base85_encode_last=Date.now();
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__dir=__b85Dir;
+    rec.__dir=dir;
     rec.__tbScore=__base85_encodeScore(res);
     TBKit.history.record(rec);
     __base85_encodeRender(keys,rk,en);

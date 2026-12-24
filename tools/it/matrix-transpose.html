@@ -281,12 +281,16 @@ function __decCanon(s){
   var m=str.match(/^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/);
   if(!m) return null;
   var sign=m[1]==='-'?-1:1;
-  var intg=(m[2]||'0').replace(/^0+/,'')||'0', frac=(m[3]||'').replace(/0+$/,''), exp=m[4]?parseInt(m[4],10):0;
+  var intRaw=m[2]||'', fracRaw=m[3]||'', exp=m[4]?parseInt(m[4],10):0;
   if(!isFinite(exp)) return null;
-  var digits=(intg+frac).replace(/^0+/,'')||'0';
-  digits=digits.replace(/0+$/,'')||'0';
-  if(digits==='0') sign=1;
-  var e=exp+(intg.length-1);
+  // 指数必须按「原始整数段长度 + 前导零个数」计算：0.1 与 0.01 去前导零后都剩 "1"，
+  // 旧式 exp+(去零后 intg.length-1) 会把二者都算成 10^0 ⇒ 误判相等。正确指数 = exp + intRaw.length - 1 - 前导零点数。
+  var all=intRaw+fracRaw;
+  var lead=(all.match(/^0*/)||[''])[0].length;
+  var digits=all.slice(lead).replace(/0+$/,'');
+  var e=0;
+  if(!digits){ sign=1; digits='0'; e=0; }
+  else e=exp+intRaw.length-1-lead;
   return {sign:sign,digits:digits,exp:e};
 }
 function sameCell(x,y){

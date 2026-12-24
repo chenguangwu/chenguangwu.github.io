@@ -870,8 +870,19 @@ function parseHumanCron() {
       const x = parseInt(m[1] || m[2], 10);
       if (x >= 1 && x <= 59) {
         expr = (x === 1 ? '* ' : '*/' + x + ' ') + '* * * *';
-        // 步长在每小时内重置：60 不能被 x 整除时，相邻两次间隔交替为 x 与 60-x 分钟，并非恒定间隔。
-        const warnM = (60 % x !== 0) ? (en ? ' (resets each hour; gaps alternate ' + x + ' and ' + (60 - x) + ' min)' : '（每小时重置，非恒定间隔，实际间隔交替为 ' + x + ' 与 ' + (60 - x) + ' 分钟）') : '';
+        // 步长在每小时内重置：60 不能被 x 整除时列出实际触发的分钟与相邻间隔（如 */17 → 00、17、34、51 分，间隔 17/17/17/9），不再笼统称“交替 x 与 60-x”。
+        let warnM = '';
+        if (60 % x !== 0) {
+          const offs = [];
+          for (let v = 0; v < 60; v += x) offs.push(v);
+          const gaps = [];
+          for (let i = 1; i < offs.length; i++) gaps.push(offs[i] - offs[i - 1]);
+          gaps.push(60 - offs[offs.length - 1]);
+          const pad2 = (n) => String(n).padStart(2, '0');
+          warnM = en
+            ? ' (resets each hour: fires at minutes ' + offs.map(pad2).join(', ') + '; actual gaps ' + gaps.join('/') + ' min, not a fixed interval)'
+            : '（每小时重置：每小时在 ' + offs.map(pad2).join('、') + ' 分触发，相邻间隔为 ' + gaps.join('/') + ' 分钟，并非恒定间隔）';
+        }
         noteFull = (en ? 'every ' + x + ' minute(s)' : '每 ' + x + ' 分钟') + warnM;
       }
     }

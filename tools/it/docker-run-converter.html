@@ -272,7 +272,7 @@ function parse(cmd){
   var m=cmd.match(/docker\s+run\s+(.*)/s); if(!m) return null;
   var toks;
   try{ toks=shellTokens(m[1]); }catch(e){ return {image:null,errors:['unclosed']}; }
-  var image=null, name='app', ports=[], vols=[], envs=[], restart='no', det=false, command=[], errors=[], unsupported=[], networks=[], links=[];
+  var image=null, name='app', ports=[], vols=[], envs=[], restart='no', det=false, privileged=false, readOnly=false, command=[], errors=[], unsupported=[], networks=[], links=[];
   var VALUE_OPTS={'--name':1,'--publish':1,'-p':1,'--volume':1,'-v':1,'--env':1,'-e':1,'--restart':1,'--network':1,'--net':1,'--link':1,'--workdir':1,'-w':1,'--user':1,'-u':1,'--entrypoint':1};
   var FLAG_OPTS={'-d':1,'--detach':1,'--rm':1,'-i':1,'--interactive':1,'-t':1,'--tty':1,'--privileged':1,'--read-only':1,'-P':1,'--publish-all':1};
   var i=0;
@@ -318,7 +318,11 @@ function parse(cmd){
       mapValue(kind,nextVal(t));
       i++;continue;
     }
-    if(FLAG_OPTS[t]){i++;continue;}
+    // 无值旗标：--privileged / --read-only 有对应 compose 字段，必须落到 privileged/read_only；
+// 其余（-i/-t/-P/--rm 等）不能静默丢弃，列入未转换清单提示手工补充。
+    if(t==='--privileged'){privileged=true;i++;continue;}
+    if(t==='--read-only'){readOnly=true;i++;continue;}
+    if(FLAG_OPTS[t]){unsupported.push(t);i++;continue;}
     if(t.charAt(0)==='-'){
       // 未知选项：其后若紧跟一个非 '-' 词，按其取值一并列入未转换清单，避免把取值误判成镜像/命令。
       var peek=(i+1<toks.length)?toks[i+1]:null;
@@ -328,7 +332,7 @@ function parse(cmd){
     }
     image=t;i++;
   }
-  return {image:image,name:name,ports:ports,vols:vols,envs:envs,restart:restart,det:det,command:command,errors:errors,unsupported:unsupported,networks:networks,links:links};
+  return {image:image,name:name,ports:ports,vols:vols,envs:envs,restart:restart,det:det,privileged:privileged,readOnly:readOnly,command:command,errors:errors,unsupported:unsupported,networks:networks,links:links};
 }
 var d=parse(src);
 var html='<div class="result-title">docker-compose.yml</div>';
@@ -348,6 +352,8 @@ if(d.ports.length)y+='    ports:\n'+d.ports.map(function(p){return '      - "'+p
 if(d.vols.length)y+='    volumes:\n'+d.vols.map(function(p){return '      - '+p;}).join('\n')+'\n';
 if(d.envs.length)y+='    environment:\n'+d.envs.map(function(p){var kv=p.split('=');return '      - '+kv[0]+': '+JSON.stringify(kv.slice(1).join('='));}).join('\n')+'\n';
 if(d.networks.length)y+='    networks:\n'+d.networks.map(function(p){return '      - '+p;}).join('\n')+'\n';
+if(d.privileged)y+='    privileged: true\n';
+if(d.readOnly)y+='    read_only: true\n';
 y+='    restart: '+d.restart+'\n';
 if(d.unsupported&&d.unsupported.length){
   html+='<div style="color:#92400E;font-size:13px;margin-bottom:8px;">⚠ <span data-zh="以下选项未转换为 compose 字段，请手工补充">The following options were not mapped to compose fields; add them manually</span>：<code>'+escH(d.unsupported.join('，'))+'</code></div>';

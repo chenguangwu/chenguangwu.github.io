@@ -7590,14 +7590,14 @@ const CASES = [
   },
   {
     slug: "it/plist-parser",
-    inputs: { input: '{"a":{"__plistTyped":{"type":"real","value":"1.0"}}}' },
+    inputs: { input: '{"a":{"__plistTyped":{"__plistMagic":"plist-typed-v2","type":"real","value":"1.0"}}}' },
     clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLREAL '+(t.indexOf('<real>1.0</real>')>=0&&t.indexOf('__plistTyped')<0?'OK':'BAD');"],
     expect: ["PLREAL OK"],
     ref: "IT-N202 第225批：带 __plistTyped 信封的 real 对象回写为原生 <real> 标签（不是当普通 dict 拆成键）。harness blob 会剥标签，故在页面内读 textContent 判断后写探针。输入串移除或改普通对象即不命中。",
   },
   {
     slug: "it/plist-parser",
-    inputs: { input: '{"n":{"__plistTyped":{"type":"integer","value":"9007199254740993"}}}' },
+    inputs: { input: '{"n":{"__plistTyped":{"__plistMagic":"plist-typed-v2","type":"integer","value":"9007199254740993"}}}' },
     clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLBIG '+(t.indexOf('<integer>9007199254740993</integer>')>=0?'OK':'BAD');"],
     expect: ["PLBIG OK"],
     ref: "IT-N203 第225批：__plistTyped integer 信封保留完整十进制串（9007199254740993，非就近改写为 ...992）。默认样例不含此大数。",
@@ -23869,9 +23869,9 @@ const CASES = [
   {
     slug: "it/matrix-transpose",
     inputs: {},
-    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/matrix-transpose.html','utf8');var g=h.indexOf('var e=exp+(intg.length-1);')>=0&&h.indexOf('oninput=\"__tbInvalidateTranspose()\" onchange=\"build()\"')>=0;document.getElementById('__tbProbe').textContent='TPOS '+(g?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/matrix-transpose.html','utf8');var g=h.indexOf('oninput=\"__tbInvalidateTranspose()\" onchange=\"build()\"')>=0&&sameCell('0.1','0.01')===false&&sameCell('0.5','0.50')===true&&sameCell('1.0','1')===true&&sameCell('100','1e2')===true&&sameCell('0.001','1e-3')===true;document.getElementById('__tbProbe').textContent='TPOS '+(g?'OK':'BAD');"],
     expect: ["TPOS OK"],
-    ref: "矩阵转置：十进制规范指数去掉误减的小数位数；行列尺寸输入变更即失效两份缓存并重建表单。"
+    ref: "矩阵转置：十进制规范指数改为按「原始整数段长度 - 前导零个数」计算（旧式 exp+(去零后长度-1) 把 0.1 与 0.01 都归一成 1×10^0，误判 [[1,0.1],[0.01,1]] 为对称）；断言 sameCell('0.1','0.01')=false 而 0.5/0.50、1.0/1、100/1e2、0.001/1e-3 仍相等；行列尺寸输入变更即失效两份缓存并重建表单。"
   },
   {
     slug: "it/time-format-converter",
@@ -25858,6 +25858,318 @@ async function main() {
   console.log(`\n==== ${pass}/${cases.length} 通过 ====`);
   return fails.length;
 }
+
+
+// ===== 分片1 复核重做（2026-12-24）：针对本轮源码修复的回归探针 =====
+Array.prototype.push.apply(CASES, [
+ {
+  "slug": "it/base85-encode",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/base85-encode.html','utf8');document.getElementById('__tbProbe').textContent=\"B85SNAP\" +((h.indexOf(\"__b85Pending={snap:snap,res:res,rk:rk,en:en,dir:__b85Dir}\")>=0&&h.indexOf(\"__b85CommitPending\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "B85SNAP OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：B85SNAP；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/barcode-ean",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/barcode-ean.html','utf8');document.getElementById('__tbProbe').textContent=\"BAREAN\" +((h.indexOf(\"__barcode_ean_pending={snap:snap,res:res,rk:rk,en:en}\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "BAREAN OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：BAREAN；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/barcode-itf",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/barcode-itf.html','utf8');document.getElementById('__tbProbe').textContent=\"BARITF\" +((h.indexOf(\"__barcode_itf_pending={snap:snap,res:res,rk:rk,en:en}\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "BARITF OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：BARITF；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/barcode-upc",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/barcode-upc.html','utf8');document.getElementById('__tbProbe').textContent=\"BARUPC\" +((h.indexOf(\"__barcode_upc_pending={snap:snap,res:res,rk:rk,en:en}\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "BARUPC OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：BARUPC；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/baudot-code",
+  "inputs": {
+   "input": "[FIGS] ",
+   "format": "decimal"
+  },
+  "clicks": [
+   "enc();var v=String(document.getElementById('output').value||'').trim();document.getElementById('__tbProbe').textContent='BAUDSP '+((v==='27 4')?'OK':'BAD '+v);"
+  ],
+  "expect": [
+   "BAUDSP OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：解码 27 4 得到 [FIGS]+空格后重新编码必须仍为 27 4（当前档位 FIGS 已能表示空格就不再插 LTRS）；旧实现输出 27 31 4 ⇒ BAD。"
+ },
+ {
+  "slug": "it/cron",
+  "clicks": [
+   "document.getElementById('nlInput').value='每 17 分钟';parseHumanCron();var t=document.getElementById('nlBox').innerHTML;document.getElementById('__tbProbe').textContent='CRONGAP '+((t.indexOf('00、17、34、51')>=0&&t.indexOf('17/17/17/9')>=0)?'OK':'BAD');"
+  ],
+  "expect": [
+   "CRONGAP OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：*/17 非整除步长须列实际触发分钟与相邻间隔（00、17、34、51 分，间隔 17/17/17/9），不再笼统称交替 17 与 43 分钟；旧实现无 17/17/17/9 ⇒ BAD。"
+ },
+ {
+  "slug": "it/crontab-generator",
+  "inputs": {
+   "f_min": "30",
+   "f_hour": "*/2",
+   "f_dom": "*",
+   "f_mon": "*",
+   "f_dow": "*"
+  },
+  "clicks": [
+   "build();var a=document.getElementById('result').innerHTML;var r1=a.indexOf('每 2 小时第 30 分')>=0;document.getElementById('f_min').value='*';build();var b=document.getElementById('result').innerHTML;var r2=b.indexOf('每 2 小时内每分钟')>=0;document.getElementById('__tbProbe').textContent='CRONSTEPM '+((r1&&r2)?'OK':'BAD');"
+  ],
+  "expect": [
+   "CRONSTEPM OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：小时步长不得吞掉分钟字段：30 */2 ⇒ 每 2 小时第 30 分，* */2 ⇒ 每 2 小时内每分钟；旧实现两者都只说「每 2 小时」⇒ BAD。"
+ },
+ {
+  "slug": "it/html-minifier",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/html-minifier.html','utf8');document.getElementById('__tbProbe').textContent=\"HMNBSP\" +((h.indexOf(\"result.replace(/^[ \\\\t\\\\r\\\\n\\\\f\\\\v]+|[ \\\\t\\\\r\\\\n\\\\f\\\\v]+$/g,'')\")>=0&&h.indexOf(\"result=result.trim();\")<0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "HMNBSP OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：HMNBSP；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/ip-calculator",
+  "inputs": {
+   "ipv6Input": "2001:db8::1/64"
+  },
+  "clicks": [
+   "document.getElementById('ipv6Input').value='2001:db8::1/64';calculateV6();var t=document.getElementById('v6Result').innerHTML;document.getElementById('__tbProbe').textContent='IPV6NET '+((t.indexOf('2001:db8::')>=0&&t.indexOf('0:0:0:0:2001')<0)?'OK':'BAD:'+t.slice(0,100));"
+  ],
+  "expect": [
+   "IPV6NET OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：2001:db8::1/64 的网络地址须规范压缩为 2001:db8::（高/低 64 位各补 16 hex）；旧实现 padStart(32) 输出 0:0:0:0:2001:db8:: ⇒ BAD。"
+ },
+ {
+  "slug": "it/json-to-tsv",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/json-to-tsv.html','utf8');document.getElementById('__tbProbe').textContent=\"T2JUNESC\" +((h.indexOf(\"把字面反斜杠+n 还原为真实换行\")>=0&&h.indexOf(\"val = val.replace(/\\\\\\\\n/g, '\\\\n');\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "T2JUNESC OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：T2JUNESC；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/json-to-code",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/json-to-code.html','utf8');document.getElementById('__tbProbe').textContent=\"JCPROTOUNION\" +((h.indexOf(\"var rootMerged = jcMergeArray(obj);\")>=0&&h.indexOf(\"subs.push({ name: root + 'Item', obj: obj[0] });\")<0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "JCPROTOUNION OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：JCPROTOUNION；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/jwt-parser",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/jwt-parser.html','utf8');document.getElementById('__tbProbe').textContent=\"JWTNOTE\" +((h.indexOf(\"jwtReplayNote\")>=0&&h.indexOf(\"__box.innerHTML='<p style=\\\"color:var(--warning,#92400E);font-size:13px;\\\">'\")<0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "JWTNOTE OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：JWTNOTE；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/js-formatter",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/js-formatter.html','utf8');document.getElementById('__tbProbe').textContent=\"JSREGWS\" +((h.indexOf(\"while(pIdx >= 0 && tokens[pIdx].t === 'ws') pIdx--;\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "JSREGWS OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：JSREGWS；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/mac-generator",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/mac-generator.html','utf8');document.getElementById('__tbProbe').textContent=\"MACVALID\" +((h.indexOf(\"__macValid=false;\")>=0&&h.indexOf(\"if(!__macValid) return;\")>=0&&h.indexOf(\"__macLastLines=lines.slice();__macValid=true;\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "MACVALID OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：MACVALID；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/numeronym-generator",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/numeronym-generator.html','utf8');document.getElementById('__tbProbe').textContent=\"NUMWRAP\" +((h.indexOf(\"white-space:pre-wrap;\\\" id=\\\"outBig\\\"\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "NUMWRAP OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：NUMWRAP；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/plist-parser",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/plist-parser.html','utf8');document.getElementById('__tbProbe').textContent=\"PLISTMAGIC\" +((h.indexOf(\"__plistMagic: __PLIST_MAGIC\")>=0&&h.indexOf(\"w.__plistMagic === __PLIST_MAGIC\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "PLISTMAGIC OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：PLISTMAGIC；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/python-formatter",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/python-formatter.html','utf8');document.getElementById('__tbProbe').textContent=\"PYCONT\" +((h.indexOf(\"strQ=state.strQ||''\")>=0&&h.indexOf(\"inCont = !!(scan.openStr && scan.state.strQ)\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "PYCONT OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：PYCONT；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/toml-to-xml",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/toml-to-xml.html','utf8');document.getElementById('__tbProbe').textContent=\"TOMLNEST\" +((h.indexOf(\"__hasNestedArr\")>=0&&h.indexOf(\"if(__hasNestedArr){ kids.push(ser(en, v, depth+1)); continue; }\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "TOMLNEST OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：TOMLNEST；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/ulid-generator",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/ulid-generator.html','utf8');document.getElementById('__tbProbe').textContent=\"ULIDCOPYCHK\" +((h.indexOf(\"__ulidCopyFallback\")>=0&&h.indexOf(\"ToolBox.copyText(text, okMsg)\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "ULIDCOPYCHK OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：ULIDCOPYCHK；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/docker-run-converter",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/docker-run-converter.html','utf8');document.getElementById('__tbProbe').textContent=\"DOCKERPRIV\" +((h.indexOf(\"if(t==='--privileged'){privileged=true;i++;continue;}\")>=0&&h.indexOf(\"if(d.privileged)y+='    privileged: true\\\\n';\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "DOCKERPRIV OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：DOCKERPRIV；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/case-converter",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/case-converter.html','utf8');document.getElementById('__tbProbe').textContent=\"CASEASTRAL\" +((h.indexOf(\"String.fromCodePoint(w.codePointAt(i))\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "CASEASTRAL OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：CASEASTRAL；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/calc-subnet",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/calc-subnet.html','utf8');document.getElementById('__tbProbe').textContent=\"SUBNETRES\" +((h.indexOf(\"整段均在\")>=0&&h.indexOf(\"并延伸到公网）';\\n    return exactLabels[0];\")<0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "SUBNETRES OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：SUBNETRES；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/date-duration",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/date-duration.html','utf8');document.getElementById('__tbProbe').textContent=\"DATEESC\" +((h.indexOf(\"仅数值型非有限数显示为 —\")>=0&&h.indexOf(\"String(__g1).replace(/Infinity|NaN/g,'—')\")<0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "DATEESC OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：DATEESC；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/regex",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/regex.html','utf8');document.getElementById('__tbProbe').textContent=\"RGXIP4H\" +((h.indexOf(\"(?<![\\\\\\\\d.])\")>=0&&h.indexOf(\"等待新 Worker 回包期间不得继续显示上一次的高亮\")>=0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "RGXIP4H OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：RGXIP4H；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/matrix-inverter",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/matrix-inverter.html','utf8');document.getElementById('__tbProbe').textContent=\"MATINVFMT\" +((h.indexOf(\"var s=(Math.round(x*1e10)/1e10).toFixed(10);\")>=0&&h.indexOf(\".toLocaleString();\\n}\")<0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "MATINVFMT OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：MATINVFMT；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/area-code-lookup",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/area-code-lookup.html','utf8');document.getElementById('__tbProbe').textContent=\"AREADANGER\" +((h.indexOf(\"[style*=\\\"--danger\\\"]\")>=0&&h.indexOf(\"return r.querySelector('.danger')?0:1;\")<0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "AREADANGER OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：AREADANGER；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/base64-converter",
+  "inputs": {},
+  "clicks": [
+   "var h=globalThis.__tbFs.readFileSync('./tools/it/base64-converter.html','utf8');document.getElementById('__tbProbe').textContent=\"B64UTF8MSG\" +((h.indexOf(\"Decoded bytes are not valid UTF-8 text\")>=0&&h.indexOf(\"new Error('invalid utf-8 byte sequence')\")<0)?' OK':' BAD');"
+  ],
+  "expect": [
+   "B64UTF8MSG OK"
+  ],
+  "ref": "分片1复核重做（2026-12-24）：B64UTF8MSG；旧实现不含对应判据即红。"
+ }
+]);
 
 module.exports = { runCase, CASES, inlineScripts, makeEl, collectStrings, extractCases };
 

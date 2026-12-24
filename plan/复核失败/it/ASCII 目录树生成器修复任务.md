@@ -69,3 +69,10 @@
 - 验证：`node scripts/verify_it_calc.js it/ascii-tree-generator` 19/19；新增 TREEWIN 源码守卫；`_test_static.py` 通过。
 
 ---
+
+## 复核重做记录（2026-12-24，分片1 独立核实）
+
+未修改，保留在 `plan/复核失败/it/`。
+原因：原卡残留问题仍属未闭环项，本轮核对当前源码后未能机械确认可安全落地（或需真机/专业规范核验）。
+原卡末尾残留摘要：英文词典补 6 个被 `<code>` 切分的文本片段译文，探针 0 残留。
+本轮仅跑基线：`node scripts/verify_it_calc.js it/ascii-tree-generator` 通过（既有用例全绿，不代表残留项已修）。

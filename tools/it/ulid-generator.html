@@ -295,13 +295,24 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function __ulidCopy(text, okMsg){
   var failMsg=ulidIsEn()?'Copy failed: clipboard unavailable.':'复制失败：剪贴板不可用。';
   if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(function(){ alert(okMsg); }).catch(function(){ alert(failMsg); });
-  } else if(window.ToolBox&&ToolBox.copyText){
-    ToolBox.copyText(text);
-    if(ToolBox.showToast) ToolBox.showToast(okMsg); else alert(okMsg);
-  } else {
-    alert(failMsg);
+    navigator.clipboard.writeText(text).then(function(){ alert(okMsg); }).catch(function(){ __ulidCopyFallback(text, okMsg, failMsg); });
+    return;
   }
+  __ulidCopyFallback(text, okMsg, failMsg);
+}
+function __ulidCopyFallback(text, okMsg, failMsg){
+  if(window.ToolBox&&ToolBox.copyText){
+    // ToolBox.copyText 自带成功/失败 toast，并返回 Promise<boolean>；必须按真实复制结果反馈，
+    // 不能调用后立刻再弹一次成功 toast（Clipboard API 缺失且 execCommand 返回 false 时它会报失败并回退弹窗，此时仍提示成功即自相矛盾）。
+    try{
+      var r=ToolBox.copyText(text, okMsg);
+      if(r&&typeof r.then==='function'){
+        r.then(function(ok){ if(!ok){ if(ToolBox.showToast){ ToolBox.showToast(failMsg,'error'); } else { alert(failMsg); } } });
+      }
+    }catch(e){ alert(failMsg); }
+    return;
+  }
+  alert(failMsg);
 }
 function copyOneUlid(i){
   if(!lastUlids[i]) return;

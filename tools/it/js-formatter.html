@@ -311,9 +311,13 @@ function tokenizeJs(src){
       let isRegexContext = !last || /[(,=:;&|!?[{+\-*%<>?~^]/.test(last.v) || last.t === 'keyword';
       // 控制语句条件括号闭合后的 `/` 是正则字面量（如 if(true)/a  b/.test(...)），
       // 不是除法；普通调用 foo()/x/ 仍是除法。回溯匹配左括号，看其前是否为控制关键字。
-      if(last && last.v===')' && !isRegexContext){
+      // 右括号与 `/` 之间有空白（如 `if(true) /a  b/.test(x)`）时，最后一个词元是 ws：必须回退到最近的非空白词元再判断。
+      let pIdx = lastIdx;
+      while(pIdx >= 0 && tokens[pIdx].t === 'ws') pIdx--;
+      const lastSig = pIdx >= 0 ? tokens[pIdx] : null;
+      if(lastSig && lastSig.v===')' && !isRegexContext){
         let depth=0, matchOpen=-1;
-        for(let k=lastIdx;k>=0;k--){
+        for(let k=pIdx;k>=0;k--){
           if(tokens[k].v===')') depth++;
           else if(tokens[k].v==='('){ depth--; if(depth===0){ matchOpen=k; break; } }
         }

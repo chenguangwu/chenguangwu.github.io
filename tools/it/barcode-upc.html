@@ -308,6 +308,7 @@ function downloadBarcodePNG(){
 }
 var __upcValid='';
 function invalidateUpc(){
+  try{if(typeof __barcode_upcCommitPending==='function')__barcode_upcCommitPending();}catch(e){}
   __upcValid='';
   document.getElementById('output').innerHTML='';
 }
@@ -369,7 +370,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __barcode_upc_last=0,__barcode_upc_skip=false,__upcTrail=null;
+var __barcode_upc_last=0,__barcode_upc_skip=false,__upcTrail=null,__barcode_upc_pending=null;
 function __barcode_upcSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -452,9 +453,23 @@ function __barcode_upcExtras(){
     var now=Date.now();
     if(now-__barcode_upc_last<1000){
       if(__upcTrail) clearTimeout(__upcTrail);
-      __upcTrail=setTimeout(function(){ __upcTrail=null; try{__barcode_upcExtras();}catch(e){} },1000);
+      // 捕获本次生成自己的输入/输出快照；延时触发只落库该快照，不重读页面（编辑输入清场或切换模式后既不漏记也不错配）。
+      __barcode_upc_pending={snap:snap,res:res,rk:rk,en:en};
+      __upcTrail=setTimeout(function(){ __upcTrail=null; try{ __barcode_upcCommitPending(); }catch(e){} },1000);
       return;
     }
+    __barcode_upcCommitPending();
+    __barcode_upcCommit(snap,res,rk,en);
+}
+function __barcode_upcCommitPending(){
+    var p=__barcode_upc_pending;
+    if(!p) return;
+    __barcode_upc_pending=null;
+    if(__upcTrail){ clearTimeout(__upcTrail); __upcTrail=null; }
+    try{ __barcode_upcCommit(p.snap,p.res,p.rk,p.en); }catch(e){}
+}
+function __barcode_upcCommit(snap,res,rk,en){
+    var keys=Object.keys(snap);
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -464,7 +479,7 @@ function __barcode_upcExtras(){
         }
         if(same&&String(last[rk])===String(res)) return;
     }
-    __barcode_upc_last=now;
+    __barcode_upc_last=Date.now();
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
