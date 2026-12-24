@@ -5074,6 +5074,18 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/js/tools/colorblind-simulator.js','utf8');var ok=h.indexOf('__c4RefreshStatus(); renderWcag();')>=0&&h.indexOf('__c4RefreshStatus')>=0&&h.indexOf('S4.fgInvalid = true')>=0&&h.indexOf('S4.bgInvalid = true')>=0&&h.indexOf('renderWcag(true)')>=0&&h.indexOf('if (!S5.baseHexValid) { return; }')>=0&&h.indexOf('out.style.opacity')>=0&&h.indexOf('.45')>=0&&h.indexOf('fcInvalid')<0;document.getElementById('__tbProbe').textContent='CBSPRO '+(ok?'OK':'BAD');"],
     expect: ["CBSPRO OK"],
     ref: "本卡复核：WCAG 双 HEX 草稿分别维护 fgInvalid/bgInvalid，任一无效都由 __c4RefreshStatus 保留过期提示；前景/背景取色器选到有效色时先清对应 invalid 并刷新状态后再 renderWcag；尺寸变更只 renderWcag(true) 不回写草稿；安全配色 30ms 回调首行复核 baseHexValid，无效基色保持置灰暂停直到成功生成。"
+  }  ,
+  {
+    slug: "design/signature-pad",
+    clicks: ["__spBaseW=0;__spBaseH=0;__spMinX=0;__spMaxX=0;__spMinY=0;__spMaxY=0;__spGrowBase({x:-100,y:-50});var ok1=__spMinX<=-100&&__spMinY<=-50;var wrap=document.getElementById('previewWrap');wrap.style.display='block';strokes.push({color:'#000',width:3,points:[{x:1,y:1},{x:2,y:2}]});undo();var ok2=wrap.style.display==='none'&&strokes.length===0;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/signature-pad.html','utf8');var ok3=h.indexOf('__spMinX=Math.min(__spMinX,pos.x)')>=0&&h.indexOf('__spMinY=Math.min(__spMinY,pos.y)')>=0&&h.indexOf('__spMaxX=Math.max(__spMaxX,pos.x)')>=0&&h.indexOf('__spMaxY=Math.max(__spMaxY,pos.y)')>=0&&(h.match(/__spInvalidatePreview\(\)/g)||[]).length>=5;document.getElementById('__tbProbe').textContent='SPOK '+(ok1&&ok2&&ok3?'OK':'BAD');"],
+    expect: ["SPOK OK"],
+    ref: "本卡两来源复核：__spGrowBase 同时用 Math.min/Math.max 扩展基准四边界（含负坐标），切比例/缩画布时 __spView 等比缩放并居中全部笔画，不再裁剪；startDraw/draw/resize/undo/clear 均调用 __spInvalidatePreview 隐藏旧预览，撤销后会重新导出更新。"
+  },
+  {
+    slug: "design/stripe-pattern",
+    clicks: ["var c=document.getElementById('cssOutput');document.getElementById('stripeType').value='dashed';document.getElementById('dashLen').value='8';document.getElementById('dashGap').value='4';document.getElementById('color1').value='#ff0000';document.getElementById('color2').value='#0000ff';document.getElementById('angle').value='45';document.getElementById('width').value='20';generate();var d=String(c.value||'');var ok1=d.indexOf('mask-image: repeating-linear-gradient(135deg, #000 0 8px, transparent 8px 12px)')>=0&&d.indexOf('repeating-linear-gradient(45deg, #ff0000, #ff0000 20px, #0000ff 20px, #0000ff 40px)')>=0&&String(document.getElementById('preview').style.cssText||'').indexOf('mask-image')>=0;document.getElementById('stripeType').value='multi';document.getElementById('color1').value='#111111';document.getElementById('color2').value='#222222';document.getElementById('color3').value='#333333';document.getElementById('angle').value='30';document.getElementById('width').value='20';generate();var m=String(c.value||'');var want='repeating-linear-gradient(30deg, #111111, #111111 20px, #222222 20px, #222222 40px, #333333 40px, #333333 60px)';var ok2=m.indexOf(want)>=0&&String(document.getElementById('preview').style.cssText||'').indexOf(want)>=0;document.getElementById('__tbProbe').textContent='STRIPE '+((ok1?'DASH OK ':'DASH BAD ')+(ok2?'MULTI OK':'MULTI BAD')+' | '+d+' | '+m);"],
+    expect: ["STRIPE DASH OK MULTI OK"],
+    ref: "本卡复核：虚线型改为 2×宽度双色条纹叠加垂直于条纹方向（angle+90）的重复渐变 mask，dashLen/dashGap 控制真实断续；多色型提供 c1/c2/c3 三个可编辑色标，周期 3×宽度按 c1→c2→c3 顺序衔接，首尾异色无同色相连；预览 cssText 与复制区使用同一 css 字符串。"
   }
 ];
 
