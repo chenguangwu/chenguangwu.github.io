@@ -864,6 +864,13 @@ const CASES = [
     clicks: ["calcPipe();var t=lastResultText;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/construction/pipe-flow.html','utf8');var ok=t.indexOf('（未填，按默认 20°C）')>=0&&src.indexOf('__pipeInvalidate')>=0&&src.indexOf(\"addEventListener('input',__pipeInvalidate)\")>=0;document.getElementById('__tbProbe').textContent='PIPEDEF '+(ok?'OK':'BAD '+t.slice(0,120));"],
     expect: ["PIPEDEF OK"],
     ref: "第571批：空水温旧实现静默按 20°C 且结果不标示；现结果明确「（未填，按默认 20°C）」。同时管径/流速/管长/管材/水温绑定 input/change，修改后旧结果与复制缓存立即失效。默认温度 20 非空，不命中该串。" }
+  ,{
+    slug: "construction/brick-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/construction/brick-calculator.html','utf8');var ok=h.indexOf('includeMortar?mortar:0,includeMortar')>=0&&h.indexOf('showMortar?[bv,mv]:[bv]')>=0&&h.indexOf('砖块体积（未计砂浆）')>=0;document.getElementById('__tbProbe').textContent='BRICKCHART '+(ok?'OK':'BAD');"],
+    expect: ["BRICKCHART OK"],
+    ref: "第45批：关闭砂浆时饼图只画砖块体积并标注“未计砂浆”，不再把 0 砂浆与砖块并列成 100% 砖；旧实现固定画砖/砂浆双扇区 ⇒ BAD。"
+  }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
