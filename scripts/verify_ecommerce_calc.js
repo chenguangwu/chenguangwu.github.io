@@ -445,7 +445,13 @@ const CASES = [
     "inputs": { "v0": "100", "v1": "10", "v2": "-1" },
     "expect": ["0–200%"],
     "ref": "第516批：负比例拒绝并提示 0–200% 范围，不再静默乘负数。"
-  }
+  },
+{
+  "slug": "ecommerce/inventory-1",
+  "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/ecommerce/inventory-1.html','utf8');var ok1=src.indexOf('按示例 30% 估算安全库存')<0&&(src.indexOf('可调示例比例')>=0||src.indexOf('可调示例安全库存比例')>=0)&&src.indexOf('adjustable sample safety-stock ratio (default 30%)')>=0;var dd=JSON.parse(globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8'))['ecommerce/inventory-1'];var ok2=src.indexOf('<li>目标周转补货量测算</li>')<0&&src.indexOf('教学演示：演示再订货点=提前期需求+安全库存。')>=0&&JSON.stringify(dd).indexOf('录入目标周转天数')<0;document.getElementById('__tbProbe').textContent='ECOMDOC '+((ok1?'META_OK ':'META_BAD ')+(ok2?'SCENE_OK':'SCENE_BAD'));"],
+  "expect": ["ECOMDOC META_OK SCENE_OK"],
+  "ref": "库存预警元描述/JSON-LD/desc-en 改为可调示例比例（默认 30%），不再写死按示例 30% 估算；深挖使用场景删除无对应输入的目标周转补货量测算，改为教学演示。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
