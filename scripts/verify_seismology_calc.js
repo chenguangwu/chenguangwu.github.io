@@ -115,6 +115,13 @@ const CASES = [
   { slug: "seismology/generator-drill", inputs: { cnt:"50" }, clicks: ["gen()"], expect: ["生成数量须为"], ref: "第1121批：数量 50 直接报错，不回退默认 5。" },
   { slug: "seismology/generator-drill", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/seismology/generator-drill.html','utf8');var es=h.indexOf('function __generator_drillExtras()');var guard=h.indexOf('if(!__gdValid)',es);var rec=h.indexOf('TBKit.history.record(',es);var bad1=h.indexOf('__gdValid=false;');var good=h.indexOf('__gdValid=true;');document.getElementById('__tbProbe').textContent='GDRILL '+((guard>0&&rec>guard&&bad1>0&&good>0)?'OK':'BAD guard='+guard+' rec='+rec);"], expect: ["GDRILL OK"], ref: "根4：__generator_drillExtras 在 record 之前必须检查 __gdValid 成功态标志；两个无效分支置 false、成功渲染置 true。harness 桩 querySelectorAll 快照恒空、无法驱动真实记录链（同 H213 既定教训），故按源码守卫断言，真机完整状态链由复核方覆盖。" },
   { slug: "seismology/assessor-31", clicks: ["var __h=String(document.getElementById('res').innerHTML);var __bad=/需转移|需安置|安置人口比例|×5|×2/.test(__h);document.getElementById('__tbProbe').textContent='A31 '+(__bad?'BAD':'OK');"], expect: ["A31 OK"], ref: "根4：结果区不得出现行动转移指令或安置人口粗估公式；免责声明中的「不推断…安置人口」不计入违禁词。默认合法输入渲染后复核结果 HTML 无残留。" }
+  ,{
+    "slug": "seismology/assessor-31",
+    "inputs": {"landslide":"20","rockfall":"50","cracks":"0","liquefaction":"0"},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/seismology/assessor-31.html','utf8');var ok=h.indexOf('需转移')<0&&h.indexOf('安置人口比例')<0&&h.indexOf('给出损失等级与应急建议')<0&&h.indexOf('输出震害等级与应急响应建议')<0&&h.indexOf('五级震害等级与应急响应建议')<0&&h.indexOf('毁灭性')<0&&h.indexOf('非应急等级')>=0&&h.indexOf('不推断现场损失或应急响应等级')>=0;document.getElementById('__tbProbe').textContent='SEISDOC '+(ok?'OK':'BAD');"],
+    "expect": ["SEISDOC OK"],
+    "ref": "第27批：演示模型不输出转移指令/安置人口公式/毁灭性等等级；正文、公式框与功能点统一为演示加权指数+相对参考区间（非应急等级），不推断现场损失或响应。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

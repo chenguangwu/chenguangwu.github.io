@@ -603,6 +603,13 @@ const CASES = [
 { slug:"textile/fuliao-lalian-niukou-guige", clicks:["var g=function(a,b,c,d,e){document.getElementById('v0').value=a;document.getElementById('v1').value=b;document.getElementById('v2').value='3';document.getElementById('v3').value=d;document.getElementById('v4').value=e;calc();return String(document.getElementById('res').innerHTML||'');};var t1=g('60','8','3','0','');var t2=g('2','8','3','0','');var t3=g('10','8','3','5','');var ok=t1.indexOf('9 颗')>=0&&t1.indexOf('7.50 cm')>=0&&t2.indexOf('2 颗')>=0&&t2.indexOf('2.00 cm')>=0&&t3.indexOf('两端留边合计必须小于开口长度')>=0&&g('60','8','3','','1').indexOf('不小于 2 的整数')>=0;document.getElementById('__tbProbe').textContent='FLEDGE '+(ok?'OK':'BAD');"], expect:["FLEDGE OK"], ref:"辅料规格：不能整除按目标最大间距向上取整并显示实际均布间距，短开口至少首尾 2 颗，留边越界与少于 2 颗均拦截。" },
 { slug:"textile/fabric-3", clicks:["document.getElementById('vWarpCrimp').value='10';document.getElementById('vWeftCrimp').value='5';calc();var t1=String(document.getElementById('res').innerHTML||'');document.getElementById('vWarpCrimp').value='60';calc();var t2=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='F3CRIMP '+((t1.indexOf('129')>=0&&t2.indexOf('0–50%')>=0)?'OK':'BAD');"], expect:["F3CRIMP OK"], ref:"面料质量评估：经纬织缩率可分别输入并按明确公式参与理论克重，洗后缩水率仍只作经验评分；织缩越界拦截。" },
 { slug:"textile/cutting-1", clicks:["document.getElementById('targetRate').value='75';calc();var t1=String(document.getElementById('res').innerHTML||'');var l1=lastResult;document.getElementById('targetRate').value='150';calc();var t2=String(document.getElementById('res').innerHTML||'');document.getElementById('targetRate').value='';calc();var t3=String(document.getElementById('res').innerHTML||'');var ok=t1.indexOf('当前差值')>=0&&t1.indexOf('+5.0 个百分点')>=0&&l1.indexOf('目标利用率 = 75.0%')>=0&&t2.indexOf('目标利用率须为 0–100%')>=0&&t3.indexOf('目标利用率 <strong>')<0&&t3.indexOf('利用率参考')>=0;document.getElementById('res').innerHTML='<p>CUTTGT '+(ok?'OK':'BAD')+'</p>';"], expect:["CUTTGT OK"], ref:"裁剪利用率：可配置目标利用率只作数值差值比较，留空不作比较，越界目标拦截；保留参考区间不作合格判定。" }
+  ,{
+    "slug": "textile/hardness-5",
+    "inputs": {"weight":"45","temp":"140","pressure":"30","durtime":"15"},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/textile/hardness-5.html','utf8');var ok=h.indexOf('不构成升温指令')>=0&&h.indexOf('建议升温至')<0&&h.indexOf('不构成黏合效果、工艺或手感结论')>=0&&h.indexOf('手感硬度仅由克重×固定系数估算，非实测手感')>=0&&h.indexOf('分段经验规则在窗口边界可能存在评分跳变')>=0&&h.indexOf('经验参考分档（非黏合质量判定）')>=0;document.getElementById('__tbProbe').textContent='H5BOUND '+(ok?'OK':'BAD');"],
+    "expect": ["H5BOUND OK"],
+    "ref": "第27批：按产品缩减口径，工艺窗口仅作参数比较、不输出升温/调压等操作指令；页面显式披露分段经验规则边界跳变、手感为克重估算非实测，且不构成黏合质量判定。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);
