@@ -1939,6 +1939,13 @@ const CASES = [
 { slug:"food/meal-planner", clicks:["loadSample();document.getElementById('__tbProbe').textContent='MP '+document.getElementById('shopList').textContent;"], expect:["番茄 — 4 个","鸡蛋 — 4 个","面条 — 200 g","燕麦 — 50 g","香蕉 — 1 根"], ref:"示例：番茄鸡蛋面 2 份 ⇒ 番茄 2×2=4 个、鸡蛋 4 个、面条 100×2=200 g；其余各 1 份。" },
 // 周餐计划：同名不同单位不合并，同单位继续累加
 { slug:"food/meal-planner", clicks:["loadSample();state.entries.push({day:2,meal:'晚餐',dish:'加餐',servings:1,ings:[{name:'番茄',amount:200,unit:'g'},{name:'鸡蛋',amount:1,unit:'个'}]});renderAll();document.getElementById('__tbProbe').textContent='MPU '+document.getElementById('shopList').textContent;"], expect:["番茄 — 4 个","番茄 — 200 g","鸡蛋 — 5 个"], ref:"同名食材番茄在个/g两种单位下分列不合并；鸡蛋同为个则 4+1=5 个。" },
+  {
+    slug: "food/food-calorie-counter",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');var d=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/food/food-calorie-counter.json','utf8');var q='未标明克重的食物怎么算？';var dt='<dt>'+q+'</dt><dd>标有「份量未标明」的条目按页面预设一份估算';var ok=h.indexOf(dt)>=0&&h.indexOf('\"name\": \"'+q+'\"')>=0&&d.indexOf(q)>=0&&d.indexOf('How are foods without a stated gram weight calculated?')>=0;document.getElementById('__tbProbe').textContent='FCWEIGHT '+(ok?'OK':'BAD');"],
+    expect: ["FCWEIGHT OK"],
+    ref: "本卡二次复核：可见 FAQ 与 FAQPage JSON-LD 同时补上「份量未标明按预设一份估算、未按克重换算、精确记录用自填条目」说明，并同步英文词典键；旧页仅在列表提示中写明，FAQ 缺该限制。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);

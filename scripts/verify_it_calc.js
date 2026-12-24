@@ -24223,7 +24223,13 @@ const CASES = [
     clicks: ["document.getElementById('rows').value='';calculate();var ok=document.getElementById('inputArea').innerHTML===''&&document.getElementById('output').innerHTML.indexOf('行数和列数必须是 1–6 的整数')>=0;document.getElementById('__tbProbe').textContent='TRMXBLANK '+(ok?'OK':'BAD '+document.getElementById('inputArea').textContent.slice(0,50));"],
     expect: ["TRMXBLANK OK"],
     ref: "清空行数 rows 后 calculate() 的维度校验分支只替换 #output 错误提示，inputArea 仍显示上一次矩阵 A 预览；现校验失败时同步清空 inputArea 与已构建维度标记。默认态不含 TRMXBLANK 串 ⇒ 强判别。"
-  }
+  },
+  {
+    slug: "it/number-base-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/number-base-converter.html','utf8');var ok=h.indexOf(\"hasOwnProperty.call(pv,'batchInput')\")>=0&&h.indexOf(\"hasOwnProperty.call(pv,'batchFrom')\")>=0&&h.indexOf(\"hasOwnProperty.call(pv,'batchTo')\")>=0&&h.indexOf('invalidateBatchResult(); convertFromInput(); var bi=document.getElementById')>=0&&h.indexOf('if(bi&&bi.value.trim()) doBatchConvert();')>=0;document.getElementById('__tbProbe').textContent='NBPBAT '+(ok?'OK':'BAD');"],
+    expect: ["NBPBAT OK"],
+    ref: "二次复核：先做旧批量再点「自定义进制批量」预设，回调须清旧输出并按新 batchInput/batchFrom/batchTo 重算，10→36 进制为 A、100→2S；旧实现只调单值 convertFromInput，导出会把新输入与旧输出错配。"
+  },
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(

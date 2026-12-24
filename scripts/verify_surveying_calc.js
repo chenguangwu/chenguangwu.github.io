@@ -178,7 +178,7 @@ const CASES = [
     ref: "负线长旧版算出小于点缓冲的负面积；现拒绝负长度。"
   },
   { slug: "surveying/analysis-17", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/analysis-17.html','utf8');var ok=h.indexOf('单条直线段')>=0&&h.indexOf('求并集')>=0&&h.indexOf('2.03 倍')>=0&&h.indexOf('半径加倍面积约增至四倍')<0;document.getElementById('__tbProbe').textContent='AN17ASSUMP '+(ok?'OK':'BAD');"], expect: ["AN17ASSUMP OK"], ref: "第14批：线缓冲公式须注明仅适用单条直线段、两端圆头；弯折/自相交/重叠要素须实际几何求并集；半径四倍关系限定为点缓冲，线缓冲含线性项（L=100, r=1→203.14，r=2→412.57，约 2.03 倍），不再笼统称加倍即四倍。" },
-  { slug: "surveying/analysis-17", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/analysis-17.html','utf8');var ok=h.indexOf('fmt(L,0)')<0&&h.indexOf('fmt(r,0)')<0&&h.indexOf('fmt(L,2)')>=0&&h.indexOf('fmt(r,2)')>=0;document.getElementById('__tbProbe').textContent='AN17PREC '+(ok?'OK':'BAD');"], expect: ["AN17PREC OK"], ref: "本卡：结果说明中的线长/半径保留两位小数，不再按零位取整把 0.4 m 显示成 0 m；退化点缓冲说明仅在 L===0 时出现，非零线长不挂退化表述。" },
+  { slug: "surveying/analysis-17", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/analysis-17.html','utf8');var ok=h.indexOf('fmt(L,0)')<0&&h.indexOf('fmt(r,0)')<0&&h.indexOf('function __anFmtLen')>=0&&h.indexOf('__anFmtLen(L)')>=0&&h.indexOf('__anFmtLen(r)')>=0;document.getElementById('__tbProbe').textContent='AN17PREC '+(ok?'OK':'BAD');"], expect: ["AN17PREC OK"], ref: "本卡：结果说明中的线长/半径保留两位小数，不再按零位取整把 0.4 m 显示成 0 m；退化点缓冲说明仅在 L===0 时出现，非零线长不挂退化表述。" },
   {
     slug: "surveying/end-area-volume",
     inputs: { A1: "10", A2: "10", L: "50", Am: "10" },
@@ -1648,7 +1648,20 @@ const CASES = [
   expect: ["EVNOCONV OK"],
   ref: "第846批复核：两端平均等于中截面只能保证两法代数相等，不能反推断面面积沿路线处处线性变化；修正公式框/FAQ/引据表/动态提示的错误等价表述。"
 }
-
+,
+  {
+    slug: "surveying/analysis-17",
+    inputs: { r: "0.001", L: "0.001" },
+    expect: ["线长 0.00100 m，半径 0.00100 m"],
+    ref: "本卡二次复核：亚米小半径 0.001 m 结果说明不再按两位小数显示为 0.00 m，保留足够有效位。默认 r=30/L=100 不命中。"
+  },
+  {
+    slug: "surveying/analysis-17",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/analysis-17.html','utf8');var ok=h.indexOf('function __anFmtLen')>=0&&h.indexOf('__anFmtLen(L)')>=0&&h.indexOf('__anFmtLen(r)')>=0&&h.indexOf('r<0.1')>=0&&h.indexOf('__anFmtLen(r)')>=0;document.getElementById('__tbProbe').textContent='AN17SMALL '+(ok?'OK':'BAD');"],
+    expect: ["AN17SMALL OK"],
+    ref: "本卡二次复核：结果说明、曲线标题与明细表统一用 __anFmtLen 保留小数量级有效位；辅助曲线半径 <0.1 m 时按实际半径量级增加小数位，避免 0.0005–0.0015 m 采样标签全成 0.00。"
+  },
 ];
 
 async function main() {
