@@ -5062,6 +5062,18 @@ const CASES = [
     clicks: ["baseHex='#000000';currentScheme='monochromatic';var mono=generatePalette('monochromatic');baseHex='#010101';var mono2=generatePalette('monochromatic');var base=mono2.filter(function(c){return c.name==='主色';})[0];var ok1=!!base&&base.hex==='#010101'&&mono2.length>=2;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/color-palette.html','utf8');var gate=h.indexOf('if (!hexToRgb(baseHex) || paletteStale)')>=0&&h.indexOf('if(paletteStale){ showToast')>=0&&h.indexOf('b.disabled = true;')>=0&&h.indexOf('const effL = s === 0 && (l === 0 || l === 100) ? 50 : l;')>=0&&h.indexOf('if (s === 0) return;')>=0;var ok=ok1&&gate;document.getElementById('__tbProbe').textContent='COLGEN '+(ok?'OK':'BAD');"],
     expect: ["COLGEN OK"],
     ref: "本卡三来源复核：单色方案主色保留原始 rgb（#010101 不再经 HSL 往返压成 #000000），按亮度向黑/白插值并去重命名；无彩色（含纯黑/纯白）调色相取 50% 饱和度/亮度且 syncHueSlider 不回写色相；HEX 无效/过期时禁用色块、切换方案不重建、copyValue 按 stale 拦截。"
+  },
+  {
+    slug: "design/initials-avatar",
+    clicks: ["document.getElementById('bgStyle').value='gradient';document.getElementById('textColor').value='#767676';document.getElementById('bg1').value='#000000';document.getElementById('bg2').value='#ffffff';generate();var ci=String(document.getElementById('contrastInfo').innerHTML||'');var ok1=ci.indexOf('低于 4.5:1')>=0&&ci.indexOf('按渐变全段最不利位置估算')>=0&&ci.indexOf('达到 WCAG AA')<0;document.getElementById('size').value='';document.getElementById('radius').value='';document.getElementById('fontSize').value='';generate();var hint=String(document.getElementById('iaHint').textContent||'');var pv=document.getElementById('preview');var ok2=!!pv&&String(pv.innerHTML||'')===''&&hint.indexOf('请填写大小')>=0&&document.getElementById('iaDownload').disabled===true;document.getElementById('size').value='100';document.getElementById('radius').value='50';document.getElementById('fontSize').value='40';generate();var pv2=document.getElementById('preview');var ok3=!!pv2&&String(pv2.innerHTML||'').length>0&&String(document.getElementById('iaHint').textContent||'')===''&&!document.getElementById('iaDownload').disabled;document.getElementById('__tbProbe').textContent='IAOK '+(ok1&&ok2&&ok3?'OK':'BAD');"],
+    expect: ["IAOK OK"],
+    ref: "本卡两来源复核：渐变对比度用 worstGradientContrast 在 21 个插值点取最不利值（#767676 文字 + 黑白渐变两端均 >4.5:1 但中点附近失败，提示低于 4.5:1 并注明按全段最不利位置）；大小/圆角/字号全空时保留 #preview 容器，仅独立提示并清空旧图、禁用下载，重新填入后可恢复生成与下载。"
+  },
+  {
+    slug: "design/colorblind-simulator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/js/tools/colorblind-simulator.js','utf8');var ok=h.indexOf('__c4RefreshStatus(); renderWcag();')>=0&&h.indexOf('__c4RefreshStatus')>=0&&h.indexOf('S4.fgInvalid = true')>=0&&h.indexOf('S4.bgInvalid = true')>=0&&h.indexOf('renderWcag(true)')>=0&&h.indexOf('if (!S5.baseHexValid) { return; }')>=0&&h.indexOf('out.style.opacity')>=0&&h.indexOf('.45')>=0&&h.indexOf('fcInvalid')<0;document.getElementById('__tbProbe').textContent='CBSPRO '+(ok?'OK':'BAD');"],
+    expect: ["CBSPRO OK"],
+    ref: "本卡复核：WCAG 双 HEX 草稿分别维护 fgInvalid/bgInvalid，任一无效都由 __c4RefreshStatus 保留过期提示；前景/背景取色器选到有效色时先清对应 invalid 并刷新状态后再 renderWcag；尺寸变更只 renderWcag(true) 不回写草稿；安全配色 30ms 回调首行复核 baseHexValid，无效基色保持置灰暂停直到成功生成。"
   }
 ];
 

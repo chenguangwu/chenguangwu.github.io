@@ -77,3 +77,8 @@
 - 已核对源码位置：`tools/design/colorblind-simulator.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：未做浏览器事件实测；取色器变更后需统一刷新状态。
+
+## 主Agent复核修正（2026-12-25）
+- 来源卡：核对 `js/tools/colorblind-simulator.js` 确认四项事件顺序修复均在位：① `S4.fgInvalid/bgInvalid` 分侧维护并由 `__c4RefreshStatus()` 组合判定，前景或背景取色器（`c4Fg`/`c4Bg`）更新合法色后先清对应 invalid 并刷新状态，再重绘；② `c4Size` 变更只调用 `renderWcag(true)` 不回写 HEX 草稿；③ `renderSafe()` 的 30ms 回调首行复核 `if (!S5.baseHexValid) { return; }`；④ 无效基色时输出区置灰暂停，只有成功生成才恢复。
+- 静态复核未发现仍需改动项；本卡未修改源码。
+- 回归：`verify_design_calc.js` 新增 CBSPRO 静态守卫核对上述关键路径与不再残留旧 `fcInvalid` 字段；相关 11 例合计通过。未做真实浏览器事件时序复测，已在卡内如实注明。
