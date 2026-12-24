@@ -36,3 +36,8 @@
 - 未映射选项只列入手工补充警告，未生成等价 compose 字段；其余 docker run 变体（多镜像、healthcheck、cap-add 等）待真机复核。
 
 ---
+
+## 本次静态复核失败
+
+- 卡片承诺未映射选项列入手工补充警告。`tools/it/docker-run-converter.html:261,299-305` 将 `--privileged` 等已知无值选项直接跳过；输入 `docker run --privileged nginx` 时，`:328-337` 既不生成 `privileged` 字段，也不把该选项加入未转换警告，导致权限设置静默丢失。
+- 仅依据源码静态推导，未运行项目代码或容器。
