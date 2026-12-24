@@ -86,3 +86,9 @@
 
 - 第 33 批承诺未完成六项时阻止当前评估明细导出。`tools/clinical-nursing/assessor-rater-risk.html:254-268,292` 在某项改回“未评估”时，`__morseMark` 虽删除该项确认标记，附加的输入或变更监听又将标记设为真；`calc()` 清除汇总但不清除上次 `__MORSE_ROWS`。`:526-535` 导出只检查确认标记，因此完成六项后将一项改回未评估仍可能导出上一份六项明细，且总分为空。
 - 静态事件路径推导，未运行项目代码或浏览器；临床记录流程需专业核验。
+
+## 复核重做记录（2026-12-24，分片1 独立核实）
+
+根因：某项改回「未评估」时输入/变更监听无条件 `__morseTouched[id]=true`，且 `calc()` 未清 `__MORSE_ROWS`，残留确认标记让明细导出上一份六项记录。
+修复：`tools/clinical-nursing/assessor-rater-risk.html` 监听改为 `el.value===''` 时 `delete __morseTouched[id]`，`calc()` 未评估分支置 `window.__MORSE_ROWS=null`。
+验证：verify clinical-nursing 354/354 通过；新增 MORSETOUCH 守卫。未覆盖：临床记录流程真机核验。

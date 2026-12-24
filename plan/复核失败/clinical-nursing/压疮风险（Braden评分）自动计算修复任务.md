@@ -101,3 +101,9 @@
 
 - 第 749 批承诺旧记录缺 `__tbGrade` 时从历史文本提取风险档名。`tools/clinical-nursing/calc-rater-risk.html:490-498` 的正则虽列出英文档名，却只接受中文前缀“风险等级”；`:316-317` 的英文结果使用 `Risk level`。因此无结构化等级的旧英文记录在 `:504-508` 会显示“未知”，未提取其实际档名。静态推导，未运行页面；临床结论须专业核验。
 - 同一批声明 `assessor-rater-risk` 同类旧记录兜底已核验；`tools/clinical-nursing/assessor-rater-risk.html:285,445-453,459-465` 同样仅识别中文前缀，旧英文 `Risk level` 记录缺 `__tbVerdict` 时评价显示“未知”。静态推导，未运行页面。
+
+## 复核重做记录（2026-12-24，分片1 独立核实）
+
+未修改，保留在 `plan/复核失败/clinical-nursing/`。
+原因：原卡最新静态复核失败项本轮未修（含英文记录/重算相关），留待专项。
+本轮仅跑基线：`node scripts/verify_clinical-nursing_calc.js` 354/354 通过（既有用例，不代表本卡残留项已修）。
