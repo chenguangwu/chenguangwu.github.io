@@ -67,3 +67,8 @@
 - 已核对源码位置：`tools/design/material-color.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：方案未落地。
+
+## 主Agent复核修正（2026-12-25）
+- 来源卡 1（键盘与动态文案）：详情色阶已是原生 button，详情打开聚焦关闭按钮、关闭回焦触发项、Tab 圈闭与 Escape 关闭均已实现；复制失败回退框实现并纳入模态焦点圈闭，英文态探针 `design/material-color` 残留 0 页；既有 MATKB/MATGEN 分别覆盖关闭态隐藏、回退框清理与迟到复制代次。
+- 来源卡 2（色阶数据）：对照 Material Design 2014 官方色板核对，Amber 400/500/600 已为 `#ffca28` / `#ffc107` / `#ffb300`，Orange 逐阶单调、旧错误色 `#92400E` 已不存在。
+- 回归：`verify_design_calc.js` 新增 MATPAL 静态守卫，核对 Amber 400/500/600 顺序及旧错误色消失；相关 5 页块合计 28/28 通过。

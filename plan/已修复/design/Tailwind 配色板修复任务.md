@@ -32,3 +32,7 @@
 - 已核对源码位置：`tools/design/tailwind-colors.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：方案未落地。
+
+## 主Agent复核修正（2026-12-25）
+- 逐项核对源码：`tools/design/tailwind-colors.html` 色块渲染已用原生 `<button type="button" class="shade" aria-haspopup="dialog" aria-label=…>`；`showDetail()` 记录触发色块并把焦点移入关闭按钮，`closeDetail()` 关闭后把焦点还给触发项，文档 `keydown` 处理 Escape 关闭与 Tab 首尾圈闭，`.shade:focus-visible` 提供可见焦点；既有 TW_A11Y 断言 242/242 原生按钮且带 aria-label，TWTRAP 断言关闭态为 visibility:hidden。
+- 回归：`verify_design_calc.js` 新增 TWKEY 静态守卫（触发项记录/回焦、Escape 分支、focus-visible、aria-haspopup）；相关 5 页块合计 28/28 通过。

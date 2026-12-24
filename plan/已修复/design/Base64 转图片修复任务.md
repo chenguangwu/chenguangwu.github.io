@@ -26,3 +26,7 @@
 - 已核对源码位置：`tools/design/base64-to-image.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：未模拟剪贴板权限；回退前需比对版本与当前有效输入。
+
+## 主Agent复核修正（2026-12-25）
+- 逐项核对源码：`tools/design/base64-to-image.html` 的 `copyResult()` 已捕获发起时文本，异步剪贴板拒绝后进入 `__b64FallbackCopy(text)`；回退开头已有 `if(!__b64CurrentOK()||lastURL!==text)` 守卫，凡输入已修改/清空、结果已清除或重新转换导致版本变化，均提示「结果已更新，请重新转换后再复制」并返回，不再恢复或复制过期 Data URL。
+- 回归：`verify_design_calc.js` 新增 B64LATE 静态守卫，锚定该过期守卫与提示语；该页 7/7 用例通过。限制：本次仍为静态时序核对，未模拟真实剪贴板权限拒绝；成功/失败剪贴板 Promise 时序建议真机补测。

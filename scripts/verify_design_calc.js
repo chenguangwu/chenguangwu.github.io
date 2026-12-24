@@ -4894,6 +4894,30 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/design/card-generator.json','utf8');var bad=h.indexOf('shadow, padding, and palette and generate CSS')>=0?1:0;var ok=bad===0&&h.indexOf('color pickers for background, border, and shadow colors')>=0;document.getElementById('__tbProbe').textContent='CARDGEN '+((ok)?'OK':'BAD bad='+bad);"],
     expect: ["CARDGEN OK"],
     ref: "本卡静态复核：第三层英文词典不得把配色仍写成数字输入框调整，须与页面一致说明圆角/阴影/内边距/边框宽用数字输入、背景/边框/阴影色用颜色选择器。"
+  },
+  {
+    slug: "design/base64-to-image",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/base64-to-image.html','utf8');var i=h.indexOf('function __b64FallbackCopy');var seg=h.slice(i,h.indexOf('function copyResult',i));var ok=seg.indexOf('if(!__b64CurrentOK()||lastURL!==text)')>=0&&seg.indexOf('结果已更新，请重新转换后再复制')>=0;document.getElementById('__tbProbe').textContent='B64LATE '+(ok?'OK':'BAD');"],
+    expect: ["B64LATE OK"],
+    ref: "本卡时序核对：异步剪贴板拒绝回退前必须复核 __b64CurrentOK() 与 lastURL===发起时文本；等待期间输入修改/清空或重新转换后不得把旧 Data URL 写回输出框，并提示结果已更新需重新转换。"
+  },
+  {
+    slug: "design/iso-noise-reference",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/iso-noise-reference.html','utf8');var i=h.indexOf('function __iso_noise_referenceExtras');var seg=h.slice(i,h.indexOf('function __iso_noise_referenceExport',i));var throttle=seg.indexOf('__iso_noise_reference_last<')>=0||seg.indexOf('now-__iso_noise_reference_last')>=0;var ok=!throttle&&seg.indexOf('String(last[keys[i]])!==String(snap[keys[i]])')>=0;document.getElementById('__tbProbe').textContent='ISOEXTR '+(ok?'OK':'BAD');"],
+    expect: ["ISOEXTR OK"],
+    ref: "本卡静态复核：共享历史 __iso_noise_referenceExtras 不得在快照比较前用一秒时间窗丢弃记录（短时切换不同 ISO/传感器也要保存）；应按完整参数快照去重后记录最新状态。"
+  },
+  {
+    slug: "design/tailwind-colors",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/tailwind-colors.html','utf8');var ok=h.indexOf('var __detailTrigger=null;')>=0&&h.indexOf('document.documentElement.contains(t)')>=0&&h.indexOf('Escape')>=0&&h.indexOf('focus-visible')>=0&&h.indexOf('aria-haspopup')>=0;document.getElementById('__tbProbe').textContent='TWKEY '+(ok?'OK':'BAD');"],
+    expect: ["TWKEY OK"],
+    ref: "本卡静态复核：色块须为原生 button（既有 TW_A11Y 242/242）、详情 Escape 关闭并把焦点还给触发色块、Tab 圈闭与可见焦点样式在位；关闭态 visibility:hidden 由 TWTRAP 覆盖。"
+  },
+  {
+    slug: "design/material-color",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/material-color.html','utf8');var a=h.indexOf('Amber:');var seg=h.slice(a,a+140);var ok=seg.indexOf('ffca28')>=0&&seg.indexOf('ffc107')>=0&&seg.indexOf('ffb300')>=0&&seg.indexOf('ffca28')<seg.indexOf('ffc107')&&seg.indexOf('ffc107')<seg.indexOf('ffb300')&&h.indexOf('92400E')<0;document.getElementById('__tbProbe').textContent='MATPAL '+(ok?'OK':'BAD');"],
+    expect: ["MATPAL OK"],
+    ref: "本卡静态复核：Material 官方色板 Amber 400/500/600 须为 #ffca28/#ffc107/#ffb300、Orange 逐阶单调（不再出现 500 #92400E 倒序跳变）；键盘/焦点与复制回退由既有 MATKB/MATGEN 覆盖。"
   }
 ];
 

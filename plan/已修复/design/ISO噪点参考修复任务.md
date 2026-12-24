@@ -58,3 +58,7 @@
 - 已核对源码位置：`tools/design/iso-noise-reference.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：未运行浏览器；共享历史需按完整快照去重或防抖存最新。
+
+## 主Agent复核修正（2026-12-25）
+- 逐项核对源码：`tools/design/iso-noise-reference.html` 的 `__iso_noise_referenceExtras()` 已移除比较前的 1 秒时间窗早退，仅在 `String(last[keys[i]])!==String(snap[keys[i]])` 检出参数快照变化时才重写 `__iso_noise_reference_last`；`__iso_noise_reference_last=now` 仅作状态记录，1 秒内切换不同 ISO/传感器/光照也能保存最新共享历史。
+- 回归：`verify_design_calc.js` 新增 ISOEXTR 静态守卫（段内不得出现时间窗比较，且必须含逐键快照比较）；该页 5/5 用例通过，既有 ISONO0/ISOHIST 继续覆盖回放与空态。
