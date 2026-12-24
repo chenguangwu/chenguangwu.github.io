@@ -231,7 +231,7 @@ const CASES = [
 {
   "slug": "textile/dyeing-time",
   "clicks": [
-    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dyeing-time.html','utf8');var seg=h.slice(h.indexOf('function calcTime()'),h.indexOf('function calcMultiStage'));var ok=seg.indexOf('var hasStages=st.stages.length>0')>=0&&seg.indexOf('if(!hasStages){')>=0&&seg.indexOf('target=getNum')>=0&&seg.indexOf('if(!hasStages&&tempDiff<0)')>=0;document.getElementById('__tbProbe').textContent='DT-C '+(ok?'OK':'BAD');"
+    "var h=__tbFs.readFileSync(process.cwd()+'/tools/textile/dyeing-time.html','utf8');var seg=h.slice(h.indexOf('function calcTime()'),h.indexOf('function calcMultiStage'));var ok=seg.indexOf('stageRowCount')>=0&&seg.indexOf('hasStages=stageRowCount>0')>=0&&seg.indexOf('if(!hasStages){')>=0&&seg.indexOf('target=getNum')>=0&&seg.indexOf('if(!hasStages&&tempDiff<0)')>=0;document.getElementById('__tbProbe').textContent='DT-C '+(ok?'OK':'BAD');"
   ],
   "expect": ["DT-C OK"],
   "ref": "多段模式源码守卫：存在工艺段时不再强制校验单段目标温度/保温时间，也不套用单段温差下限；旧实现多段模式仍被单段缺项与降温校验阻断。"
