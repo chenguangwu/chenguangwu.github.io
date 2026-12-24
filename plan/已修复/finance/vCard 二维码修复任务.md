@@ -31,3 +31,9 @@
 **verify**：`node scripts/verify_finance_calc.js` 973/973，基线未下降。
 
 ---
+
+## 本次复核记录（分片2，2026-12-24）
+
+- **核查结论**：工程项在位/已闭环，未改源码。
+- **核查依据**：`tools/finance/vcard-qr.html` 校验 / 状态拦截 / 导出边界标记在位；定向 `node scripts/verify_finance_calc.js vcard-qr` 5/5 全绿；finance 全量基线 1009/1009 未下降。
+- **未覆盖/留限**：vCard 3.0 长行（>75 字节）规范折叠（continuation line）未实现；UTF-8 与长行在多种本地联系人导入器、扫码解码下的兼容性未做真机/外部规范实测。
