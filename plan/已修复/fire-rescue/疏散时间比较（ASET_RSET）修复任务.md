@@ -30,3 +30,10 @@
 2026-12-09 修复侧进展明确称深度解析算例统一改为参考区间，并说明不代表工程合规、须由专业人员确认。当前 `tools/fire-rescue/time-evacuation.html:413` 的算例对 ASET/RSET = 1.43 仍直接写“安全（达标）”，建议保持现有疏散条件；内容源 `i18n/tools/content_deepdive.json:54797-54798` 也保留相同结论。这与主结果 `tools/fire-rescue/time-evacuation.html:187-188` 的参考区间及须专业评估措辞不一致。
 
 以上仅为静态文本和源码复核，未运行页面；疏散模型与工程准则需消防专业人员核验。
+
+## 分片5复核重做（2026-12-24，已修复）
+
+- **根因**：深度解析算例（factor 1.43）仍写「判为『安全（达标）』，建议保持现有疏散条件」，与主结果 :187-188 的参考区间/不代表工程合规口径冲突；源 `content_deepdive.json:54878` 与 en 词典保留同一结论。
+- **修复位置**：`content_deepdive.json` 算例 body、`en/fire-rescue/time-evacuation.json` 译文及 HTML :413 同步改为「处于可接受参考区间（≥1.2）；仅桌面参考、不代表工程合规，是否达标须专业人员确认，不宜宣称安全达标」。
+- **验证**：`node scripts/verify_fire-rescue_calc.js` 76/76；build 后 grep 确认旧「安全（达标）」串 0 残留。
+- **未覆盖**：疏散模型与工程准则须消防专业人员核验。
