@@ -417,6 +417,30 @@ const CASES = [
   "expect": ["35平均含水量 (AU) · 干燥", "环境湿度 0%，已做校正"],
   "ref": "环境湿度 0% 合法：四个部位均 50 AU，湿度校正 (0−50)/10×3 = −15 ⇒ 各部位 35、平均 35（干燥）。旧 `||50` 会按 50% 得 50，两锚均不命中。"
 }
+  ,{
+    "slug": "cosmetic-derm/corneometer",
+    "inputs": {"forehead":"-5","cheek":"50","nose":"50","hand":"50","humidity":"50","product":"0"},
+    "expect": ["读数须为 0–200 AU"],
+    "ref": "第30批：负数读数应被拒绝并提示演示输入范围，不参与计算。"
+  }
+  ,{
+    "slug": "cosmetic-derm/corneometer",
+    "inputs": {"forehead":"201","cheek":"50","nose":"50","hand":"50","humidity":"50","product":"0"},
+    "expect": ["读数须为 0–200 AU"],
+    "ref": "第30批：超演示范围读数应被拒绝，不参与计算。"
+  }
+  ,{
+    "slug": "cosmetic-derm/corneometer",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cosmetic-derm/corneometer.html','utf8');var ok=h.indexOf('function __corFail(msg){')>=0&&h.indexOf('rb.innerHTML=')>=0&&h.indexOf('avg=Math.max(0,avg)')<0&&h.indexOf('Above demo range')>=0&&h.indexOf('过度水合')<0;document.getElementById('__tbProbe').textContent='CORGUARD '+(ok?'OK':'BAD');"],
+    "expect": ["CORGUARD OK"],
+    "ref": "第30批：错误态同步清空旧标尺、去除均值截零、过高分级改为高于演示范围（非过度水合）。"
+  }
+  ,{
+    "slug": "cosmetic-derm/skin-ph",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cosmetic-derm/skin-ph.html','utf8');var ok=h.indexOf('皮肤 pH 分级与意义')<0&&h.indexOf('屏障健康，菌群平衡')<0&&h.indexOf('不判定屏障或菌群状态')>=0;document.getElementById('__tbProbe').textContent='PHPHRASE '+(ok?'OK':'BAD');"],
+    "expect": ["PHPHRASE OK"],
+    "ref": "第30批：skin-ph 删除表格中屏障/菌群健康结论，统一为非诊断性 pH 区间对照。"
+  }
 ];
 
 async function main() {
