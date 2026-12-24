@@ -293,31 +293,44 @@ function calcBrine(){
   const sRaw=document.getElementById('brineSalt').value.trim();
   const wRaw=document.getElementById('brineWater').value.trim();
   const mRaw=document.getElementById('brineMeat').value.trim();
-  if(sRaw===''||wRaw===''){r.innerHTML='<p>'+(en?'Please enter both salt and water amounts.':'请填写盐与水的用量后再计算。')+'</p>';return;}
-  const S=+sRaw,W=+wRaw;
-  if(!isFinite(S)||!isFinite(W)||S<0||W<0){r.innerHTML='<p>'+(en?'Salt and water must be non-negative numbers.':'盐与水须为非负数字。')+'</p>';return;}
-  const T=S+W;
-  if(T<=0){r.innerHTML='<p>'+(en?'Salt and water mass cannot both be 0.':'盐与水总质量不能为 0。')+'</p>';return;}
-  const c=S/T*100;
-  let html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+c.toFixed(2)+'%</div><div class="lbl">'+(en?'Brine concentration (salt / brine total)':'盐水盐度（盐 ÷ 盐水总重）')+'</div></div>';
-  html+='<div class="stat-card"><div class="val">'+T.toFixed(1)+' g</div><div class="lbl">'+(en?'Brine total mass':'盐水总质量')+'</div></div>';
-  html+='</div>';
-  html+='<p style="font-size:13px;color:var(--text-muted);margin-top:8px;">'+(en?'Forward: brine concentration = salt ÷ (salt + water) × 100%.':'正推：盐水盐度 = 盐 ÷（盐 + 水）× 100%。')+'</p>';
-  html+='<p style="font-size:13px;color:var(--text-muted);">'+(en?'Reverse by total brine mass: salt = target concentration × total mass. Reverse by water mass: salt = target concentration × water ÷ (1 − target concentration). The two denominators differ and must not be mixed.':'反推按盐水总重：盐量 = 目标浓度 × 总质量；反推按水量：盐量 = 目标浓度 × 水量 ÷（1 − 目标浓度）。两种分母口径不同，不能混用。')+'</p>';
-  if(mRaw!==''){
-    const M=+mRaw;
-    if(isFinite(M)&&M>0){
-      html+='<p style="margin-top:8px;">'+(en?'Meat salt rate (salt ÷ meat weight): ':'用盐率（按肉重，盐 ÷ 食材重）：')+'<strong>'+(S/M*100).toFixed(2)+'%</strong></p>';
-    }else{
-      html+='<p style="margin-top:8px;color:var(--warning);">'+(en?'Meat weight must be greater than 0; leave blank to skip the meat-based salt rate.':'食材重量须大于 0；留空则不计算按肉重的用盐率。')+'</p>';
-    }
-  }
-  // 反推：按盐水总重或按水量，需明确目标浓度与对应总量
   const ctRaw=document.getElementById('brineTarget').value.trim();
   const caRaw=document.getElementById('brineRevAmount').value.trim();
   const cb=document.getElementById('brineBasis').value;
-  if(ctRaw!==''||caRaw!==''){
+  const hasForward=sRaw!==''&&wRaw!=='';
+  const hasReverse=ctRaw!==''||caRaw!=='';
+  if(!hasForward&&!hasReverse){r.innerHTML='<p>'+(en?'Please enter both salt and water amounts.':'请填写盐与水的用量后再计算。')+'</p>';return;}
+  let html='';
+  if(hasForward){
+    const S=+sRaw,W=+wRaw;
+    if(!isFinite(S)||!isFinite(W)||S<0||W<0){
+      html+='<p>'+(en?'Salt and water must be non-negative numbers.':'盐与水须为非负数字。')+'</p>';
+    }else{
+      const T=S+W;
+      if(T<=0){
+        html+='<p>'+(en?'Salt and water mass cannot both be 0.':'盐与水总质量不能为 0。')+'</p>';
+      }else{
+        const c=S/T*100;
+        html+='<div class="stat-grid">';
+        html+='<div class="stat-card"><div class="val">'+c.toFixed(2)+'%</div><div class="lbl">'+(en?'Brine concentration (salt / brine total)':'盐水盐度（盐 ÷ 盐水总重）')+'</div></div>';
+        html+='<div class="stat-card"><div class="val">'+T.toFixed(1)+' g</div><div class="lbl">'+(en?'Brine total mass':'盐水总质量')+'</div></div>';
+        html+='</div>';
+        html+='<p style="font-size:13px;color:var(--text-muted);margin-top:8px;">'+(en?'Forward: brine concentration = salt ÷ (salt + water) × 100%.':'正推：盐水盐度 = 盐 ÷（盐 + 水）× 100%。')+'</p>';
+        html+='<p style="font-size:13px;color:var(--text-muted);">'+(en?'Reverse by total brine mass: salt = target concentration × total mass. Reverse by water mass: salt = target concentration × water ÷ (1 − target concentration). The two denominators differ and must not be mixed.':'反推按盐水总重：盐量 = 目标浓度 × 总质量；反推按水量：盐量 = 目标浓度 × 水量 ÷（1 − 目标浓度）。两种分母口径不同，不能混用。')+'</p>';
+        if(mRaw!==''){
+          const M=+mRaw;
+          if(isFinite(M)&&M>0){
+            html+='<p style="margin-top:8px;">'+(en?'Meat salt rate (salt ÷ meat weight): ':'用盐率（按肉重，盐 ÷ 食材重）：')+'<strong>'+(S/M*100).toFixed(2)+'%</strong></p>';
+          }else{
+            html+='<p style="margin-top:8px;color:var(--warning);">'+(en?'Meat weight must be greater than 0; leave blank to skip the meat-based salt rate.':'食材重量须大于 0；留空则不计算按肉重的用盐率。')+'</p>';
+          }
+        }
+      }
+    }
+  }else{
+    html+='<p style="font-size:13px;color:var(--text-muted);">'+(en?'Forward not calculated: fill both salt and water to see brine concentration; reverse inputs are calculated independently.':'正推未计算：同时填写盐与水即可查看盐水盐度；反推可独立计算。')+'</p>';
+  }
+  // 反推：按盐水总重或按水量，需明确目标浓度与对应总量
+  if(hasReverse){
     const ct=+ctRaw, ca=+caRaw;
     if(ctRaw===''||caRaw===''||!isFinite(ct)||!isFinite(ca)||ct<0||ct>100||ca<0){
       html+='<p style="margin-top:8px;color:var(--danger);">'+(en?'Reverse: fill target concentration 0–100% and a non-negative total/water amount.':'反推：请填写 0–100% 的目标浓度与非负的目标总量/水量。')+'</p>';

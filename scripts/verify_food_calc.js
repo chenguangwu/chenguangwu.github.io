@@ -1954,6 +1954,25 @@ const CASES = [
     expect: ["COOKCUP OK"],
     ref: "本卡二次复核：FAQ 可见文本、FAQPage JSON-LD 与引导说明均不再写单一 1 cup=240 ml，统一为美制 236.588 ml / 英制 284.131 ml / 中国常用杯 240 ml；英文词典同步替换，旧键删除。"
   },
+  {
+    slug: "food/syrup-brix-converter",
+    clicks: ["var K=globalThis.TBKit||{};K.util={isEn:function(){return false;},diffBox:function(){},exportTable:function(){}};K.history={last:function(){return null;},record:function(){},list:function(){return[];},mount:function(){}};K.chart={line:function(){}};K.matrix={table:function(){}};globalThis.TBKit=K;switchInput('sg');document.getElementById('inp-sg').value='1.2000';__syrup_brix_converterRestoreRecord({__tbMode:'sg'},'sg');var el=document.getElementById('inp-sg');var res=document.getElementById('result').innerHTML;var ok=el.value===''&&res.indexOf('请输入')>=0;document.getElementById('__tbProbe').textContent='SYPEMPTY '+(ok?'OK':'BAD val='+el.value+' res='+res.slice(0,80));"],
+    expect: ["SYPEMPTY OK"],
+    ref: "本卡二次复核：旧记录缺当前模式字段时，回放前须先清空该模式输入，再按记录回填；否则会沿用页面当前 SG 值并静默算出结果。探针先填 1.2000 再回放无 inp-sg 的 SG 旧记录，要求输入为空且显示必填提示。"
+  },
+  {
+    slug: "food/calc-concentration",
+    clicks: ["document.getElementById('brineSalt').value='';document.getElementById('brineWater').value='';document.getElementById('brineTarget').value='10';document.getElementById('brineRevAmount').value='1000';document.getElementById('brineBasis').value='total';switchMode('brine',document.getElementById('tab-brine'));var r=document.getElementById('res').innerHTML;var ok=r.indexOf('正推未计算')>=0&&r.indexOf('100.00 g')>=0&&r.indexOf('900.00 g')>=0;document.getElementById('__tbProbe').textContent='BRINEREV '+((ok)?'OK':'BAD '+r.slice(0,160));"],
+    expect: ["BRINEREV OK"],
+    ref: "本卡二次复核：清空正推盐/水、只填目标浓度 10% 与按总重 1000g 时，反推必须独立输出盐 100.00 g、水 900.00 g，不再被正推早退拦住。"
+  },
+  {
+    slug: "food/oil-absorption-estimator",
+    inputs: { weight: "500", time: "5", temp: "180", lossPct: "15", measuredOil: "25" },
+    clicks: ["calc();var r=document.getElementById('result').innerHTML;var ok=r.indexOf('吸油量按已填实测值直接计入，未套用经验模型')>=0&&r.indexOf('吸油为未经验证的经验模型')<0;document.getElementById('__tbProbe').textContent='OILMN '+((ok)?'OK':'BAD '+r.slice(0,200));"],
+    expect: ["OILMN OK"],
+    ref: "本卡二次复核：填写实测吸油量时结果说明须改为按实测值直接计入、未套用经验模型，不得仍写「吸油为未经验证的经验模型」而与实际来源矛盾。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);
