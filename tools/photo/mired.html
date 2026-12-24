@@ -356,50 +356,58 @@ function calc(){
   const k = kRaw===''?NaN:Number(kRaw);
   const shift = shiftRaw===''?0:Number(shiftRaw);
   var hasPrimary=kRaw!=='';
-  if(!hasPrimary && miRaw==='' && k2Raw===''){
+  var mi=parseFloat(miRaw);
+  var k2=parseFloat(k2Raw);
+  var hasMi=miRaw!=='';
+  var hasK2=k2Raw!=='';
+  if(!hasPrimary && !hasMi && !hasK2){
     ToolBox.setResult('result', __en?'Please enter a color temperature, an absolute mired value, or a second source K.':'请输入色温、绝对 mired 或第二光源色温。');
     return;
   }
   let html = '';
   var __v0 = NaN;
+  var primaryOk=false;
+  var errors=[];
+  // 模式 A：色温 → mired + 偏移（独立校验，失败不阻断其它模式）
   if(hasPrimary){
     if(!isFinite(k)||k<=0){
-      ToolBox.setResult('result', __en?'Color temperature must be positive.':'色温须为正数。');
-      return;
+      errors.push(__en?'Color temperature must be positive.':'色温须为正数。');
+    } else if(!isFinite(shift)||Math.abs(shift)>500){
+      errors.push(__en?'Mired shift must be between -500 and +500.':'偏移 mired 须在 -500 到 +500 之间。');
+    } else {
+      const __m0 = 1000000/k;
+      if(!isFinite(__m0+shift)||__m0+shift<=0){
+        // 有效负向边界随当前色温变化：shift 必须大于 -m0（同时仍受 ±500 限制）；两位小数为近似值，精确条件为 shift > -1000000/K。
+        const __lower=(-__m0).toFixed(2);
+        errors.push(__en
+          ? ('The post-shift mired value must stay positive: shift must be roughly greater than '+__lower+' mired at '+k+' K (current mired '+__m0.toFixed(1)+'), and within ±500; exact condition: shift > -1000000/K.')
+          : ('偏移后的 mired 必须为正数：在 '+k+' K（当前 '+__m0.toFixed(1)+' mired）下，偏移须约大于 '+__lower+' mired，且保持在 ±500 以内；精确条件为 shift > -1000000/K。'));
+      } else {
+        primaryOk=true;
+        __v0 = (1000000/k);
+        html += `<p>${__en?'Mired value:':'Mired 值：'}<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(1)}</strong> mired</p>`;
+        const __v1 = (1000000/(1000000/k+shift));
+        html += `<p>${__en?'Post-shift color temperature:':'偏移后色温：'}<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(0)}</strong> K</p>`;
+        const __v2 = (shift);
+        html += `<p>${__en?'Shift amount:':'偏移量：'}<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(1)}</strong> mired</p>`;
+      }
     }
-    if(!isFinite(shift)||Math.abs(shift)>500){
-      ToolBox.setResult('result', __en?'Mired shift must be between -500 and +500.':'偏移 mired 须在 -500 到 +500 之间。');
-      return;
-    }
-    const __m0 = 1000000/k;
-    if(!isFinite(__m0+shift)||__m0+shift<=0){
-      // 有效负向边界随当前色温变化：shift 必须大于 -m0（同时仍受 ±500 限制）。
-      const __lower=(-__m0).toFixed(1);
-      ToolBox.setResult('result', __en
-        ? ('The post-shift mired value must stay positive: shift must be greater than '+__lower+' mired at '+k+' K (current mired '+__m0.toFixed(1)+'), and within ±500.')
-        : ('偏移后的 mired 必须为正数：在 '+k+' K（当前 '+__m0.toFixed(1)+' mired）下，偏移须大于 '+__lower+' mired，且保持在 ±500 以内。'));
-      return;
-    }
-    __v0 = (1000000/k);
-    html += `<p>${__en?'Mired value:':'Mired 值：'}<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(1)}</strong> mired</p>`;
-    const __v1 = (1000000/(1000000/k+shift));
-    html += `<p>${__en?'Post-shift color temperature:':'偏移后色温：'}<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(0)}</strong> K</p>`;
-    const __v2 = (shift);
-    html += `<p>${__en?'Shift amount:':'偏移量：'}<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(1)}</strong> mired</p>`;
   }
-  if(miRaw!==''){
-    var mi=parseFloat(miRaw);
+  // 模式 B：绝对 mired → K（独立于模式 A）
+  if(hasMi){
     if(isFinite(mi)&&mi>0){
       html += `<p>${__en?'Absolute mired to Kelvin':'绝对 mired 反算色温'}：<strong style="font-size:18px;color:var(--primary);">${(1000000/mi).toFixed(0)}</strong> K</p>`;
     } else {
-      html += `<p style="color:var(--danger)">${__en?'Mired must be positive.':'mired 必须为正数。'}</p>`;
+      errors.push(__en?'Mired must be positive.':'mired 必须为正数。');
     }
   }
-  if(k2Raw!==''){
-    var k2=parseFloat(k2Raw);
-    if(!hasPrimary){
-      html += `<p style="color:var(--danger)">${__en?'Enter the first source color temperature K first.':'请先填写第一光源色温 K。'}</p>`;
-    } else if(isFinite(k2)&&k2>0){
+  // 模式 C：两光源差值（需第一光源色温有效）
+  if(hasK2){
+    if(!primaryOk){
+      errors.push(__en?'Enter the first source color temperature K first.':'请先填写第一光源色温 K。');
+    } else if(!isFinite(k2)||k2<=0){
+      errors.push(__en?'Second source color temperature must be positive.':'第二光源色温须为正数。');
+    } else {
       var M2=1000000/k2;
       var diffM=__v0-M2; // 第一光源 Mired − 第二光源 Mired（顺序在标签中写明）
       var offset=M2-__v0; // 从第一光源调到第二光源：目标 Mired − 来源 Mired
@@ -413,9 +421,14 @@ function calc(){
       }
       html += `<p>${__en?'Mired difference (source 1 − source 2)':'两光源 mired 差值（第一 − 第二）'}：<strong style="font-size:18px;color:var(--primary);">${diffM>=0?'+':''}${diffM.toFixed(1)}</strong> mired</p>`;
       html += `<p style="font-size:13px;color:var(--text-muted);">${rel} ${__en?'To move from source 1 to source 2: ':'从第一光源调到第二光源需 '}<strong>${offset>=0?'+':''}${offset.toFixed(1)}</strong> mired${__en?' (positive = warm/orange filter, negative = cool/blue filter).':'（正值加暖/橙镜，负值减暖/蓝镜）。'}</p>`;
-    } else {
-      html += `<p style="color:var(--danger)">${__en?'Second source color temperature must be positive.':'第二光源色温须为正数。'}</p>`;
     }
+  }
+  if(!html && errors.length){
+    ToolBox.setResult('result', errors.map(function(e){return '<p style="color:var(--danger)">⚠ '+e+'</p>';}).join(''));
+    return;
+  }
+  if(errors.length){
+    html += errors.map(function(e){return '<p style="color:var(--danger)">⚠ '+e+'</p>';}).join('');
   }
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   __miredValid=true;

@@ -224,10 +224,15 @@ function parseShutter(s){
   s=String(s).trim();
   if(s==='')return null;
   var frac=/^(-?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(s);
-  if(frac){ var __den=parseFloat(frac[2]); if(!(__den>0))return null; return parseFloat(frac[1])/__den; }
+  if(frac){
+    var __num=parseFloat(frac[1]), __den=parseFloat(frac[2]);
+    if(!isFinite(__num)||!isFinite(__den)||!(__num>0)||!(__den>0)) return null;
+    var __r=__num/__den;
+    return isFinite(__r)?__r:null;
+  }
   if(!/^-?\d+(\.\d+)?$/.test(s))return null;
   var n=parseFloat(s);
-  return isNaN(n)?null:n;
+  return (isFinite(n)&&n>0)?n:null;
 }
 function __expoIsEn(){try{return !!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
 function __expoMsg(zh,en){return __expoIsEn()?en:zh;}
@@ -273,11 +278,11 @@ function calcEV(){
   var N=parseFloat(document.getElementById('aperture').value);
   var t=parseShutter(document.getElementById('shutter').value);
   var S=parseFloat(document.getElementById('iso').value);
-  setInvalid(document.getElementById('aperture'), isNaN(N)||N<=0);
+  setInvalid(document.getElementById('aperture'), !isFinite(N)||N<=0);
   setInvalid(document.getElementById('shutter'), t===null||t<=0);
-  setInvalid(document.getElementById('iso'), isNaN(S)||S<=0);
-  if(isNaN(N)||N<=0||t===null||t<=0||isNaN(S)||S<=0){
-    const __h0='<p style="color:var(--danger);">请输入有效的光圈、快门、ISO（均需为正数）</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h0;return;
+  setInvalid(document.getElementById('iso'), !isFinite(S)||S<=0);
+  if(!isFinite(N)||N<=0||t===null||t<=0||!isFinite(S)||S<=0){
+    const __h0='<p style="color:var(--danger);">'+__expoMsg('请输入有效的光圈、快门、ISO（均需为有限正数）','Enter a valid aperture, shutter and ISO (all must be finite positive numbers).')+'</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h0;return;
   }
   var ev100=Math.log2(N*N/t)-Math.log2(S/100);
   var evIso=Math.log2(N*N/t);
@@ -321,10 +326,10 @@ function solveReciprocity(){
   var rSraw=document.getElementById('rS').value.trim();
   var S = rSraw===''?null:parseFloat(rSraw);
   if(isNaN(tev)){const __h2='<p style="color:var(--danger);">'+__expoMsg('请输入目标 EV','Please enter the target EV')+'</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('recRes').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('recRes').innerHTML=__h2;return;}
-  var provided=[N2!==null&&!isNaN(N2), T!==null, S!==null&&!isNaN(S)].filter(Boolean).length;
+  var provided=[N2!==null&&isFinite(N2), T!==null, S!==null&&isFinite(S)].filter(Boolean).length;
   if(provided<2){const __h3='<p style="color:var(--danger);">'+__expoMsg('请至少提供光圈、快门、ISO 中的两项（第三项留空）','Provide at least two of aperture, shutter and ISO (leave the third blank).')+'</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('recRes').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('recRes').innerHTML=__h3;return;}
   if(provided===3){const __h4='<p style="color:var(--danger);">'+__expoMsg('请将其中一项留空以求解','Leave one field blank to solve.')+'</p>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('recRes').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('recRes').innerHTML=__h4;return;}
-  if((N2!==null&&!isNaN(N2)&&!(N2>0))||(T!==null&&!(T>0))||(S!==null&&!isNaN(S)&&!(S>0))){const __h4b='<p style="color:var(--danger);">'+__expoMsg('光圈、快门与 ISO 均需为正数','Aperture, shutter and ISO must be positive.')+'</p>';document.getElementById('recRes').innerHTML=__h4b;return;}
+  if((N2!==null&&(!isFinite(N2)||!(N2>0)))||(T!==null&&!(T>0))||(S!==null&&(!isFinite(S)||!(S>0)))){const __h4b='<p style="color:var(--danger);">'+__expoMsg('光圈、快门与 ISO 均需为有限正数','Aperture, shutter and ISO must be finite positive numbers.')+'</p>';document.getElementById('recRes').innerHTML=__h4b;return;}
 
   var html='';
   if(T===null){
