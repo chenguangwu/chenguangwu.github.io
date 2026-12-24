@@ -4978,6 +4978,24 @@ const CASES = [
     clicks: ["document.getElementById('focal').value='23.6';document.getElementById('fromSensor').value='fullframe';document.getElementById('toSensor').value='fullframe';calc();var r=String(document.getElementById('result').innerHTML||'');var ok=r.indexOf('24mm')>=0&&r.indexOf('>广角<')>=0&&r.indexOf('>超广角<')<0;document.getElementById('__tbProbe').textContent='FOCALB '+(ok?'OK':'BAD');"],
     expect: ["FOCALB OK"],
     ref: "本卡分类边界复核：23.6mm 按结果显示口径四舍五入为 24mm，分类须与参考表 <24mm 超广角 / 24–35mm 广角 一致，判定为广角而非超广角，避免同屏显示 24mm 却标超广角。"
+  },
+  {
+    slug: "design/shadow-generator-advanced",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/shadow-generator-advanced.html','utf8');var live=h.indexOf('layers[${i}].x=parseFloat(this.value);generate()')>=0&&h.indexOf('layers[${i}].y=parseFloat(this.value);generate()')>=0&&h.indexOf('layers[${i}].blur=parseFloat(this.value);generate()')>=0&&h.indexOf('layers[${i}].spread=parseFloat(this.value);generate()')>=0&&h.indexOf('layers[${i}].color=this.value;generate()')>=0&&h.indexOf('layers[${i}].alpha=parseFloat(this.value);generate()')>=0;layers[0].alpha=2;generate();var css=String(document.getElementById('cssOutput').value||'');var hint=String(document.getElementById('shadowHint').textContent||'');var ok=live&&layers[0].alpha===1&&css.indexOf('rgba(0,0,0,1)')>=0&&hint.indexOf('透明度已限制')>=0;document.getElementById('__tbProbe').textContent='SHADOWA '+(ok?'OK':'BAD');"],
+    expect: ["SHADOWA OK"],
+    ref: "本卡两项复核：六类层参数 oninput 均实时调用 generate()，不再只改内部数据；透明度越界时钳制到 0–1 后同步写回输入并给出明确提示（不再静默截断），探针把首层 alpha 设为 2 验证 CSS 取 1 且提示出现。"
+  },
+  {
+    slug: "design/neomorphism-generator",
+    clicks: ["setShape('button');var css=String(document.getElementById('cssOutput').value||'');var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/neomorphism-generator.html','utf8');var kb=(h.match(/<button[^>]*class=.shape-tab/g)||[]).length>=3&&/<button[^>]*class=.preset-item./.test(h)&&/<button[^>]*class=.preset-apply./.test(h)&&/<button[^>]*class=.preset-del./.test(h)&&!/<div[^>]*class=.preset-item.[^>]*onclick/.test(h);var ok=css.indexOf('border-radius: 50px')>=0&&css.split('border-radius: 50px').length-1>=3&&css.indexOf('border-radius: 20px')<0&&kb;document.getElementById('__tbProbe').textContent='NEUCHK '+(ok?'OK':'BAD');"],
+    expect: ["NEUCHK OK"],
+    ref: "本卡两项复核：按钮形状标识统一为 button，导出圆角与预览一致取 50px 且三套阴影变体均带该圆角（默认滑块 20px 不得泄漏到导出）；形状切换、预设应用、收藏应用与删除均为带 aria 标签的原生 button，旧点击式 div/span 已移除。"
+  },
+  {
+    slug: "design/glassmorphism-generator",
+    clicks: ["var css=buildGlassCSS({opacity:1,blur:10,radius:16,borderOp:1,shadow:1,saturate:180,color:'#ffffff'});var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/glassmorphism-generator.html','utf8');var kb=/<button[^>]*class=.preset-item./.test(h)&&/<button[^>]*class=.bg-pattern-item/.test(h)&&/<button[^>]*class=.fav-del./.test(h)&&!/<div[^>]*class=.preset-item.[^>]*onclick/.test(h)&&!/<span[^>]*class=.fav-del./.test(h);var ok=css.indexOf('rgba(255, 255, 255, 0.01)')>=0&&css.indexOf('saturate(180%)')>=0&&css.indexOf('rgba(0, 0, 0, 0.01)')>=0&&kb;document.getElementById('__tbProbe').textContent='GLASSCHK '+(ok?'OK':'BAD');"],
+    expect: ["GLASSCHK OK"],
+    ref: "本卡两项复核：buildGlassCSS 对背景/边框/阴影百分比统一 /100，1% 边界得到 alpha 0.01 且饱和度为 180%，预设缩略图与实时预览共用同函数；预设、背景、收藏删除均改为带名称/选中态的原生 button。"
   }
 ];
 
