@@ -92,6 +92,22 @@
         "@type": "Answer",
         "text": "顺序上，YAML 映射通常保持插入顺序，但部分库会按键排序，需留意下游依赖。类型上，本工具用本地 js-yaml 4.1.1 默认 schema：true/false 转布尔，null 与 ~ 转 null；yes/no、on/off 按字符串保留（部分 YAML 1.1 消费端会当布尔，跨系统请加引号）。.inf/.nan 会解析为非有限数，因 JSON 无法表示而带字段路径拒绝；循环引用同样拒绝，均不会静默写成 null 或沿用旧结果。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么 yes 没有变成布尔值，版本号却变成了数字？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "本页使用的解析库默认采用 YAML 1.2 风格的 schema，只有 true 和 false 被识别为布尔值，yes、no、on、off 按普通字符串处理；整数和简单小数则会按数值解析，因此 version: 2.1 输出成 2.1，而写成引号的 2.1 才是字符串。若下游系统按旧版规则把 yes 当布尔，转换前后语义可能变化，建议对这类值加引号。null、波浪号和空值会输出为 null，带引号的文本则去掉外层引号按字符串输出。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "锚点、循环引用和非有限数会如何处理？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "锚点与别名在转换时会展开为实际内容，便于得到自包含的结果；如果展开后形成循环引用，检测会带字段路径报错，提示该结构无法转成树形对象。输入里的无穷大或非数会解析成非有限数，序列化前同样带路径拒绝并清空上次结果，不会悄悄写成 null。多份文档由三个连字符分隔时只支持单份，必须逐份转换；真正的语法错误会显示具体原因，复制前请确认结果不是报错文字。"
+      }
     }
   ]
 }
@@ -604,10 +620,14 @@ else document.addEventListener('DOMContentLoaded', __yaml_to_jsonBoot);
 b:
   - 2
   - 3` → `{&quot;a&quot;:1,&quot;b&quot;:[2,3]}`.</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 A：默认 YAML 转为缩进对象</div><div class="dd-ex-body">默认输入包含 name 为 ToolBox、version 为 2.1、active 为 true，以及 items 数组，数组两项分别是 id 1、name alpha 与 id 2、name beta。输出使用两空格缩进，顶层依次是字符串 ToolBox、数值 2.1、布尔 true 和两元素数组；数组里的每项都是对象，id 是数字而 name 是字符串。版本号 2.1 会变成数值，若希望保留文本需要写成带引号的字符串；把缩进切到 4 空格或 Tab 只改变排版，不改变值。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 B：锚点展开、排序与类型边界</div><div class="dd-ex-body">输入以 &amp;base 给一个包含 host 与 port 的映射打锚点，再用 *base 引用它，转换时别名会展开成实际内容而不是保留星号；另加 flag: yes 与 empty: ~，在默认解析规则下 yes 保留为字符串 &quot;yes&quot;，波浪号转成 null。勾选按键名排序后，所有层级的键都按字典序重排，例如顶层变为 active、items、name、version；嵌套对象内部的键也会一并排序。若文本以三个连字符分隔成多份文档，页面会提示多文档需逐份转换并拒绝生成。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>YAML 注释会保留吗？</dt><dd>JSON 无注释，转换后注释丢失。</dd>
 <dt>为什么键的顺序或类型变了？</dt><dd>顺序上，YAML 映射通常保持插入顺序，但部分库会按键排序，需留意下游依赖。类型上，本工具用本地 js-yaml 4.1.1 默认 schema：true/false 转布尔，null 与 ~ 转 null；yes/no、on/off 按字符串保留（部分 YAML 1.1 消费端会当布尔，跨系统请加引号）。.inf/.nan 会解析为非有限数，因 JSON 无法表示而带字段路径拒绝；循环引用同样拒绝，均不会静默写成 null 或沿用旧结果。</dd>
+<dt>为什么 yes 没有变成布尔值，版本号却变成了数字？</dt><dd>本页使用的解析库默认采用 YAML 1.2 风格的 schema，只有 true 和 false 被识别为布尔值，yes、no、on、off 按普通字符串处理；整数和简单小数则会按数值解析，因此 version: 2.1 输出成 2.1，而写成引号的 2.1 才是字符串。若下游系统按旧版规则把 yes 当布尔，转换前后语义可能变化，建议对这类值加引号。null、波浪号和空值会输出为 null，带引号的文本则去掉外层引号按字符串输出。</dd>
+<dt>锚点、循环引用和非有限数会如何处理？</dt><dd>锚点与别名在转换时会展开为实际内容，便于得到自包含的结果；如果展开后形成循环引用，检测会带字段路径报错，提示该结构无法转成树形对象。输入里的无穷大或非数会解析成非有限数，序列化前同样带路径拒绝并清空上次结果，不会悄悄写成 null。多份文档由三个连字符分隔时只支持单份，必须逐份转换；真正的语法错误会显示具体原因，复制前请确认结果不是报错文字。</dd>
 </dl>
 </div>
 </section>
