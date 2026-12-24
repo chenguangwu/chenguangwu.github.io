@@ -85,10 +85,10 @@ const CASES = [
   {
     "slug": "funeral/ceremony-timeline",
     "clicks": [
-      "steps=[{id:1,day:1,time:'23:30',name:'签到',dur:20,desc:''},{id:2,day:2,time:'00:15',name:'告别',dur:30,desc:''}];render();var h=String(document.getElementById('timeline').innerHTML),s=String(document.getElementById('summary').innerHTML);document.getElementById('__tbProbe').textContent='CER='+((h.indexOf('第2天 00:15')>=0&&h.indexOf('第2天 00:15')>h.indexOf('23:30'))?'OK':'BAD')+' END='+(s.indexOf('第2天 00:45')>=0?'Y':'N');"
+      "steps=[{id:1,day:1,time:'23:30',name:'签到',dur:20,desc:''},{id:2,day:2,time:'00:15',name:'告别',dur:30,desc:''}];render();var h=String(document.getElementById('timeline').innerHTML),s=String(document.getElementById('summary').innerHTML);var cross=(h.indexOf('第2天 00:15')>=0&&h.indexOf('第2天 00:15')>h.indexOf('23:30'));steps=[{id:1,day:1,time:'09:00',name:'长会',dur:180,desc:''},{id:2,day:1,time:'10:00',name:'短会',dur:10,desc:''}];render();var w=String(document.getElementById('timelineWarn').innerHTML);var ov=w.indexOf('重叠 10 分钟')>=0&&w.indexOf('重叠 120 分钟')<0;document.getElementById('__tbProbe').textContent='CER='+(cross?'OK':'BAD')+' END='+(s.indexOf('第2天 00:45')>=0?'Y':'N')+' OV='+(ov?'Y':'N');"
     ],
-    "expect": ["CER=OK END=Y"],
-    "ref": "跨日不再按录入顺序猜测：步骤显式写 day=1/2，render 按「天+时间」排序；23:30 第1天之后显示第2天 00:15，末环节 23:30+20+30=第2天 00:45。默认态无该探针串。"
+    "expect": ["CER=OK END=Y OV=Y"],
+    "ref": "跨日不再按录入顺序猜测：步骤显式写 day=1/2，render 按「天+时间」排序；23:30 第1天之后显示第2天 00:15，末环节 23:30+20+30=第2天 00:45。嵌套重叠（09:00–12:00 与 10:00–10:10）相交仅 10 分钟，不得按 120 分钟报重叠。默认态无该探针串。"
   },
   {
     "slug": "funeral/memorial-date",
@@ -193,9 +193,9 @@ const CASES = [
   },
 {
   slug: "funeral/funeral-budget-planner",
-  clicks: ["items=[{id:1,name:'接运',cat:'basic',amt:800},{id:2,name:'花圈',cat:'ritual',amt:1200}];render();var tbl=__funeral_budget_plannerBuildExport(false);var cap=tbl?tbl.innerHTML:'';var legacy=__funeral_budget_plannerReadRecord({});var okRec=__funeral_budget_plannerReadRecord({__budgetItems:'[{\"name\":\"新项\",\"cat\":\"service\",\"amt\":500}]'});__funeral_budget_plannerApplyRecord(okRec);var replaced=items.length===1&&items[0].name==='新项'&&document.getElementById('itemList').textContent.indexOf('接运')<0;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/funeral/funeral-budget-planner.html','utf8');var src=h.indexOf('rec.__budgetItems=JSON.stringify(items)')>=0&&h.indexOf('该旧记录未保存完整预算明细，无法恢复')>=0&&h.indexOf('恢复该记录会替换当前全部预算')>=0;var ex=cap.indexOf('接运')>=0&&cap.indexOf('花圈')>=0&&cap.indexOf('预算总计')>=0&&cap.indexOf('机动费用')>=0;document.getElementById('__tbProbe').textContent='FBEXP '+((ex&&legacy===null&&okRec&&okRec.length===1&&replaced&&src)?'OK':'BAD CAP='+cap.slice(0,160)+' EX='+ex+' SRC='+src+' REP='+replaced+' L='+legacy+' R='+okRec.length);"],
+  clicks: ["items=[{id:1,name:'接运',cat:'basic',amt:800},{id:2,name:'花圈',cat:'ritual',amt:1200}];render();var tbl=__funeral_budget_plannerBuildExport(false);var cap=tbl?tbl.innerHTML:'';var legacy=__funeral_budget_plannerReadRecord({});var badCat=__funeral_budget_plannerReadRecord({__budgetItems:'[{\"name\":\"A\",\"cat\":\"bad\",\"amt\":1}]'});var okRec=__funeral_budget_plannerReadRecord({__budgetItems:'[{\"name\":\"新项\",\"cat\":\"service\",\"amt\":500}]'});__funeral_budget_plannerApplyRecord(okRec);var replaced=items.length===1&&items[0].name==='新项'&&document.getElementById('itemList').textContent.indexOf('接运')<0;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/funeral/funeral-budget-planner.html','utf8');var src=h.indexOf('rec.__budgetItems=JSON.stringify(items)')>=0&&h.indexOf('该旧记录未保存完整预算明细，无法恢复')>=0&&h.indexOf('恢复该记录会替换当前全部预算')>=0&&h.indexOf('hasOwnProperty.call(CATS')>=0;var ex=cap.indexOf('接运')>=0&&cap.indexOf('花圈')>=0&&cap.indexOf('预算总计')>=0&&cap.indexOf('机动费用')>=0;document.getElementById('__tbProbe').textContent='FBEXP '+((ex&&legacy===null&&badCat===null&&okRec&&okRec.length===1&&replaced&&src)?'OK':'BAD CAP='+cap.slice(0,160)+' EX='+ex+' SRC='+src+' REP='+replaced+' L='+legacy+' BC='+badCat+' R='+okRec.length);"],
   expect: ["FBEXP OK"],
-  ref: "丧葬预算导出改为当前 items 的分类/项目/金额/总额/机动，不再导出历史摘要表；历史记录写入 __budgetItems 完整列表，恢复前校验并确认替换，旧记录缺明细则明确拒绝且不动当前预算。",
+  ref: "丧葬预算导出改为当前 items 的分类/项目/金额/总额/机动，不再导出历史摘要表；历史记录写入 __budgetItems 完整列表，恢复前校验分类必须属于 CATS 并确认替换，旧记录缺明细或分类非法则明确拒绝且不动当前预算。",
 },];
 async function main() {
   const only = process.argv.slice(2);

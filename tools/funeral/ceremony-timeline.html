@@ -323,6 +323,14 @@ function loadStorage(){
 function saveStorage(){
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(steps)); }catch(e){}
 }
+function __ceremony_timelineReadSteps(rec){
+  var raw=rec&&rec.__steps, arr=null;
+  if(typeof raw==='string'){ try{ arr=JSON.parse(raw); }catch(e){} }
+  if(!Array.isArray(arr)) return null;
+  var ok=arr.every(function(s){return s&&typeof s.name==='string'&&s.name!==''&&typeof s.time==='string'&&/^\d{1,2}:\d{2}$/.test(s.time)&&isFinite(Number(s.dur))&&Number(s.dur)>=1&&isFinite(Number(s.day))&&Number(s.day)>=1&&Number(s.day)<=7;});
+  if(!ok) return null;
+  return arr.map(function(s,i){return {id:Number(s.id)||Date.now()+i,time:s.time,name:s.name,dur:Math.round(Number(s.dur)),desc:typeof s.desc==='string'?s.desc:'',day:Number(s.day)||1};});
+}
 
 var editingId=null;
 function resetEdit(){
@@ -459,10 +467,12 @@ function render(){
   var latestEnd = steps.length ? steps[0].__abs + steps[0].dur : 0;
   var latestStep = steps[0];
   for(var i=1;i<steps.length;i++){
-    var cur=steps[i], gap=cur.__abs-latestEnd;
-    if(gap<0)warnings.push('「'+ToolBox.escHtml(latestStep.name)+'」与「'+ToolBox.escHtml(cur.name)+'」重叠 '+Math.abs(gap)+' 分钟');
+    var cur=steps[i], curEnd=cur.__abs+cur.dur, gap=cur.__abs-latestEnd;
+    if(gap<0){
+      var overlap=Math.min(latestEnd,curEnd)-cur.__abs;
+      if(overlap>0) warnings.push('「'+ToolBox.escHtml(latestStep.name)+'」与「'+ToolBox.escHtml(cur.name)+'」重叠 '+overlap+' 分钟');
+    }
     else if(gap>0)warnings.push('「'+ToolBox.escHtml(latestStep.name)+'」结束至「'+ToolBox.escHtml(cur.name)+'」开始有 '+gap+' 分钟空档');
-    var curEnd=cur.__abs+cur.dur;
     if(curEnd>latestEnd){ latestEnd=curEnd; latestStep=cur; }
   }
   var warnHtml=warnings.length?'<div style="padding:8px 10px;border:1px solid #f59e0b;border-radius:8px;background:#fffbeb;color:#92400e;">⚠ '+warnings.join('；')+'</div>':'<div style="color:var(--text-muted);">无环节重叠或空档</div>';
@@ -620,11 +630,16 @@ function __ceremony_timelineRender(keys,rk,en){
         TBKit.history.mount('#ceremony_timelineHist',function(rec){
             __ceremony_timeline_skip=true;
             try{
-                if(rec.__steps){
-                    try{var arr=JSON.parse(rec.__steps);if(Array.isArray(arr)){steps=arr;resetEdit();saveStorage();}}catch(eS){}
+                var restored=__ceremony_timelineReadSteps(rec);
+                if(!restored){
+                    var hasRaw=typeof (rec&&rec.__steps)==='string'&&rec.__steps!=='';
+                    ToolBox.showToast(hasRaw?(en?'The saved timeline is invalid and cannot be restored.':'该记录环节明细无效，无法恢复；当前流程保持不变。'):(en?'This legacy record has no full stage list and cannot be restored.':'该旧记录未保存完整环节列表，无法恢复；当前流程保持不变。'),'warning');
+                    return;
                 }
+                if(steps.length && !confirm(en?'Restoring this record will replace the current timeline. Continue?':'恢复该记录会替换当前全部环节，确定继续？')) return;
+                steps=restored; resetEdit(); saveStorage();
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__steps') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();

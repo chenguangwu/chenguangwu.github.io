@@ -398,6 +398,18 @@ const CASES = [
     + "修复前异常裸冒成 pageerror、整帧网格渲染中断；默认态无 TOAST: 串 ⇒ 判别明确。"
 },
 {
+  "slug": "image/image-watermark",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync('tools/image/image-watermark.html','utf8');var keep=h.indexOf('Math.min(24, Math.max(1, Math.min(wmW, wmH) / 4))')>=0;var noMin0=h.indexOf('id=\"wmX\"')>=0&&!/id=\"wmX\"[^>]*min=\"0\"/.test(h)&&!/id=\"wmY\"[^>]*min=\"0\"/.test(h);document.getElementById('__svg_probe').textContent='WMCLAMP '+(keep&&noMin0?'OK':'BAD keep='+keep+' noMin0='+noMin0);"],
+  "expect": ["WMCLAMP OK"],
+  "ref": "分片6：自定义坐标允许负值/部分越界，整块水印落画布外时按 keep=min(24,短边/4) 夹回保留可见；wmX/wmY 输入不设 min=0。"
+},
+{
+  "slug": "image/gif-split",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync('tools/image/gif-split.html','utf8');var note=h.indexOf(\"note: __gsT('delay 为\")>=0;var fnum=h.indexOf('frame-dl')>=0&&h.indexOf('Download frame ')>=0&&h.indexOf('modalDlBtn')>=0;document.getElementById('__svg_probe').textContent='GIFNOTE '+(note&&fnum?'OK':'BAD note='+note+' fnum='+fnum);"],
+  "expect": ["GIFNOTE OK"],
+  "ref": "分片6：frames.json note 按导出语言双语；逐帧与模态下载按钮带绝对帧号（aria-label+可见文字），不再是无帧号的通用 Download PNG。"
+},
+{
   "slug": "image/image-compress",
   "clicks": ["var cap='';ToolBox.showToast=function(m){cap=String(m);};TBKit={util:{isEn:function(){return true;}}};__svgFileBlocked({type:'image/svg+xml',name:'x.svg'});var en=cap;TBKit={util:{isEn:function(){return false;}}};__svgFileBlocked({type:'image/svg+xml',name:'x.svg'});var zh=cap;document.getElementById('__svg_probe').textContent='IMN3 '+(en.indexOf('Only bitmap')>=0&&en.indexOf('SVG')>=0&&zh.indexOf('仅支持位图')>=0?'OK':'BAD '+en+'|'+zh);"],
   "expect": ["IMN3 OK"],

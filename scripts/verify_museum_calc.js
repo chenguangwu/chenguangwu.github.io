@@ -66,6 +66,12 @@ const CASES = [
   "ref": "RL-K53 回放重建通道：把当前 edges 设为 5+5（总 10m），回放一条快照 edges=90+4（总 94m），修复后 __visitor_routeApplySnap() 先恢复 edges 再 compute ⇒ result 显示 94 m、edges 为 90/4；旧版无该函数（或回放只回填带 id 控件不动 edges）⇒ 仍是 10m ⇒ REPLAY BAD。94 m 非默认态。"
 },
 {
+  "slug": "museum/visitor-route",
+  "clicks": ["document.getElementById('nodeInput').value='入口,青铜馆,陶瓷馆,书画馆,玉器馆,临展馆,出口';syncNodes();edges=[['入口','青铜馆',30],['青铜馆','书画馆',20],['陶瓷馆','书画馆',35],['书画馆','玉器馆',25],['玉器馆','临展馆',15],['临展馆','出口',20]];document.getElementById('startNode').value='入口';document.getElementById('endNode').value='临展馆';document.getElementById('waypoints').value='书画馆,玉器馆';compute();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent=(h.indexOf('临展馆')>=0&&h.indexOf('没有可达路径')<0&&h.indexOf('90 m')>=0)?'PRESET OK':'PRESET BAD'"],
+  "expect": ["PRESET OK"],
+  "ref": "专题线预设完整通道：临展馆为预设新增节点，其连接边（玉器馆—临展馆、临展馆—出口）必须随预设一并恢复；缺边时终点不可达，结果报「没有可达路径」。入口→青铜→书画→玉器→临展馆 = 30+20+25+15 = 90 m。"
+},
+{
   "slug": "museum/era-comparator",
   "inputs": {},
   "clicks": ["document.getElementById('era1').value='3';document.getElementById('era2').value='9';compare()"],
