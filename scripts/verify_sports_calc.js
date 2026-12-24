@@ -108,6 +108,7 @@ const CASES = [
   { slug: "sports/tester-1", inputs: { bw: "70", reps: "1", move: "pullup", added: "0" },
     expect: ["实测 1RM（kg）", "70.0", "单次力竭：实测负荷即 1RM"],
     ref: "力竭 1 次时本次负荷就是实测 1RM：Epley/Brzycki 不再上调（旧口径两式均值 ≈71.2 kg 高估）；卡片标注「实测 1RM」，相对力量 = 70/70 = 1.00。" },
+  { slug: "sports/tester-1", clicks: ["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/tester-1.html','utf8'));var cp=h.slice(h.indexOf('function copyResult'));var ok=h.indexOf('parseInt')<0&&cp.indexOf('Number.isInteger(reps)')>=0&&cp.indexOf('_add<0')>=0&&cp.indexOf('!(bw>0)')>=0;document.getElementById('__tbProbe').textContent='T1COPYGUARD '+(ok?'OK':'BAD');"], expect:["T1COPYGUARD OK"], ref:"复制路径与主计算一致：次数非整数/越界、附加负重为负、体重非正均被拦截，不使用 parseInt 静默取整。" },
 
   // ── 最大摄氧量 ──────────────────────────────────────────────
   {
@@ -484,8 +485,9 @@ const CASES = [
     expect: ["0.00", "弹着点偏离靶心"],
     ref: "本批：6 箭均匀落在半径 2 cm 圆周上，质心(0,0)、各箭 d=2 ⇒ 径向标准差 σ=0.00、偏靶距离 0.00；页面须同时给出偏靶距离与横/竖向散布，避免把 σ≈0 误读为聚集。默认坐标集质心非原点、σ≠0 ⇒ 0.00 零逃生。" },
   { slug: "sports/training-load", inputs: { load:"150", rest:"24", adapt:"1" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/training-load.html','utf8'));var ok=s.indexOf('最佳时机')<0&&s.indexOf('不构成个体训练处方')>=0&&s.indexOf('not an individual training prescription')>=0&&s.indexOf('Model-estimated next window')>=0;document.getElementById('__tbProbe').textContent='TLOADBOUND '+(ok?'OK':'BAD');"], expect:["TLOADBOUND OK"], ref:"本卡：结果、复制、介绍与中英文元信息不再把模型峰值称作个人最佳训练时机；统一标注简化模型与非个体处方边界。" },
-  { slug: "sports/training-planner", inputs: { level:"advanced", bodyPart:"full", days:"5", goal:"muscle", sessionTime:"90" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/training-planner.html','utf8'));var ok=s.indexOf('单次可用时间偏好(分钟)')>=0&&s.indexOf('单日估算耗时(分钟')>=0&&s.indexOf('Estimated session time')>=0;document.getElementById('__tbProbe').textContent='TPLANEXPORT '+(ok?'OK':'BAD');"], expect:["TPLANEXPORT OK"], ref:"第367批：导出把 sessionTime 标为可用时间偏好，并单列按动作/组次估算的单日耗时，避免把偏好误读为计划耗时。" }
-  ,{ slug:"sports/ratio-18", clicks:["document.getElementById('intensity').value='200';calc(true);document.getElementById('__tbProbe').textContent='R18INV '+((window.__ratio_18Valid===false)?'OK':'BAD');"], expect:["R18INV OK"], ref:"第397批：强度 200% 超出模型范围必须停算并置无效状态。" }
+  { slug: "sports/training-planner", inputs: { level:"advanced", bodyPart:"full", days:"5", goal:"muscle", sessionTime:"90" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/training-planner.html','utf8'));var ok=s.indexOf('单次可用时间偏好(分钟)')>=0&&s.indexOf('单日估算耗时(分钟')>=0&&s.indexOf('Estimated session time')>=0;document.getElementById('__tbProbe').textContent='TPLANEXPORT '+(ok?'OK':'BAD');"], expect:["TPLANEXPORT OK"], ref:"第367批：导出把 sessionTime 标为可用时间偏好，并单列按动作/组次估算的单日耗时，避免把偏好误读为计划耗时。" },
+  { slug: "sports/pingpangqiu-xiangchi-faqiu-defen", clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/pingpangqiu-xiangchi-faqiu-defen.html','utf8'));var ok=s.indexOf('本方发球且第 4 板')>=0&&s.indexOf('第 5 板及以后')>=0&&s.indexOf('发球项限本方发球')>=0;document.getElementById('__tbProbe').textContent='PPXQ '+(ok?'OK':'BAD');"], expect:["PPXQ OK"], ref:"三段统计法边界：发球项限本方发球且第 4 板内结束、相持项限第 5 板及以后；深度示例与说明同步该边界。" },
+  { slug:"sports/ratio-18", clicks:["document.getElementById('intensity').value='200';calc(true);document.getElementById('__tbProbe').textContent='R18INV '+((window.__ratio_18Valid===false)?'OK':'BAD');"], expect:["R18INV OK"], ref:"第397批：强度 200% 超出模型范围必须停算并置无效状态。" }
   ,{ slug:"sports/ratio-18", clicks:["document.getElementById('intensity').value='65';calc(true);document.getElementById('__tbProbe').textContent='R18OK '+((window.__ratio_18Valid===true)?'OK':'BAD');"], expect:["R18OK OK"], ref:"第397批：恢复有效强度后计算状态回到有效。" }
   ,{ slug:"sports/wangqiudefenlvfenxi", inputs:{rt:"0"}, expect:["全场总得分须 ≥1"], ref:"第403批：全场总得分声明最少 1，填 0 必须报错中止，不能当作未填写继续算发球统计。" }
   ,{ slug:"sports/sports-calculator", inputs:{"slope-deg":"70"}, expect:["角度须在 0–63.4° 之间"], ref:"第404批：角度方向上限须与百分比 0–200% 统一，70°≈274.7% 不再被接受。" }
@@ -515,7 +517,7 @@ async function main() {
   },
 
   { slug: "sports/taiquandao-hengti-xiapi-defen",
-    clicks: ["var k='tb_history_'+location.pathname;localStorage.setItem(k,'[]');var n0=JSON.parse(localStorage.getItem(k)).length;resetAll();var n1=JSON.parse(localStorage.getItem(k)).length;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/taiquandao-hengti-xiapi-defen.html','utf8');var ok=n0===0&&n1===0&&h.indexOf('swapValues')<0&&h.indexOf('aria-label=\"横踢\"')<0&&h.indexOf('aria-label=\"下劈\"')<0;document.getElementById('__tbProbe').textContent='TKDH '+(ok?'OK':'BAD n1='+n1);"],
+    clicks: ["var k='tb_history_'+location.pathname;localStorage.setItem(k,'[]');var n0=JSON.parse(localStorage.getItem(k)).length;resetAll();var n1=JSON.parse(localStorage.getItem(k)).length;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/taiquandao-hengti-xiapi-defen.html','utf8');var ok=n0===0&&n1===0&&h.indexOf('swapValues')<0&&h.indexOf('aria-label=\"横踢\"')<0&&h.indexOf('aria-label=\"下劈\"')<0&&h.indexOf('if(persist!==false) __taiquandao')>=0;document.getElementById('__tbProbe').textContent='TKDH '+(ok?'OK':'BAD n1='+n1);"],
     expect: ["TKDH OK"],
     ref: "resetAll 不新增历史；横踢/下劈为不同技术环节，已移除跨量互换按钮与覆盖可见标签的通用 aria-label。" },
   { slug: "sports/shejiansanbubanjing", inputs: { data: "1,0\n3,0\n5,0" },
