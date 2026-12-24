@@ -41,3 +41,17 @@
 **仍保留裁断**：条目属模型/口径/标准/阈值、历史快照字段与回填/导出截断、i18n 动态译层、onclick-div 键盘无障碍、数值边界或真机测量；无效态旧图表/旧标尺清理需按各工具守卫逐专项核验。本批未改源码，继续待专业裁断；对应行业分类 verify 基线保持（general 2 条既有红为 health/convert-content、chemistry/temp-time-concentration，与本批无关）。
 
 ---
+
+## 复核重做记录（2026-12-24，分片4 独立核实）
+
+### 复核结论
+**部分保留待裁断。** ① 三/四套预设已补入 tooCold/tooHot/other/sleepy/enthusiasm/subjective 等字段（`:720`）；② 数值守卫在位：卧床 >0 且 0–24h、实际睡眠 0–24h、潜伏期 0–180min，且实际睡眠不得大于卧床（`:409-417`）；③ 无效进入时先置 `__EMR_S=null`（`:405`）。标题「公式与标准引据」改为「公式与参考说明」（`:364`）。
+
+### 源码核实
+- preset 字段；bedTime/actualSleep/latency 守卫；__EMR_S 清空；verify_neurology_calc.js。
+
+### 验证
+- `node scripts/verify_neurology_calc.js`：91/91。
+
+### 未覆盖保留
+- **待裁断**：无效/清空态未显式清除旧 `resultRefBar` 参考标尺；引据表 >5 与 FAQ/临床说明 >7 阈值口径不一致；16–21 分直接断言严重睡眠障碍并给 CBT-I/PSG/就诊等建议；量表分界、诊断措辞与干预依据未经专科核验；默认预设仍缺 sleepy 字段；三语、真机与移动端未走查。本量表不替代临床诊断。

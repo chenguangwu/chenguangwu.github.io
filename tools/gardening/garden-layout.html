@@ -623,8 +623,9 @@ function __layoutPlan(){
     }
   });
   const totalCost=plantCost+hardCost+coverCost;
+  const coverPending=coverList.length>0 && !coverValid;
   const lightName=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})()?LIGHT_EN[light]:{full:'全光照',semi:'半阴',shade:'全阴'}[light];
-  return {area:area,light:light,style:style,plants:plants,totalPlants:totalPlants,qtys:qtys,plantCost:plantCost,hardCost:hardCost,coverList:coverList,coverCost:coverCost,coverTotalMass:coverTotalMass,coverValid:coverValid,covers:covers,totalCost:totalCost,lightName:lightName};
+  return {area:area,light:light,style:style,plants:plants,totalPlants:totalPlants,qtys:qtys,plantCost:plantCost,hardCost:hardCost,coverList:coverList,coverCost:coverCost,coverTotalMass:coverTotalMass,coverValid:coverValid,coverPending:coverPending,covers:covers,totalCost:totalCost,lightName:lightName};
 }
 
 function calc(){
@@ -637,7 +638,7 @@ function calc(){
     return;
   }
   const plan=__layoutPlan();
-  const {style,plants,totalPlants,qtys,plantCost,hardCost,coverList,coverCost,coverTotalMass,coverValid,totalCost,lightName}=plan;
+  const {style,plants,totalPlants,qtys,plantCost,hardCost,coverList,coverCost,coverTotalMass,coverValid,coverPending,totalCost,lightName}=plan;
   const se=STYLES_EN[currentStyle];
 
   const __g3=`
@@ -662,8 +663,8 @@ function calc(){
         <div class="lbl">${en?'Hard landscaping':'硬装基础'}</div>
       </div>
       <div class="stat-card">
-        <div class="val" style="color:var(--danger);">¥${totalCost}</div>
-        <div class="lbl">${en?'Total cost estimate':'总成本估算'}</div>
+        <div class="val" style="color:var(--danger);">${coverPending?'—':'¥'+totalCost}</div>
+        <div class="lbl">${en?'Total cost estimate':'总成本估算'}${coverPending?'（'+(en?'cover pending':'覆盖材料待填写')+'）':''}</div>
       </div>
     </div>
 
@@ -695,7 +696,7 @@ function calc(){
       • ${(en?se.name:style.name)}${en?' style: reserve ':'风格建议预留 '}${(area*0.15).toFixed(1)}m² ${en?'for hard landscaping (paths / seating)':'硬装区（路径/休息区）'}<br>
       • ${en?'Plants follow "low front, high back": front ':'植物按"前低后高"原则，前景 '}${(totalPlants*0.3).toFixed(0)} ${en?'plants, midground ':'株、中景 '}${(totalPlants*0.4).toFixed(0)} ${en?'plants, background ':'株、背景 '}${(totalPlants*0.3).toFixed(0)} ${en?'plants':'株'}<br>
       • ${en?'Divide into 2-3 planting groups; avoid even spacing.':'建议分 2-3 个种植组团，避免均匀散植'}<br>
-      ${coverList.length?`• ${en?'Cover material (gravel/pebble) area = garden area × share; mass = area × thickness × bulk density, priced per tonne and included in the total above; this is not plant count.':'覆盖材料（砾石/卵石）用量 = 花园面积 × 覆盖占比 × 厚度 × 堆积密度，按吨计价并计入上方总成本，不计入植物株数。'}<br>`:''}
+      ${coverValid&&coverList.length?`• ${en?'Cover material (gravel/pebble) area = garden area × share; mass = area × thickness × bulk density, priced per tonne and included in the total above; this is not plant count.':'覆盖材料（砾石/卵石）用量 = 花园面积 × 覆盖占比 × 厚度 × 堆积密度，按吨计价并计入上方总成本，不计入植物株数。'}<br>`:''}
       • ${en?'Soil improvement budget about ¥':'土壤改良预算约 ¥'}${(area*20).toFixed(0)}${en?' (¥20 per m² of compost/peat, not included in the total above)':'（每 m² ¥20 营养土/泥炭，未计入上方总成本）'}
     </div>
 
@@ -727,7 +728,7 @@ function __planLabels(en){
 function buildPlanText(){
   const en=__layoutEn();
   const plan=__layoutPlan();
-  const {area,light,style,plants,totalPlants,qtys,plantCost,hardCost,coverList,coverCost,coverValid,totalCost,lightName}=plan;
+  const {area,light,style,plants,totalPlants,qtys,plantCost,hardCost,coverList,coverCost,coverValid,coverPending,totalCost,lightName}=plan;
   const se=STYLES_EN[currentStyle];
   const L=__planLabels(en);
   const styleName=en?se.name:style.name;
@@ -762,7 +763,7 @@ function buildPlanText(){
   txt+=`${L.plantCost}：¥${plantCost}\n`;
   if(coverList.length) txt+=`${L.coverCost}：${coverValid?'¥'+coverCost:(en?'Pending':'待填写')}\n`;
   txt+=`${L.hardCost}：¥${hardCost}\n`;
-  txt+=`${L.totalCost}：¥${totalCost}\n\n`;
+  txt+=`${L.totalCost}：${coverPending?(en?'Plants + hard landscaping ¥'+(plantCost+hardCost)+' (cover pending)':'植物+硬装 ¥'+(plantCost+hardCost)+'（覆盖材料待填写）'):'¥'+totalCost}\n\n`;
   txt+=`──── ${L.pairing} ────\n`;
   (en?se.pairings:style.pairings).forEach(p=>txt+=`• ${p}\n`);
   txt+=`\n${L.generated}：${new Date().toLocaleString(en?'en-US':'zh-CN')}\n${L.footer}`;
