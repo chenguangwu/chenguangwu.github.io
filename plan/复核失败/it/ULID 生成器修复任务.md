@@ -28,3 +28,8 @@
 - 残留：历史回填仍只恢复参数并重生成新随机 ID（未恢复原结果）；CSV 导出的是历史表摘要而非当前完整 ID 列表；未做剪贴板拒绝/历史交互真机实测。
 
 ---
+
+## 静态复核失败
+
+- 修复记录称剪贴板不可用时回退并反馈。`tools/it/ulid-generator.html:275-283` 调用 `ToolBox.copyText(text)` 后未检查返回值即显示成功；当浏览器没有 Clipboard API 且 `document.execCommand('copy')` 返回 false 或抛错时，`js/common.js:2012-2022,2029-2041` 的回退会报告失败并返回 false，调用方仍显示成功，产生相互矛盾的反馈。
+- 以上为源码静态推导，未实测剪贴板。
