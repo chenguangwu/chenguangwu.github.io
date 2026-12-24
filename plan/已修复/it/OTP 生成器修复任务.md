@@ -117,3 +117,9 @@ TOTP 步长和 HOTP 计数器使用 parseInt 与默认值，步长 0 静默变�
 - 证据：源码核对 + 分类 verify 通过；无新增可复现缺陷。
 
 ---
+
+## 复核重做记录（2026-12-24，分片1 独立核实）
+
+- 核实对象：`tools/it/otp-generator.html` 的 `base32Validate()`（267-289 行）。
+- 现状：先剥离尾部 `=+`，循环中遇到中部 `=` 立即返回 `{ok:false, pos, ch:'='}` 并由错误提示点名「填充符 = 只能出现在密钥末尾」；仅允许 A–Z/2–7、空白/连字符；长度按 RFC 4648 余数（0/2/4/5/7）校验；step 要求 10–120 整数、counter 要求 ≥0 整数。
+- 验证：`node scripts/verify_it_calc.js it/otp-generator` → 7/7；源码静态核对。未做真机 RFC 4226/6238 动态码对照。

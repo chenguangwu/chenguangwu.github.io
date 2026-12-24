@@ -178,3 +178,9 @@ MySQL 方言的分词器将所有 `--` 识别为行注释，而 MySQL 要求第�
 - 记录：`plan/已修复/2026-12-09-第77批-SQL注释边界与引号闭合.md`。
 
 ---
+
+## 复核重做记录（2026-12-24，分片1 独立核实）
+
+- 核实对象：`tools/it/sql-formatter.html` 的 `sqlTokenize()` / `sqlLexError()`。
+- 现状：MySQL `--` 注释要求后随空白/控制字符/行尾（377 行），`--!x` 保留为减号+词元、`1--1` 仍为表达式；PostgreSQL 美元引号按实际找到第二个同标签定界符记录 `__unclosed`（391-393 行），单独 `$tag$` 或不同标签报未闭合，`$$ $$` 空串合法；单/双引号、反引号、方括号在扫描中记录 `closed` 并置 `__unclosed`（399-411 行），`sqlLexError` 统一报错，未闭合引号不再因首尾同为该字符而漏报。
+- 验证：`node scripts/verify_it_calc.js it/sql-formatter` → 19/19（含第77批 `SQLDASH2`/`SQLLEX2`）；源码静态核对。未做各数据库真机解析验证。

@@ -51,3 +51,9 @@
 - 本条按 MASTER 规则从 `plan/复核失败/` 移回 `plan/已修复/`，待独立复核。
 
 ---
+
+## 复核重做记录（2026-12-24，分片1 独立核实）
+
+- 核实对象：`tools/it/slug-generator-advanced.html` 的 `slugify()`（313-331 行）。
+- 现状：追加随机 ID 前按 `reserved = sep.length + 6` 预留长度并截断主体（314-319 行）；`maxLen>0 && reserved>=maxLen` 时（如 maxLen=5）返回 `(sep+id).slice(0,maxLen)` 并标记 `__MAXLEN__` 给出可见警告，结果不再超过 maxLen。
+- 验证：`node scripts/verify_it_calc.js it/slug-generator-advanced` → 7/7；源码静态核对 maxLen=3/5 分支。

@@ -142,3 +142,9 @@
 - 验证：`node scripts/verify_it_calc.js it/ascii-table` 14/14；新增 ASCIIEXP 用例断言 `showDetail(128)` 后导出 `ascii-char-128.txt`，内容含 `U+20AC` 与 `€`；`_en_i18n_probe --check it/ascii-table` 0 残留；`_test_static.py` 通过。
 
 ---
+
+## 复核重做记录（2026-12-24，分片1 独立核实）
+
+- 核实对象：`tools/it/ascii-table.html`。
+- 现状：导出拆为两个明确按钮——`__ascii_tableExport()` 导出「当前字符详情 TXT」（未选字符时提示先选卡片，走 `ToolBox.downloadText('ascii-char-<code>.txt')` 并给成功/失败 toast），`__ascii_tableExportHistory()` 导出历史表格 CSV；历史回放恢复 `selectedCode` 并 `showDetail` 同步详情（463-475 行）；全量 0–255 表格本身自包含，选择状态与详情/导出同源。
+- 验证：`node scripts/verify_it_calc.js it/ascii-table` → 14/14；源码静态核对两个导出入口。未做浏览器下载实测。

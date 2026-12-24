@@ -1932,6 +1932,12 @@ const CASES = [
   },
   {
     slug: "it/integer-base-converter",
+    clicks: ["var es=String(__integer_base_converterExport); var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/integer-base-converter.html','utf8'); var ok=es.indexOf('__integer_base_converterExtras(true)')>=0&&src.indexOf('onclick=\"convert(true)\"')>=0&&String(convert).indexOf('force===true')>=0; document.getElementById('__tbProbe').textContent='IBFORCE '+(ok?'OK':'BAD');"],
+    expect: ["IBFORCE OK"],
+    ref: "复核：显式点「转换」按钮走 convert(true) 跳过 1 秒节流立即写入历史；导出 CSV 前先 __integer_base_converterExtras(true) 同步当前结果，避免快速改动后立即导出拿到旧快照。",
+  },
+  {
+    slug: "it/integer-base-converter",
     clicks: ["var es=String(__integer_base_converterExport); var ds=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/integer-base-converter.html','utf8'); document.getElementById('__tbProbe').textContent='IBEXPORT '+((es.indexOf('r32')>=0&&es.indexOf('exportCsv')>=0&&ds.indexOf('Base32 (32)')<0&&ds.indexOf('32 进制')>=0)?'OK':'BAD');"],
     expect: ["IBEXPORT OK"],
     ref: "导出从当前六个进制结果生成；32/36 为位置记数整数进制，标签不得与 RFC 4648 字节 Base32 编码混淆。",
@@ -3358,9 +3364,9 @@ const CASES = [
   },
   {
     slug: "it/char-encoder",
-    clicks: ["var es=String(__char_encoderExport); var cs=String(copyAll)+String(__ceWriteText); document.getElementById('__tbProbe').textContent='CEEXPORT '+((es.indexOf('__ceFormats')>=0&&es.indexOf('exportCsv')>=0&&cs.indexOf('__ceCopyFallback')>=0)?'OK':'BAD');"],
+    clicks: ["var es=String(__char_encoderExport); var cs=String(copyAll)+String(__ceWriteText); var cap=null; globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,rows){cap=rows;},downloadText:function(){}},history:{record:function(){},list:function(){return[];},last:function(){return null;},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}}; document.getElementById('input').value='中A'; convert(); __char_encoderExport(); var joined=(cap||[]).map(function(r){return r.join(' ')}).join('\\n'); var okFmt=(es.indexOf('__ceFormats')>=0&&cs.indexOf('__ceCopyFallback')>=0); var okByte=(joined.indexOf('字节视图 U+4E2D [中]')>=0&&joined.indexOf('e4 b8 ad')>=0&&joined.indexOf('U+0041 [A]')>=0&&joined.indexOf('字节视图全文 UTF-8 字节总数 4')>=0); document.getElementById('__tbProbe').textContent='CEEXPORT '+((okFmt&&okByte)?'OK':'BAD f='+okFmt+' b='+okByte+' cap='+joined.slice(0,160));"],
     expect: ["CEEXPORT OK"],
-    ref: "导出从当前 formats 完整明细生成（不再截断到 80 字、不再导历史表）；剪贴板不可用/被拒时走 textarea+execCommand 兜底并给出手动复制提示。",
+    ref: "导出从当前 formats 完整明细生成（不再截断到 80 字、不再导历史表），并附字节视图逐字符（码点+UTF-8 十六进制）与全文总字节行；修前导出只有格式/值两列、无字节视图。剪贴板不可用/被拒时走 textarea+execCommand 兜底。",
   },
   {
     slug: "it/quoted-printable",
@@ -22811,6 +22817,12 @@ const CASES = [
   },
 
   // ── 2026-12-01 it 第1批回归 ──
+  {
+    slug: "it/caesar-cipher",
+    clicks: ["document.getElementById('onlyAlpha').checked=false;document.getElementById('shift').value='1';currentMode='encrypt';renderGrid();var h1=document.getElementById('cipherGrid').innerHTML;var n1=document.getElementById('cipherGridNote').textContent;var cnt1=(h1.match(/class=\"cipher-card\"/g)||[]).length;var ok1=cnt1===95&&h1.indexOf('<span class=\"enc\">[</span><span class=\"orig\">Z</span>')>=0&&n1.indexOf('ASCII')>=0;document.getElementById('onlyAlpha').checked=true;document.getElementById('shift').value='3';currentMode='decrypt';renderGrid();var h2=document.getElementById('cipherGrid').innerHTML;var n2=document.getElementById('cipherGridNote').textContent;var cnt2=(h2.match(/class=\"cipher-card\"/g)||[]).length;var ok2=cnt2===26&&h2.indexOf('<span class=\"enc\">X</span><span class=\"orig\">A</span>')>=0&&n2.indexOf('26')>=0;document.getElementById('__tbProbe').textContent='CAESARGRID '+((ok1&&ok2)?'OK':'BAD o1='+ok1+' cnt1='+cnt1+' o2='+ok2+' cnt2='+cnt2+' n1='+n1+' n2='+n2+' h1='+h1.slice(0,80));"],
+    expect: ["CAESARGRID OK"],
+    ref: "复核：全 ASCII 模式映射图须按 95 个可打印字符（32–126）与真实移位/方向绘制（加密移位1 时 Z→[），并显示 ASCII 说明；字母模式仍 26 字母，解密移位3 时 A 对应密文 X。旧实现恒按 26 字母加密方向绘制。",
+  },
   {
     slug: "it/caesar-cipher",
     // 清空输入/清空历史/关闭保存都必须取消待执行定时器；定时器回调写入前复核当前输入/输出已空则跳过。

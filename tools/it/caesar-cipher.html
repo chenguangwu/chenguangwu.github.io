@@ -189,6 +189,7 @@
       </div>
       <p id="caseWarning" style="display:none;margin:8px 0 0;padding:8px 10px;border-radius:6px;background:rgba(255,152,0,0.14);font-size:12px;color:var(--text-muted);" data-zh="已关闭“保留大小写”：字母输出统一转为大写，原始大小写信息丢失；此时再交换并解密无法还原原文大小写。">Encrypt or decrypt text with the Caesar shift cipher using a key k over 26 letters</p>
 
+      <div style="font-size:12px;color:var(--text-muted);margin-top:8px;" id="cipherGridNote"></div>
       <div class="cipher-grid" id="cipherGrid"></div>
     </div>
 
@@ -470,14 +471,39 @@ function copyBrute(shift){
 
 function renderGrid(){
   const shift = parseInt(document.getElementById('shift').value) || 3;
+  const onlyAlphaEl = document.getElementById('onlyAlpha');
+  const onlyAlpha = onlyAlphaEl ? onlyAlphaEl.checked : true;
   const grid = document.getElementById('cipherGrid');
+  const note = document.getElementById('cipherGridNote');
+  const en = (typeof __cipherHistoryIsEn === 'function') ? __cipherHistoryIsEn() : false;
+  const dir = currentMode === 'decrypt' ? -1 : 1;
+  const vis = function(ch){
+    const s = ch === ' ' ? '␣' : ch;
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  };
   let html = '';
-  for(let i = 0; i < 26; i++){
-    const orig = String.fromCharCode(65 + i);
-    // 解密方向映射取反：密文字母回退 shift 位；暴力/加密方向保持正向。
-    const off = currentMode === 'decrypt' ? (((i - shift) % 26) + 26) % 26 : (i + shift) % 26;
-    const enc = String.fromCharCode(off + 65);
-    html += `<div class="cipher-card"><span class="enc">${enc}</span><span class="orig">${orig}</span></div>`;
+  if(onlyAlpha){
+    // 仅字母模式：26 字母循环；解密方向取反映射。
+    for(let i = 0; i < 26; i++){
+      const orig = String.fromCharCode(65 + i);
+      const off = (((i + dir * shift) % 26) + 26) % 26;
+      const enc = String.fromCharCode(off + 65);
+      html += `<div class="cipher-card"><span class="enc">${enc}</span><span class="orig">${orig}</span></div>`;
+    }
+  } else {
+    // 全 ASCII 模式：与 caesarShift 同一 95 个可打印字符（32–126）循环表，方向随模式。
+    for(let code = 32; code <= 126; code++){
+      const off = (((code - 32 + dir * shift) % 95) + 95) % 95;
+      const orig = String.fromCharCode(code), enc = String.fromCharCode(32 + off);
+      html += `<div class="cipher-card"><span class="enc">${vis(enc)}</span><span class="orig">${vis(orig)}</span></div>`;
+    }
+  }
+  if(note){
+    const modeTxtZh = currentMode === 'decrypt' ? '解密' : '加密';
+    const modeTxtEn = currentMode === 'decrypt' ? 'decrypt' : 'encrypt';
+    note.textContent = onlyAlpha
+      ? (en ? 'Letter mapping (letters-only mode: A–Z in a 26-letter cycle; shift '+shift+', '+modeTxtEn+')' : '字母映射（仅字母模式：A–Z 26 字母循环；当前移位 '+shift+'，'+modeTxtZh+'方向）')
+      : (en ? 'Printable-ASCII mapping (32–126, 95-char cycle; shift '+shift+', '+modeTxtEn+')' : '可打印 ASCII 映射（32–126 共 95 字符循环；当前移位 '+shift+'，'+modeTxtZh+'方向）');
   }
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h1;
 }
