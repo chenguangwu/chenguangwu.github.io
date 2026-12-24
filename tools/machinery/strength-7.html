@@ -326,6 +326,11 @@ var iv=readInputs();
   var __sf=function(x){return x===null?'—':x.toFixed(2);};
   var grade = eta>=80 ? 'excellent' : (eta>=60 ? 'good' : (eta>=40 ? 'pass' : 'fail'));
   var gradeText = eta>=80 ? '优良' : (eta>=60 ? '合格' : (eta>=40 ? '偏低' : '不合格'));
+  var capacityKn=F_min/1000;
+  var loadKn=F/1000;
+  var loadRatio=loadKn>0?capacityKn/loadKn:null;
+  var strengthOk=loadKn<=capacityKn;
+  var strengthText=loadKn===0?'满足（零载荷，仅核承载力）':(strengthOk?'满足（载荷不超过最小承载力）':'不满足（载荷超过最小承载力，超载 '+(loadKn/capacityKn).toFixed(2)+' 倍）');
   var gradeColor = eta>=80 ? '#065F46' : (eta>=60 ? '#1D4ED8' : (eta>=40 ? '#D97706' : '#B91C1C'));
   const __g3='<div class="data-grid">'+
     '<div class="data-card"><div class="num" style="color:'+gradeColor+';">'+eta.toFixed(1)+'%</div><div class="label">铆缝效率</div></div>'+
@@ -335,11 +340,11 @@ var iv=readInputs();
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+sigt.toFixed(2)+'</div><div class="label">撕裂应力 σt (MPa)</div></div>'+
     '<div class="data-card"><div class="num">'+(F_min/1000).toFixed(2)+'</div><div class="label">最小承载力 (kN)</div></div>'+
-    '<div class="data-card"><div class="num" style="color:'+gradeColor+';">'+gradeText+'</div><div class="label">强度评价</div></div>'+
+    '<div class="data-card"><div class="num" style="color:'+gradeColor+';">'+gradeText+'</div><div class="label">铆缝效率分级</div></div>'+
     '</div>'+
-    '<p style="margin-top:10px;font-size:13px;">安全裕度：剪切 '+__sf(sf_tau)+' | 挤压 '+__sf(sf_sigc)+' | 撕裂 '+__sf(sf_sigt)+'</p>'+
+    '<p style="margin-top:10px;font-size:13px;">安全裕度：剪切 '+__sf(sf_tau)+' | 挤压 '+__sf(sf_sigc)+' | 撕裂 '+__sf(sf_sigt)+'</p>'+'<p style="font-size:13px;">强度校核：<strong style="color:'+(strengthOk?'#065F46':'#B91C1C')+';">'+strengthText+'</strong>（最小承载力 '+capacityKn.toFixed(2)+' kN / 载荷 '+loadKn+' kN'+(loadRatio===null?'':'，承载裕度 '+loadRatio.toFixed(2))+'）</p>'+
     '<p style="font-size:13px;color:var(--text-muted);">破坏模式：'+(F_min===F_shear?'剪切控制':(F_min===F_bear?'挤压控制':'撕裂控制'))+'</p>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  lastResult='铆钉直径:'+d+'mm, 板厚:'+t+'mm, 铆钉数:'+n+', 剪切面数:'+m+', 每排铆钉数:'+nrow+', 板宽:'+w+'mm, 载荷:'+(F/1000)+'kN\n剪切应力:'+tau.toFixed(2)+'MPa, 挤压应力:'+sigc.toFixed(2)+'MPa, 撕裂应力:'+sigt.toFixed(2)+'MPa\n许用应力:['+iv.tau+','+iv.sigc+','+iv.sigt+']MPa, 铆缝效率:'+eta.toFixed(1)+'%, 最小承载力:'+(F_min/1000).toFixed(2)+'kN, 评价:'+gradeText;
+  lastResult='铆钉直径:'+d+'mm, 板厚:'+t+'mm, 铆钉数:'+n+', 剪切面数:'+m+', 每排铆钉数:'+nrow+', 板宽:'+w+'mm, 载荷:'+(F/1000)+'kN\n剪切应力:'+tau.toFixed(2)+'MPa, 挤压应力:'+sigc.toFixed(2)+'MPa, 撕裂应力:'+sigt.toFixed(2)+'MPa\n许用应力:['+iv.tau+','+iv.sigc+','+iv.sigt+']MPa, 铆缝效率:'+eta.toFixed(1)+'%, 最小承载力:'+(F_min/1000).toFixed(2)+'kN, 铆缝效率分级:'+gradeText+', 强度校核:'+strengthText;
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}
@@ -569,6 +574,7 @@ else document.addEventListener('DOMContentLoaded', __strength_7Boot);
 </ul>
 <div class="dd-example"><div class="dd-ex-title">单剪销</div><div class="dd-ex-body">F=8 kN、销径 d=10、板厚 t=8、n=1 个：As=π·d²/4·n=78.54 mm²；τ=8000/78.54=101.9 MPa；Ab=d·t·n=80 mm²；σc=8000/80=100 MPa。若 [τ]=120、[σc]=150，剪切控制但满足。</div></div>
 <div class="dd-example"><div class="dd-ex-title">双剪</div><div class="dd-ex-body">n=2：As=157.1、τ=50.9 MPa，强度翻倍。</div></div>
+<div class="dd-example"><div class="dd-ex-title">超载示例（效率分级不等于强度合格）</div><div class="dd-ex-body">默认参数 d=16、t=10、n=4、m=1、每排留空（按全部同排 4 颗）、W=120、[τ]=90、[σc]=210、[σt]=140：As=804.25 mm²、Ab=640 mm²、A_net=560 mm²；三项承载力 72.38 / 134.40 / 78.40 kN，最小承载力 72.38 kN（剪切控制）；铆缝效率 η=72.38÷(140×120×10÷1000)=43.1%（效率分级“偏低”）。载荷 60 kN 时强度校核“满足（承载裕度 1.21）”；载荷改为 90 kN 时效率分级仍为“偏低”，但强度校核“不满足（载荷超过最小承载力，超载 1.24 倍）”。效率分级只反映材料利用经济性，不能替代载荷与最小承载力的强度比较。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>单剪双剪区别？</dt><dd>单剪一个剪切面、双剪两个，双剪承剪面积翻倍、承载力更高，用于厚板连接。</dd>

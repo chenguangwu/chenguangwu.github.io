@@ -896,6 +896,12 @@ const CASES = [
 "expect": ["跨越节数必须为 1–10000 的整数", "实测长度必须大于 0"],
 "ref": "链条磨损：非整数跨越节数与0实测长度均拦截，不静默计算。"
 }
+  ,{
+    "slug": "machinery/strength-7",
+    "clicks": ["var el=document.getElementById('v_f');el.value='90';calc();var h=document.getElementById('res').innerHTML;var ok=/铆缝效率分级/.test(h)&&/强度校核/.test(h)&&/不满足（载荷超过最小承载力，超载 1.24 倍）/.test(h);document.getElementById('__tbProbe').textContent='RIVETLOAD '+(ok?'OK':'BAD');"],
+    "expect": ["RIVETLOAD OK"],
+    "ref": "第34批：载荷 90 kN 超过默认最小承载力 72.38 kN 时效率分级仍偏低但强度校核不满足（超载1.24倍），并含超载算例。"
+  }
 ];
 
 async function main() {

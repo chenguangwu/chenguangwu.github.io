@@ -344,8 +344,22 @@ const CASES = [
     ],
     "ref": "单轴/局部上限3000kg：floor(3000÷15)=200 件；计划250件未超体积272与总重333，仅超单轴200，走单轴分支。默认0不限制。"
   }
-  ,{ slug: "logistics2/inventory-aging", inputs: {"invInput":"A,100,30,200,10\nB,0,0,10,5","period":"90","threshold":"180"}, clicks: ["calc();var cap='';var old=globalThis.downloadText;globalThis.downloadText=function(n,c){cap=c;};__inventory_agingExport();globalThis.downloadText=old;var ok=cap.indexOf('名称,库存,出库')>=0&&cap.indexOf('A,100,30,200')>=0&&cap.indexOf('周转天数')>=0&&cap.indexOf('合计')>=0;document.getElementById('__tbProbe').textContent='INV585 '+(ok?'OK':'BAD '+cap.slice(0,120));"], expect: ["INV585 OK"], ref: "第585批：库存导出改为当前逐 SKU 明细（库存/出库/库龄/单价/周转/判定/呆滞/金额）并含合计，输入变化实时重算，不再导出历史摘要。" }
+  ,{ slug: "logistics2/inventory-aging", inputs: {"invInput":"A,100,30,200,10\nB,0,0,10,5","period":"90","threshold":"180"}, clicks: ["calc();var cap='';var old=globalThis.downloadText;globalThis.downloadText=function(n,c){cap=c;};__inventory_agingExport();globalThis.downloadText=old;var ok=cap.indexOf('名称,库存,出库')>=0&&cap.indexOf('A,100,30,200')>=0&&cap.indexOf('周转天数')>=0&&cap.indexOf('合计')>=0;document.getElementById('__tbProbe').textContent='INV585 '+(ok?'OK':'BAD '+cap.slice(0,120));"], expect: ["INV585 OK"], ref: "第585批：库存导出改为当前逐 SKU 明细（库存/出库/库龄/单价/周转/判定/呆滞/金额）并含合计，输入变化实时重算，不再导出历史摘要。" },
 
+  {
+    "slug": "logistics2/inventory-aging",
+    "inputs": {"invInput":"小库存,0.4,3.6,30,2","period":"90","threshold":"180"},
+    "clicks": ["try{calc();}catch(e){throw new Error('E1 '+e.message);}var h=document.getElementById('result').innerHTML;if(!(h.indexOf('小库存')>=0&&h.indexOf('0.4')>=0&&h.indexOf('0.04')>=0&&h.indexOf('0.8')>=0))throw new Error('H='+h.slice(0,300));document.getElementById('__tbProbe').textContent='INVPREC OK';"],
+    "expect": ["INVPREC OK"],
+    "ref": "第34批：库存0.4/日均0.04/金额0.8保留小数可复算。"
+  },
+  {
+    "slug": "logistics2/inventory-aging",
+    "inputs": {"invInput":"零金额,10,100,30,0","period":"90","threshold":"180"},
+    "clicks": ["try{calc();}catch(e){document.getElementById('__tbProbe').textContent='ERRZERO '+e.message;throw e;}var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent=(h.indexOf('无法据此判断整体周转健康')>=0&&h.indexOf('—')>=0&&h.indexOf('当前无呆滞库存')>=0)?'INVZERO OK':'INVZERO BAD '+h.slice(0,160);"],
+    "expect": ["INVZERO OK"],
+    "ref": "第34批：库存总金额为0时占比显示—，不把无呆滞断言为整体健康。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);
