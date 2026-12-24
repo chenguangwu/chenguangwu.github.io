@@ -674,6 +674,12 @@ const CASES = [
   "ref": "历史条目改为可聚焦按钮，具含尺寸的可访问名称，Enter/Space 原生触发恢复；历史保存/恢复/清空提示为明确双语文案，不再是空串 i18nText()。源码守卫断言；纯键盘 Tab 进入历史、回车恢复、提示文案与空历史真机复核。"
 },
 {
+  "slug": "travel/luggage-size-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var m=h.indexOf('请填写有效尺寸');var seg=h.slice(m-200,m+260);var ok=seg.indexOf('__luggage_size_checkerRows=[]')>=0&&h.indexOf('!__luggage_size_checkerRows.length')>=0;document.getElementById('__tbProbe').textContent='LUGROWSCLEAR '+(ok?'OK':'BAD');"],
+  "expect": ["LUGROWSCLEAR OK"],
+  "ref": "空值/非法尺寸分支清空上一次逐航司判定行，导出守卫再校验 rows 非空；避免有效计算后清空输入仍把旧航司判定与缺失输入一起导出。"
+},
+{
   "slug": "travel/passport-validator",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/passport-validator.html','utf8');var ok=h.indexOf(\"if(e.id==='input') continue;\")>=0&&h.indexOf('(输入|Input)')>=0;document.getElementById('__tbProbe').textContent='PASSPORTMASK '+(ok?'OK':'BAD');"],
   "expect": ["PASSPORTMASK OK"],
@@ -998,7 +1004,7 @@ const CASES = [
 },
 {
   "slug": "travel/jet-lag-recovery",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/jet-lag-recovery.html','utf8');var ok=h.indexOf('const missingDepart = item.departTime == null;')>=0&&h.indexOf('出发时间未知')>=0&&h.indexOf('__dep.value')>=0&&h.indexOf('请先确认出发时间再重新计算')>=0;document.getElementById('__tbProbe').textContent='JLGMISS '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/jet-lag-recovery.html','utf8');var ok=h.indexOf('const missingDepart = item.departTime == null;')>=0&&h.indexOf('出发时间未知')>=0&&h.indexOf('__dep.value')>=0&&h.indexOf('请先确认出发时间再重新计算')>=0&&h.indexOf('__jlIsEn()?')>=0;document.getElementById('__tbProbe').textContent='JLGMISS '+(ok?'OK':'BAD');"],
   "expect": ["JLGMISS OK"],
   "ref": "旧历史缺 departTime 时旧实现保留当前出发时间并直接 calc，可能把当前值当原方案。现历史行标注出发时间未知，回放清空该字段、聚焦并要求用户确认后再计算，不再自动出结果。",
 },
@@ -1081,7 +1087,7 @@ const CASES = [
 },
 {
   "slug": "travel/packing-list",
-  "clicks": ["var p={name:'旅',date:'2026-12-01',total:2,checked:0,time:Date.now()-60000};var e={name:'旅行',date:'2026-12-01',total:2,checked:0,time:Date.now()};var h=mergeHistoryEntry([p],e);document.getElementById('__tbProbe').textContent='PACKMERGE '+((h.length===1&&h[0].name==='旅行')?'OK':'BAD');"],
+  "clicks": ["var p={name:'旅',date:'2026-12-01',total:2,checked:0,time:Date.now()-60000};var e={id:'L123',name:'旅行',date:'2026-12-01',total:2,checked:0,time:Date.now()};var h=mergeHistoryEntry([p],e);document.getElementById('__tbProbe').textContent='PACKMERGE '+((h.length===1&&h[0].name==='旅行')?'OK':'BAD');"],
   "expect": ["PACKMERGE OK"],
   "ref": "连续编辑合并：旧版无 listId 的历史在前缀变化（逐字输入旅行名）时仍新增条目并挤掉旧记录；5 分钟内同日期且名称为前缀关系应替换首条。"
 },
