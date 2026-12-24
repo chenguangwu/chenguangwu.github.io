@@ -609,7 +609,7 @@ const CASES = [
   {
     slug: "surveying/assessor-16",
     inputs: { pdop: "3.2", hdop: "2.4", vdop: "2.9", satCount: "11", uere: "4.5" },
-    expect: ["计算值=3.764", "水平误差：±10.80m", "可见卫星：11颗"],
+    expect: ["计算值=3.764", "水平估算误差（RMS）：±10.80m", "可见卫星：11颗"],
     ref: "注入非默认(默认 2.5/1.8/2.2/8/3.0)：由 HDOP/VDOP 反算的 PDOP 计算值 = √(2.4²+2.9²) = 3.764（与填入 PDOP 3.2 有差异 ⇒ 页面提示⚠差异）；水平误差 = 2.4×4.5 = ±10.80 m、垂直 = 2.9×4.5 = ±13.05 m。默认态 ±5.40m 与 8 颗均不命中。"
   },
   {
@@ -716,7 +716,7 @@ const CASES = [
       "uere": "42"
     },
     "expect": [
-      " | 三维误差：±1764.00m 精度等级： 差 PDOP偏高，建议等待更多卫星或使用RTK。"
+      " | 三维估算误差（RMS）：±1764.00m DOP 参考等级： 差 PDOP偏高，建议等待更多卫星或使用RTK。"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"pdop\":\"42\",\"hdop\":\"42\",\"vdop\":\"42\",\"satCount\":\"42\",\"uere\":\"42\"}，输出区含「 | 三维误差：±1764.00m 精度等级： 差 PDOP偏高，建议等待更多卫…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1690,6 +1690,8 @@ const CASES = [
     expect: ["PVSMALL OK"],
     ref: "本卡二次复核：间距 L=0.001 m 时前 10 个采样位置 0.0002–0.0020 m 不得再全部显示 0.00；按步长 L/5 的数量级自适应小数位，要求 10 个标签互不重复且首尾精确为 0.0002/0.0020。"
   },
+  ,{ slug:"surveying/assessor-16", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/assessor-16.html','utf8');var ok=h.indexOf('水平估算误差（RMS）')>=0&&h.indexOf('DOP 参考等级')>=0&&h.indexOf('水平误差：±')<0;document.getElementById('__tbProbe').textContent='GPSRMS '+(ok?'OK':'BAD');"], expect:["GPSRMS OK"], ref:"第53批：DOP×UERE 只能称估算 RMS 误差与 DOP 参考等级，结果与表头不得写死“水平误差/精度等级”；旧标签 ⇒ BAD。" }
+
 ];
 
 async function main() {
