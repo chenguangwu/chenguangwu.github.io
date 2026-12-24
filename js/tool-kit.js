@@ -439,6 +439,15 @@
 
     c.svg.appendChild(axis(c, min, max, { ticks: cfg.ticks || 4 }));
 
+    // 可选纵轴单位/名称标签（单系列图图例不渲染时，纵轴单位须可见）
+    if (cfg.yLabel) {
+      var yl = s('text', {
+        x: c.pad.l, y: c.pad.t - 6, 'text-anchor': 'start',
+        'font-size': 10, fill: 'var(--text-muted, #6B7280)'
+      });
+      yl.appendChild(document.createTextNode(cfg.yLabel));
+      c.svg.appendChild(yl);
+    }
     var n = Math.max(labels.length, 1);
     var stepX = n > 1 ? c.iw / (n - 1) : 0;
     var xv = (cfg.xValues && cfg.xValues.length === n) ? cfg.xValues.map(num) : null;
