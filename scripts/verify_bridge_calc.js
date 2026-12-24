@@ -225,6 +225,12 @@ const CASES = [
   { slug: "bridge/load-calc", clicks: ["var s=String(__load_calcExtras);var g=s.indexOf('_lastResult'),r=s.indexOf('.record(');document.getElementById('__tbProbe').textContent='LDGUARD '+((g>=0&&r>g)?'OK':'BAD g='+g+' r='+r);"], expect: ["LDGUARD OK"], ref: "源码守卫：load extras 记录前检查 _lastResult。" },
   { slug: "bridge/material-qty", clicks: ["var s=String(__material_qtyExtras);var g=s.indexOf('_lastResult'),r=s.indexOf('.record(');document.getElementById('__tbProbe').textContent='MTGUARD '+((g>=0&&r>g)?'OK':'BAD g='+g+' r='+r);"], expect: ["MTGUARD OK"], ref: "源码守卫：material extras 记录前检查 _lastResult。" },
   { slug: "bridge/foundation-calc", clicks: ["var s=String(__foundation_calcExtras);var g=s.indexOf('_lastResult'),r=s.indexOf('.record(');document.getElementById('__tbProbe').textContent='FDGUARD '+((g>=0&&r>g)?'OK':'BAD g='+g+' r='+r);"], expect: ["FDGUARD OK"], ref: "源码守卫：foundation extras 记录前检查 _lastResult。" }
+  ,{
+    "slug": "bridge/span-calc",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/bridge/span-calc.html','utf8');var ok=h.indexOf('既有桥复核')<0&&h.indexOf('核对原设计弯矩与现状荷载是否匹配')<0&&h.indexOf('不能据此识别超载与配筋不足')>=0&&h.indexOf('不校核原设计配筋或承载能力')>=0;document.getElementById('__tbProbe').textContent='SPANSAFE '+(ok?'OK':'BAD');"],
+    "expect": ["SPANSAFE OK"],
+    "ref": "第29批：使用场景统一为理想等跨弯矩估算/参数反算，删除「既有桥复核」与「核对原设计弯矩」表述，明确无配筋/承载力输入时不能据此识别超载与配筋不足。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);
