@@ -110,6 +110,22 @@
         "@type": "Answer",
         "text": "因为 JSON 只有键值、没有「属性」概念，转换器必须靠约定来区分（常见做法是把以 @ 开头的键当作属性、#text 当作文本内容）。不同库约定不同，跨系统对接时要先用样例验证，必要时手工调整生成的 XML。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "根级数组、键名冲突和非法字符分别如何处理？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "根级数组不能生成多个并列根标签，页面会保留根节点名，把每个元素包成 item；空根数组则输出带 type=\"array\" 与 empty=\"true\" 的自闭合根。对象中的每个键会先经过标签名规整，只允许字母或下划线开头并后接字母、数字、下划线、点或连字符，非法字符替换为下划线并加前缀；如果两个原始键规整成同一个标签名会直接报错要求重命名，不静默丢字段。输入含控制字符、非有限数或会舍入的大整数时拒绝转换，根节点名含非法码点也会报错。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "xml 声明、复制和本地处理有什么要注意的？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "无论美化还是压缩，输出都以 UTF-8 编码的 xml 声明开头，复制按钮直接复制当前输出区的完整文本，清空会同时移除输入、错误提示和输出并回到等待状态。对象键的顺序按输入出现顺序保留，数组元素按原顺序重复，页面不添加属性命名空间、不做架构校验也不解析外部实体。所有转换都在浏览器本地完成，不上传数据、不请求网络，也不会把结果写入历史记录；刷新页面会重新载入示例并执行一次转换。"
+      }
     }
   ]
 }
@@ -194,10 +210,14 @@
 <li>对接只接受 XML 的遗留系统：把 <a class="term-link" href="/tools/data/calc-2.html">JSON</a> 转成 XML 后再提交，省去手写拼接容易出错的标签字符串。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">转换</div><div class="dd-ex-body">`{&quot;name&quot;:&quot;Tom&quot;}` → `&lt;name&gt;Tom&lt;/name&gt;`.</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 A：默认根节点下的嵌套对象</div><div class="dd-ex-body">输入 {&quot;user&quot;:{&quot;name&quot;:&quot;张三&quot;,&quot;age&quot;:30},&quot;count&quot;:2}、根节点保持 root 并点美化转换，输出先写 xml 声明，再生成 root 根元素，内部包含 user 子元素及 name、age 两个字段，最后是 count。每个对象键成为同名标签，字符串与数字直接放在起止标签之间，布尔值写成文本，整体按两空格层级缩进；切到压缩转换会去掉标签之间的换行与缩进，但保留 xml 声明和全部内容。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 B：数组、空值、非法标签名与转义</div><div class="dd-ex-body">输入 {&quot;first name&quot;:&quot;A&amp;B &lt;x&gt;&quot;,&quot;1st&quot;:true,&quot;items&quot;:[1,2],&quot;empty&quot;:[],&quot;note&quot;:null}，根节点改为 catalog 后，first name 含空格会被规整为以下划线开头的 _first_name 并带 data-key=&quot;first name&quot;，1st 同样规整为 _1st 并保留原键属性。items 在对象内部按同名标签重复两项，empty 写成带 type=&quot;array&quot; 与 empty=&quot;true&quot; 的自闭合标签，note 写成 null=&quot;true&quot; 的自闭合标签；字符串里的与号、尖括号、引号和撇号都会转成实体。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>数组怎么转 XML？</dt><dd>通常重复元素或加索引，如 &lt;item&gt;1&lt;/item&gt;&lt;item&gt;2&lt;/item&gt;。</dd>
 <dt>为什么属性和数据分不清？</dt><dd>因为 JSON 只有键值、没有「属性」概念，转换器必须靠约定来区分（常见做法是把以 @ 开头的键当作属性、#text 当作文本内容）。不同库约定不同，跨系统对接时要先用样例验证，必要时手工调整生成的 XML。</dd>
+<dt>根级数组、键名冲突和非法字符分别如何处理？</dt><dd>根级数组不能生成多个并列根标签，页面会保留根节点名，把每个元素包成 item；空根数组则输出带 type=&quot;array&quot; 与 empty=&quot;true&quot; 的自闭合根。对象中的每个键会先经过标签名规整，只允许字母或下划线开头并后接字母、数字、下划线、点或连字符，非法字符替换为下划线并加前缀；如果两个原始键规整成同一个标签名会直接报错要求重命名，不静默丢字段。输入含控制字符、非有限数或会舍入的大整数时拒绝转换，根节点名含非法码点也会报错。</dd>
+<dt>xml 声明、复制和本地处理有什么要注意的？</dt><dd>无论美化还是压缩，输出都以 UTF-8 编码的 xml 声明开头，复制按钮直接复制当前输出区的完整文本，清空会同时移除输入、错误提示和输出并回到等待状态。对象键的顺序按输入出现顺序保留，数组元素按原顺序重复，页面不添加属性命名空间、不做架构校验也不解析外部实体。所有转换都在浏览器本地完成，不上传数据、不请求网络，也不会把结果写入历史记录；刷新页面会重新载入示例并执行一次转换。</dd>
 </dl>
 </div>
 </section>
