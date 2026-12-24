@@ -106,6 +106,8 @@ const CASES = [
 },
 { slug:"rubber/cure-time", inputs:{refTemp:"150",refTime:"20",actEnergy:"100000",targetTemp:"150"}, expect:["超出模型有效范围"], ref:"第511批：主结果有效时参考温度表逐行检查指数溢出，120°C 行须明确标“超出模型有效范围”，不得输出破折号。" },
 { slug:"rubber/cure-time", inputs:{refTemp:"0",refTime:"20",actEnergy:"90",targetTemp:"160"}, expect:["仅支持 20–250 °C","0 °C 等低温"], ref:"第864批：低温 0 °C 不属于本页常规硫化示例范围，必须明确拦截。" }
+,{ slug:"rubber/abrasion-test", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rubber/abrasion-test.html','utf8');var ok=h.indexOf('方法对比及结果换算')<0&&h.indexOf('不提供跨方法换算')>=0;document.getElementById('__tbProbe').textContent='ABRINTRO '+(ok?'OK':'BAD');"], expect:["ABRINTRO OK"], ref:"第49批：工具简介不得再承诺“结果换算”，统一为只记录所选方法读数、不提供跨方法换算；旧文案与正文/FAQ 矛盾 ⇒ BAD。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
