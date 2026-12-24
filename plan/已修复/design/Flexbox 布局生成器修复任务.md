@@ -45,3 +45,8 @@
 - 已核对源码位置：`tools/design/flexbox-generator.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：基线 verify 保持。
+## 主Agent复核修正（2026-12-25）
+
+- 复核源码 `tools/design/flexbox-generator.html`：卡面两项问题均已落地——`.flex-prev .fp-item` 已为 `height:auto`，项目高度改用 `min-height`，`align-items: stretch` 可正常拉伸；预览容器固定 `height: prevH`（默认 240、范围 160–420），垂直方向的 `justify-content` 有可分配主轴空间；新增仅预览控件 `prevH` / `itemCount`（1–6）/ `itemH`（24–120），各项目以不同高度比例展示基线差异；页面与导出代码均不含 `align-content`，预览与导出一致性由页内 `fp-note` 明示“容器高度、项目数量与基准高度只影响预览，不写入上方 CSS”。
+- 回归：`scripts/verify_design_calc.js` 新增 `FLEXGEN` 用例：column + stretch + space-between + prevH=320 + 6 项目 + itemH=60，断言预览含 `height:320px`、6 个 `.fp-item`、主轴/交叉轴标注且无 `align-content`，导出 `__flexCss` 不含 `height` / `align-content`；row + wrap + stretch + 4 项目同理；并静态断言 `height:auto` 与 stretch 说明文案存在。`node scripts/verify_design_calc.js design/flexbox-generator` 通过；`python _build.py` 重建完成。
+- 未覆盖：未在真实浏览器中逐像素测量 baseline 对齐与 wrap 多行交叉轴拉伸的渲染差异（源码层面已移除 `align-content` 差异并保留明确说明）。

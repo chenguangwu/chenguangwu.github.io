@@ -162,3 +162,9 @@
 - 已核对源码位置：`tools/design/generator-10.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
 - 未覆盖/待裁断：实际环境复核未做。
+## 主Agent复核修正（2026-12-25）
+
+- 复核源码 `tools/design/generator-10.html`：`__g10PageTag`（crypto.randomUUID / getRandomValues / 时间+随机回退）与批次序号持久化仍在；卡面“批内唯一”复核失败点为 `while(usedNames[name] && guard++<100000)` 有限随机重试，`Math.random` 恒定或异常时达上限仍输出重名。
+- 修复：改为确定性探测——`while(usedNames[name])` 内先按 `1–999` 循环递增 `c.id = (Number(c.id)%999)+1`（批上限 50 条，必然收敛到唯一 id），极端溢出再追加 `-x<guard>`；批内 class 与 `@keyframes` 使用同一 `name`。批次号 + 本页唯一标签继续负责跨标签/存储不可用时的全局隔离。
+- 回归：`scripts/verify_design_calc.js` 新增 `G10UNIQ` 用例：固定 `Math.random=0.42`、`atype=fadeIn`、`cnt=50`，断言 50 条名称互异、均含 `fadeIn-` 前缀与页标签、`@keyframes` 与 class 同名；再次 `gen(true)` 的 50 条与前批零交集。`node scripts/verify_design_calc.js design/generator-10` 通过；`node scripts/check_inline_js_syntax.js` 16745 脚本通过；`python _build.py` 后 `guard<=999` 存活。
+- 未覆盖：未用真实多标签浏览器复测（沿用卡内既有 Puppeteer 双标签证据）；极端禁用 `crypto.randomUUID`、`getRandomValues`、`performance.now` 的旧宿主仅走时间+随机回退，不宣称绝对唯一。

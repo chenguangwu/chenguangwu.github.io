@@ -294,9 +294,15 @@ function gen(regenerate) {
     };
     const c = __g10RandCache[i];
     let name = type.name + '-' + c.id + '-b' + batch + __g10PageTag;
-    // 同批次内若随机 id 撞车，继续抽到不重复；批次号 + 本页唯一标签保证多标签/存储不可用时合并 CSS 也不冲突。
+    // 同批次内若随机 id 撞车（包括 Math.random 恒定或异常的宿主），按 1–999 确定性顺序探测而不是有限随机重试，
+    // 保证批内必然收敛到唯一名称；批次号 + 本页唯一标签保证多标签/存储不可用时合并 CSS 也不冲突。
     let guard=0;
-    while(usedNames[name] && guard++<100000){ c.id = randInt(1,999); name = type.name + '-' + c.id + '-b' + batch + __g10PageTag; }
+    while(usedNames[name]){
+      guard++;
+      if(guard<=999){ c.id = (Number(c.id)%999)+1; }
+      else { c.id = String(c.id)+'-x'+guard; }
+      name = type.name + '-' + c.id + '-b' + batch + __g10PageTag;
+    }
     usedNames[name]=true;
     const duration = ((fixDur!==null)?fixDur:c.duration).toFixed(1);
     const delay = ((fixDly!==null)?fixDly:c.delay).toFixed(1);
