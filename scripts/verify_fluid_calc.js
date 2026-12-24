@@ -462,6 +462,11 @@ ref: "入口与喉部面积相等时缩颈段不存在，分母 1-(A2/A1)^2=0 �
     "expect": ["POIS164 OK"],
     "ref": "第1066批 N164：管半径 r=0 → 旧版 Q=0 当正常结果；r=-0.01 → 四次方抹符号与 +0.01 同值；dp=-1000 → 负流量。旧版三者均渲染 Q 卡无守卫；新版 calcTool 对 dp/r/mu/L 统一正有限校验，三者均清空结果并提示「压差、管半径、黏度与管长均须为正数」。哨兵要求三场景全部被拦截且不含 Q 卡，默认正输入（dp1000/r0.01）不触发 ⇒ 依赖 clicks 注入，强判别零逃生。"
   },
+  { slug: "fluid/poiseuille-flow",
+    clicks: ["var __ln=0;TBKit={util:{isEn:function(){return false;}},chart:{line:function(sel){__ln++;var e=typeof sel==='string'?document.getElementById(sel.replace('#','')):sel;if(e)e.innerHTML='DRAWN';}},matrix:{table:function(){}},history:{record:function(){},list:function(){return [];},mount:function(){}},preset:{bar:function(){}}};var c=document.getElementById('poiChart');document.getElementById('r').value='-1';c.innerHTML='OLD';calcTool();var bad=__ln===0&&c.innerHTML==='';document.getElementById('r').value='0.01';calcTool();var ok=bad&&__ln===2;document.getElementById('__tbProbe').textContent='POISCHART '+(ok?'OK':'BAD ln='+__ln+' bad='+bad+' html='+c.innerHTML);"],
+    expect: ["POISCHART OK"],
+    "ref": "负半径非法态清图后外层 sweep 绘图不得重绘；恢复有效半径后 Q/R 双图各绘制 1 次。"
+  },
   {
     "slug": "fluid/bernoulli-pressure",
     "clicks": ["var d=document.getElementById;function g(v){d('rho').value=v;calcTool();return String(d('result').innerHTML);}var a=g('-1000'),b=g('0');d('rho').value='1000';var c=g('1000');var ok=a.indexOf('密度 ρ 必须为正数')>=0&&a.indexOf('P₂')<0&&b.indexOf('密度 ρ 必须为正数')>=0&&b.indexOf('P₂')<0&&c.indexOf('P₂ (Pa)')>=0;document.getElementById('__tbProbe').textContent='BERNNEG '+(ok?'OK':'BAD a='+a.slice(0,25));"],
@@ -489,7 +494,7 @@ ref: "入口与喉部面积相等时缩颈段不存在，分母 1-(A2/A1)^2=0 �
 {
   slug: "fluid/orifice-discharge",
   inputs: {cd:"42",a:"42",dp:"42",rho:"42"},
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fluid/orifice-discharge.html','utf8');var c=h.split('输入孔口面积、压差 ΔP 与流量系数').length-1;var ok=c===4&&h.indexOf('输入孔口面积、水头与流量系数')<0;document.getElementById('__tbProbe').textContent='ORFMETA '+(ok?'OK':'BAD'+c);"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fluid/orifice-discharge.html','utf8');var c=h.split('输入孔口面积、压差 ΔP、流体密度 ρ 与流量系数').length-1;var ok=c===4&&h.indexOf('输入孔口面积、水头与流量系数')<0;document.getElementById('__tbProbe').textContent='ORFMETA '+(ok?'OK':'BAD'+c);"],
   expect: ["ORFMETA OK"],
   ref: "搜索/分享/结构化描述必须与实际输入字段一致：页面输入压差与密度，没有水头输入，四处描述统一为压差 ΔP。"
 },
