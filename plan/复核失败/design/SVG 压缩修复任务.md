@@ -45,3 +45,10 @@
 SEO 的中文 description、og:description、twitter:description、WebApplication description 和英文 desc-en 仍声称移除默认属性；`generate()` 仅处理注释、声明、metadata 和空白，未实现该功能。应调整这些描述与英文数据源以匹配实际能力，或实现并验证相应优化；同时确认构建不会恢复旧文案。本轮只做源码核对，未测搜索展示及复制交互。
 
 ---
+
+## 分片3保留记录（2026-12-24，fix/review-shard3）
+
+- 保留原因：再次复核：SEO 各 description 与英文 desc-en 仍称移除默认属性，而 generate() 仅处理注释/声明/metadata/空白，未实现该功能。
+- 已核对源码位置：`tools/design/svg-minifier.html`（见卡内历次源码定位）。
+- 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
+- 未覆盖/待裁断：未测搜索展示与复制交互。

@@ -70,3 +70,10 @@
 当前 `renderWcag()` 已按各侧 invalid 标记保护草稿，旧的跨侧覆盖反例有对应守卫。但前景输入无效后通过前景取色器选有效颜色时，取色器监听将 `fgInvalid=false` 并重绘，却没有调用 `__c4RefreshStatus()`；背景取色器同理，因此结果已更新但旧“HEX 无效／上次结果”提示与淡化仍保留。建议取色器变更后统一刷新状态，并覆盖另一侧仍无效和两侧均有效两种情况。本次静态推导，未做浏览器事件实测。
 
 ---
+
+## 分片3保留记录（2026-12-24，fix/review-shard3）
+
+- 保留原因：前景取色器选有效颜色后将 fgInvalid=false 并重绘，未调用 __c4RefreshStatus()；背景同理，旧「HEX 无效」提示与淡化仍保留。
+- 已核对源码位置：`tools/design/colorblind-simulator.html`（见卡内历次源码定位）。
+- 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
+- 未覆盖/待裁断：未做浏览器事件实测；取色器变更后需统一刷新状态。

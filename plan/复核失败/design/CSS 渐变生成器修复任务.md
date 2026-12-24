@@ -72,3 +72,10 @@ langchange 监听内补调 updateGradient()/checkContrast()，语言切换后按
 - 验证：提取实际 `parseGradient` 通过 Node 执行上述用例；未做浏览器 CSS 规范对照。
 
 ---
+
+## 分片3保留记录（2026-12-24，fix/review-shard3）
+
+- 保留原因：开放：parseGradient 插值循环 k<count 把已有右端点重新赋值并 toFixed(3) 舍入；显式末位置被改写（#000 0%,#aaa,#fff 0.0001% 返回 0,0,0）。
+- 已核对源码位置：`tools/design/gradient.html`（见卡内历次源码定位）。
+- 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
+- 未覆盖/待裁断：未做浏览器 CSS 规范对照；需只插值缺省色标、保留显式位置。

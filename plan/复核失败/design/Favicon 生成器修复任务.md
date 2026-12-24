@@ -31,3 +31,10 @@
 <!-- 格式待核：纯问题/复核卡，无修复记录，处置状态待核定，未拆四节 -->
 
 ---
+
+## 分片3保留记录（2026-12-24，fix/review-shard3）
+
+- 保留原因：纯问题卡：公式/标准来源单元格将 Design practice 写入 data-zh，中文模式仍显示英文；需补准确中文并分别核验繁简英。
+- 已核对源码位置：`tools/design/favicon-generator.html`（见卡内历次源码定位）。
+- 基线 verify：`node scripts/verify_design_calc.js` 540/540 全绿（无回归）。
+- 未覆盖/待裁断：三语展示未核验。
