@@ -5014,6 +5014,18 @@ const CASES = [
     clicks: ["document.getElementById('root').value='F#';document.getElementById('scaleType').value='major';globalThis.TBKit={util:{isEn:function(){return true;},exportTable:function(){}},chart:{bar:function(){}}};render();var p=String(document.getElementById('piano').innerHTML||'');var s=String(document.getElementById('sigInfo').innerHTML||'');var seq=[];p.replace(/title=.([A-G]#?)/g,function(m,n){seq.push(n);});var fixed=(p.match(/class=.scale-key/g)||[]).length===24&&seq.length===24&&seq[0]==='C'&&seq[1]==='C#'&&seq[2]==='D'&&seq[12]==='C'&&seq[23]==='B'&&p.indexOf('root')>=0;var en=s.indexOf('Key signature: 6 sharp(s)')>=0&&s.indexOf('Relative minor: D#m')>=0&&s.indexOf('调号')<0;var ok=fixed&&en;document.getElementById('__tbProbe').textContent='MUSICKB '+(ok?'OK':'BAD');"],
     expect: ["MUSICKB OK"],
     ref: "本卡复核：键盘固定按 C–B 完整键位排两段（24 键，从 C 开始而非根音循环），根音用 root 类高亮并标记音阶内音；英文态下 F# 大调调号输出 Key signature: 6 sharp(s) 与 Relative minor: D#m，无中文调号/关系小调残留。"
+  },
+  {
+    slug: "design/spacing-scale",
+    clicks: ["document.getElementById('baseSize').value='4';document.getElementById('ratio').value='1.25';document.getElementById('levels').value='5.9';generate();var h1=String(document.getElementById('spacingHint').textContent||'');var c1=String(document.getElementById('cssOutput').value||'');var bad1=c1===''&&h1.indexOf('整数档位')>=0;document.getElementById('baseSize').value='21';document.getElementById('levels').value='10';generate();var h2=String(document.getElementById('spacingHint').textContent||'');var c2=String(document.getElementById('cssOutput').value||'');var bad2=c2===''&&h2.indexOf('基础间距')>=0;document.getElementById('baseSize').value='20';document.getElementById('levels').value='15';generate();var c3=String(document.getElementById('cssOutput').value||'');var good=c3.indexOf('space-14')>=0&&c3.indexOf('space-15')<0&&c3.indexOf('实际生成 15 档')>=0;document.getElementById('__tbProbe').textContent='SPLEVEL '+(bad1&&bad2&&good?'OK':'BAD');"],
+    expect: ["SPLEVEL OK"],
+    ref: "本卡复核：档位数改用 Number 解析并验证 Number.isInteger 且 5–15，5.9 报整数错误并清空输出；基础间距按声明的 2–20px 校验，21 报范围错误并清空输出；边界 20px/15 档可正常生成 space-1…15。"
+  },
+  {
+    slug: "design/color-temperature-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/color-temperature-converter.html','utf8');var fi=h.slice(h.indexOf('function fromTemp'),h.indexOf('function fromTemp')+140);var si=h.slice(h.indexOf('function scheduleFromRGB'),h.indexOf('function scheduleFromRGB')+180);var stOK=fi.indexOf('clearTimeout(__ctRGBTimer)')>=0&&si.indexOf('clearTimeout(__ctRGBTimer)')>=0&&si.indexOf('setTimeout(fromRGB,320)')>=0&&/id=.temp.[^>]*max=.40000./.test(h)&&/id=.tempSlider.[^>]*max=.40000./.test(h);document.getElementById('temp').value='8123';fromTemp();var tv=document.getElementById('temp').value;var sv=document.getElementById('tempSlider').value;document.getElementById('temp').value='13000';fromTemp();var v2=document.getElementById('temp').value;var s2=document.getElementById('tempSlider').value;var ok=stOK&&tv==='8123'&&sv==='8123'&&v2==='13000'&&s2==='13000';document.getElementById('__tbProbe').textContent='CTTIMER '+(ok?'OK':'BAD');"],
+    expect: ["CTTIMER OK"],
+    ref: "本卡复核：正向 fromTemp 取消未执行的 RGB 反推计时器（避免 320ms 后旧回调把 8123K 反推成 8100K）；数字框与滑块统一 1000–40000K 并双向同步，13000K 输入同时更新滑块。"
   }
 ];
 
