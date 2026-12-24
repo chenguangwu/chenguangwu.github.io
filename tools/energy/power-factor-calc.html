@@ -415,7 +415,28 @@ function __power_factor_calcExtras(){
     function __power_factor_calcRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     if(!__pfcValid()){__pfcClear();return;}
+    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var p=num('p'),s=num('s');
+    if(p===0){
+      // 纯无功（P=0, S>0）：与主结果同口径，补偿/电流/线损不做除以零估算
+      var __lt0=document.getElementById('loadType'); var __lt=__lt0?__lt0.value:'mag';
+      var __q0=Math.sqrt(s*s); var __q0s=__lt==='cap'?-__q0:__q0; var __phi0=__lt==='cap'?-90:90;
+      TBKit.matrix.table('#power_factor_calcTable',{
+        head: en?['Item','Value']:['项目','数值'],
+        rows: [
+          ['功率因数 PF','0.000'],
+          ['相位角 φ (°)',__phi0.toFixed(2)],
+          ['视在与有功差 (kVA-kW)', s.toFixed(3)],
+          [__lt==='mag'?'无功功率 |Q| (kvar)':'无功功率 Q (kvar，+感性/−容性)', __q0s.toFixed(3)],
+          ['补偿容量 Qc (kvar)','N/A'],
+          ['补偿前电流 I₁ (A)','N/A'],
+          ['补偿后电流 I₂ (A)','N/A'],
+          ['补偿后线损占补偿前 (%)','N/A']
+        ]
+      });
+      TBKit.history.record({p:__power_factor_calcRaw('p'), s:__power_factor_calcRaw('s'), u:__power_factor_calcRaw('u'), phase:document.getElementById('phase')?document.getElementById('phase').value:'3', pf2:__power_factor_calcRaw('pf2'), loadType:__lt, pf:0, v:1});
+      return;
+    }
     var pf=p/s;
     var q=Math.sqrt(s*s-p*p);
     var ltSel=document.getElementById('loadType'); var lt=ltSel?ltSel.value:'mag';
