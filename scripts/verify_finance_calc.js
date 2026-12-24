@@ -265,6 +265,13 @@ const CASES = [
   },
   {
     slug: "finance/salary-calculator",
+    inputs: { salary: "240000", baseSalary: "20000", housingBase: "20000", threshold: "5000" },
+    clicks: ["currentMode='monthly';var d=document.getElementById.bind(document);d('salary').value='240000';d('baseSalary').value='20000';d('housingBase').value='20000';d('monthsPerYear').value='13';d('threshold').value='5000';calculate();switchMode('annual');var num=function(id){return parseFloat(String(d(id).textContent).replace(/[¥,％%\s]/g,''))||0;};var comp=num('pensionAmount')+num('medicalAmount')+num('unemploymentAmount')+num('injuryAmount')+num('maternityAmount')+num('housingAmount');var tot=num('totalInsurance');var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/salary-calculator.html','utf8');var ok=Math.abs(comp-tot)<0.01&&src.indexOf('const __k = __annual ? deductionMonths : 1')>=0;d('__tbProbe').textContent='SALINS '+(ok?'OK':'BAD comp='+comp.toFixed(2)+' tot='+tot.toFixed(2));"],
+    expect: ["SALINS OK"],
+    ref: "第473批补口：年薪模式、计薪月数 13 时，社保各分项年度合计必须与 totalInsurance（按 deductionMonths=12 折算）一致；旧源码 __k 取 monthsPerYear=13，分项之和高于总额 ⇒ BAD。探针同时锁源码 __k 用 deductionMonths。"
+  },
+  {
+    slug: "finance/salary-calculator",
     inputs: {
       salary: "20000", baseSalary: "20000", housingBase: "20000", threshold: "5000", monthsPerYear: "12",
       childrenEdu: "0", continuingEdu: "0", housingLoan: "0", housingRent: "0", elderly: "0", infant: "0",
@@ -6519,6 +6526,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/car-loan-calculator.html','utf8');var ok=h.indexOf('等额本息、等额本金两种还款方式')>=0&&h.indexOf('总利息与逐期明细')>=0&&h.indexOf('算等额本息车贷月供与总利息')<0;document.getElementById('__tbProbe').textContent='CARSEO '+(ok?'OK':'BAD');"],
     expect: ["CARSEO OK"],
     ref: "搜索/分享/结构化描述必须覆盖两种还款方式、月供、总利息、逐期明细与购车费用，不能只说「算等额本息车贷月供与总利息」；默认页面旧描述含该残缺句 ⇒ BAD。",
+  },
+  {
+    slug: "finance/car-loan-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/car-loan-calculator.html','utf8');var ok=h.indexOf('__carReplayNote')>=0&&h.indexOf('__detailKeys')>=0&&h.indexOf('未包含成本明细字段')>=0&&h.indexOf('This older record predates saved cost details')>=0;document.getElementById('__tbProbe').textContent='CARHIST '+(ok?'OK':'BAD');"],
+    expect: ["CARHIST OK"],
+    ref: "历史回放区分旧记录缺字段：mount 回填后检查 __monthly/__totalInterest/__totalPayment/__landing/__grand/__totalCost 是否齐备，缺字段时在结果区标注金额为按回填参数重算、非当时保存值；新记录齐备则隐藏标注。旧源码无此检查与标注 ⇒ BAD。",
   },
   {
     slug: "finance/option-profit-calculator",
