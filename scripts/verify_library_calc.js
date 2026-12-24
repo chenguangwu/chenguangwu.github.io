@@ -378,6 +378,18 @@ const CASES = [
   "expect": ["STATSOK OK"],
   "ref": "历史恢复回归：快照须保存空字段；结果键 __tbResult；恢复前 ResetAll；渲染兼容旧「结果/Result」键，旧记录结果列不再空白。桩内 history.mount 回调链不可驱动，故源码守卫；真机回放由无头浏览器探针覆盖。"
 },
+{
+    "slug": "library/shelf-capacity",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/library/shelf-capacity.html','utf8');var ok=h.indexOf('×14m = 42m')<0&&h.indexOf('= 44.8')<0&&h.indexOf('×10m = 30m')>=0&&h.indexOf('= 34 ㎡')>=0&&h.indexOf('occupiedRowLen = rowCount <= 1 ? lastRowLen')>=0;document.getElementById('__tbProbe').textContent='SHELFEX '+(ok?'OK':'BAD');"],
+    "expect": ["SHELFEX OK"],
+    "ref": "第33批：书架算例改为按最长单排10m计算主通道30m、面积34㎡，与代码一致。"
+  }
+  ,{
+    "slug": "library/generator-label",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/library/generator-label.html','utf8');var ok=h.indexOf('MAX_CANVAS_H=8000')>=0&&h.indexOf('toDataURL')>=0&&h.indexOf('单张 PNG 高度')>=0&&h.indexOf('maxLabels')>=0;document.getElementById('__tbProbe').textContent='LABELPNG '+(ok?'OK':'BAD');"],
+    "expect": ["LABELPNG OK"],
+    "ref": "第33批：档案盒标签 PNG 导出设 8000px 画布高度上限并检测空 PNG 输出。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);
