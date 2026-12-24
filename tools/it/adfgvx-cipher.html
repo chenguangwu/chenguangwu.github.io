@@ -100,6 +100,22 @@
         "@type": "Answer",
         "text": "它先做分数化代换（一个字母 → 两个符号），再做列置换，破坏了单字母与单符号的对应关系，使频率分析失效；破译需同时恢复方阵与列置换密钥，法国密码学家乔治·潘万于 1918 年正是靠分析重复模式才攻破它。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does the ciphertext end with a marker like ~P2, and what does it protect?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "加密时把中间串补齐到列数整数倍需要加若干占位 X，如果解密方不知道补了几个，就会把占位 X 当成真实密文解出多余字符。波浪号不在 A、D、F、G、V、X 字母表内，可以安全地分隔出 ~P 加数字的补位计数，例如 ~P2 表示末尾有 2 个补位字符；解密时先剥离并核对标记，再移除矩阵中的对应占位，才能还原原始长度。若手工删掉或改动 ~P 标记，解出的末尾可能多出 X 或长度错误。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How are the substitution grid and transposition key validated?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "方阵必须恰好包含 0 到 9 与 A 到 Z 共 36 个字符各一次：留空使用内置默认顺序；填了内容则去掉非字母数字并转大写后检查长度、重复与缺失，不合格时页面报错并提示缺了哪些字符或哪些重复，不会退回默认继续算。置换密钥至少一个字符，字母按普通字母序确定列读取顺序，相同字母按出现位置稳定排序。解密时必须使用加密时的同一方阵与同一置换密钥，否则方阵查表或列还原就会错位；工具不判断密钥强度，默认密钥公开，只适合教学与谜题。"
+      }
     }
   ]
 }
@@ -201,10 +217,14 @@
 <li>手工演算列置换：先用 6×6 方阵把明文转成 ADFGVX 字母对，再按密钥给列编号重排，理解「代换 + 置换」双层结构为何比单表替换强得多。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">原理示意</div><div class="dd-ex-body">先按 6×6 方阵把字符替换为 ADFGVX 两字母，再按密钥列置换；如 P → 行 A 列 D = `AD`。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: default grid and key encrypt a phrase</div><div class="dd-ex-body">默认方阵由 NA1C3H8T... 的 36 个字符构成，置换密钥为 CIPHER。输入 ATTACK AT DAWN 会先转大写并去掉空格，得到 ATTACKATDAWN；每个明文字符在 6×6 方阵中查行列，用 A、D、F、G、V、X 表示，得到中间串 ADDDDDADAGVGADDDFXADFFAA。按列写出 6 列 4 行后以 CIPHER 字母序排成 0、4、3、1、2、5 的列顺序依次读出，空格分列输出 `AAAA DGDF DVFA DADF DDDD DGXA~P0`，末尾 ~P0 表示没有补位。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: padding marker and custom permutation key</div><div class="dd-ex-body">输入 HELLO 共 5 个字符，每个字符变成 2 个坐标字母，中间串 10 个字符；密钥 CIPHER 有 6 列，需要 2 行共 12 位，所以补 2 个 X，末尾标记 ~P2，输出 `AV AV VX FD XV VX~P2`。解密时先去掉并校验 ~P2 的补位数，再按密钥逆排列还原矩阵。若把置换密钥改成 ABC，列顺序就是原序，HELLO 输出 `AAVV XVVX FVDX~P2`；若自定义方阵只给了 35 个字符、重复或缺少某个字符，会报错并停止加密，不会套用默认方阵。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>为何用 ADFGVX 六个字母？</dt><dd>这些字母在莫尔斯电码中区分度大，减少传输误码。</dd>
 <dt>为什么 ADFGVX 比普通替换密码难破？</dt><dd>它先做分数化代换（一个字母 → 两个符号），再做列置换，破坏了单字母与单符号的对应关系，使频率分析失效；破译需同时恢复方阵与列置换密钥，法国密码学家乔治·潘万于 1918 年正是靠分析重复模式才攻破它。</dd>
+<dt>Why does the ciphertext end with a marker like ~P2, and what does it protect?</dt><dd>加密时把中间串补齐到列数整数倍需要加若干占位 X，如果解密方不知道补了几个，就会把占位 X 当成真实密文解出多余字符。波浪号不在 A、D、F、G、V、X 字母表内，可以安全地分隔出 ~P 加数字的补位计数，例如 ~P2 表示末尾有 2 个补位字符；解密时先剥离并核对标记，再移除矩阵中的对应占位，才能还原原始长度。若手工删掉或改动 ~P 标记，解出的末尾可能多出 X 或长度错误。</dd>
+<dt>How are the substitution grid and transposition key validated?</dt><dd>方阵必须恰好包含 0 到 9 与 A 到 Z 共 36 个字符各一次：留空使用内置默认顺序；填了内容则去掉非字母数字并转大写后检查长度、重复与缺失，不合格时页面报错并提示缺了哪些字符或哪些重复，不会退回默认继续算。置换密钥至少一个字符，字母按普通字母序确定列读取顺序，相同字母按出现位置稳定排序。解密时必须使用加密时的同一方阵与同一置换密钥，否则方阵查表或列还原就会错位；工具不判断密钥强度，默认密钥公开，只适合教学与谜题。</dd>
 </dl>
 </div>
 </section>

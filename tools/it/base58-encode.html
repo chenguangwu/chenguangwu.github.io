@@ -100,6 +100,22 @@
         "@type": "Answer",
         "text": "Base58 把字节串当作一个大整数反复做除法，这样前导的 0x00 字节会丢失。约定是：原文每个前导零字节编码成所选字母表的首字符（Bitcoin/Flickr 字母表为 1，Ripple 字母表为 r）。比特币地址以 1 或 3 开头，往往就来自版本字节或前导零。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Why choose Base58 instead of Base64, and why does the alphabet omit some letters?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Base58 不用容易在手工抄写或图像识别中混淆的字符，Bitcoin 字母表去掉了数字 0、大写 O、大写 I 和小写 l，并把大小写字母与数字混合使用，既避免 Base64 的加号、斜杠在网址或文件名中的歧义，又比十六进制紧凑。代价是它不是 2 的幂进制，编码需要大整数除法，速度慢于 Base64，也不是标准加密或校验；它只做表示转换，相同字节总得到相同字符串，不含压缩和纠错，不能用来隐藏内容或保护隐私。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is the text uploaded, and how are non-UTF-8 bytes or wrong alphabet handled?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "编码在浏览器本地把文本转成 UTF-8 字节后处理，解码也在本地完成，不上传输入；结果是普通文本，可复制或导出。解码出的字节若不是合法 UTF-8，文本无法正确显示，应改用十六进制视图核对原始字节，不要期待替换字符可逆。若选定字母表与密文字母表不匹配，或输入含空白以外的不支持字符，页面直接报非法字符并停止；空输入不会产生有效结果或伪造成功结论，粘贴时请确认没有混入全角字符。"
+      }
     }
   ]
 }
@@ -215,10 +231,14 @@
 <li>需要人类可读、剔除易混字符的短标识时可用它代替 Base64；字母表区分<a class="term-link" href="/tools/it/case-converter.html">大小写</a>，更改大小写会改变载荷或产生非法字符。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">编码 &quot;Hello World&quot;</div><div class="dd-ex-body">输入 `Hello World` → 输出 `JxF12TrwUP45BMd`（Bitcoin 字母表）；Ripple 字母表 → `JxErpTiA7PhnBMd`，Flickr 字母表 → `iXf12sRWto45bmC`；Base58 移除了 0、O、I、l 四个易混字符。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: encode text with the Bitcoin alphabet</div><div class="dd-ex-body">默认字母表是 Bitcoin 顺序，不含容易混淆的 0、O、I、l。输入 hello 按 UTF-8 取字节当作大端整数连续除以 58 取余，得到 Cn8eVZg；输入 Hello 得到 9Ajdvzr，输入 abc 得到 ZiCa。解码时把每个字符按字母表换回 0 到 57 再累乘还原字节，再用 UTF-8 解读为文本；同一字符串切到解码即可还原原文，若字符不在当前字母表中，例如 Bitcoin 字母表里出现 0，会提示非法字符并停止。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: switch alphabets and leading zero bytes</div><div class="dd-ex-body">同样的字节序列在不同字母表下结果不同：hello 在 Ripple 字母表下是 U83eVZg，在 Flickr 字母表下是 cM8DuyF；Hello 对应 9wjdvzi 与 9aJCVZR。编码与解码必须选同一字母表，否则相同字符代表不同数值，解出乱码或非法字节。前导零字节不会被当成无意义的数丢掉，而是每个零字节对应一个字母表首字符 1 或 r；例如字节 00 01 在 Bitcoin 表中编码为 12，解码时同样还原前导零字节。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>Base58 比 Base64 短吗？</dt><dd>字符集更小（58 vs 64），同等信息编码后略长，但避免了视觉歧义。</dd>
 <dt>前导零怎么处理？</dt><dd>Base58 把字节串当作一个大整数反复做除法，这样前导的 0x00 字节会丢失。约定是：原文每个前导零字节编码成所选字母表的首字符（Bitcoin/Flickr 字母表为 1，Ripple 字母表为 r）。比特币地址以 1 或 3 开头，往往就来自版本字节或前导零。</dd>
+<dt>Why choose Base58 instead of Base64, and why does the alphabet omit some letters?</dt><dd>Base58 不用容易在手工抄写或图像识别中混淆的字符，Bitcoin 字母表去掉了数字 0、大写 O、大写 I 和小写 l，并把大小写字母与数字混合使用，既避免 Base64 的加号、斜杠在网址或文件名中的歧义，又比十六进制紧凑。代价是它不是 2 的幂进制，编码需要大整数除法，速度慢于 Base64，也不是标准加密或校验；它只做表示转换，相同字节总得到相同字符串，不含压缩和纠错，不能用来隐藏内容或保护隐私。</dd>
+<dt>Is the text uploaded, and how are non-UTF-8 bytes or wrong alphabet handled?</dt><dd>编码在浏览器本地把文本转成 UTF-8 字节后处理，解码也在本地完成，不上传输入；结果是普通文本，可复制或导出。解码出的字节若不是合法 UTF-8，文本无法正确显示，应改用十六进制视图核对原始字节，不要期待替换字符可逆。若选定字母表与密文字母表不匹配，或输入含空白以外的不支持字符，页面直接报非法字符并停止；空输入不会产生有效结果或伪造成功结论，粘贴时请确认没有混入全角字符。</dd>
 </dl>
 </div>
 </section>

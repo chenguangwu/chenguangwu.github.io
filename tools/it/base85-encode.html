@@ -100,6 +100,22 @@
         "@type": "Answer",
         "text": "Ascii85（PostScript 采用）字符范围是 '!' 到 'u'，含引号、反斜杠等在部分协议中需转义的字符，并用 z 表示四个零字节。Z85（ZeroMQ 定义）特意挑选了 85 个在 C 字符串与 JSON 中无需转义的字符，更适合嵌进配置文件与源码；在 shell 中仍须按引号与上下文处理，不能当作无特殊字符的普通文本。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "How does Ascii85 turn four bytes into five characters, and why can output be shorter?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "它把 4 个字节看作 32 位无符号整数，按 85 进制展开成 5 位数字，每位加 33 后映射到可打印 ASCII 字符，因此 5 个字符足以无损表示 4 个字节，效率高于 Base64 的 4 字节变 4 字符以上的编码比。最后一组不足 4 字节时按规则只输出 n+1 个字符，解码时补零还原对应字节数；连续四个零字节通常特例写成单个 z。起止标记 <~ ~> 来自 Adobe 传统，方便与普通文本区分，解码前会先检查标记是否成对。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the difference between the Ascii85 and Z85 variants in the dropdown?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ascii85 使用 33 到 117 的连续 85 个可打印字符，并支持 <~ ~> 标记和零块 z 缩写，常见于 PDF 与 PostScript；Z85 使用另一套刻意避开引号、反斜杠等特殊字符的 85 字符表，通常要求输入长度是 5 的倍数且不使用尖括号标记。两种字母表不同，同一字节在两种模式下输出不同，编码和解码必须选同一模式；切换模式后应重新编码或按对应规范解码，不能把 Ascii85 文本直接放到 Z85 下解。工具只在本页比较与转换，不替代 PDF 解析器或协议库。"
+      }
     }
   ]
 }
@@ -206,10 +222,14 @@
 <li>需要在文本协议里嵌入较长二进制时，Base85 比 Base64 更省空间。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">编码 &quot;Hello&quot;</div><div class="dd-ex-body">输入 `Hello` → 输出 `&lt;~87cURDZ~&gt;`（ASCII85 形式，每 4 字节原文约编为 5 字符）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: Ascii85 encoding and decoding with markers</div><div class="dd-ex-body">默认 Ascii85 按每 4 个字节一组转成 5 个 ASCII 字符并加上起止标记 &lt;~ 与 ~&gt;。输入 hello 共 5 字节，前 4 字节编码为 BOu!r，剩余 1 字节按余数规则输出 2 个字符 DZ，结果为 &lt;~BOu!rDZ~&gt;；输入 Hello 得到 &lt;~87cURDZ~&gt;，四个字节的 Hell 则整组输出 &lt;~87cUR~&gt;。解码时可保留也可省略成对标记，保留时页面去掉 &lt;~ 与 ~&gt; 再还原字节；如果只有开头没有结尾或反过来，会提示标记必须成对出现。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: short input, zero shorthand and invalid data</div><div class="dd-ex-body">输入单个字符 a 得到 &lt;~@/~&gt;，因为只剩 1 个字节仍需输出 2 个字符，其余位补零；解码会按长度判断有效字节数，还原回 a。四个零字节会被压缩成一个特殊字符 z，解码时遇到 z 且位于 4 字节边界就还原成 00000000，节省空间；若末尾只剩一个非标记字符，解码报错说单字符无法表示完整字节。输入含超过 ASCII 85 范围的字符会报非法字符并停止，不会静默忽略，解码结果若不是合法 UTF-8 应改用 Hex 查看。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>Base85 比 Base64 省多少？</dt><dd>Base85 每 4 字节编 5 字符，膨胀约 25%，优于 Base64 的 33%。</dd>
 <dt>Ascii85 和 Z85 有什么区别？</dt><dd>Ascii85（PostScript 采用）字符范围是 '!' 到 'u'，含引号、反斜杠等在部分协议中需转义的字符，并用 z 表示四个零字节。Z85（ZeroMQ 定义）特意挑选了 85 个在 C 字符串与 <a class="term-link" href="/tools/data/calc-2.html">JSON</a> 中无需转义的字符，更适合嵌进配置文件与源码；在 shell 中仍须按引号与上下文处理，不能当作无特殊字符的普通文本。</dd>
+<dt>How does Ascii85 turn four bytes into five characters, and why can output be shorter?</dt><dd>它把 4 个字节看作 32 位无符号整数，按 85 进制展开成 5 位数字，每位加 33 后映射到可打印 ASCII 字符，因此 5 个字符足以无损表示 4 个字节，效率高于 Base64 的 4 字节变 4 字符以上的编码比。最后一组不足 4 字节时按规则只输出 n+1 个字符，解码时补零还原对应字节数；连续四个零字节通常特例写成单个 z。起止标记 &lt;~ ~&gt; 来自 Adobe 传统，方便与普通文本区分，解码前会先检查标记是否成对。</dd>
+<dt>What is the difference between the Ascii85 and Z85 variants in the dropdown?</dt><dd>Ascii85 使用 33 到 117 的连续 85 个可打印字符，并支持 &lt;~ ~&gt; 标记和零块 z 缩写，常见于 PDF 与 PostScript；Z85 使用另一套刻意避开引号、反斜杠等特殊字符的 85 字符表，通常要求输入长度是 5 的倍数且不使用尖括号标记。两种字母表不同，同一字节在两种模式下输出不同，编码和解码必须选同一模式；切换模式后应重新编码或按对应规范解码，不能把 Ascii85 文本直接放到 Z85 下解。工具只在本页比较与转换，不替代 PDF 解析器或协议库。</dd>
 </dl>
 </div>
 </section>
