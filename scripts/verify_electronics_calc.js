@@ -588,6 +588,13 @@ const CASES = [
   "expect": ["0.68040 mm³ 理论焊膏", "0.00000 mm³ 实际焊膏"],
   "ref": "焊膏转移率 0 合法：开孔 3.15×1.80 mm、面积 5.67 mm²、钢网 0.12 mm ⇒ 理论焊膏 0.68040 mm³，实际转移 0；旧实现 `||70` 会得到 0.47628 mm³。默认 70 不命中 0.00000。"
 }
+  ,{
+    "slug": "electronics/smt-stencil",
+    "inputs": {"padW":"0.5","padL":"2","reduce":"10","pitch":"0.5","transfer":"70"},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/electronics/smt-stencil.html','utf8');var ok=h.indexOf('非 IPC 条款判定')>=0&&h.indexOf('非 IPC 判定')>=0&&h.indexOf('IPC-7525 area ratio')<0&&h.indexOf('IPC-7525 aspect ratio')<0&&h.indexOf('IPC-7525 guideline')<0&&h.indexOf('（IPC 7525）')<0&&h.indexOf('>0.66 利于脱模')<0;document.getElementById('__tbProbe').textContent='SMTREF '+(ok?'OK':'BAD');"],
+    "expect": ["SMTREF OK"],
+    "ref": "第24批：面积比/宽厚比阈值统一标为常见工艺参考线（非 IPC 条款判定），删除 IPC-7525 表格引据与确定化措辞；短边宽厚比与非法输入守卫保持。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);
