@@ -177,6 +177,13 @@ const CASES = [
     ref: "买入价为 0 时持有期收益率/股息率分母为 0；须清空辅助表，不得写入历史或导出，结果区不得出现 Infinity。"
   },
   {
+    slug: "securities/ytm-approx",
+    inputs: { c: "1e308", f: "1", p: "1", n: "1" },
+    clicks: ["if(typeof TBKit==='undefined'){globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},matrix:{table:function(sel){var e=document.querySelector(sel);if(e)e.innerHTML='<table><tr><td>X</td></tr></table>';}},chart:{line:function(){}},history:{last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};}var h=0,e=0,hr=TBKit.history.record,ex=TBKit.util.exportTable;TBKit.history.record=function(){h++;};TBKit.util.exportTable=function(){e++;};calcTool();__ytm_approxExport();TBKit.history.record=hr;TBKit.util.exportTable=ex;var t=document.getElementById('ytm_approxTable');var ok=h===0&&e===0&&t&&t.innerHTML===''&&!__ytm_approxValid();document.getElementById('__tbProbe').textContent='YTMPCT '+(ok?'OK':'BAD h='+h+' e='+e+' v='+__ytm_approxValid());"],
+    expect: ["YTMPCT OK"],
+    ref: "C=1e308、F=1、P=1、N=1 时比率 ytm=1e308 本身有限但乘 100 后溢出为 Infinity；校验须覆盖百分数后的到期收益率/当前收益率，清空明细、不记历史、拒绝导出。"
+  },
+  {
     slug: "securities/beta-calc",
     inputs: { riskFree: "2.5", mktReturn: "11" },
     expect: ["14.80%", "E(R) = 2.5% + 1.45 × (11% - 2.5%)"],
