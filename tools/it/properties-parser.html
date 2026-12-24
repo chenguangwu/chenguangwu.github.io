@@ -367,37 +367,57 @@ function __ppEscape(s, isKey){
 }
 function escapeKey(s){ return __ppEscape(s, true); }
 function escapeVal(s){ return __ppEscape(s, false); }
+var __pp_state='idle', __pp_lastOp='parse';
+function __ppCheckFlat(obj){
+  if(!obj||typeof obj!=='object'||Array.isArray(obj)) throw new Error('JSON 顶层须为对象');
+  Object.keys(obj).forEach(function(k){var v=obj[k];if(v===null||typeof v==='object'||typeof v==='function') throw new Error('JSON 转 properties 仅支持字符串、数字、布尔等基本类型；键“'+k+'”的嵌套对象/数组/null 无法无损转换');});
+  return obj;
+}
+function __ppParseJsonIfObj(text){
+  // 仅当文本以 { 开头且能被 JSON.parse 解析为对象时才按 JSON 处理；{abc}=1 这类合法 properties 键不会被误判。
+  var t=String(text||'').trim();
+  if(t.charAt(0)!=='{') return null;
+  var o; try{o=JSON.parse(t);}catch(e){return null;}
+  if(o&&typeof o==='object'&&!Array.isArray(o)) return __ppCheckFlat(o);
+  return null;
+}
 function toProps(obj, compact){
+  __ppCheckFlat(obj);
   const separator = compact ? '=' : ' = ';
   return Object.keys(obj).map(k => escapeKey(k) + separator + escapeVal(obj[k])).join('\n');
 }
 function propsToJson(){
+  __pp_lastOp='parse'; __pp_state='fail';
   setErr('');
   setOut('');
   try{
     setOut(JSON.stringify(parseProps(document.getElementById('input').value), null, 2));
-    setErr('✅ 解析成功');
+    setErr('✅ 解析成功'); __pp_state='ok';
   }catch(e){ setErr('❌ ' + e.message); }
 }
 function doBeautify(){
+  __pp_lastOp='beautify'; __pp_state='fail';
   setErr('');
   setOut('');
   try{
     const text = document.getElementById('input').value;
-    if(text.trim().startsWith('{')) setOut(toProps(JSON.parse(text), false));
+    const jo=__ppParseJsonIfObj(text);
+    if(jo) setOut(toProps(jo, false));
     else setOut(toProps(parseProps(text), false));
-    setErr('✅ 美化成功（注释与空行不保留；重复键保留最后一次）');
+    setErr('✅ 美化成功（注释与空行不保留；重复键保留最后一次）'); __pp_state='ok';
   }catch(e){ setErr('❌ ' + e.message); }
 }
 function doMinify(){
+  __pp_lastOp='minify'; __pp_state='fail';
   setErr('');
   setOut('');
   try{
     const text = document.getElementById('input').value;
     // 第807批：压缩也走同一序列化器，键/值重新转义，不能让空格、控制字符、注释符破坏往返
-    const obj = text.trim().startsWith('{') ? JSON.parse(text) : parseProps(text);
+    const jo=__ppParseJsonIfObj(text);
+    const obj = jo || parseProps(text);
     setOut(toProps(obj, true));
-    setErr('✅ 压缩成功（已去除分隔符空格；注释与空行不保留，重复键保留最后一次）');
+    setErr('✅ 压缩成功（已去除分隔符空格；注释与空行不保留，重复键保留最后一次）'); __pp_state='ok';
   }catch(e){ setErr('❌ ' + e.message); }
 }
 function loadSample(){document.getElementById('input').value = SAMPLE; propsToJson();}
@@ -440,9 +460,8 @@ function __properties_parserResText(){
     return t.slice(0, 2000);
 }
 function __properties_parserScore(t){
-    var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
+    // 成功/失败以本次操作显式状态为准，合法配置值里含“错误/失败”等词不再误判为未通过。
+    return __pp_state==='fail' ? 0 : 1;
 }
 function __properties_parserTime(t){
     var d=new Date(t);
@@ -474,7 +493,10 @@ function __properties_parserRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                doBeautify();
+                var op=rec['Op']||rec['操作']||'beautify';
+                if(/minify|压缩/i.test(op)) doMinify();
+                else if(/parse|解析/i.test(op)) propsToJson();
+                else doBeautify();
             }catch(e2){}
             __properties_parser_skip=false;
         });
@@ -499,7 +521,6 @@ function __properties_parserExtras(){
     var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__properties_parser_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -512,6 +533,9 @@ function __properties_parserExtras(){
     __properties_parser_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    var okKey=en?'Op':'操作';
+    rec[okKey]=(__pp_lastOp==='minify')?(en?'Minify':'压缩'):(__pp_lastOp==='parse'?(en?'Parse to JSON':'解析为 JSON'):(en?'Beautify':'美化'));
+    if(keys.indexOf(okKey)<0) keys.push(okKey);
     rec[rk]=res;
     rec.__tbScore=__properties_parserScore(res);
     TBKit.history.record(rec);
@@ -530,12 +554,16 @@ function __properties_parserExport(){
     try { TBKit.util.exportTable('#properties_parserTable','properties-parser.csv'); } catch(e){}
 }
 function __properties_parserPresets(){
-    if (typeof TBKit === 'undefined') return;
+    var host=document.getElementById('properties_parserPresets'); if(!host||host.getAttribute('data-presets')==='1') return;
+    host.setAttribute('data-presets','1');
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/^en/i.test(document.documentElement.lang||'');
+    var items=[{zh:'示例：properties 转 JSON',en:'Sample: properties to JSON',v:'app.name=ToolBox\n# 注释行\nserver.port=8080\nfeature.enabled=true',act:'parse'},{zh:'示例：JSON 转 properties',en:'Sample: JSON to properties',v:'{"app.name":"ToolBox","server.port":8080}',act:'beautify'}];
+    items.forEach(function(it){var b=document.createElement('button');b.type='button';b.className='btn';b.textContent=en?it.en:it.zh;b.onclick=function(){document.getElementById('input').value=it.v;if(it.act==='parse')propsToJson();else doBeautify();};host.appendChild(b);});
 }
-var __properties_parser_f0=(typeof doBeautify==='function')?doBeautify:null;
-if(__properties_parser_f0){
-    doBeautify=function(){ var __r=__properties_parser_f0.apply(null,arguments); try{ __properties_parserExtras(); }catch(e){} return __r; };
-}
+['propsToJson','doBeautify','doMinify'].forEach(function(fn){
+    var orig=(typeof window[fn]==='function')?window[fn]:null;
+    if(orig){ window[fn]=function(){ var __r=orig.apply(null,arguments); try{ __properties_parserExtras(); }catch(e){} return __r; }; if(fn!=='propsToJson'){ try{eval(fn+'=window[fn]');}catch(e){} } }
+});
 function __properties_parserBoot(){ try{ __properties_parserPresets(); }catch(e){} try{ if(typeof loadSample==='function') loadSample(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __properties_parserBoot();
 else document.addEventListener('DOMContentLoaded', __properties_parserBoot);

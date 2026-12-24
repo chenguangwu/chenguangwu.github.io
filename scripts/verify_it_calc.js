@@ -26200,7 +26200,23 @@ Array.prototype.push.apply(CASES, [
    "B64UTF8MSG OK"
   ],
   "ref": "分片1复核重做（2026-12-24）：B64UTF8MSG；旧实现不含对应判据即红。"
+ },
+ {
+  "slug": "it/hex-encode",
+  "inputs": { "input": "4869" },
+  "clicks": ["var cap='';window.downloadText=function(f,c){cap=String(c);};dec();__hex_encodeExport();var src=String(__hex_encodeExtras);var ok=cap.indexOf('4869')>=0&&cap.indexOf('Hi')>=0&&cap.indexOf('解码')>=0&&src.indexOf('<1000')<0;document.getElementById('__tbProbe').textContent='HEXEXP '+(ok?'OK':'BAD');"],
+  "expect": ["HEXEXP OK"],
+  "ref": "复核失败：明细导出改为当前操作完整输入/输出而非历史摘要，移除 1 秒节流避免漏记最后一次操作。"
  }
+,
+ {
+  "slug": "it/properties-parser",
+  "inputs": { "input": "{abc}=1" },
+  "clicks": ["doBeautify();var o1=document.getElementById('output').textContent;var e1=document.getElementById('err').textContent;var ok1=o1.indexOf('abc')>=0&&e1.indexOf('成功')>=0;var inp=document.getElementById('input');inp.value='{\"a\":{\"b\":1}}';doBeautify();var ok2=document.getElementById('output').textContent===''&&document.getElementById('err').textContent.indexOf('基本类型')>=0&&__pp_state==='fail';inp.value='app.name=ToolBox';propsToJson();var ok3=__pp_lastOp==='parse'&&__pp_state==='ok'&&String(__properties_parserScore('错误')).indexOf('1')===0;document.getElementById('__tbProbe').textContent='PPFIX '+((ok1&&ok2&&ok3)?'OK':'BAD');"],
+  "expect": ["PPFIX OK"],
+  "ref": "复核失败：{abc}=1 不再被误判为 JSON；JSON 嵌套值转 properties 明确报错不产出 [object Object]；操作类型与显式状态用于历史判分。"
+ }
+
 ]);
 
 module.exports = { runCase, CASES, inlineScripts, makeEl, collectStrings, extractCases };
