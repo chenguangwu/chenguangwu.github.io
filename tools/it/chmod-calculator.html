@@ -94,6 +94,22 @@
         "@type": "Answer",
         "text": "umask 决定新建文件的默认权限：实际权限 = 默认权限 & ~umask。文件默认 666、目录默认 777，umask 022 时新建文件为 644、目录为 755。修改 umask 只影响之后创建的文件，不会改变已有文件的权限。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "数字结果前面的特殊位首位什么时候出现？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "只有勾选 setuid、setgid 或 sticky 时数字才会多出首位，三种标志分别贡献 4、2、1，可叠加成 7。未勾选时只输出三位普通数字，例如 755 而不是 0755；勾选一个特殊位后变成 4755 这样的四位。符号串则始终有九位，特殊位通过 s、S、t、T 标在对应组的执行位上：s 表示置位且执行已开，S 表示置位但执行未开，t 与 T 对 sticky 同理。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "setuid、setgid、sticky 分别影响谁？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "setuid 影响属主执行位，普通可执行文件置位后通常以文件所有者身份运行；setgid 影响属组执行位，对目录可让新建文件继承目录属组；sticky 影响其他用户执行位，常用于目录以限制只有文件所有者可删除自己的文件。勾选后工具按 4、2、1 相加写入首位，并在符号串用 s 或 S、t 或 T 显示；它们不改变读写权限本身的数字权重，只改变执行位的含义和首位数值。"
+      }
     }
   ]
 }
@@ -228,10 +244,14 @@
 <li>排查权限拒绝：把线上文件的 644 转成 rwx 形式确认组用户是否有写权限，或反查出 755 与 775 的差别在哪一位。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">转换</div><div class="dd-ex-body">rwxr-xr-x → 755 (owner 7=rwx, group 5=rx, other 5=rx).</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 A：默认 744 如何得到</div><div class="dd-ex-body">打开页面时，属主一行的读、写、执行三个框都勾选，属组和其他用户只勾选读，特殊位都未勾选。每组三位按读 4、写 2、执行 1 计分，属主 rwx 得 7，属组 r-- 得 4，其他用户 r-- 得 4，数字结果就是 744，符号串为 rwxr--r--。若取消属主的执行勾选，数字变为 644，符号串变为 rw-r--r--；若九组权限全部勾选，数字为 777，符号串为 rwxrwxrwx，两种结果会随勾选立即同步更新。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 B：特殊位与 s、S、t、T 标记</div><div class="dd-ex-body">把属主设为 rwx、属组和其他用户设为 r-x 并勾选 setuid，特殊位首位加 4，数字得到 4755，符号串为 rwsr-xr-x；勾选 setgid 时 2755 写作 rwxr-sr-x；九组全开再勾选 sticky 时 1777 写作 rwxrwxrwt。若特殊位已勾选但对应组的执行框未选，标记会变成大写：例如 setuid 加 rw-r--r-- 得到 4644 与 rwSr--r--；sticky 加后两位 rw- 得到 1776 与 rwxrw-rwT。字母形态反映执行位是否同时存在，不能只看首位数字。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>s 位（setuid）怎么表示？</dt><dd>特殊位加在最前，如 4755 表示 setuid+755。</dd>
 <dt>umask 和 chmod 有什么关系？</dt><dd>umask 决定新建文件的默认权限：实际权限 = 默认权限 &amp; ~umask。文件默认 666、目录默认 777，umask 022 时新建文件为 644、目录为 755。修改 umask 只影响之后创建的文件，不会改变已有文件的权限。</dd>
+<dt>数字结果前面的特殊位首位什么时候出现？</dt><dd>只有勾选 setuid、setgid 或 sticky 时数字才会多出首位，三种标志分别贡献 4、2、1，可叠加成 7。未勾选时只输出三位普通数字，例如 755 而不是 0755；勾选一个特殊位后变成 4755 这样的四位。符号串则始终有九位，特殊位通过 s、S、t、T 标在对应组的执行位上：s 表示置位且执行已开，S 表示置位但执行未开，t 与 T 对 sticky 同理。</dd>
+<dt>setuid、setgid、sticky 分别影响谁？</dt><dd>setuid 影响属主执行位，普通可执行文件置位后通常以文件所有者身份运行；setgid 影响属组执行位，对目录可让新建文件继承目录属组；sticky 影响其他用户执行位，常用于目录以限制只有文件所有者可删除自己的文件。勾选后工具按 4、2、1 相加写入首位，并在符号串用 s 或 S、t 或 T 显示；它们不改变读写权限本身的数字权重，只改变执行位的含义和首位数值。</dd>
 </dl>
 </div>
 </section>
