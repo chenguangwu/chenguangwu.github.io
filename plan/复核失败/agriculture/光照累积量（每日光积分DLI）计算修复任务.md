@@ -45,3 +45,10 @@
 **仍保留裁断**：农艺阈值/分级与公式口径、干基/标准水分假设、历史快照与导出同步待专业复核。本批未改源码，继续待专业裁断；验证：`node scripts/verify_agriculture_calc.js` 229/229，基线未下降。
 
 ---
+
+## 分片3保留记录（2026-12-24，fix/review-shard3）
+
+- 保留原因：农艺光周期/补偿口径与公式假设待专业复核，未改源码。
+- 已核对源码位置：`tools/agriculture/calc-37.html`（见卡内历次源码定位）。
+- 基线 verify：`node scripts/verify_agriculture_calc.js` 284/284 全绿（无回归）。
+- 未覆盖/待裁断：基线 verify 保持。
