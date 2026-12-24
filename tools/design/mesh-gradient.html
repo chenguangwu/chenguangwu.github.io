@@ -404,7 +404,9 @@ function rgbHex(r,g,b){
 function meshCompositeAt(x,y){
   const base=rgb255(colors[0]); if(!base) return null;
   let cur=base.slice();
-  // 预览已显式声明 circle；采样也按预览像素尺寸的圆形距离计算，避免百分比坐标在非正方形上被拉伸。
+  // CSS radial-gradient(ellipse at …) 默认 farthest-corner：椭圆两轴分别取
+  // √2 × 色点到最远左/右边界与最远上/下边界的距离（并非按盒子宽高比定轴）；
+  // 实测 Chrome 与公式一致，采样必须使用同一几何。
   const el=document.getElementById('preview');
   const W=(el&&el.clientWidth)||800, H=(el&&el.clientHeight)||200;
   for(let i=colors.length-1;i>=0;i--){
@@ -412,8 +414,7 @@ function meshCompositeAt(x,y){
     const p=pos[i]||[50,50];
     const cx=p[0]/100*W, cy=p[1]/100*H;
     const dx=Math.max(cx,W-cx), dy=Math.max(cy,H-cy);
-    const k=Math.sqrt((dx/W)*(dx/W)+(dy/H)*(dy/H));
-    const ex=k*W, ey=k*H;
+    const ex=dx*Math.SQRT2, ey=dy*Math.SQRT2;
     const nx=(x/100*W-cx)/ex, ny=(y/100*H-cy)/ey;
     const t=Math.sqrt(nx*nx+ny*ny);
     const alpha=Math.max(0,Math.min(1,1-t/0.5));
@@ -441,7 +442,7 @@ function checkContrast(){
   if(!isFinite(min)){ out.textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No comparable colors":"暂无可比较的颜色"); return; }
   const lv=contrastLevel(min);
   const en=((typeof TBKit!=='undefined'&&TBKit.util.isEn()));
-  out.textContent=(en?'Lowest estimated contrast ':'最低估算对比度 ')+min.toFixed(2)+':1（'+(en?'against blended ':'与混色 ')+minColor+'）· '+lv+(en?' · 7×7 grid + color centers':' · 7×7 网格＋色点中心');
+  out.textContent=(en?'Lowest estimated contrast ':'最低估算对比度 ')+min.toFixed(2)+':1（'+(en?'against blended ':'与混色 ')+minColor+'）· '+lv+(en?' · 7×7 grid + color centers (finite sample, not a per-pixel worst case)':' · 7×7 网格＋色点中心（有限采样，非逐像素最坏值）');
   out.className='contrast-out'+(min<4.5?' bad':'');
 }
 function hexToRgba(hex,a){
@@ -459,8 +460,9 @@ function downloadPNG(){
   // CSS 的多个 background-image 是「第一层在最上」，而 canvas 是「后画的覆盖先画的」。
   // 必须按 colors 的逆序绘制，让 colors[0] 最后画、位于最上层，PNG 才与预览的层叠一致
   // （色点重合时预览中心是 colors[0]，导出也必须是 colors[0]）。
-  // 按 CSS radial-gradient 规则逐像素合成：默认 farthest-corner 椭圆、长短轴与画布同比例，
-  // 颜色在 50% 处淡出；background-image 列表第一层在最上，因此从最后一层往前叠加。
+  // 按 CSS radial-gradient(ellipse) 的实际 farthest-corner 规则逐像素合成：
+  // 两轴半径 = √2 × 色点到最远左右/上下边界的距离；颜色在 50% 处淡出。
+  // background-image 列表第一层在最上，因此从最后一层往前叠加。
   const imgData=ctx.getImageData(0,0,W,H);
   const data=imgData.data;
   function hexRgb(h){
@@ -474,8 +476,7 @@ function downloadPNG(){
     const L=layers[li];
     const cx=L.p[0]/100*W, cy=L.p[1]/100*H;
     const dx=Math.max(cx, W-cx), dy=Math.max(cy, H-cy);
-    const k=Math.sqrt((dx/W)*(dx/W) + (dy/H)*(dy/H));
-    const ex=k*W, ey=k*H;
+    const ex=dx*Math.SQRT2, ey=dy*Math.SQRT2;
     if(!(ex>0)||!(ey>0)) continue;
     for(let y=0;y<H;y++){
       const ny=(y-cy)/ey;

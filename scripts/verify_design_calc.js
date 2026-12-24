@@ -3303,9 +3303,9 @@ const CASES = [
     slug: "design/mesh-gradient",
     inputs: { overlay: "#000000" },
     clicks: ["colors=['#4338CA','#764ba2','#f093fb'];pos=[[0,10],[50,90],[100,10]];generate();checkContrast();"],
-    expect: ["最低估算对比度 2.65:1（与混色 #4438c9）· 未达 AA · 7×7 网格＋色点中心"],
-    ref: "本批改为按实际叠色估算：先固定三色 #4338CA/#764ba2/#f093fb 与坐标，再用黑色文字对 7×7 网格＋各色点中心合成背景取样；最低点出现在首层色点中心邻域，约 2.65:1（#4438c9）。"
-       + "旧实现直接拿文字色与原始三色逐比，低估了半透明覆盖后的真实背景；默认白字仍输出 2.04:1（#f093fb），不含该串。"
+    expect: ["最低估算对比度 1.49:1（与混色 #1b1c79）· 未达 AA · 7×7 网格＋色点中心（有限采样，非逐像素最坏值）"],
+    ref: "按实际叠色估算：固定三色 #4338CA/#764ba2/#f093fb 与坐标，用黑色文字对 7×7 网格＋各色点中心合成背景取样，并在输出中标注有限采样非逐像素最坏值；farthest-corner 椭圆几何修正后最低点约 1.49:1（#1b1c79）。"
+       + "旧采样按盒子宽高比椭圆（2.65:1/#4438c9）与预览 CSS 的偏心 farthest-corner 椭圆不符，故同步更新期望值。"
   },
   {
     slug: "design/mesh-gradient",
@@ -5098,6 +5098,18 @@ const CASES = [
     clicks: ["document.getElementById('pickBgMode').value='checker';var a=__pickCompositeBg(0,0),b=__pickCompositeBg(8,0),c=__pickCompositeBg(8,8),d=__pickCompositeBg(15,7),e=__pickCompositeBg(16,0);var okColor=a[0]===255&&b[0]===229&&c[0]===255&&d[0]===229&&e[0]===255;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/image-color-picker.html','utf8');var okScale=h.indexOf('__pickPaintDisplayChecker')>=0&&h.indexOf('16 * rw / canvas.width')>=0&&h.indexOf('16 * rh / canvas.height')>=0&&(h.match(/__pickPaintDisplayChecker/g)||[]).length>=4&&h.indexOf('__pickPaintDisplayChecker(); }catch(e){} });')>=0;var okBig=h.indexOf('MAX_SIDE = 8192, MAX_PIXELS = 16e6')>=0&&h.indexOf('Math.floor(img.width * scale)')>=0&&h.indexOf('Math.floor(img.height * scale)')>=0&&h.indexOf('confirm(')>=0&&h.indexOf('已取消加载大图')>=0;document.getElementById('__tbProbe').textContent='IPCPROBE '+((okColor?'COLOR_OK ':'COLOR_BAD ')+(okScale?'CHECKER_OK ':'CHECKER_BAD ')+(okBig?'BIG_OK':'BIG_BAD'));"],
     expect: ["IPCPROBE COLOR_OK CHECKER_OK BIG_OK"],
     ref: "本卡三来源复核：取样画布宽高改用 Math.floor 缩放，6000×4000 降至不超过 16MP；超限时 confirm 让用户选择继续缩小或取消并重置旧状态；棋盘合成底色的 8px 单元现通过 __pickPaintDisplayChecker 以图片自身左上角为原点、按 displayedSize/canvasSize 缩放 CSS 棋盘周期并随加载/resize 更新，与 __pickCompositeBg 的 canvas 坐标口径一致（(0,0) 白、(8,0)/(15,7) 灰、(8,8) 白）。"
+  }  ,
+  {
+    slug: "design/grid-pattern",
+    clicks: ["var cell=document.getElementById('cellSize'),w=document.getElementById('lineWidth'),out=document.getElementById('cssOutput'),hint=document.getElementById('gridHint');cell.value='30.0000000000000001';w.value='1';generate();var ok1=String(out.value||'')===''&&String(hint.textContent||'').indexOf('整数')>=0;cell.value='';generate();var ok2=String(out.value||'')===''&&String(hint.textContent||'').indexOf('请输入整数网格大小')>=0;cell.value='30';w.value='1';generate();var ok3=String(out.value||'').indexOf('background-size: 30px 30px')>=0&&String(hint.textContent||'')==='';cell.value='4';generate();var ok4=String(cell.value)==='5'&&String(out.value||'').indexOf('background-size: 5px 5px')>=0&&String(hint.textContent||'').indexOf('已调整到 5')>=0;document.getElementById('__tbProbe').textContent='GRIDRAW '+((ok1?'PRECISION_OK ':'PRECISION_BAD ')+(ok2?'EMPTY_OK ':'EMPTY_BAD ')+(ok3?'VALID_OK ':'VALID_BAD ')+(ok4?'CLAMP_OK':'CLAMP_BAD'));"],
+    expect: ["GRIDRAW PRECISION_OK EMPTY_OK VALID_OK CLAMP_OK"],
+    ref: "网格图案整数校验已改为对原始字符串执行 /^\d+$/：30.0000000000000001 在 Number 转换前即被拒并暂停生成；空值同样暂停；合法 30/1 正常输出 CSS 且无提示；4 低于下限明确改写为 5 并提示原因。旧 Number+isInteger 会把微浮点舍入成 30 且无提示。"
+  },
+  {
+    slug: "design/mesh-gradient",
+    clicks: ["var pv=document.getElementById('preview');pv.clientWidth=800;pv.clientHeight=500;colors=['#000000','#ffffff'];pos=[[50,50],[0,10]];generate(false);var s1=meshCompositeAt(25,50),s2=meshCompositeAt(10,50),s3=meshCompositeAt(25,10);var _ce=document.createElement.bind(document);document.createElement=function(t){var el=_ce(t);if(t==='canvas'){el.__buf=new Uint8ClampedArray(800*500*4);el.getContext=function(){var c={fillStyle:'#000000',fillRect:function(){var m=/^#([0-9a-f]{6})$/i.exec(c.fillStyle);if(!m)return;var n=parseInt(m[1],16);for(var i=0;i<800*500;i++){var q=i*4;el.__buf[q]=n>>16&255;el.__buf[q+1]=n>>8&255;el.__buf[q+2]=n&255;el.__buf[q+3]=255;}},getImageData:function(){return{data:el.__buf};},putImageData:function(){}};return c;};el.toDataURL=function(){return 'data:image/png;base64,';};window.__lastCanvas=el;}return el;};downloadPNG();var q=(250*800+200)*4,b=window.__lastCanvas.__buf;var pngV=b[q];document.getElementById('__tbProbe').textContent='MESHGEOM s='+s1+','+s2+','+s3+' png='+pngV+' '+((s1==='#323232'&&s2==='#5b5b5b'&&s3==='#a5a5a5'&&pngV===50)?'OK':'BAD');"],
+    expect: ["MESHGEOM s=#323232,#5b5b5b,#a5a5a5 png=50 OK"],
+    ref: "网格渐变偏心色点 (0%,10%) 的 farthest-corner 椭圆按 CSS 实测规则 rx=√2×800=1131.37、ry=√2×450=636.40（非盒子宽高比），两层逆序合成（白层 (0%,10%) 叠加后，再由首层黑点 (50%,50%) 部分覆盖）：(25%,50%)→#323232、(10%,50%)→#5b5b5b、(25%,10%)→#a5a5a5，PNG 导出 (200,250) 同为 50。旧公式给 #363636/#636363/#a0a0a0，可强判别。"
   }
 ];
 
