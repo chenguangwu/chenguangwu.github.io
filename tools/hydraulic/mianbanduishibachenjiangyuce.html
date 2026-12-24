@@ -359,23 +359,27 @@ var H=getId('H'),E=getId('E'),gamma=getId('gamma'),alpha=getId('alpha'),c=getId(
   for(var yi=0;yi<years.length;yi++){
     var ty=years[yi];
     var sy=Sinf*(1-Math.exp(-c*ty))*1000;
-    var comp=Sinf>0?(sy/(Sinf*1000)*100):0;
-    var yr=(ty-prevT)>0?((sy-prevS)/(ty-prevT)):0;
+    var comp=Sinf>0?(sy/(Sinf*1000)*100):null;
+    var yr=((ty-prevT)>0&&Sinf>0)?((sy-prevS)/(ty-prevT)):null;
     var isCurrent=(ty===t)||(Math.abs(ty-t)<0.01);
-    html+='<tr'+(isCurrent?' style="background:rgba(14,165,233,0.08);font-weight:600;"':'')+'><td style="padding:6px 8px;border-bottom:1px solid var(--border-color);">'+fmt(ty,1)+'</td><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-color);">'+fmt(sy,1)+'</td><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-color);">'+fmt(comp,1)+'</td><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-color);">'+fmt(yr,2)+'</td></tr>';
+    html+='<tr'+(isCurrent?' style="background:rgba(14,165,233,0.08);font-weight:600;"':'')+'><td style="padding:6px 8px;border-bottom:1px solid var(--border-color);">'+fmt(ty,1)+'</td><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-color);">'+fmt(sy,1)+'</td><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-color);">'+(comp===null?'—':fmt(comp,1))+'</td><td style="padding:6px 8px;text-align:right;border-bottom:1px solid var(--border-color);">'+(yr===null?'—':fmt(yr,2))+'</td></tr>';
     prevS=sy;prevT=ty;
   }
   html+='</tbody></table></div></div>';
 
+  if(Sinf>0){
   if(!postOK){
     html+='<div class="tip-box tip-error">竣工后沉降率 '+fmt(ratePost,3)+'% 超过 0.5% 限值！建议：提高压实标准、采用级配良好的堆石料、增加碾压遍数、控制填筑含水率</div>';
   }else{
     html+='<div class="tip-box tip-success">竣工后沉降率 '+fmt(ratePost,3)+'% ≤ 0.5%，填筑质量良好，沉降可控</div>';
   }
+  }
   if(!totalOK){
     html+='<div class="tip-box tip-warn">总沉降率 '+fmt(rateTotal,3)+'% 超过 1.0%，建议优化坝料分区与压实工艺</div>';
   }
-  if(completion>=threshold){
+  if(completion===null){
+    html+='<div class="tip-box tip-info">竣工后最终沉降为 0，完成度与稳定时间判据不适用</div>';
+  }else if(completion>=threshold){
     html+='<div class="tip-box tip-success">'+fmt(t,1)+'年时沉降完成度达 '+fmt(completion,1)+'%（≥ '+fmt(threshold,0)+'%），已基本稳定</div>';
   }else{
     html+='<div class="tip-box tip-info">'+fmt(t,1)+'年时沉降完成度 '+fmt(completion,1)+'%，预计 '+fmt(tStable,1)+' 年达到 '+fmt(threshold,0)+'% 稳定</div>';
@@ -389,12 +393,12 @@ var H=getId('H'),E=getId('E'),gamma=getId('gamma'),alpha=getId('alpha'),c=getId(
     '────────────────────\n'+
     '施工期沉降 Sc = '+fmt(Sc*1000,1)+' mm ('+fmt(Sc/H*100,2)+'%)\n'+
     '竣工后最终沉降 S∞ = '+fmt(Sinf*1000,1)+' mm ('+fmt(ratePost,3)+'%)\n'+
-    fmt(t,1)+'年时沉降 S(t) = '+fmt(St*1000,1)+' mm (完成度 '+fmt(completion,1)+'%)\n'+
+    fmt(t,1)+'年时沉降 S(t) = '+fmt(St*1000,1)+' mm (完成度 '+(completion===null?'不适用':fmt(completion,1)+'%')+')\n'+
     '总沉降 = '+fmt(Stotal*1000,1)+' mm ('+fmt(rateTotal,3)+'%)\n'+
     '面板挠度 = '+fmt(faceDefl*1000,1)+' mm\n'+
-    '沉降稳定时间 = '+fmt(tStable,1)+' 年 (达'+fmt(threshold,0)+'%)\n'+
+    '沉降稳定时间 = '+(completion===null?'不适用':fmt(tStable,1)+' 年 (达'+fmt(threshold,0)+'%)')+'\n'+
     '────────────────────\n'+
-    '评价：竣工后沉降率'+(postOK?'达标':'超标')+'，总沉降率'+(totalOK?'达标':'超标');
+    '评价：竣工后沉降率'+(Sinf<=0?'不适用':(postOK?'达标':'超标'))+'，总沉降率'+(totalOK?'达标':'超标');
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}
