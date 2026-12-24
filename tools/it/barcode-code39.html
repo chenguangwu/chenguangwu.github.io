@@ -105,6 +105,22 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
         "@type": "Answer",
         "text": "标准 Code 39 只有大写 A–Z、0–9、空格与 - . $ / + % 共 43 个字符；小写需借助扩展 Code 39（用两个字符组合表示一个 ASCII 字符），条码长度会明显增加。若必须支持小写，建议改用 Code 128。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "What characters does Code 39 accept, and why is an asterisk rejected?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Code 39 的数据字符集只有 A-Z、0-9、空格以及 - . $ / + %，起止星号 * 由工具自动加在两端，所以数据里再写 * 会报错，避免起止符重复导致扫码器提前结束。ASCII 小写 a-z 会自动转成对应大写，但 ß、é 这类非 ASCII 字符保持原样校验并提示不支持，防止转写后静默改变内容。空输入直接提示输入内容，确实要编码空格时请显式输入至少一个空格，工具不会把空框替换成空格。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How is the Mod 43 check character calculated, and what do width options change?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "校验字符按 Code 39 字符值表把每个数据字符的序号相加，再对 43 取余：0-9 对应 0-9，A-Z 对应 10-35，- 为 36、. 为 37、空格为 38、$ 为 39、/ 为 40、+ 为 41、% 为 42；余数再查回字符，例如 HELLO 的值之和为 97，余 11 得 B。勾选后它只追加在终止星号之前，不会计入下一次校验和。模块宽度可选 2、3、4px，决定每条窄条宽度，同时静区按 10 个模块同步变为 20、30、40px；画布总宽度等于条码位数乘模块宽度再加两侧静区，PNG 导出沿用当前预览。"
+      }
     }
   ]
 }
@@ -188,10 +204,14 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
 <li>需要 Mod 43 校验的场景：标签内容较长或打印质量不稳定时，可开启 Mod 43 校验位——把每个字符的值求和后除以 43 取余，把余数对应字符追加到末尾，能拦住大部分误读。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">输入 Code 39 字符集内的大写字母、数字与 - . $ / + % 等字符（如 `CODE-39`）→ 渲染 CODE39 条码图形；`*` 起止符由工具自动添加。标准 Code 39 不强制校验位，只有勾选「追加 Mod 43 校验位」时才由工具计算并追加。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: default CODE-39 and lowercase normalization</div><div class="dd-ex-body">默认内容 CODE-39、模块宽度 2、不追加校验时，工具在数据两端自动补起止符，画布下方标签显示 *CODE-39*。左右静区各为 10 个模块即 20px，条码本身按每个字符由 9 个单元组成（5 条 4 空），其中 3 个宽单元和 6 个窄单元合计 12 个模块。把输入改成小写 abc 后，只有 ASCII 字母会转成 ABC，标签变为 *ABC*，并出现“ASCII 小写已转为大写”的提示；输入内容本身不会悄悄变化，画布标签与导出文本都以规范化后的字符为准。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: Mod 43 check character and rejected characters</div><div class="dd-ex-body">勾选“追加 Mod 43 校验位”后，输入 HELLO 会按字符值求和：H=17、E=14、L=21、L=21、O=24，总和 97，97 除以 43 余 11，余数 11 对应字母 B，因此编码文本变成 HELLOB，标签为 *HELLOB*。再如 CODE-39 各字符值合计 111，余 25 对应 P，标签变成 *CODE-39P*。若输入 contain* 或 café，星号会被提示不得手写，重音字母 é 会作为不支持字符报错；ASCII 小写虽自动转大写，其他非 ASCII 文字不会被强行折叠。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>Code 39 一定要加 * 号吗？</dt><dd>标准 Code 39 不强制校验位；需要时可用 Mod 43。与 EAN/UPC 不同，它的校验位是可选的，由应用方决定是否启用——这也是同一串数据在两个系统里长度可能差一位的原因。</dd>
 <dt>能编码小写字母吗？</dt><dd>标准 Code 39 只有大写 A–Z、0–9、空格与 - . $ / + % 共 43 个字符；小写需借助扩展 Code 39（用两个字符组合表示一个 ASCII 字符），条码长度会明显增加。若必须支持小写，建议改用 Code 128。</dd>
+<dt>What characters does Code 39 accept, and why is an asterisk rejected?</dt><dd>Code 39 的数据字符集只有 A-Z、0-9、空格以及 - . $ / + %，起止星号 * 由工具自动加在两端，所以数据里再写 * 会报错，避免起止符重复导致扫码器提前结束。ASCII 小写 a-z 会自动转成对应大写，但 ß、é 这类非 ASCII 字符保持原样校验并提示不支持，防止转写后静默改变内容。空输入直接提示输入内容，确实要编码空格时请显式输入至少一个空格，工具不会把空框替换成空格。</dd>
+<dt>How is the Mod 43 check character calculated, and what do width options change?</dt><dd>校验字符按 Code 39 字符值表把每个数据字符的序号相加，再对 43 取余：0-9 对应 0-9，A-Z 对应 10-35，- 为 36、. 为 37、空格为 38、$ 为 39、/ 为 40、+ 为 41、% 为 42；余数再查回字符，例如 HELLO 的值之和为 97，余 11 得 B。勾选后它只追加在终止星号之前，不会计入下一次校验和。模块宽度可选 2、3、4px，决定每条窄条宽度，同时静区按 10 个模块同步变为 20、30、40px；画布总宽度等于条码位数乘模块宽度再加两侧静区，PNG 导出沿用当前预览。</dd>
 </dl>
 </div>
 </section>

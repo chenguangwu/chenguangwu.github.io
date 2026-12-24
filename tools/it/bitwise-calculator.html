@@ -92,6 +92,22 @@
         "@type": "Answer",
         "text": ">> 是算术右移，高位补符号位，对负数保持负数（−8 >> 1 = −4）；>>> 是逻辑右移，高位补 0，负数会变成一个很大的正数。处理标志位与哈希时应统一用 >>>，避免符号扩展污染结果。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does NOT 0 show 4294967295 with a signed note of minus one?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "页面统一按 32 位整数表示结果：NOT 对每一位取反，0 的 32 位全 0 取反后变成 32 个 1，无符号解释就是 2^32 − 1 即 4294967295，十六进制为 0xFFFFFFFF；同一组比特按有符号补码解释则是 −1，所以结果旁边同时标注两种口径，避免把两者混为矛盾。AND、OR、XOR 结果也按 32 位截断，超出 32 位的高位不会保留；输入再大也先转成 32 位参与运算，因此不要把它当任意精度整数计算器，需要大整数请改用专门的任意精度工具。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How are shift counts handled, and which inputs are rejected?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "移位次数取 B 的低 5 位，也就是 B mod 32：例如 B=32 等同于不移动，B=33 等同于移动 1 位，这不是忽略输入而是 32 位移位的固定约定。SHL 左移低位补 0，SHR 是有符号算术右移高位补符号位，USHR 先按无符号数解释再右移高位补 0；三者结果都按 32 位给出无符号和有符号两种显示。输入非法如 12abc、0b102、小数、空值会显示具体错误；仅允许可选的加减号加十进制数字，或 0x/0b/0o 前缀加对应进制数字，下划线可作分隔。运算与历史记录均在本地处理。"
+      }
     }
   ]
 }
@@ -193,10 +209,14 @@
 <li>权限位设计：用 READ=1、WRITE=2、EXECUTE=4 组合权限，检查某权限看 (flags &amp; 4) 是否为 0，比存三个布尔字段更紧凑，也便于一次存进数据库的整数字段。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">位与</div><div class="dd-ex-body">0b1100 &amp; 0b1010 = 0b1000（即 12 &amp; 10 = 8）；0b1001 | 0b0110 = 0b1111=15。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: default AND, OR and XOR on small numbers</div><div class="dd-ex-body">默认 A=255、B=15、运算 AND：255 的低 8 位为 11111111，15 为 00001111，按位与得到 00001111，即无符号 32 位结果 15，同时显示 0xF 和 0b1111，并给出 A、B、R 的 32 位对齐图与“与 A 不同：4 位”。把运算改为 OR 得 255（0xFF）；改为 XOR 得 240（0xF0）。输入支持十进制、0x 开头的十六进制、0b 开头的二进制、0o 开头的八进制以及下划线分隔，例如 0xff 与 0b1111 结果相同。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: NOT and 32-bit shifts with signed note</div><div class="dd-ex-body">对 A=0 做 NOT，按 32 位取反得到 0xFFFFFFFF，页面主结果显示无符号值 4294967295，并在旁边标注有符号 −1；结果栏同时给出全部 32 位和 1→0、0→1 的翻转位统计。把 A 设为 0x80000000、B=1 并选算术右移，结果无符号显示 3221225472（0xC0000000），旁注有符号 −1073741824，因为高位补 1；切到无符号右移则高位补 0，结果变为 1073741824（0x40000000）。把 A 设为 1、B=31 并选左移，也得 0x80000000，无符号 2147483648、有符号 −2147483648。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>&amp; 与 &amp;&amp; 区别？</dt><dd>&amp; 是按位运算，&amp;&amp; 是逻辑短路运算。</dd>
 <dt>右移有符号和无符号的区别？</dt><dd>&gt;&gt; 是算术右移，高位补符号位，对负数保持负数（−8 &gt;&gt; 1 = −4）；&gt;&gt;&gt; 是逻辑右移，高位补 0，负数会变成一个很大的正数。处理标志位与哈希时应统一用 &gt;&gt;&gt;，避免符号扩展污染结果。</dd>
+<dt>Why does NOT 0 show 4294967295 with a signed note of minus one?</dt><dd>页面统一按 32 位整数表示结果：NOT 对每一位取反，0 的 32 位全 0 取反后变成 32 个 1，无符号解释就是 2^32 − 1 即 4294967295，十六进制为 0xFFFFFFFF；同一组比特按有符号补码解释则是 −1，所以结果旁边同时标注两种口径，避免把两者混为矛盾。AND、OR、XOR 结果也按 32 位截断，超出 32 位的高位不会保留；输入再大也先转成 32 位参与运算，因此不要把它当任意精度整数计算器，需要大整数请改用专门的任意精度工具。</dd>
+<dt>How are shift counts handled, and which inputs are rejected?</dt><dd>移位次数取 B 的低 5 位，也就是 B mod 32：例如 B=32 等同于不移动，B=33 等同于移动 1 位，这不是忽略输入而是 32 位移位的固定约定。SHL 左移低位补 0，SHR 是有符号算术右移高位补符号位，USHR 先按无符号数解释再右移高位补 0；三者结果都按 32 位给出无符号和有符号两种显示。输入非法如 12abc、0b102、小数、空值会显示具体错误；仅允许可选的加减号加十进制数字，或 0x/0b/0o 前缀加对应进制数字，下划线可作分隔。运算与历史记录均在本地处理。</dd>
 </dl>
 </div>
 </section>

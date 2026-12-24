@@ -105,6 +105,22 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
         "@type": "Answer",
         "text": "A/B/C/D（部分设备显示为 T/N/*/E）是 Codabar 的起止符，本身不是数据。若只需纯数字编号，解析时应去掉首尾各一个字符；有些扫描器可配置成自动剥离起止符。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Why must Codabar start and stop with A, B, C or D?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Codabar 规范把 A 到 D 定义为起止符，读码器靠它们判断条码边界和方向，所以数据两端必须各有一个；工具要求至少一个数据字符，形如 A11B，空串、单字符或只有起止符都会报错。数据区只能用 0-9 与 - $ : / . +，A 到 D 不能出现在中间，否则读码器会误认边界；输入里的 ASCII 小写会先转成大写再校验。超过 64 个字符会被拒绝，因为按当前窄 2px、宽 6px 绘制会超出安全画布宽度，应先拆成多段条码。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does the tool silently drop unsupported characters, and how are bars sized?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不会静默丢弃。旧实现曾对表外字符直接 continue，导致画面上的条码与下方标签不一致；现在遇到任何非法字符都会显示其位置和字符，首尾不是 A 到 D 或中间出现 A 到 D 也会报错，必须清空输出后修正输入。绘制时窄单元固定 2px、宽单元 6px、条高 100px，左右静区各 20px；每个字符 7 个单元并在字符间插入一个窄空，总宽度按实际 N/W 序列累加。空输入只显示提示，不会生成空条码或保留上一次结果。"
+      }
     }
   ]
 }
@@ -182,10 +198,14 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
 <li>老系统对接：许多医院的检验科与物流系统仍用 Codabar，读到的串以 A/B/C/D 开头结尾，解析时需先剥掉起止符再取中间数据。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">输入带起止符的完整串（如 `A12345678B`）→ 渲染 CODABAR 条码图形；首尾必须是 A/B/C/D 起止符，中间数据位只支持 0–9 与 - $ : / . +。标准 Codabar 不含校验位，无需额外补校验位，数据长度由业务编号自行决定。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example A: default A12345B and character layout</div><div class="dd-ex-body">默认输入 A12345B 合法：首字符 A 是起始符、末字符 B 是终止符，中间 12345 是数据。每个字符由 7 个单元组成，条与空交替，窄单元 2px、宽单元 6px，字符之间再加一个窄空；画布左右各留 10 个窄单元的静区，即 20px。标签原样显示 A12345B，不额外加星号或校验字符。把输入改成 a12345b 会统一转成大写 A12345B，若首尾不是 A、B、C、D 之一，例如 12345B，页面会直接提示首字符必须是起止符，不会自动补 A。</div></div>
+<div class="dd-example"><div class="dd-ex-title">Example B: allowed data symbols and invalid middle A-D</div><div class="dd-ex-body">Codabar 的数据位可用 0-9 与 - $ : / . +，例如 B123-45C 中 B、C 是起止符，123-45 是数据，可以正常生成。若写成 A1A2B，虽然首尾合法，但中间的 A 属于起止符集合而不是数据字符，页面会指出第 3 位含非法 A；同理把起止符放在中间或把字母 Z 放进数据都会报错，不会像旧实现那样静默跳过。内容含起止符最多 64 个字符；超过长度会提示过长，以免画布宽度超过浏览器可渲染范围。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>Codabar 有校验位吗？</dt><dd>标准 Codabar 不含校验位，可靠性依赖字符编码的合法性——扫描器遇到非法编码会拒绝读出。若业务要求更高可靠性，可在编号末尾自行追加 Mod 16 或 Luhn 校验位，由应用侧负责校验。</dd>
 <dt>为什么读出来的号码带了字母？</dt><dd>A/B/C/D（部分设备显示为 T/N/*/E）是 Codabar 的起止符，本身不是数据。若只需纯数字编号，解析时应去掉首尾各一个字符；有些扫描器可配置成自动剥离起止符。</dd>
+<dt>Why must Codabar start and stop with A, B, C or D?</dt><dd>Codabar 规范把 A 到 D 定义为起止符，读码器靠它们判断条码边界和方向，所以数据两端必须各有一个；工具要求至少一个数据字符，形如 A11B，空串、单字符或只有起止符都会报错。数据区只能用 0-9 与 - $ : / . +，A 到 D 不能出现在中间，否则读码器会误认边界；输入里的 ASCII 小写会先转成大写再校验。超过 64 个字符会被拒绝，因为按当前窄 2px、宽 6px 绘制会超出安全画布宽度，应先拆成多段条码。</dd>
+<dt>Does the tool silently drop unsupported characters, and how are bars sized?</dt><dd>不会静默丢弃。旧实现曾对表外字符直接 continue，导致画面上的条码与下方标签不一致；现在遇到任何非法字符都会显示其位置和字符，首尾不是 A 到 D 或中间出现 A 到 D 也会报错，必须清空输出后修正输入。绘制时窄单元固定 2px、宽单元 6px、条高 100px，左右静区各 20px；每个字符 7 个单元并在字符间插入一个窄空，总宽度按实际 N/W 序列累加。空输入只显示提示，不会生成空条码或保留上一次结果。</dd>
 </dl>
 </div>
 </section>
