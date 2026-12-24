@@ -303,6 +303,13 @@ const CASES = [
     "ref": "第493批：旧历史缺 m1–m14 时提示无法完整重现并保留当前输入；14 项量表不再混用 Panagiotakos 0–55 分口径；红酒项允许不饮酒者勾选，避免固定分母惩罚；高依从不宣称显著保护效果。"
   },
 
+  ,{
+    "slug": "nutrition/self-assess-5",
+    "inputs": {},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nutrition/self-assess-5.html','utf8');var ok=h.indexOf('规律进餐、限添加糖')<0&&h.indexOf('食物多样性')<0&&h.indexOf('谷类占比')<0&&h.indexOf('本页不评估规律进餐')>=0&&h.indexOf('自评范围')>=0&&h.indexOf('参考分档')>=0;document.getElementById('__tbProbe').textContent='NUTDOC '+(ok?'OK':'BAD');"],
+    "expect": ["NUTDOC OK"],
+    "ref": "第25批：删除不属于 8 项输入的「规律进餐/添加糖/食物多样性/谷类占比」承诺与引据行，改为真实自评范围与参考分档。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

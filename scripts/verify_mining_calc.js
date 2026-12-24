@@ -284,6 +284,13 @@ const CASES = [
   ],
   "ref": "尺寸=0 时清空挖方量报告（EXCCLR）；旧实现仅 toast，600 m³ / 39 车 残留"
 }
+  ,{
+    "slug": "mining/mineral-density",
+    "inputs": {"mass":"1000","vol":"500","sol":"350"},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/mining/mineral-density.html','utf8');var ok=h.indexOf('堆密度近似')<0&&h.indexOf('堆密度估算')>=0&&h.indexOf('30.0% 归入')>=0&&h.indexOf('30.1% 才标')>=0&&h.indexOf('判『高孔隙』')<0&&h.indexOf('真实堆密度应实测')>=0;document.getElementById('__tbProbe').textContent='MINDOC '+(ok?'OK':'BAD');"],
+    "expect": ["MINDOC OK"],
+    "ref": "第25批：深析统一为真实堆密度估算口径与 30.0/30.1% 严格大于边界，删除「堆密度近似」「判高孔隙」自相矛盾串。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

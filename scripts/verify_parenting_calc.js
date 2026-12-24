@@ -233,6 +233,13 @@ const CASES = [
   "ref": "亲喂不计量：母乳模式旧实现仍算每次 120ml/每日 720ml；现亲喂只给按需节奏，不出固定 ml 总量。"
 }
 ,{slug:"parenting/feeding-amount-baby",inputs:{month:"4",weight:"6.8",feeds:"6"},clicks:["var r=document.getElementById('result').textContent;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/parenting/feeding-amount-baby.html','utf8');var ok=r.indexOf('800–1000 ml')>=0&&r.indexOf('120–180 ml')>=0&&r.indexOf('月龄段每日参考范围')>=0&&r.indexOf('1010')<0&&h.indexOf('weight*150')<0&&h.indexOf('refMap')<0&&h.indexOf('(byWeight+ref)/2')<0;document.getElementById('__tbProbe').textContent='FEED828 '+(ok?'OK':'BAD');"],expect:["FEED828 OK","800–1000 ml","120–180 ml"],ref:"第828批：移除未经核验的体重×150 ml/kg 系数与 refMap 均值计算，仅按 4–6 月龄段输出通用参考范围；体重与餐次仅用于校验/历史。" }
+  ,{
+    "slug": "parenting/formula-mixing",
+    "inputs": {"target":"180","ratio":"30"},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/parenting/formula-mixing.html','utf8');var ok=h.indexOf('平勺')<0&&h.indexOf('先加水')<0&&h.indexOf('沸水')<0&&h.indexOf('剩奶勿反复')<0&&h.indexOf('几平勺')<0&&h.indexOf('水量和勺数怎么换算')>=0&&h.indexOf('不提供统一温度阈值或操作指令')>=0;document.getElementById('__tbProbe').textContent='PARINSTR '+(ok?'OK':'BAD');"],
+    "expect": ["PARINSTR OK"],
+    "ref": "第25批：按第840批产品缩减口径，删除先加水/平勺/沸水/剩奶处理等操作指令，统一交由罐体说明及儿科/医护人员；保留勺数水量换算。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);
