@@ -1981,6 +1981,8 @@ const CASES = [
 }
   ,{ slug: "fun/space-shooter", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync('tools/fun/space-shooter.html','utf8');var ok=h.indexOf('if (gameState !== STATE.PLAYING) break;')>=0&&h.indexOf('e.ctrlKey || e.metaKey || e.altKey || e.shiftKey')>=0&&h.indexOf('if (isControlTarget(e.target)) return;')<h.indexOf('e.ctrlKey || e.metaKey');document.getElementById('__tbProbe').textContent='SPACE583 '+(ok?'OK':'BAD');"], expect: ["SPACE583 OK"], ref: "第583批：同帧首个致命碰撞后立即退出敌机循环；Ctrl/Cmd/Alt/Shift 组合键不写入游戏状态、不阻止浏览器快捷键。" }
 
+,{ slug:"fun/emoji-memory", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/emoji-memory.html','utf8');var ok=h.indexOf('Match pairs of Emoji')<0&&h.indexOf('Watch a sequence of Emoji flash and tap them back in order')>=0&&h.indexOf('依据对应领域标准与规范')<0&&h.indexOf('当前关卡 + 2')>=0;document.getElementById('__tbProbe').textContent='EMSEQMETA '+(ok?'OK':'BAD');"], expect:["EMSEQMETA OK"], ref:"第55批：Emoji 记忆已改为顺序复现玩法，desc-en 与简介不得再写配对玩法或标准规范占位套话；旧文案 ⇒ BAD。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

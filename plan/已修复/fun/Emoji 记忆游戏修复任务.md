@@ -34,3 +34,7 @@
 - **静态复核**：`nextLevel()` 序列长度 `Math.min(level+2, emojis.length)`（:264），展示间隔下限 `Math.max(500,1000-level*50)`（:288），13 关后长度不再增长、间隔不再缩短；页面无明确最高关卡/通关目标。
 - **阻塞原因**：可持续难度曲线、封顶或通关规则属产品选择，需产品口径裁断；本轮未改源码。
 - **验证**：`node scripts/verify_fun_calc.js` 204/204（基线未下降）。
+
+## 主Agent复核修正（2026-12-25）
+
+实修残留：`desc-en` 仍写“Match pairs of Emoji”配对玩法，与当前顺序复现不符；改为“Watch a sequence of Emoji flash and tap them back in order…”；同时把公式简介的“依据对应领域标准与规范”占位套话改为真实玩法与长度口径（min(关卡+2, 表情总数)），同步英文第三层词典。新增 `EMSEQMETA` 回归探针；`verify_fun_calc.js` 205/205，英文探针 0 残留，重建通过。
