@@ -168,6 +168,18 @@ const CASES = [
 }
   ,{ "slug": "fire/detector-44", "inputs": {}, "clicks": ["document.getElementById('lastDate').value='';calc();var r1=document.getElementById('res').innerHTML;document.getElementById('lastDate').value='2099-01-01';calc();var r2=document.getElementById('res').innerHTML;var ok=r1.indexOf('请填写')>=0&&r1.indexOf('检测结论')<0&&r2.indexOf('不晚于今天')>=0&&r2.indexOf('检测结论')<0;document.getElementById('__tbProbe').textContent='DETDATE '+(ok?'OK':'BAD '+r1.slice(0,40)+' | '+r2.slice(0,40));"], "expect": ["DETDATE OK"], "ref": "上次年检日期清空时旧 guard 仅把 count 设为必填，导致 months=NaN 被当作合格；现日期必填且拒绝未来日期。" }
   ,{ "slug": "fire/detector-176", "inputs": {}, "clicks": ["var a=JSON.parse(__tbFs.readFileSync('i18n/tools/en/fire/detector-176.json','utf8')).map;var b=JSON.parse(__tbFs.readFileSync('i18n/tools/en/fire/detector-178.json','utf8')).map;var ok=!!(a['未检测（请选择）']&&b['未检测（请选择）']&&b['如 1（须为正值）']&&Object.keys(a).some(function(k){return k.indexOf('本工具按 6 项检测')===0;})&&Object.keys(b).some(function(k){return k.indexOf('消防设施维保按 5 项')===0;}));document.getElementById('__tbProbe').textContent='FIREEN '+(ok?'OK':'BAD');"], "expect": ["FIREEN OK"], "ref": "detector-176/178 英文态残留：补齐下拉默认项「未检测（请选择）」、维保周期 placeholder 以及公式说明精确句键。" }
+  ,{
+    "slug": "fire/detector-176",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fire/detector-176.html','utf8');var ok=h.indexOf('用于消防维保与年检')<0&&h.indexOf('不替代现场检测、消防验收或法定年检')>=0&&h.indexOf('anyFail')>=0&&h.indexOf('未检测项不参与评分')>=0;document.getElementById('__tbProbe').textContent='FIRE176 '+(ok?'OK':'BAD');"],
+    "expect": ["FIRE176 OK"],
+    "ref": "第32批：detector-176 说明改为自查评分、不替代现场检测/验收/年检，保留未检测拦截与单项失败即严重。"
+  }
+  ,{
+    "slug": "fire/detector-178",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fire/detector-178.html','utf8');var ok=h.indexOf('法定周期')<0&&h.indexOf('倒逼')<0&&h.indexOf('isFinite(cycle)')>=0&&h.indexOf('cycle<=0')>=0&&h.indexOf('oninput=')>=0;document.getElementById('__tbProbe').textContent='FIRE178 '+(ok?'OK':'BAD');"],
+    "expect": ["FIRE178 OK"],
+    "ref": "第32批：detector-178 周期正数校验、实时重算在位，文案去除法定周期与倒逼表述。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);
