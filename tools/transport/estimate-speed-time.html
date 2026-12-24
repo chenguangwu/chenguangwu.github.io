@@ -132,6 +132,7 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
       <div class="formula-eq">行驶时长(分钟) = 距离(km) ÷ 平均速度(km/h) × 60；休息时长 = 休息次数 × 每次休息分钟数；总耗时 = 行驶时长 + 休息时长；预计到达 = 出发日期时间 + 总耗时（输出到达日期、第几天与跨天数）；总耗时四舍五入到分钟，预计到达时间按取整后的总耗时推算，只显示到分钟（不含秒）；休息次数须为≥0整数、休息分钟须≥0；单段驾驶按休息次数均分仅为假设，实际连续驾驶请自行安排每≤4小时至少休息20分钟；平均速度宜按高速 90 至 110 km/h、国道 50 至 70 km/h 估算以贴近实际路况。</div>
+<p style="font-size:12px;color:var(--text-muted);margin-top:6px;" data-zh="日期与时间按浏览器所在设备时区解析；不自动换算出发地与目的地跨时区差异。若所选当地时间因夏令时切换不存在会提示拦截，回拨日重复出现的时间只取浏览器默认一次。">Date and time are interpreted in the device time zone; cross-time-zone trips are not converted automatically. Nonexistent local times on daylight-saving start days are rejected, and repeated times on fall-back days use the browser default occurrence only.</p>
   
 </div>
 
@@ -326,8 +327,10 @@ function fmtHM(mins){
 }
 function pad2(x){return String(x).padStart(2,'0');}
 function todayLocal(){var d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());}
+function __estEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return !!TBKit.util.isEn();}catch(e){}try{return /[?&]lang=en-US/i.test(location.search||'');}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}
 function calc(){
   var res=document.getElementById('res');
+  var __en=__estEn();
   var dRaw=String(document.getElementById('distance').value||'').trim(),sRaw=String(document.getElementById('speed').value||'').trim();
   var rcRaw=String(document.getElementById('restCount').value||'').trim(),rmRaw=String(document.getElementById('restMin').value||'').trim();
   var dateStr=document.getElementById('departDate').value,timeStr=document.getElementById('depart').value;
@@ -341,7 +344,13 @@ function calc(){
   if(!timeStr)problems.push('出发时间未填写');
   if(problems.length){res.innerHTML='<p style="color:var(--danger);">⚠ '+problems.join('；')+'。参数未通过校验，不输出到达时间。</p>';return;}
   var depart=new Date(dateStr+'T'+timeStr+':00');
-  if(isNaN(depart.getTime())){res.innerHTML='<p style="color:var(--danger);">⚠ 出发日期/时间无效。</p>';return;}
+  if(isNaN(depart.getTime())){res.innerHTML='<p style="color:var(--danger);">⚠ '+(__en?'Invalid departure date/time.':'出发日期/时间无效。')+'</p>';return;}
+  var __dp=(dateStr.split('-')||[]).map(Number),__tp=(timeStr.split(':')||[]).map(Number);
+  var __ghost=depart.getFullYear()!==__dp[0]||depart.getMonth()+1!==__dp[1]||depart.getDate()!==__dp[2]||depart.getHours()!==__tp[0]||depart.getMinutes()!==__tp[1];
+  if(__ghost){res.innerHTML='<p style="color:var(--danger);">⚠ '+(__en?'The selected local departure time does not exist because of a daylight-saving clock change. Please choose a valid local time.':'所选出发时间在设备时区因夏令时切换而不存在，请改选有效的当地时间。')+'</p>';return;}
+  var __t0=depart.getTime(),__amb=false;
+  try{var __pb=new Date(__t0-3600000),__pa=new Date(__t0+3600000);__amb=(__pb.getHours()===depart.getHours()&&__pb.getMinutes()===depart.getMinutes()&&__pb.getDate()===depart.getDate())||(__pa.getHours()===depart.getHours()&&__pa.getMinutes()===depart.getMinutes()&&__pa.getDate()===depart.getDate());}catch(e){}
+  var __dstNote=__amb?(__en?' Note: this local time occurs twice on a daylight-saving fall-back day; the browser default offset is used for one of them. Check the offset if exact local time matters.':' 提示：该当地时间在夏令时回拨日出现两次，本页按浏览器默认规则取其中一次；需要精确时段请另行确认。'):'';
   var driveMin=d/s*60,restTotal=rc*rm,totalMin=driveMin+restTotal;
   var totalMinR=Math.round(totalMin);
   var eta=new Date(depart.getTime()+totalMinR*60000);
@@ -362,7 +371,7 @@ function calc(){
       '<div class="data-card"><div class="num">'+etaText+'</div><div class="label">预计到达（第'+(dayDiff+1)+'天）</div></div>'+
     '</div>'+
     '<div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(100,Math.round(driveMin/totalMin*100))+'%"></div></div>'+
-    '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">驾驶占总时长 <strong>'+Math.round(driveMin/totalMin*100)+'%</strong>，休息占 '+Math.round(restTotal/totalMin*100)+'%。到达：'+etaFull+'（出发 '+dateStr+' '+timeStr+'，跨 '+dayDiff+' 天）。</p>'+
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">驾驶占总时长 <strong>'+Math.round(driveMin/totalMin*100)+'%</strong>，休息占 '+Math.round(restTotal/totalMin*100)+'%。到达：'+etaFull+'（出发 '+dateStr+' '+timeStr+'，跨 '+dayDiff+' 天）。'+__dstNote+'</p>'+
     '<p style="margin-top:8px;">行程强度（按总耗时）：<span class="grade-tag '+cls+'">'+(totalMin<240?'<4h':totalMin<480?'4–8h':'>8h')+'</span> '+restWarn+'</p>';res.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 

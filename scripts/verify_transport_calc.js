@@ -364,6 +364,18 @@ const CASES = [
     "ref": "桶1：120000/8/10% 有效输入后 __tbOk=true，复制/导出放行当前结果。"
   }
 
+  ,{
+    "slug": "transport/cycle-signal",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/transport/cycle-signal.html','utf8');var ok=h.indexOf('var snap={cycle:v.C,sat:v.satFlow')>=0&&h.indexOf('if(!v.ok)')>=0&&h.indexOf('当前方案无效，未保存')>=0&&h.indexOf('cv>=30&&cv<=240')>=0&&h.indexOf('sv>=200&&sv<=10000')>=0;document.getElementById('__tbProbe').textContent='SIGNALPLAN '+(ok?'OK':'BAD');"],
+    "expect": ["SIGNALPLAN OK"],
+    "ref": "第36批：信号配时保存使用 validatePlan 的 C/satFlow 单一快照，无效不覆盖，读取校验范围。"
+  }
+  ,{
+    "slug": "transport/estimate-speed-time",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/transport/estimate-speed-time.html','utf8');var ok=h.indexOf('Date.UTC(eta.getFullYear()')>=0&&h.indexOf('__ghost')>=0&&h.indexOf('__amb')>=0&&h.indexOf('因夏令时切换而不存在')>=0&&h.indexOf('设备时区解析')>=0;document.getElementById('__tbProbe').textContent='DSTTIME '+(ok?'OK':'BAD');"],
+    "expect": ["DSTTIME OK"],
+    "ref": "第36批：跨天用 UTC 日历序号；不存在的夏令时当地时间拦截、重复时间提示按浏览器默认偏移，注明设备时区限制。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

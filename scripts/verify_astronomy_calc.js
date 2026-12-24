@@ -396,6 +396,18 @@ async function main() {
     expect: ["C15HIST OK"],
     ref: "复核失败：历史只存结果文本，无结构化输入/单位/结果，也无独立历史导出。现每条记录附带 __c15 结构化快照，新增导出历史 CSV；缺快照旧记录标注「旧记录：缺少结构化字段」而不从当前输入补造。"
   },
+  {
+    "slug": "astronomy/stellar-parallax",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/stellar-parallax.html','utf8');var ok=h.indexOf('function __spSig(x,n)')>=0&&h.indexOf('toExponential(')>=0&&h.indexOf('__spSig(d,3)')>=0&&h.indexOf('__spSig(d * 3.262,3)')>=0&&h.indexOf('__spSig(d/1000,3)')>=0;document.getElementById('__tbProbe').textContent='PARASIG '+(ok?'OK':'BAD');"],
+    "expect": ["PARASIG OK"],
+    "ref": "第36批：极大视差导致极小非零距离时统一有效数字/科学记数，不显示 0.000。"
+  }
+  ,{
+    "slug": "astronomy/kepler-third-period",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/kepler-third-period.html','utf8');var ok=h.indexOf('function __kplChart()')>=0&&h.indexOf('cc.innerHTML=')>=0&&h.indexOf('!(M>0)||!isFinite(a0)||!(a0>0)')>=0;document.getElementById('__tbProbe').textContent='KPLCHART '+(ok?'OK':'BAD');"],
+    "expect": ["KPLCHART OK"],
+    "ref": "第36批：开普勒图表在质量/半长轴任一无效时清空旧图并提示，不再残留旧曲线。"
+  }
 ];
   const __allCases = CASES.concat(__legacyCases);
   const cases = only.length ? __allCases.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases;
