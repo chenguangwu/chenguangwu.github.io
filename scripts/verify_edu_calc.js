@@ -3654,6 +3654,20 @@ async function main() {
     clicks: ["questions=[{id:'q1',subject:'数学',errorType:'计算失误',text:'1+1=?',answer:'2',addDate:'2026-12-01',stage:0,lastReview:'2026-12-01',reviewCount:0}];ToolBox.downloadText=function(n,x){window.__rmn=n;window.__rmc=x;};__reminder_1Export();var c=window.__rmc||'',n=window.__rmn||'';document.getElementById('__tbProbe').textContent='RMCSV '+((c.charCodeAt(0)===0xFEFF&&c.indexOf('ID')>0&&c.indexOf('学科')>0&&c.indexOf('错误类型')>0&&c.indexOf('q1')>0&&c.indexOf('数学')>0&&c.indexOf('计算失误')>0&&c.indexOf('新错题')>0&&c.indexOf('下次复习')>0&&n.indexOf('wrong-book-reminders')===0)?'OK':'BAD '+n+' '+c.slice(0,120));"],
     expect: ["RMCSV OK"],
     ref: "复核失败：明细 CSV 从共享历史表导出且弹窗未打开时表不存在。现直接从 questions 当前错题生成 ID/学科/错因/题目/答案/日期/阶段/上次复习/次数/下次复习，含 UTF-8 BOM 与转义。" },
+  {
+    slug: "edu/word-memory",
+    inputs: {},
+    clicks: ["var old=wordBooks.custom.words.slice();wordBooks.custom.words=[];var p=__word_memoryParseBackup(JSON.stringify({__wordMemoryBackup:true,version:1,currentBook:'custom',customWords:[{word:'alpha'},{word:'beta'}],progress:{custom:[{level:1,reviewCount:2,lastReview:5},{level:3,reviewCount:1,lastReview:6}]}}));wordBooks.custom.words=old;document.getElementById('__tbProbe').textContent='WMBK:'+((p.progress.custom&&p.progress.custom.length===2&&p.progress.custom[0].level===1&&p.progress.custom[1].reviewCount===1)?'OK':'BAD');"],
+    expect: ["WMBK:OK"],
+    ref: "复核失败：当前自定义词库为空时导入含自定义词库与进度的备份，进度曾被按导入前长度 0 截空；现按备份自定义词数截取。"
+  },
+  {
+    slug: "edu/country-quiz",
+    inputs: {},
+    clicks: ["(function(){var c=document.getElementById('cqCount');var r=document.getElementById('cqRegion');var h=document.documentElement.innerHTML;var ok=c.getAttribute('onchange')==='reset()'&&r.getAttribute('onchange')==='reset()';c.value='15';reset();var tv=document.getElementById('qTotal').textContent;var h2=(globalThis.__tbFs?globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/country-quiz.html','utf8'):h);var o1=h2.indexOf('id=\"cqCount\" onchange=\"reset()\"')>0&&h2.indexOf('id=\"cqRegion\" onchange=\"reset()\"')>0;var o2=h2.indexOf('答完所选题量（5–20 题，默认 10 题）')>0;var o3=h2.indexOf('共 10 题，答后即时判分')<0;document.getElementById('__tbProbe').textContent='CQCFG:'+((o1&&tv==='15'&&o2&&o3)?'OK':'BAD');})();"],
+    expect: ["CQCFG:OK"],
+    ref: "复核失败：改选地区/题量会重置并同步总题数；固定十题文案改为可选 5–20 题（默认 10 题）。"
+  },
 ];
   const __allCases = CASES.concat(__legacyCases);
   const cases = only.length ? __allCases.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases;
