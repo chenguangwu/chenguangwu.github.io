@@ -38,3 +38,8 @@
 
 - 修复记录承诺输入无效或错误时清空图表。清空谷值并保留正峰值后计算，`tools/securities/max-drawdown.html:299-300` 的必填守卫报错返回，但 `:297,415-418,432-438,456` 将空谷值转换为 0 并由外层包装重新绘制情景图，图表没有按承诺清空。
 - 以上是静态调用链对照，未运行页面；金融口径仍需专业核验。
+
+## 复核重做记录（2026-12-24，分片1 独立核实）
+
+本轮修复：`tools/securities/max-drawdown.html` 的 `__mddSweep()` 改为先判 `peak`/`trough` 原始值非空（空串直接返回 null），外层包装调用 `__mddChart()` 时由该空值守卫清空图表，修复「清空谷值后图表仍按 0 重绘」的问题。验证：`node scripts/verify_securities_calc.js` 174/174 通过（含既有用例）。未覆盖：未跑真实浏览器。
+注：本卡 2026-12-08 版本涉及 dividend-payout 与 market-risk-premium；本次核修复针对 dividend-payout（清晰失败项），market-risk-premium 的零分母口径未单独改动，如需拆分请后续建卡。
