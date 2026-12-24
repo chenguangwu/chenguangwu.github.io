@@ -573,7 +573,14 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/repair-or-replace.html','utf8');var ok=h.indexOf('Remaining safe life = max(0, reference safe life')>=0&&h.indexOf('gas and storage water heaters go straight to replacement')>=0&&h.indexOf('common replacement-cycle example')>=0;document.getElementById('__tbProbe').textContent='RRTXT '+(ok?'OK':'BAD');"],
   expect: ["RRTXT OK"],
   ref: "第484批：英文公式改为 max(0, 参考年限−已用年限)，并说明剩余为 0 时燃气/储水式电热水器直接换新、其他类型先检查；参考年限注明为常见更换周期示例而非标准限值。",
-},];
+},
+{
+  slug: "home/lighting-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/lighting-calculator.html','utf8');var ok=h.indexOf('≈2.08→向上取整 3 只')>=0&&h.indexOf('GB 50034')<0&&h.indexOf('Common reference values (not mandatory)')>=0&&h.indexOf('2 只 6000lm 吸顶灯也能覆盖')<0;document.getElementById('__tbProbe').textContent='LIGHTEX '+(ok?'OK':'BAD');"],
+  expect: ["LIGHTEX OK"],
+  ref: "第38批：深挖算例 12500 lm 用 6000 lm 灯须向上取整 3 只（2 只仅 12000 lm），照度表改为常见参考值并去除 GB 50034 权威套话；旧文案称 2 只可覆盖 ⇒ BAD。"
+},
+];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
