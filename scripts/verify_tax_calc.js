@@ -915,6 +915,8 @@ const CASES = [
     expect: ["利息税率须在 0%–100% 之间"],
     ref: "税率 101% 超出公式口径 0–100，必须拒绝；默认 20% 不触发。" }
 
+  ,{ slug:"tax/withholding-tax", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/tax/withholding-tax.html','utf8');var ex=0;globalThis.TBKit={util:{exportTable:function(){ex++;},diffBox:function(){},isEn:function(){return false;}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}},preset:{bar:function(){}}};calcTool();document.getElementById('r').value='';__withholding_taxExport();var a=ex===0,b=/oninput=.calcTool/.test(h),c=h.indexOf('__whValidate(__withholding_taxNum')>=0;var ok=a&&b&&c;document.getElementById('__tbProbe').textContent='WHEXPORT '+(ok?'OK':'BAD '+a+' '+b+' '+c+' ex='+ex);"], expect:["WHEXPORT OK"], ref:"预提税清空税率后导出必须拦截空输入并清空旧明细，不得用 parseInt 兜底把空值当 0 税率导出上一份明细；税率输入框需即时重算。" }
+  ,{ slug:"tax/interest-income-tax", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/tax/interest-income-tax.html','utf8');var ex=0;globalThis.TBKit={util:{exportTable:function(){ex++;},diffBox:function(){},isEn:function(){return false;}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}},preset:{bar:function(){}}};calcTool();document.getElementById('r').value='';__interest_income_taxExport();var a=ex===0,b=/oninput=.calcTool/.test(h),c=h.indexOf('__iitValidate(__interest_income_taxNum')>=0;var ok=a&&b&&c;document.getElementById('__tbProbe').textContent='IITEXPORT '+(ok?'OK':'BAD '+a+' '+b+' '+c+' ex='+ex);"], expect:["IITEXPORT OK"], ref:"利息税清空税率后导出必须拦截空输入并清空旧明细，不得把空税率转成 0 后仍导出上一份结果；税率输入框需即时重算。" }
 ];
 
 async function main() {

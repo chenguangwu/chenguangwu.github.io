@@ -541,6 +541,7 @@ const CASES = [
   "ref": "删除选中页后只剩 1 页，撤销恢复 2 页；下移/上移后页序变为 1,0，对比页显示位置变化 2 与删除计数。"
 }
 
+  ,{ slug:"office/pdf-page-organizer", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/office/pdf-page-organizer.html','utf8');var ok=h.indexOf('totalPagesNow()+n>MAX_PAGES')>=0&&h.indexOf('+added+n>MAX_PAGES')<0;document.getElementById('__tbProbe').textContent='PDFPAGES '+(ok?'OK':'BAD');"], expect:["PDFPAGES OK"], ref:"多文件导入页数上限必须只累加当前 items 页数再加新文件 n，修复前 totalPagesNow()+added+n 把本次已导入页数重复计算，160+100 两个 PDF 会误判 420 页跳过第二个。" }
 ];
 // 单例超时：office 两个 PDF 页的「注入失败态」会等待 pdfjsReady 轮询，该 Promise 在
 // harness 内永不 settle，Node 事件循环一空就静默 exit 0（判别器报「无统计行」）。
