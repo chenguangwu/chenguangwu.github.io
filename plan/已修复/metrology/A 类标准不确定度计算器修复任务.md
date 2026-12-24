@@ -40,3 +40,8 @@
 - 同步：中文页面说明/公式框/计算说明、`metrology-body.json` 简介、`i18n/tools/en/metrology/std-dev-type-a.json` 译层、`content_deepdive.json` 示例与 FAQ 均已同步；`verify_metrology_calc.js` 更新 n=2.5 断言并新增 n=1 拒绝（含 B 类提示）与 n=2 最小合法计次用例，131/131；EN probe 0 残留；build 后复核 131/131。
 
 ---
+
+## 复核重做记录（2026-12-24，分片1 独立核实）
+
+核对：读原卡历次修复记录并对照当前源码，修复点在位；`node scripts/verify_metrology_calc.js` 155/155 通过。未发现回退，移交 `plan/已修复/metrology/`。
+未覆盖：未跑真实浏览器 E2E；行业口径未专业复核。

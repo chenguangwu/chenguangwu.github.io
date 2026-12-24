@@ -41,3 +41,8 @@
 - 同步：`i18n/tools/en/metrology/type-b-uncertainty.json` 译层、`content_deepdive.json`（新增“分布换算因子与覆盖因子”“有效自由度与 t 分布”及两条 FAQ）；`verify_metrology_calc.js` 更新 k=0 文案断言并新增动态标签与源码守卫用例，131→133/133；EN probe 0 残留；build 后复核 133/133。
 
 ---
+
+## 复核重做记录（2026-12-24，分片1 独立核实）
+
+未修改，保留在 plan/复核失败/metrology/。原因：原卡明确为「1.96 覆盖前提与覆盖因子选取规则待专业裁断」（GUM/JJF 1059.1），页面工程标注已收口，规则结论需计量专业人员核定，不臆造标准值。
+本轮仅跑基线：verify metrology 155/155 通过。
