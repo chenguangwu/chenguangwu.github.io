@@ -496,7 +496,12 @@ const CASES = [
   "ref": "title/description/OG/Twitter/JSON-LD 统一改为英语单词卡片与间隔复习，清除“在线语言翻译工具”误标（源码形态判定，构建会刷新 meta）。"
 },
 {"slug":"language/idiom-solitaire","clicks":["var ok=true;for(var i=0;i<30;i++){startGame();if(!hasContinuation(chain[0].text,[]))ok=false;endGame();}var dead=IDIOM_DB.filter(function(x){return !hasContinuation(x,[]);}).length;document.getElementById('__tbProbe').textContent='IDIOM '+ok+' '+(dead>0);"],"expect":["IDIOM true true"],"ref":"开局只从“尾字仍有后继”的成语中抽取；连续 30 次开局均可继续。词库中确实存在死端条目（dead>0），但不会再被选作开局。"},
-
+{
+  "slug": "language/translator",
+  "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/language/translator.html','utf8');var ok=src.indexOf('var oi=hist.indexOf(r);')>=0&&src.indexOf('rowBtns(oi>=0?oi:0,')>=0&&src.indexOf('onPairChange()')>=0&&src.indexOf('invalidateTranslation()')>=0&&src.indexOf('time:Date.now()')>=0&&src.indexOf('{t:Date.now()')<0;document.getElementById('__tbProbe').textContent='TRGUARD '+(ok?'OK':'BAD');"],
+  "expect": ["TRGUARD OK"],
+  "ref": "翻译历史筛选后操作映射原始下标（hist.indexOf(r) 传入 rowBtns），语言切换调用 onPairChange→invalidateTranslation 重译/失效，记录使用独立 time 字段无重复 t 覆盖。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

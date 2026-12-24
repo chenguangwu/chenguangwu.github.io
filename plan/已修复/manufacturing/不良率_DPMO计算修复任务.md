@@ -58,3 +58,9 @@
 - **阻塞原因**：残留项属 不良率/DPMO 统计模型与标准口径；按 MASTER §2.1 专业边界不编造标准值，须对照权威标准/实测数据与真机浏览器裁断。
 - **验证**：
 ode scripts/verify_manufacturing_calc.js 35/35（基线未下降）。
+## 主Agent复核修正（2026-12-25）
+
+- 复核 `tools/manufacturing/defect-rate.html`：可调 `opportunities`（每件全部工序机会数）已独立于工序数输入并校验缺陷数 ≤ 投入×机会数；`dpmoToSigma` 已改连续估算并封顶 6.0σ，零缺陷给出 95% 上限置信提示；CPK 已改为“等效过程能力参考值（σ÷3，非实测 Cpk）”；FTY/RTY 已明示等良率假设、可填单工序 FTY。
+- 修复深挖数据源残留口径：`i18n/tools/content_deepdive.json` 的 manufacturing/defect-rate 场景 2 改为“需结合逐工序数据定位，本页汇总输入不足以定位”，场景 3 由 CPK 改为“含假设的等效过程能力参考值（非实测 Cpk）”；算例更新为每件 5 个机会：DPMO=250÷(50000×5)×10⁶=1000，连续估算 4.59σ，等效参考值 1.53（非实测 Cpk）。同步 `i18n/tools/en/manufacturing/defect-rate.json` 译文（含 term-link 切分片段）。
+- 回归：`node scripts/verify_manufacturing_calc.js` 全量 35/35 通过；英文探针 0 残留；`_build.py` 后页面旧 CPK 口径 0 处、新口径 11 处；`check_inline_js_syntax` 通过。
+- 边界说明：连续西格玛/等效能力为含 1.5σ 漂移与正态假设的参考值，非实测 Cpk/控制图分析；专业六西格玛教材级公式未另行裁断。
