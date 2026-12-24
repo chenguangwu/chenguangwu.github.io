@@ -357,6 +357,12 @@ const CASES = [
   { slug:"endocrinology/frax-score", inputs:{age:"65",weight:"55",height:"160",bmdT:"abc",gender:"female"}, expect:["BMD T 值请填写有效数字"], ref:"第755批：T 值无效输入须提示而非静默按未提供/正常处理。" },
   { slug:"endocrinology/frax-score", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/endocrinology/frax-score.html','utf8');var ok=h.indexOf('不是官方 FRAX')>=0&&h.indexOf('不输出10年骨折概率')>=0&&h.indexOf('bmdT <= -2.5')>=0&&h.indexOf('bmdT < -1.0')>=0&&h.indexOf('推荐抗骨质疏松药物治疗')<0&&h.indexOf('NOGG/中国指南')<0&&h.indexOf('hipFxProb')<0&&h.indexOf('majorFxProb')<0&&h.indexOf('10年髋部骨折概率')<0;document.getElementById('__tbProbe').textContent='FRAX755 '+(ok?'OK':'BAD');"], expect:["FRAX755 OK"], ref:"第755批：静态清理去除了 FRAX 概率换算/治疗阈值/具体药物建议，统一为非官方教学评分，并修正 T 边界为 <= -2.5 与 < -1.0。" },
   { slug:"endocrinology/frax-score", clicks:["var d=JSON.parse(globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8'))['endocrinology/frax-score'];var t=JSON.stringify(d);var ok=t.indexOf('非官方')>=0&&t.indexOf('不输出10年骨折概率')>=0&&t.indexOf('WHO FRAX 模型估算')<0&&t.indexOf('主要骨折概率≥20%')<0;document.getElementById('__tbProbe').textContent='FRAXD755 '+(ok?'OK':'BAD');"], expect:["FRAXD755 OK"], ref:"第755批：深度解析数据源同步改为教学评分口径，避免 build 还原官方 FRAX 概率/干预阈值表述。" }
+  ,{
+    "slug": "endocrinology/frax-score",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/endocrinology/frax-score.html','utf8');var ok=h.indexOf('辅助治疗决策')<0&&h.indexOf('基于FRAX模型评估10年主要')<0&&h.indexOf('不输出10年骨折概率')>=0;document.getElementById('__tbProbe').textContent='FRAXBOUND '+(ok?'OK':'BAD');"],
+    "expect": ["FRAXBOUND OK"],
+    "ref": "第31批：FRAX 页残留 data-zh 旧文案改为教学评分声明，不声称10年概率或辅助治疗决策。"
+  }
 ];
 
 async function main() {
