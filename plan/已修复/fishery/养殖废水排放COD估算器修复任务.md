@@ -36,3 +36,10 @@
 ## 再次复核失败（静态检查）
 
 修复记录承诺将 SEO 等描述改为参考限值提示风险，估算不作合规判定。`tools/fishery/wastewater-cod.html:10,14,31,34` 的 meta、OG、Twitter 与 JSON-LD 描述仍称“对照相关排放标准评估是否达标”，与该承诺不一致。此为静态文案对照，排放与合规判断仍需专业核验。
+
+## 复核重做记录（2026-12-24，分片6 独立核实）
+
+- **根因**：承诺「参考限值提示风险、不作合规判定」，但 meta/OG/Twitter/JSON-LD 描述与场景/算例仍称「对照排放标准评估是否达标」，口径不一致。
+- **修复位置**：`tools/fishery/wastewater-cod.html`（head L10/14/31/34、公式说明 L152、场景 L199/200）；数据源 `i18n/tools/fishery.json`、`_en_override.json`、`i18n/tools/en/fishery/wastewater-cod.json` 同步改为「参考限值风险提示，非合规判定」。
+- **本次验证**：`node scripts/verify_fishery_calc.js` 110/110；`_build.py` 后 grep「评估是否达标/达标方案/自检超标」为 0；JSON parse 通过。
+- **未覆盖**：投饵量×系数估算与地方标准适用性仍需专业核验，未做真机复算。
