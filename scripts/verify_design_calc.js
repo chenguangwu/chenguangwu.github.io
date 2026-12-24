@@ -4996,6 +4996,24 @@ const CASES = [
     clicks: ["var css=buildGlassCSS({opacity:1,blur:10,radius:16,borderOp:1,shadow:1,saturate:180,color:'#ffffff'});var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/glassmorphism-generator.html','utf8');var kb=/<button[^>]*class=.preset-item./.test(h)&&/<button[^>]*class=.bg-pattern-item/.test(h)&&/<button[^>]*class=.fav-del./.test(h)&&!/<div[^>]*class=.preset-item.[^>]*onclick/.test(h)&&!/<span[^>]*class=.fav-del./.test(h);var ok=css.indexOf('rgba(255, 255, 255, 0.01)')>=0&&css.indexOf('saturate(180%)')>=0&&css.indexOf('rgba(0, 0, 0, 0.01)')>=0&&kb;document.getElementById('__tbProbe').textContent='GLASSCHK '+(ok?'OK':'BAD');"],
     expect: ["GLASSCHK OK"],
     ref: "本卡两项复核：buildGlassCSS 对背景/边框/阴影百分比统一 /100，1% 边界得到 alpha 0.01 且饱和度为 180%，预设缩略图与实时预览共用同函数；预设、背景、收藏删除均改为带名称/选中态的原生 button。"
+  },
+  {
+    slug: "design/detector-28",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/detector-28.html','utf8');var i=h.indexOf('深度解析：室内环保控制');var seg=h.slice(i,h.indexOf('<!-- 注意事项区块 -->',i));var bad=seg.indexOf('整体判定合格')>=0||seg.indexOf('整体合格')>=0||seg.indexOf('四项均合格')>=0;var ok=!bad&&seg.indexOf('全项合格')>=0&&seg.indexOf('整体合规仍需')>=0&&h.indexOf('不构成整体合规结论')>=0;document.getElementById('__tbProbe').textContent='DET28 '+(ok?'OK':'BAD');"],
+    expect: ["DET28 OK"],
+    ref: "本卡复核：深度解析示例只对四项甲醛读数逐项对照限值，明确「不等于整份检测报告全项合格，整体合规仍需完整检测项目与报告」；动态结果与说明均限定已核 VOC/苯系物两项并提示未覆盖项，删除整体「合格品/优等品」结论。"
+  },
+  {
+    slug: "design/analysis-64",
+    clicks: ["for(var i=1;i<=5;i++){document.getElementById('p'+i+'a').value='8';document.getElementById('p'+i+'b').value='0';}document.getElementById('scale').value='10';document.getElementById('bias').value='even';calc();var h=String(document.getElementById('res').innerHTML||'');var ok=h.indexOf('±8 分（绝对分差）')>=0&&h.indexOf('阈值判定（±8%')<0&&h.indexOf('基准为 0')>=0&&h.indexOf('我方领先（绝对分差）')>=0;document.getElementById('__tbProbe').textContent='A64ZERO '+(ok?'OK':'BAD');"],
+    expect: ["A64ZERO OK"],
+    ref: "本卡复核：竞品总分为 0 时相对差不可定义，改用百分制绝对分差 ±8 分判定；结果卡阈值标签须同步显示「±8 分（绝对分差）」而非固定「±8%」，总分差卡标注基准为 0。探针设我方全 8、竞品全 0、量程 10，断言总分差 80 判定领先且标签为绝对分差。"
+  },
+  {
+    slug: "design/music-scale-reference",
+    clicks: ["document.getElementById('root').value='F#';document.getElementById('scaleType').value='major';globalThis.TBKit={util:{isEn:function(){return true;},exportTable:function(){}},chart:{bar:function(){}}};render();var p=String(document.getElementById('piano').innerHTML||'');var s=String(document.getElementById('sigInfo').innerHTML||'');var seq=[];p.replace(/title=.([A-G]#?)/g,function(m,n){seq.push(n);});var fixed=(p.match(/class=.scale-key/g)||[]).length===24&&seq.length===24&&seq[0]==='C'&&seq[1]==='C#'&&seq[2]==='D'&&seq[12]==='C'&&seq[23]==='B'&&p.indexOf('root')>=0;var en=s.indexOf('Key signature: 6 sharp(s)')>=0&&s.indexOf('Relative minor: D#m')>=0&&s.indexOf('调号')<0;var ok=fixed&&en;document.getElementById('__tbProbe').textContent='MUSICKB '+(ok?'OK':'BAD');"],
+    expect: ["MUSICKB OK"],
+    ref: "本卡复核：键盘固定按 C–B 完整键位排两段（24 键，从 C 开始而非根音循环），根音用 root 类高亮并标记音阶内音；英文态下 F# 大调调号输出 Key signature: 6 sharp(s) 与 Relative minor: D#m，无中文调号/关系小调残留。"
   }
 ];
 
