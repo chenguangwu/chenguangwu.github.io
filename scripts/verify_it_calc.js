@@ -26224,6 +26224,13 @@ Array.prototype.push.apply(CASES, [
   "expect": ["TFCFIX OK"],
   "ref": "复核失败：预设同步设置单位；负微秒/纳秒按 floor 保留 1970 前毫秒并提示精度；UTC+8 越界捕获报错；复制/导出失败态拦截。"
  }
+,
+ {
+  "slug": "it/text-cleaner",
+  "clicks": ["document.getElementById('input-text').value='<div>正文</div><script>alert(1)</script><style>.x{color:red}</style> a <b && c> d';document.getElementById('opt-strip-html').checked=true;executeClean();var v=document.getElementById('output-text').value;var ok=v.indexOf('正文')>=0&&v.indexOf('alert')<0&&v.indexOf('color')<0&&v.indexOf('a <b && c> d')>=0;document.getElementById('__tbProbe').textContent='CLEANSCRIPT '+(ok?'OK':'BAD '+v);"],
+  "expect": ["CLEANSCRIPT OK"],
+  "ref": "复核失败：script/style 块连同内部文本整体移除，普通块标签只去标签保留正文，比较式原样保留。"
+ }
 
 ]);
 
