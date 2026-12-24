@@ -4948,6 +4948,36 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/exposure-triangle-calculator.html','utf8');var i=h.indexOf('function calc()');var seg=h.slice(i,h.indexOf('var __li=',i));var ok=seg.indexOf('Math.abs(Math.log2(shutters[k]/_t))')>=0&&seg.indexOf('Math.abs(shutters[k]-_t)')<0;document.getElementById('__tbProbe').textContent='EXPEV '+(ok?'OK':'BAD');"],
     expect: ["EXPEV OK"],
     ref: "本卡复核：锁定反算最近档位须按 abs(log2(快门档位/目标快门)) 的档数差（如目标 0.72s 应选更近的 1s 而非线性秒差更近的 0.5s）；静态守卫断言为 log2 比值且旧线性差分支已删除。"
+  },
+  {
+    slug: "design/image-dpi-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/image-dpi-converter.html','utf8');var i=h.indexOf('关于「分辨率DPI转换器」');var j=h.indexOf('<!-- /SEO 介绍区块 -->',i);var intro=h.slice(i,j);var ok=intro.indexOf('CSS')<0&&intro.indexOf('样式')<0&&intro.indexOf('代码')<0&&intro.indexOf('物理尺寸')>=0&&intro.indexOf('像素密度')>=0&&h.indexOf('能否分辨单个像素还取决于观看距离与视力')>=0;document.getElementById('__tbProbe').textContent='DPICOPY '+(ok?'OK':'BAD');"],
+    expect: ["DPICOPY OK"],
+    ref: "本卡文案复核：SEO 介绍区须改写为像素/物理尺寸/DPI-PPI 与像素密度估算，不再出现 CSS/样式/代码生成承诺；Retina 参考说明须限定观看距离与视力前提，不能仅凭固定 PPI 断言人眼无法分辨像素。"
+  },
+  {
+    slug: "design/image-dpi-converter",
+    clicks: ["var rows=[];globalThis.TBKit={history:{list:function(){return [{t:1,d:{w1:'1200',h1:'800',dpi1:'300','结果':'旧记录中文结果',__tbScore:1}}];},mount:function(){}},matrix:{table:function(sel,o){rows=o.rows||[];}},util:{diffBox:function(){},isEn:function(){return true;}},chart:{line:function(){}}};__image_dpi_converterRender(['w1','h1','dpi1'],'Result',true);var last=rows.length?String(rows[0][rows[0].length-1]):'';document.getElementById('__tbProbe').textContent='DPIAUTO '+(last==='旧记录中文结果'?'OK':'BAD:'+last);"],
+    expect: ["DPIAUTO OK"],
+    ref: "本卡动态历史复核：旧全局历史记录结果列存于「结果」键，英文模式按 Result 读取时须回退另一语言键，不能把该列渲染为空；探针注入中文旧记录并以 Result 渲染，断言末列仍为原结果。"
+  },
+  {
+    slug: "design/depth-of-field-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/depth-of-field-calculator.html','utf8');var i=h.indexOf('关于「景深/散景计算器」');var j=h.indexOf('<!-- /SEO 介绍区块 -->',i);var intro=h.slice(i,j);var ok=intro.indexOf('CSS')<0&&intro.indexOf('样式')<0&&intro.indexOf('配色')<0&&intro.indexOf('实时预览')<0&&intro.indexOf('焦距')>=0&&intro.indexOf('光圈')>=0&&intro.indexOf('景深')>=0&&intro.indexOf('超焦距')>=0;document.getElementById('__tbProbe').textContent='DOFCOPY '+(ok?'OK':'BAD');"],
+    expect: ["DOFCOPY OK"],
+    ref: "本卡文案复核：景深计算器「关于」工具简介、功能特点、使用场景须围绕焦距/光圈/对焦距离、近远限/总景深/超焦距与微距画幅弥散圆，删除一键生成/复制 CSS、实时预览调试及配色布局等无关套话。"
+  },
+  {
+    slug: "design/focal-length-equivalent",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/focal-length-equivalent.html','utf8');var a='输入与历史记录保存在本机浏览器 localStorage，可随时清除，不上传服务器';var n=h.split(a).length-1;var ok=n>=2&&h.indexOf('仅保留在当前浏览器页面内')<0;document.getElementById('__tbProbe').textContent='FOCALLS '+(ok?'OK':'BAD n='+n);"],
+    expect: ["FOCALLS OK"],
+    ref: "本卡 FAQ 复核：页面实际将历史写入本机 localStorage，可见 FAQ 与 FAQPage JSON-LD 两处须一致说明历史保存在本机浏览器、可随时清除、不上传，且不再出现「仅保留在当前浏览器页面内」的旧表述。"
+  },
+  {
+    slug: "design/focal-length-equivalent",
+    clicks: ["document.getElementById('focal').value='23.6';document.getElementById('fromSensor').value='fullframe';document.getElementById('toSensor').value='fullframe';calc();var r=String(document.getElementById('result').innerHTML||'');var ok=r.indexOf('24mm')>=0&&r.indexOf('>广角<')>=0&&r.indexOf('>超广角<')<0;document.getElementById('__tbProbe').textContent='FOCALB '+(ok?'OK':'BAD');"],
+    expect: ["FOCALB OK"],
+    ref: "本卡分类边界复核：23.6mm 按结果显示口径四舍五入为 24mm，分类须与参考表 <24mm 超广角 / 24–35mm 广角 一致，判定为广角而非超广角，避免同屏显示 24mm 却标超广角。"
   }
 ];
 
