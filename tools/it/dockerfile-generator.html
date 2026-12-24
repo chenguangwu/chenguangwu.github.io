@@ -89,6 +89,22 @@
         "@type": "Answer",
         "text": "常见原因有三：基础镜像选了完整版（如 ubuntu 而非 alpine/slim）、构建依赖没删（apt 缓存、源码包）、构建产物与运行时混在同一层。用多阶段构建只把运行所需文件拷进最终镜像，并把 apt-get clean 与删除列表放在同一条 RUN 指令里。"
       }
+    },
+    {
+      "@type": "Question",
+      "name": "启动命令如何拆分为参数数组，空格和引号怎样处理？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "启动命令使用与命令行相同的拆分规则：空白把命令分成多个参数，单引号和双引号可以包住含空格的参数，引号本身不会进入结果，成对引号内的空格会保留在同一个参数里；未闭合的引号会把后面的内容一直合并到末尾。拆分后的每个参数通过参数数组序列化写入 CMD 的方括号数组，因而反斜杠和引号会被正确转义，适合直接使用 exec 形式启动而不经过 shell。结果里固定包含 WORKDIR /app 与 COPY . /app，若项目入口不在根目录或需要多阶段构建，需要在此基础上自行调整。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "端口输入、默认回退和生成结果有哪些使用边界？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "端口输入按数字解析后向下取整，空值、0 或非数字会回退成 3000，因此 EXPOSE 行总是带一个端口，不会出现空端口；基础镜像输入会去掉首尾空白，留空回到 node:20-alpine，启动命令留空回到 npm start。生成的依赖安装步骤固定为生产依赖的 Node.js 安装命令，不读取项目里的包管理器锁文件，也不会自动生成多阶段构建、非 root 用户切换或健康检查，这些都需要在复制后手工补充。所有拼接都在浏览器本地完成，不读取或上传项目文件。"
+      }
     }
   ]
 }
@@ -431,10 +447,14 @@ WORKDIR /app
 COPY . .
 RUN npm i
 CMD npm start`。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 A：默认参数生成六行构建文件</div><div class="dd-ex-body">默认基础镜像为 node:20-alpine、端口为 3000、启动命令为 npm start。页面输出六行内容：FROM node:20-alpine、WORKDIR /app、COPY . /app、RUN npm install --production、EXPOSE 3000 和 CMD [&quot;npm&quot;,&quot;start&quot;]。启动命令会按空格和引号拆成参数数组，因此 npm start 变成两个元素的参数数组而不是一个字符串；结果区使用代码块展示并保持可复制。</div></div>
+<div class="dd-example"><div class="dd-ex-title">示例 B：非 Node 基础镜像与其他启动命令</div><div class="dd-ex-body">把基础镜像改为 python:3.12-slim，端口改为 8000，启动命令改为 python -m http.server 8000，输出变成 FROM python:3.12-slim 开头、EXPOSE 8000，并以 CMD [&quot;python&quot;,&quot;-m&quot;,&quot;http.server&quot;,&quot;8000&quot;] 结尾。需要留意的是，中间依赖安装行固定写成 RUN npm install --production，页面不会按基础镜像自动换成 pip 或其他包管理器，放到非 Node 项目前必须手动修改。把端口清空或填 0 会回退到 3000，基础镜像或启动命令留空也会分别回退到默认值。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>多阶段构建？</dt><dd>可生成 builder + runtime 两阶段瘦身。</dd>
 <dt>为什么镜像这么大？</dt><dd>常见原因有三：基础镜像选了完整版（如 ubuntu 而非 alpine/slim）、构建依赖没删（apt 缓存、源码包）、构建产物与运行时混在同一层。用多阶段构建只把运行所需文件拷进最终镜像，并把 apt-get clean 与删除列表放在同一条 RUN 指令里。</dd>
+<dt>启动命令如何拆分为参数数组，空格和引号怎样处理？</dt><dd>启动命令使用与命令行相同的拆分规则：空白把命令分成多个参数，单引号和双引号可以包住含空格的参数，引号本身不会进入结果，成对引号内的空格会保留在同一个参数里；未闭合的引号会把后面的内容一直合并到末尾。拆分后的每个参数通过参数数组序列化写入 CMD 的方括号数组，因而反斜杠和引号会被正确转义，适合直接使用 exec 形式启动而不经过 shell。结果里固定包含 WORKDIR /app 与 COPY . /app，若项目入口不在根目录或需要多阶段构建，需要在此基础上自行调整。</dd>
+<dt>端口输入、默认回退和生成结果有哪些使用边界？</dt><dd>端口输入按数字解析后向下取整，空值、0 或非数字会回退成 3000，因此 EXPOSE 行总是带一个端口，不会出现空端口；基础镜像输入会去掉首尾空白，留空回到 node:20-alpine，启动命令留空回到 npm start。生成的依赖安装步骤固定为生产依赖的 Node.js 安装命令，不读取项目里的包管理器锁文件，也不会自动生成多阶段构建、非 root 用户切换或健康检查，这些都需要在复制后手工补充。所有拼接都在浏览器本地完成，不读取或上传项目文件。</dd>
 </dl>
 </div>
 </section>
