@@ -553,6 +553,13 @@ const CASES = [
   "ref": "原通用药品库、计算表单、历史、预设、复制及导出入口均应移除，避免使用未经核验的数据。"
 },
 { slug:"medical/assessor-risk-3", inputs:{"ph":"","water":"","protein":"","sodium":"","oxalate":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
+  ,{
+    "slug": "medical/calculator-calc-2",
+    "inputs": {"weight":"20","age":"6"},
+    "clicks": ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/medical/calculator-calc-2.html','utf8');var q=String.fromCharCode(34);var ok=h.indexOf(q+'drug'+q+':'+q+'0'+q)>=0&&h.indexOf(q+'freq'+q+':'+q+'6'+q)>=0&&h.indexOf('不指定药物')<0&&h.indexOf('不给封顶方案')>=0&&h.indexOf('不提供自动减量或封顶处方')>=0&&h.indexOf('仅取说明书成人日上限')>=0&&h.indexOf('工具给修正方案')<0&&h.indexOf('并给出封顶方案')<0;document.getElementById('__tbProbe').textContent='MEDPRESET '+(ok?'OK':'BAD');"],
+    "expect": ["MEDPRESET OK"],
+    "ref": "第23批：预设显式回填药物与频次；深挖说明与现状一致（成人仅取成人绝对上限、不提供机械封顶方案），旧承诺串不得残留。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

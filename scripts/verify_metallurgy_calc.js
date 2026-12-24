@@ -409,6 +409,13 @@ const CASES = [
     "ref": "第860批：角焊缝先填 βf=0 再切换对接焊缝，禁用的无关 βf 不得阻止对接分支计算。"
   }
 
+  ,{
+    "slug": "metallurgy/steel-calc-1",
+    "inputs": {"lw":"200","N":"50","V":"20","M":"2","ffw":"160","t":"10"},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metallurgy/steel-calc-1.html','utf8');var ok=h.indexOf('非规范判定')>=0&&h.indexOf('简化几何应力参考')>=0&&h.indexOf('不代表规范验算结论')>=0&&h.indexOf('牛腿/拼接节点')<0&&h.indexOf('按 GB 50017 验算角焊缝复合应力是否满足')<0&&h.indexOf('→ 不满足')<0&&h.indexOf('应力比 267.22/160=167.0%')>=0;document.getElementById('__tbProbe').textContent='WELDDOC '+(ok?'OK':'BAD');"],
+    "expect": ["WELDDOC OK"],
+    "ref": "第23批：深析场景与算例统一为简化线性几何应力演算（非规范判定），删除 GB 50017 节点验算与「不满足」结论串。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

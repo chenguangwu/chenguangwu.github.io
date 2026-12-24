@@ -142,6 +142,12 @@ const CASES = [
   "expect": ["LUTDICT OK"],
   "ref": "卡片⑩：三张动态表的表头与行内中文必须在第三层字典有英文译文，防止英文态残留汉字"
 }
+  ,{
+    "slug": "film/color-grading",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/film/color-grading.html','utf8');var ok=h.indexOf('不能把某一种顺序当作通用流程')>=0&&h.indexOf('不能只归因于风格 LUT')>=0&&h.indexOf('多半是把风格 LUT 直接套在了 Log 素材上')<0&&h.indexOf('顺序反了会出现色偏')<0;document.getElementById('__tbProbe').textContent='LUTWORK '+(ok?'OK':'BAD');"],
+    "expect": ["LUTWORK OK"],
+    "ref": "第23批：LUT 工作流与发灰成因改为条件化排查表述，删除单一路径/单一成因断言。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);
