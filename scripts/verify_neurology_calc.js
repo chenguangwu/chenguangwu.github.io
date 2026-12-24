@@ -753,6 +753,30 @@ const CASES = [
     expect: ["RATERK OK"],
     ref: "第827批：TWSTRS 共 19 个评分项（t1–t10、d1–d6、p1–p3），旧实现 keys.slice(0,12) 会丢掉 d3–d6 与 p1–p3。现快照覆盖 19 项并保存空值/0，源码不再截断；默认 p3=0 不含 p3=5 ⇒ 强判别。"
   }
+  ,{
+    "slug": "neurology/rater-21",
+    "inputs": {"p1":"1.5"},
+    "expect": ["均须为整数"],
+    "ref": "第35批：p1=1.5 非整数应拦截，不生成评分，与门诊记录不再出现 1.5/1 不一致。"
+  }
+  ,{
+    "slug": "neurology/rater-21",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/neurology/rater-21.html','utf8');var ok=h.indexOf('分档说明')>=0&&h.indexOf('本页不构成诊断或治疗决策')>=0&&h.indexOf('__rater_21_timer')>=0&&h.indexOf('建议肉毒毒素注射')<0&&h.indexOf('Math.max(0,Math.min(10,pn))')<0;document.getElementById('__tbProbe').textContent='TWSTRSG '+(ok?'OK':'BAD');"],
+    "expect": ["TWSTRSG OK"],
+    "ref": "第35批：TWSTRS 分档声明与尾部补存定时器在位，EMR 不再 parseInt 截断、不再给处方式建议。"
+  }
+  ,{
+    "slug": "neurology/psqi",
+    "clicks": ["document.getElementById('bedTime').value='8';document.getElementById('actualSleep').value='7';document.getElementById('latency').value='15';calc();document.getElementById('bedTime').value='';calc();var r=document.getElementById('result').innerHTML;var rb=document.getElementById('resultRefBar');var ok=r.indexOf('请填写卧床时间')>=0&&(!rb||rb.innerHTML==='')&&(window.__EMR_NOTE||'')==='';document.getElementById('__tbProbe').textContent='PSQIFAIL '+(ok?'OK':'BAD');"],
+    "expect": ["PSQIFAIL OK"],
+    "ref": "第35批：有效计算后清空必填项，须清旧标尺、旧 EMR 文本并阻止复制。"
+  }
+  ,{
+    "slug": "neurology/psqi",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/neurology/psqi.html','utf8');var ok=h.indexOf('__psqiFail')>=0&&h.indexOf('A global score above 7')>=0&&h.indexOf('全局分 >5')<0&&h.indexOf('CBT-I')<0&&h.indexOf('存在严重睡眠障碍')<0&&h.indexOf('本站演示分档标签')>=0;document.getElementById('__tbProbe').textContent='PSQIPH '+(ok?'OK':'BAD');"],
+    "expect": ["PSQIPH OK"],
+    "ref": "第35批：PSQI 阈值统一 >7（常用参考），删除治疗处方措辞与严重睡眠障碍断言，加演示分档声明。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);
