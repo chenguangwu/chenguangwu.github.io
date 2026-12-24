@@ -1662,6 +1662,27 @@ const CASES = [
     expect: ["AN17SMALL OK"],
     ref: "本卡二次复核：结果说明、曲线标题与明细表统一用 __anFmtLen 保留小数量级有效位；辅助曲线半径 <0.1 m 时按实际半径量级增加小数位，避免 0.0005–0.0015 m 采样标签全成 0.00。"
   },
+  {
+    slug: "surveying/grade-angle",
+    inputs: { a: "-5" },
+    clicks: ["var K=(typeof globalThis!=='undefined')?globalThis:this; K.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},chart:{gauge:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}}; document.getElementById('a').value='-5'; __gaExtras();"],
+    expect: ["下坡：负角度与负坡度表示下降方向；本页不绘制负值仪表。"],
+    ref: "本卡二次复核：-5° 下坡提示写入 #gaNote 后不得被随后的 overRange 状态清空（旧实现 pct=-8.75 使 pct>100 为假，立即清空提示）。"
+  },
+  {
+    slug: "surveying/grade-angle",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/grade-angle.html','utf8');var ok=h.indexOf('Convert between slope angle in degrees and percent grade')<0&&h.indexOf('Convert a slope angle in degrees to percent grade (single direction)')>=0;document.getElementById('__tbProbe').textContent='GAONEWAY '+(ok?'OK':'BAD');"],
+    expect: ["GAONEWAY OK"],
+    ref: "本卡二次复核：英文简介改为角度→百分比单向，不再用 Convert between 暗示双向换算；百分比反算仅给参考公式。"
+  },
+  {
+    slug: "surveying/calc-1",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/calc-1.html','utf8');var d=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/surveying/calc-1.json','utf8');var ok=h.indexOf('→ 合格、否则超限')<0&&h.indexOf('不构成正式合格判定或验收依据')>=0&&h.indexOf('参考比较显示')>=0&&d.indexOf('→ 合格、否则超限')<0;document.getElementById('__tbProbe').textContent='C1REFWORD '+(ok?'OK':'BAD');"],
+    expect: ["C1REFWORD OK"],
+    ref: "本卡二次复核：公式说明的判据口径与结果区一致，改为参考比较（|fh| ≤/＞ 参考限差）并注明仅参考、不构成正式合格判定或验收依据；英文词典同步。"
+  },
 ];
 
 async function main() {

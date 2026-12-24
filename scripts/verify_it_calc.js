@@ -24230,6 +24230,12 @@ const CASES = [
     expect: ["NBPBAT OK"],
     ref: "二次复核：先做旧批量再点「自定义进制批量」预设，回调须清旧输出并按新 batchInput/batchFrom/batchTo 重算，10→36 进制为 A、100→2S；旧实现只调单值 convertFromInput，导出会把新输入与旧输出错配。"
   },
+  {
+    slug: "it/timestamp-converter",
+    clicks: ["document.getElementById('calcStartDate').value='2024-01-01';document.getElementById('calcOp').value='add';document.getElementById('calcAmount').value='1';document.getElementById('calcUnit').value='day';calculateDate();document.getElementById('calcAmount').value='2';var cap=null;var K=globalThis.TBKit||{};K.util=K.util||{};var old=K.util.exportCsv;K.util.exportCsv=function(n,r){cap=r;};K.util.isEn=function(){return false;};globalThis.TBKit=K;var ofmt=formatDateTime;var ofsec=formatSecMs;formatDateTime=function(d){return (d&&d.getFullYear)?(''+d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)):'NOW';};formatSecMs=function(m){return String(m);};try{__timestamp_converterExportCurrent();}catch(e){}formatDateTime=ofmt;formatSecMs=ofsec;K.util.exportCsv=old;var amt='';var txt='';if(cap){for(var i=0;i<cap.length;i++){if(String(cap[i][0]).indexOf('数量')>=0||String(cap[i][0]).indexOf('Amount')>=0)amt=String(cap[i][1]);}txt=cap.map(function(r){return r.join(' ');}).join('|');}document.getElementById('__tbProbe').textContent='TSSNAP '+((amt==='1'&&txt.indexOf('2024-01-02')>=0&&txt.indexOf('2024-01-03')<0)?'OK':'BAD:'+amt+':'+txt.slice(0,120));"],
+    expect: ["TSSNAP OK"],
+    ref: "本卡二次复核：先按 2024-01-01 加 1 天计算，再把输入框数量改为 2 不重算后导出；当前明细必须用计算时缓存的快照（数量 1、结果 2024-01-02），不再读取被修改的表单而错配。"
+  },
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(

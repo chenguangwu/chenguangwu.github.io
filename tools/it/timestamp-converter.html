@@ -744,7 +744,9 @@ function quickTs(type) {
   renderResults(target, target.getTime() / 1000);
 }
 function calculateDate() {
-  const start = parseDate(document.getElementById('calcStartDate').value);
+  window.__lastCalcResult=null; window.__lastCalcMeta=null;
+  const startRaw = document.getElementById('calcStartDate').value;
+  const start = parseDate(startRaw);
   const out=document.getElementById('calcResult1');
   if (!start) { out.innerHTML=''; ToolBox.showToast(i18nText('toast.msg854'), 'error'); return; }
   const op = document.getElementById('calcOp').value;
@@ -784,6 +786,8 @@ function calculateDate() {
   }
   if(isNaN(result.getTime())){ out.innerHTML='<p style="color:var(--danger)">'+tsT('结果超出可表示范围。','Result is outside the supported range.')+'</p>'; return; }
   window.__lastCalcResult=result.getTime();
+  var ruleSnapEl=document.getElementById('calcMonthRule');
+  window.__lastCalcMeta={start:startRaw,op:op,amt:raw,unit:unit,rule:(ruleSnapEl?ruleSnapEl.value:''),method:method,ms:result.getTime()};
   out.innerHTML=`
     <p><strong>${tsT('计算结果','Result')}:</strong> ${formatDateTime(result)}</p>
     <p><strong>${tsT('时间戳','Timestamp')}:</strong> ${formatSecMs(result.getTime())} ${tsT('秒','s')}</p>
@@ -1033,18 +1037,18 @@ function __timestamp_converterExportCurrent(){
     if (!K||!K.util) return;
     var out=document.getElementById('calcResult1');
     var ms=Number((typeof window!=='undefined'&&window.__lastCalcResult!=null)?window.__lastCalcResult:globalThis.__lastCalcResult);
+    var meta=(typeof window!=='undefined'&&window.__lastCalcMeta)?window.__lastCalcMeta:null;
     var en=(K.util&&(K.util.isEn()||/[?&]lang=en-US/.test(location.search||'')))?true:false;
-    if(!out||!out.textContent.trim()||out.querySelector('p[style*="danger"]')||!isFinite(ms)){
+    if(!out||!out.textContent.trim()&&!out.innerHTML.trim()||/(?:var\(--danger\)|color\s*:\s*red)/i.test(out.innerHTML||'')||!isFinite(ms)||!meta||meta.ms!==ms){
         if(ToolBox&&ToolBox.showToast)ToolBox.showToast(en?'No valid current date calculation. Calculate first; history is exported separately.':'当前没有有效的日期加减结果。请先完成一次计算；历史摘要请用右侧「导出历史摘要 CSV」。','warning');
         return;
     }
-    var start=document.getElementById('calcStartDate').value||'';
-    var op=(document.getElementById('calcOp')||{}).value||'';
-    var amt=(document.getElementById('calcAmount')||{}).value||'';
-    var unit=(document.getElementById('calcUnit')||{}).value||'';
-    var ruleEl=document.getElementById('calcMonthRule');
-    var rule=ruleEl?ruleEl.value:'';
-    var h=out.querySelector('p strong')&&out.querySelectorAll('p strong')[2]?String(out.querySelectorAll('p strong')[2].parentNode.textContent).replace(/^[^:：]*[:：]\s*/,''):'';
+    var start=meta.start||'';
+    var op=meta.op||'';
+    var amt=meta.amt||'';
+    var unit=meta.unit||'';
+    var rule=meta.rule||'';
+    var h=meta.method||'';
     var rows=[
       [en?'Field':'字段',en?'Value':'值'],
       [en?'Start datetime':'起始日期时间',start],

@@ -1946,6 +1946,14 @@ const CASES = [
     expect: ["FCWEIGHT OK"],
     ref: "本卡二次复核：可见 FAQ 与 FAQPage JSON-LD 同时补上「份量未标明按预设一份估算、未按克重换算、精确记录用自填条目」说明，并同步英文词典键；旧页仅在列表提示中写明，FAQ 缺该限制。"
   },
+  {
+    slug: "food/cooking-converter",
+    afterLoad: true,
+    inputs: { volFromValue: "2", volFromUnit: "cup_us", volToUnit: "ml", origPeople: "2", targetPeople: "2", recipeInput: "" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/cooking-converter.html','utf8');var d=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/food/cooking-converter.json','utf8');var ok=h.indexOf('1 cup=240 ml')<0&&h.indexOf('1 美制杯 = 240 ml')<0&&h.indexOf('美制杯 = 236.588 ml')>=0&&h.indexOf('英制杯 = 284.131 ml')>=0&&h.indexOf('中国常用杯 = 240 ml')>=0&&d.indexOf('1 cup=240 ml')<0&&d.indexOf('US cup = 236.588 ml')>=0;document.getElementById('__tbProbe').textContent='COOKCUP '+(ok?'OK':'BAD');"],
+    expect: ["COOKCUP OK"],
+    ref: "本卡二次复核：FAQ 可见文本、FAQPage JSON-LD 与引导说明均不再写单一 1 cup=240 ml，统一为美制 236.588 ml / 英制 284.131 ml / 中国常用杯 240 ml；英文词典同步替换，旧键删除。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);
