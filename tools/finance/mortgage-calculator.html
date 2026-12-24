@@ -194,7 +194,7 @@ table.amort th{position:sticky;top:0;background:#f5f7fa;z-index:1;}
 <div class="input-row">
       <div>
         <label for="loanAmount" id="loanAmountLabel">房价（万元）</label>
-        <input type="number" id="loanAmount" value="100" min="0" oninput="calculate()" placeholder="如 100">
+        <input type="number" id="loanAmount" value="100" min="0" oninput="__mcSyncCache();calculate()" placeholder="如 100">
       </div>
       <div>
         <label for="rate">年利率（%）</label>
@@ -389,6 +389,14 @@ function __mcModeLabels(mode){
     input.placeholder=__mcTx('如 100','e.g. 100');
   }
 }
+function __mcSyncCache(){
+  var input=document.getElementById('loanAmount');
+  var v=parseFloat(input.value);
+  if(!isFinite(v)||v<=0){ delete input.dataset.__price; delete input.dataset.__principal; return; }
+  // 用户手动改值时同步当前模式对应的未舍入缓存，避免切换入口时用到上一轮的陈旧缓存。
+  if(__mcMode()==='principal'){ input.dataset.__principal=String(v); delete input.dataset.__price; }
+  else { input.dataset.__price=String(v); delete input.dataset.__principal; }
+}
 function setCalcMode(){
   var mode=__mcMode();
   var input=document.getElementById('loanAmount');
@@ -404,10 +412,12 @@ function setCalcMode(){
       var principal=isFinite(rawPrice)?rawPrice*(1-down/100):p*(1-down/100);
       input.value=__mcRound6(principal).toString();
       input.dataset.__principal=String(principal);
+      delete input.dataset.__price;
     }else{
       var price=isFinite(rawPrincipal)?rawPrincipal/(1-down/100):p/(1-down/100);
       input.value=__mcRound6(price).toString();
       input.dataset.__price=String(price);
+      delete input.dataset.__principal;
     }
   }
   calculate();

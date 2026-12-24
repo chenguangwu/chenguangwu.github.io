@@ -785,6 +785,15 @@ function drawChart(){
 
   if(schedule.length === 0) return;
 
+  var balanceData = schedule.map(function(s){ return s.balance; });
+  var totalPayData = [], totalIntData = [];
+  var cumPay = 0, cumInt = 0;
+  schedule.forEach(function(s){
+    cumPay += s.payment; cumInt += s.interest;
+    totalPayData.push(cumPay); totalIntData.push(cumInt);
+  });
+
+  // 纵轴上限须覆盖全部绘制序列（各期余额/付款/本金/利息，以及累计付款、累计利息），不能只按单期值估计。
   var maxVal = 0;
   schedule.forEach(function(s){
     if(s.balance>maxVal) maxVal=s.balance;
@@ -792,6 +801,8 @@ function drawChart(){
     if(s.principal>maxVal) maxVal=s.principal;
     if(s.interest>maxVal) maxVal=s.interest;
   });
+  totalPayData.forEach(function(d){ if(d>maxVal) maxVal=d; });
+  totalIntData.forEach(function(d){ if(d>maxVal) maxVal=d; });
   if(!isFinite(maxVal)||maxVal<=0) maxVal=1;
   maxVal *= 1.1;
   var minVal = 0;
@@ -836,6 +847,11 @@ function drawChart(){
       else ctx.lineTo(x, y);
     });
     ctx.stroke();
+    // 单期序列只有一个点：moveTo+stroke 不画可见点，补一个实心圆点。
+    if(arr.length === 1){
+      var sd = arr[0], sx = pad.left, sy = pad.top + ch - ((sd - minVal) / (maxVal - minVal)) * ch;
+      ctx.beginPath(); ctx.arc(sx, sy, 3.5, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+    }
 
     if(fillColor){
       var grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ch);
@@ -855,17 +871,6 @@ function drawChart(){
       ctx.fill();
     }
   }
-
-  var balanceData = schedule.map(function(s){ return s.balance; });
-  var totalPayData = [];
-  var totalIntData = [];
-  var cumPay = 0, cumInt = 0;
-  schedule.forEach(function(s){
-    cumPay += s.payment;
-    cumInt += s.interest;
-    totalPayData.push(cumPay);
-    totalIntData.push(cumInt);
-  });
 
   drawLine(totalPayData, '#4caf50', 'rgba(76,175,80,0.08)');
   drawLine(totalIntData, '#92400E', null);

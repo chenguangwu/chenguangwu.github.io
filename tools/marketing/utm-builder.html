@@ -771,10 +771,17 @@ function deleteHistory(i){
 
 function clearHistory(){
   if(!confirm(__utmIsEn() ? 'Clear all history?' : '确定清空所有历史记录？')) return;
-  try{ localStorage.removeItem(HISTORY_KEY); }catch(e){}
-  try{ if(typeof TBKit!=='undefined' && TBKit.history && TBKit.history.clear) TBKit.history.clear(); }catch(e){}
+  // 清空前取消待写定时器，避免延迟回调在清空后把当前快照重新写入历史
+  clearTimeout(__utm_builder_timer); __utm_builder_timer=null;
+  var __fail=false;
+  try{ localStorage.removeItem(HISTORY_KEY); }catch(e){ __fail=true; }
+  try{
+    if(typeof TBKit!=='undefined' && TBKit.history && TBKit.history.clear) TBKit.history.clear();
+    var __tbkHost=document.getElementById('utm_builderHist'); if(__tbkHost) __tbkHost.innerHTML='';
+  }catch(e){ __fail=true; }
   renderHistory();
-  ToolBox.showToast(i18nText());
+  if(__fail){ ToolBox.showToast(__utmIsEn() ? 'Some history could not be cleared (local storage unavailable); please retry.' : '部分历史未能清除（本地存储不可用），请重试。'); }
+  else{ ToolBox.showToast(i18nText()); }
 }
 
 generate();
