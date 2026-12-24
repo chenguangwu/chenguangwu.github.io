@@ -189,6 +189,14 @@ const CASES = [
     inputs: { X: "0.4", M: "0.2" },
     expect: ["0.6"],
     ref: "进出口总额 0.6 不得取整为 0；差额 +0.2 方向可辨（锚派生总额，避开输入回显）。" },
+  { slug: "economics/balance-of-trade",
+    inputs: { X: "0.00001", M: "0" },
+    expect: ["0.0000100"],
+    ref: "分片6：小于四位小数精度的非零差额用三位有效数字保留非零，不得被 toFixed(4) 抹成 0（0.0000100）。" },
+  { slug: "economics/present-value",
+    inputs: { fv: "", r: "5", t: "10" },
+    expect: ["未来值 FV 与年数 t 为必填项"],
+    ref: "分片6：FV 留空不得回退为 0 建立零现值快照，须拦截且不记历史/导出。" },
 
   {
     "slug": "economics/cobb-douglas",
