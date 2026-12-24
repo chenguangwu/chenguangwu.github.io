@@ -499,8 +499,9 @@ const CASES = [
 { slug: "sports/heart-rate-3", inputs: {"hrPeak":"170","hr1":"120","hr2":"110","hr3":"100"}, expect: ["不能单独判定恢复能力正常"], ref: "第592批：无回升但仅凭三分钟残余比例也不得断言恢复节奏正常，改为描述本次比例并提示需专业评估。" }
   ,{"slug":"sports/heart-rate-2","inputs":{"rrData":"800 900"},"expect":["SDSD (ms)","—","按样本标准差（分母 n−1）为未定义"],"ref":"第595批：2 个间期只有 1 个相邻差值，SDSD 按 n−1 应为未定义，不再显示 0。"},
   {"slug":"sports/heart-rate-2","inputs":{"rrData":"800 900 850"},"expect":["SDSD (ms)","106.1"],"ref":"第595批：差值 100、−50，均值 25，样本方差 (75²+75²)/1=11250，SDSD=106.1。"},
-  {"slug":"sports/heart-rate-2","inputs":{"rrData":"800 900 800 900 800 900 800 900 800 900 800 850"},"expect":["仅描述统计（不评级）","不提供自主神经恢复评级","请勿据此判断训练恢复"],"ref":"第799批：不再按固定 RMSSD 阈值(≥60/40/20)输出优秀/良好/一般及高强度训练建议；10 个间期也只展示数学统计量与局限，不生成恢复结论。"}
-  ,{"slug":"sports/calc-heart-rate-1","inputs":{"age":"30.5","restHr":"60","formula":"fox"},"expect":["整数年龄（1–120 岁）"],"ref":"第595批：年龄声明 step=1，30.5 岁应报整数校验，不再继续出区间。"},
+  {"slug":"sports/heart-rate-2","inputs":{"rrData":"800 900 800 900 800 900 800 900 800 900 800 850"},"expect":["仅描述统计（不评级）","不提供自主神经恢复评级","请勿据此判断训练恢复"],"ref":"第799批：不再按固定 RMSSD 阈值(≥60/40/20)输出优秀/良好/一般及高强度训练建议；10 个间期也只展示数学统计量与局限，不生成恢复结论。"},
+  { slug: "sports/heart-rate-2", clicks: ["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/heart-rate-2.html','utf8'));var bad=['恢复等级评定','宜降负荷','恢复越好','过度训练风险评估','自主神经功能自查','恢复状态，帮助运动员'];var ok=bad.every(function(p){return h.indexOf(p)<0;});document.getElementById('__tbProbe').textContent='HRVNOCLAIM '+(ok?'OK':'BAD');"], expect:["HRVNOCLAIM OK"], ref:"FAQ/深度/简介残留的恢复评级、降负荷建议与风险评估口径已清除，与主结果「仅描述统计、不评级」一致。" },
+  {"slug":"sports/calc-heart-rate-1","inputs":{"age":"30.5","restHr":"60","formula":"fox"},"expect":["整数年龄（1–120 岁）"],"ref":"第595批：年龄声明 step=1，30.5 岁应报整数校验，不再继续出区间。"},
   {"slug":"sports/calc-heart-rate-1","inputs":{"age":"30","restHr":"60","formula":"manual","maxHr":"500"},"expect":["有效的最大心率（100–240 bpm）"],"ref":"第595批：手动最大心率 500 超出 100–240，应报错并清空区间。"}
 ];
 
