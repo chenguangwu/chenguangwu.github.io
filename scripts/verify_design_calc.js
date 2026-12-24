@@ -5026,6 +5026,18 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/color-temperature-converter.html','utf8');var fi=h.slice(h.indexOf('function fromTemp'),h.indexOf('function fromTemp')+140);var si=h.slice(h.indexOf('function scheduleFromRGB'),h.indexOf('function scheduleFromRGB')+180);var stOK=fi.indexOf('clearTimeout(__ctRGBTimer)')>=0&&si.indexOf('clearTimeout(__ctRGBTimer)')>=0&&si.indexOf('setTimeout(fromRGB,320)')>=0&&/id=.temp.[^>]*max=.40000./.test(h)&&/id=.tempSlider.[^>]*max=.40000./.test(h);document.getElementById('temp').value='8123';fromTemp();var tv=document.getElementById('temp').value;var sv=document.getElementById('tempSlider').value;document.getElementById('temp').value='13000';fromTemp();var v2=document.getElementById('temp').value;var s2=document.getElementById('tempSlider').value;var ok=stOK&&tv==='8123'&&sv==='8123'&&v2==='13000'&&s2==='13000';document.getElementById('__tbProbe').textContent='CTTIMER '+(ok?'OK':'BAD');"],
     expect: ["CTTIMER OK"],
     ref: "本卡复核：正向 fromTemp 取消未执行的 RGB 反推计时器（避免 320ms 后旧回调把 8123K 反推成 8100K）；数字框与滑块统一 1000–40000K 并双向同步，13000K 输入同时更新滑块。"
+  },
+  {
+    slug: "design/skeleton-loader",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/skeleton-loader.html','utf8');var copyOK=src.indexOf('function copyHtml')>=0&&src.indexOf('复制 HTML')>=0;document.getElementById('skelType').value='card';generate();var hc=String(document.getElementById('htmlOutput').value||'');var cc=String(document.getElementById('cssOutput').value||'');document.getElementById('skelType').value='list';generate();var hl=String(document.getElementById('htmlOutput').value||'');var cl=String(document.getElementById('cssOutput').value||'');var ok=copyOK&&hc.indexOf('height:120px')>=0&&hc.indexOf('skel-row')<0&&hc.indexOf('height:120px')>=0&&hc.indexOf('skel-row')<0&&/class=.skeleton./.test(hc)&&hl.indexOf('skel-row')>=0&&/class=.skeleton./.test(hl)&&cc.indexOf('.skel-row')>=0&&cl.indexOf('.skel-row')>=0&&cl.indexOf('@keyframes skelLoading')>=0;document.getElementById('__tbProbe').textContent='SKELCHK '+(ok?'OK':'BAD');"],
+    expect: ["SKELCHK OK"],
+    ref: "本卡复核：页面同时导出与所选结构匹配的 HTML 与 CSS，并提供「复制 HTML」按钮与 copyHtml()；card 导出带高度 120px 的卡片占位且无 skel-row，切换 list 后同时产出 skel-row 结构与 .skel-row CSS，可直接复现预览。"
+  },
+  {
+    slug: "design/particle-effect-generator",
+    clicks: ["window.pauseResume();window.__pgPresetChanged();var i0=String(document.getElementById('canvasInfo').textContent||'');document.getElementById('count').value='100';window.onParamChange();var i1=String(document.getElementById('canvasInfo').textContent||'');var ok=i0.indexOf('粒子: 0 | 已暂停')>=0&&i1.indexOf('粒子: 0 | 已暂停')>=0&&i1.indexOf('粒子: 100')<0;document.getElementById('__tbProbe').textContent='PGCOUNT '+(ok?'OK':'BAD');"],
+    expect: ["PGCOUNT OK"],
+    ref: "本卡复核：暂停态 onParamChange 立即裁剪多余粒子并重绘，#canvasInfo 优先报告实际 particles.length 而非目标 opts.count；探针在暂停态清空粒子后把目标数量改为 100，断言计数仍显示「粒子: 0 | 已暂停」而非 100。"
   }
 ];
 
