@@ -545,7 +545,8 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pruning-calendar.html','utf8');var ok=h.indexOf('data-season=')>=0&&h.indexOf('function onSeasonKey')>=0&&h.indexOf('renderSeasons(id)')>=0&&h.indexOf('onkeydown=')>=0;document.getElementById('__tbProbe').textContent='PRFOCUS '+(ok?'OK':'BAD');"],
   expect: ["PRFOCUS OK"],
   ref: "季节卡补 data-season 与方向键循环 onSeasonKey，selectSeason 调 renderSeasons(id) 恢复焦点；真机 ArrowRight 从当前季节切到下一季且 activeElement 跟随。"
-},
+  },
+  { slug: "gardening/pruning-calendar", clicks: ["var dd=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var en=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/gardening/pruning-calendar.json','utf8');var ok=dd.indexOf('8 月底至 9 月')<0&&en.indexOf('late August to September')<0;document.getElementById('__tbProbe').textContent='PRHYD '+(ok?'OK':'BAD');"], expect: ["PRHYD OK"], ref:"绣球深解不再断言统一固定最佳月份（8月底至9月），老枝/新枝分支表述。" },
 
   {
     slug: "gardening/plant-calendar",
