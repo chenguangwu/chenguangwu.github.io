@@ -43,3 +43,13 @@
 - 验证：`verify_finance_calc.js` 974/974；见 `plan/已修复/2026-12-09-第66批-TFN-CPF结果默认脱敏.md`。
 
 ---
+
+---
+
+## 本次复核记录（分片2，2026-12-24）
+
+- 核查结论：核查：各分支脱敏至末 2 位；快照跳过 input；遗留清理落地。源码已满足，未改动。
+- 改动：否（verify 脚本：scripts/verify_finance_calc.js）
+- 本次验证：
+ode scripts/verify_finance_calc.js cpf-validator 全绿；全量 finance 1009/1009。
+- 未覆盖：真机浏览器交互、localStorage 持久化、剪贴板/CSV 导出下载、英文/繁体真机探针未在桩环境覆盖；金融阈值与模型口径以专业裁断为准。
