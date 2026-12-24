@@ -995,8 +995,8 @@ const CASES = [
   {
     slug: "life/energy-converter",
     inputs: { inputVal: "1000" },
-    expect: ["0.9478171227 BTU"],
-    ref: 'base=1000J, BTU=1000/1055.05585'
+    expect: ["0.9478171203 BTU"],
+    ref: 'base=1000J, BTU=1000/1055.05585262'
   },
   {
     slug: "life/frequency-converter",
