@@ -511,6 +511,26 @@ function redactUrl(urlStr){
     return String(urlStr).replace(/\/\/[^@/]+@/,'//');
   }
 }
+var URL_SENSITIVE_KEY=/^(token|access_token|refresh_token|id_token|auth_token|key|api_key|apikey|access_key|accesskey|secret|client_secret|api_secret|secret_key|password|passwd|pwd|sig|signature|auth|authorization|bearer|session|sessionid|code)$/i;
+// 与 redactUrl 同一敏感键名单；未列入名单的参数值仍保持原样，无法识别未知密钥名。
+function maskHashText(h){
+  var raw=String(h==null?'':h).replace(/^#/,'');
+  if(!raw) return '';
+  return '#'+raw.split('&').map(function(seg){
+    var i=seg.indexOf('=');
+    if(i<0) return seg;
+    var k=seg.slice(0,i);
+    return URL_SENSITIVE_KEY.test(k)?k+'=***':seg;
+  }).join('&');
+}
+function maskQueryText(q){
+  var raw=String(q==null?'':q).replace(/^\?/,'');
+  if(!raw) return '';
+  var parts=[];
+  var us=new URLSearchParams(raw);
+  us.forEach(function(v,k){ parts.push(k+'='+(URL_SENSITIVE_KEY.test(k)?'***':v)); });
+  return '?'+parts.join('&');
+}
 function saveToHistory(){
   const urlStr=document.getElementById('urlInput').value.trim();
   if(!urlStr||!parsed.href)return;
@@ -597,9 +617,10 @@ function __url_parserSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null){
             // 扩展自动快照不得绕过「保存完整地址」选项：未勾选时同样脱敏，避免把含凭据/令牌的原始 URL 写进本地历史
-            if(e.id==='urlInput'){
-                var fullOpt=document.getElementById('saveFullUrl')&&document.getElementById('saveFullUrl').checked;
-                if(!fullOpt){ try{ v=redactUrl(String(v)); }catch(e4){ v=String(v).replace(/\/\/[^@/]+@/,'//'); } }
+            var fullOptSnap=document.getElementById('saveFullUrl')&&document.getElementById('saveFullUrl').checked;
+            if(!fullOptSnap){
+                if(e.id==='urlInput'){ try{ v=redactUrl(String(v)); }catch(e4){ v=String(v).replace(/\/\/[^@/]+@/,'//'); } }
+                else if(e.id==='b-hash'){ try{ v=maskHashText(String(v)); }catch(e5){} }
             }
             out[e.id]=v;
         }
@@ -609,15 +630,47 @@ function __url_parserSnap(){
 function __url_parserResText(){
     var r=document.getElementById('result');
     if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    // 结果回显里可能带用户名/密码，进入扩展历史前先去掉 userinfo
-    t=t.replace(/\/\/[^/\s:@]+:[^/\s:@]+@/,'//');
     var fullOpt=document.getElementById('saveFullUrl')&&document.getElementById('saveFullUrl').checked;
     if(!fullOpt){
       // 未勾选保存完整地址时，结果文本中的敏感键值（token/secret/signature/password 等）同样掩码，
       // 不能只处理完整 URL 的 userinfo；未列入名单的参数值仍保持原样。
-      t=t.replace(/\b(token|access_token|refresh_token|id_token|auth_token|key|api_key|apikey|access_key|accesskey|secret|client_secret|api_secret|secret_key|password|passwd|pwd|sig|signature|auth|authorization|bearer|session|sessionid|code)\b\s*[=:]\s*[^\s;&,]+/gi,'$1=***');
+      // 解析结果页的密码/用户名与参数表键值分列展示，不能靠键名紧邻值的正则识别；
+      // 解析态直接从结构化 parsed 字段构造脱敏摘要，逐字段用同一敏感名单掩码。
+      if(parsed&&parsed.href){
+        var parts=['解析结果'];
+        var pairs=[['完整URL','href'],['协议','protocol'],['源','origin'],['用户名','username'],['密码','password'],['域名','hostname'],['端口','port'],['主机','host'],['路径','pathname'],['查询字符串','search'],['哈希','hash']];
+        pairs.forEach(function(pair){
+          var key=pair[1], val=parsed[key];
+          if(val==null||val==='') return;
+          if(key==='username'||key==='password') val='***';
+          else if(key==='href'||key==='origin') val=redactUrl(val);
+          else if(key==='search') val=maskQueryText(val);
+          else if(key==='hash') val=maskHashText(val);
+          parts.push(pair[0]+' '+val);
+        });
+        if(parsed.paramRows&&parsed.paramRows.length){
+          parsed.paramRows.forEach(function(pr){
+            parts.push(pr[0]+' '+(URL_SENSITIVE_KEY.test(pr[0])?'***':pr[1]));
+          });
+        }
+        return parts.join(' ').slice(0,2000);
+      }
+      var bt=document.getElementById('builtUrl');
+      var btTab=document.getElementById('tab-build');
+      if(bt&&btTab&&btTab.classList&&btTab.classList.contains('active')){
+        var btxt=String(bt.textContent||'').replace(/\s+/g,' ').trim();
+        if(btxt) return ('构建结果 '+redactUrl(btxt)).slice(0,2000);
+      }
+      var t0=(r.textContent||'').replace(/\s+/g,' ').trim();
+      t0=t0.replace(/\/\/[^/\s:@]+:[^/\s:@]+@/,'//');
+      t0=t0.replace(/\b(token|access_token|refresh_token|id_token|auth_token|key|api_key|apikey|access_key|accesskey|secret|client_secret|api_secret|secret_key|password|passwd|pwd|sig|signature|auth|authorization|bearer|session|sessionid|code)\b\s*[=:]\s*([^\s&,;]+)/gi,'$1=***');
+      if(!t0||t0==='--'||t0==='—'||t0==='-') return '';
+      if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t0)) return '';
+      return t0.slice(0, 2000);
     }
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    // 结果回显里可能带用户名/密码，进入扩展历史前先去掉 userinfo
+    t=t.replace(/\/\/[^/\s:@]+:[^/\s:@]+@/,'//');
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0, 2000);

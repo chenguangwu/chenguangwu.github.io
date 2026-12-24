@@ -457,11 +457,13 @@ function parseCSV(text, delimiter, quoteChar, hasHeader, trim, keepEmptyRows) {
   let line = 1;
   let column = 1;
   let rowStartLine = 1;
+  let rowStarted = false;
   let quoteStartLine = 0;
   let quoteStartColumn = 0;
   
   while (i < text.length) {
     const ch = text[i];
+    if (!rowStarted) { rowStartLine = line; rowStarted = true; }
     
     if (inQuotes) {
       if (ch === '\n') { line++; column = 1; currentField += ch; i++; continue; }
@@ -492,7 +494,6 @@ function parseCSV(text, delimiter, quoteChar, hasHeader, trim, keepEmptyRows) {
     if (ch === quoteChar && quoteChar) {
       if (currentField === '' && !fieldClosed) {
         inQuotes = true;
-        rowStartLine = line;
         quoteStartLine = line;
         quoteStartColumn = column;
         i++; column++;
@@ -519,6 +520,7 @@ function parseCSV(text, delimiter, quoteChar, hasHeader, trim, keepEmptyRows) {
       currentField = '';
       fieldClosed = false;
       line++; column = 1;
+      rowStarted = false;
       i++;
       continue;
     }
@@ -532,12 +534,12 @@ function parseCSV(text, delimiter, quoteChar, hasHeader, trim, keepEmptyRows) {
       currentField = '';
       fieldClosed = false;
       line++; column = 1;
+      rowStarted = false;
       i++;
       continue;
     }
     
     currentField += ch;
-    if (currentRow.length === 0 && currentField.length === 1) rowStartLine = line;
     i++; column++;
   }
   
@@ -547,7 +549,7 @@ function parseCSV(text, delimiter, quoteChar, hasHeader, trim, keepEmptyRows) {
   if (currentField !== '' || currentRow.length > 0) {
     currentRow.push(trim ? currentField.trim() : currentField);
     rows.push(currentRow);
-    rowLines.push(line);
+    rowLines.push(rowStartLine);
   }
   
   if (rows.length === 0) return { headers: [], rows: [], rowLines: [] };

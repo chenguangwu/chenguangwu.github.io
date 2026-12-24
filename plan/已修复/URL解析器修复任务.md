@@ -30,3 +30,9 @@
 
 - 修复记录承诺默认对结果中的敏感键值统一掩码。`tools/it/url-parser.html:372` 至 `:385` 将密码标签、复制按钮和值分别输出，`:389` 至 `:395` 将查询参数名和值放在不同单元格；`:609` 至 `:619` 汇集文本后只匹配键名紧邻 `=` 或 `:` 的形式，不能覆盖这些独立展示值。
 - 例如解析 `https://user:hunter2@example.com/?token=abc`，即使未勾选保存完整地址，独立密码和 token 值仍可能经 `:684` 的结果采集进入扩展历史。仅静态追踪，未读写用户存储或运行页面。
+
+## 主Agent复核修正（2026-12-25）
+- 针对末尾静态复核：`tools/it/url-parser.html` 新增统一敏感参数正则 `URL_SENSITIVE_KEY` 与 `maskHashText()`/`maskQueryText()`；未勾选保存完整地址时，`__url_parserResText()` 改为从结构化 `parsed` 字段逐项构造脱敏摘要、参数表按同一名单掩码，不再依赖键名紧邻值的正则，用户名/密码固定显示 `***`，非敏感参数保持原样。
+- `__url_parserSnap()` 在未勾选保存完整地址时对 `urlInput` 走 `redactUrl`、对构建字段 `b-hash` 走 `maskHashText`，构建字段中的敏感片段不再进入本地历史。
+- 回归：`verify_it_calc.js` 新增 URLPRIV3 运行时用例（注入 `alice:hunter2` 与 token/access_token，断言摘要不含密码与敏感值但含 `q ok`；设置 `b-hash=access_token=xyz&visible=1` 后断言快照脱敏且保留 `visible=1`）；`url-parser` 20/20、IT 五工具组合 93/93 通过。
+- 残留如实说明：未列入名单的参数值仍按原设计保持原样；旧历史记录需通过页面清空入口清理，本次未读写用户浏览器存储。

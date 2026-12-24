@@ -24236,6 +24236,26 @@ const CASES = [
     expect: ["TSSNAP OK"],
     ref: "本卡二次复核：先按 2024-01-01 加 1 天计算，再把输入框数量改为 2 不重算后导出；当前明细必须用计算时缓存的快照（数量 1、结果 2024-01-02），不再读取被修改的表单而错配。"
   },
+  {
+    slug: "it/csv-to-json",
+    clicks: ["var nl=String.fromCharCode(10),q=String.fromCharCode(34);var t1='a'+nl+q+'x'+nl+'y'+q+',z';var p1=parseCSV(t1,',',q,true,true,true);var t2='a'+nl+q+'x'+nl+'y'+q+','+q+'z'+q+nl;var p2=parseCSV(t2,',',q,true,true,true);var ok=p1.rowLines.join(',')==='2'&&p2.rowLines.join(',')==='2';document.getElementById('__tbProbe').textContent='CSVTRAIL '+((ok)?'OK':'BAD '+p1.rowLines.join(',')+'/'+p2.rowLines.join(','));"],
+    expect: ["CSVTRAIL OK"],
+    ref: "本卡静态复核：多行记录末尾无换行时 EOF 分支须记记录起始行（原记结束行 line=3），后续带引号字段也不得覆盖起始行（原遇引号即重设 rowStartLine=line）；现用 rowStarted 只在记录首个字符锁定起始行，两条输入都应报第 2 行。"
+  },
+  {
+    slug: "it/url-parser",
+    inputs: { urlInput: "https://alice:hunter2@example.com/?token=abc&q=ok#access_token=xyz" },
+    clicks: ["try{parseUrl();var res=__url_parserResText();var bh=document.getElementById('b-hash');var bhv='nobh';var snap={};if(bh){bh.value='access_token=xyz&visible=1';var oq=document.querySelectorAll;document.querySelectorAll=function(sel){if(String(sel).indexOf('input[id]')>=0) return [document.getElementById('urlInput'),bh];return oq.apply(document,arguments);};snap=__url_parserSnap();document.querySelectorAll=oq;bhv=String(snap['b-hash']);}var ok=res.indexOf('hunter2')<0&&res.indexOf('abc')<0&&res.indexOf('xyz')<0&&res.indexOf('token')>=0&&res.indexOf('***')>=0&&res.indexOf('q ok')>=0&&bhv.indexOf('xyz')<0&&bhv.indexOf('***')>=0&&bhv.indexOf('visible=1')>=0;document.getElementById('__tbProbe').textContent='URLPRIV3 '+((ok)?'OK':'BAD res='+res+' bh='+bhv);}catch(e){document.getElementById('__tbProbe').textContent='URLPRIV3 ERR '+e.message;}"],
+    expect: ["URLPRIV3 OK"],
+    ref: "本卡静态复核：未勾选保存完整地址时，历史结果文本不能只靠键名紧邻值的正则；解析态的独立密码/用户名与查询参数表须用同一敏感名单逐字段掩码（密码 abc/xyz 不出现），构建字段 b-hash 也同步脱敏并保留非敏感参数 visible=1。"
+  },
+  {
+    slug: "it/crc-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/crc-calculator.html','utf8');var ok=h.indexOf('clearTimeout(__crcTrail)')>=0&&h.indexOf('__crcTrail=setTimeout(function(){ __crcTrail=null; try{__crc_calculatorExtras();}catch(e){} },1000)')>=0&&h.indexOf('__crc_calculator_last=now')>h.indexOf('clearTimeout(__crcTrail)');document.getElementById('__tbProbe').textContent='CRCTRAIL '+(ok?'OK':'BAD');"],
+    expect: ["CRCTRAIL OK"],
+    ref: "本卡静态复核：一秒节流不能直接丢弃快速连续变更，须登记尾随定时器在窗口结束后按最新输入补算并记录当前结果。"
+  }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(

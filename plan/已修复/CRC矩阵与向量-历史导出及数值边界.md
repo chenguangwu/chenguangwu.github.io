@@ -40,3 +40,9 @@
 - 遗留项：CRC 计算器导出仍取历史摘要表，且一秒节流对快速连续变更只丢弃不补记（尾随记录已先行存在，本批核对在位）。
 - 修复位点：`tools/it/crc-calculator.html` 新增 `__crcLastRows` 当前结果缓存——`calc()` 起点重置、`renderResult()` 追加 `[算法名, 0x值]`、`clearAll()` 清空；`__crc_calculatorExport()` 改为以当前完整结果（含自定义模型卡片）生成临时 CSV 并下载 `crc-calculator-current.csv`，不再取历史摘要表；无有效结果时提示且不导出。
 - 回归：`scripts/verify_it_calc.js` 新增 `CRCEXP` 源码守卫；`it/crc-calculator` 17/17；`_build.py` 成功；英文探针 it 334 页 0 残留。
+
+## 主Agent复核修正（2026-12-25）
+- 逐项核对源码：CRC 一秒节流已带尾随补记（`tools/it/crc-calculator.html` 声明 `__crcTrail`，节流窗口内 `clearTimeout` 后用 `setTimeout` 回调 `__crc_calculatorExtras()`，并在通过节流后才更新 `__crc_calculator_last=now`）；导出已改用 `__crcLastRows` 当前完整结果生成临时表并下载 `crc-calculator-current.csv`，空结果拦截、清空同步重置在位。
+- 矩阵乘法乘积非有限值守卫（`MXOVFL`）与向量点积按最大分量缩放（r20a）经复核仍在位，无需重复改动。
+- 回归：`verify_it_calc.js` 新增 CRCTRAIL 源码守卫（断言尾随定时器登记且 `__crc_calculator_last=now` 位于节流分支之后）；`crc-calculator`、`matrix-multiplier`、`vector-dot-product` 合计 93/93 通过。
+- 残留如实说明：本次以源码静态核对与 Node 桩验证为主，未做浏览器实际 CSV 下载、外部 CRC 标准复核或 BigInt 大数方案。

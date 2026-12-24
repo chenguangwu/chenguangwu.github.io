@@ -61,3 +61,9 @@
 
 - 卡片承诺多行记录超列时报记录起始物理行。对含表头的输入 `a\n"x\ny",z`（末尾无换行），超列数据记录从第 2 行开始，但 `tools/it/csv-to-json.html:543` 至 `:546` 在文件末尾保存结束行 `line`，`tools/it/csv-to-json.html:655` 至 `:663` 用其报第 3 行。
 - 即使末尾有换行，`tools/it/csv-to-json.html:488` 至 `:492` 遇到后续带引号字段时也会覆盖记录起始行；例如 `a\n"x\ny","z"\n` 的超列记录同样从第 2 行开始，却记录为第 3 行。仅静态推导，未执行代码或测试。
+
+## 主Agent复核修正（2026-12-25）
+- 针对末尾静态复核：`tools/it/csv-to-json.html` 的 `parseCSV()` 引入 `rowStarted` 标志，记录首个数据字符时锁定 `rowStartLine=line`，后续带引号字段与引号内换行不再覆盖起始行；LF/CRLF 结束记录后重置 `rowStarted=false`；文件末尾无换行的 EOF 分支改为把 `rowStartLine` 写入 `rowLines`，不再记结束行。
+- 两条静态复核输入（`a\n"x\ny",z` 无尾换行；`a\n"x\ny","z"\n` 带尾换行）的超列记录均报第 2 行。
+- 回归：`verify_it_calc.js` 新增 CSVTRAIL 运行时用例（两条输入均断言 `rowLines` 长度 2 与起始行正确）；本轮 IT 五工具组合 93/93 通过。
+- 残留如实说明：未做真实浏览器下载或三语真机验证。
