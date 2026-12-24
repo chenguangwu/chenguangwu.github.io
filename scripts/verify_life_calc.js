@@ -5713,7 +5713,6 @@ ref: "公式表同步自定义 D 与近似式适用条件：精确式写成 D �
     expect: ["EVSEP OK"],
     ref: "第370批：记录与节日表分开导出（记录仅 #tbHistTable、节日表仅 #tbExtra）；节日表保留未覆盖条目及状态；新增本地午夜定时刷新。"
   },
-,
   {
     slug: "life/date-add-subtract",
     inputs: {},
