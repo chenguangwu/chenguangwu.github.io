@@ -337,7 +337,7 @@ async function main() {
 { slug:"welding/analysis-37", inputs:{data:"<img src=x onerror=alert(1)>,10"}, clicks:["calc();var h=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='PARXSS '+((h.indexOf('&lt;img')>=0&&h.indexOf('<img')<0)?'OK':'BAD');"], expect:["PARXSS OK"], ref:"名称注入：旧实现把缺陷名直接拼进 HTML，可执行标签；现统一转义为文本，表格与首位缺陷名均安全。" },
 { slug:"welding/hanjiegongzhuangjiajusheji", inputs:{length:"-1500",width:"500",weight:"50"}, expect:["长度与宽度须为 1–20000 mm"], ref:"负长度：旧实现 ceil(-3)+2 得负夹紧点数与负夹紧力；现拒绝非正尺寸。" },
 { slug:"welding/hanjiegongzhuangjiajusheji", inputs:{length:"1500",width:"0",weight:"50"}, expect:["长度与宽度须为 1–20000 mm"], ref:"零宽度：宽度旧版完全不参与计算且不校验；现要求正数并用于回转半径/横向布置。" },
-{ slug:"welding/hanjiegongzhuangjiajusheji", inputs:{length:"1500",width:"500",weight:"-50"}, expect:["工件重量须为 0–50000 kg 的正数"], ref:"负重量：旧实现得负夹紧力与负承载；现拒绝 ≤0。" },
+{ slug:"welding/hanjiegongzhuangjiajusheji", inputs:{length:"1500",width:"500",weight:"-50"}, expect:["工件重量须为 1–50000 kg 的正数"], ref:"负重量：旧实现得负夹紧力与负承载；现拒绝 <1 或超上限。" },
 { slug:"welding/hanjiegongzhuangjiajusheji", inputs:{length:"1500",width:"500",weight:"50",ecc:"900"}, expect:["重心偏心距超出工件半对角线"], ref:"偏心超界：900mm 超出半对角线 790mm，物理上不在工件内；现拒绝并提示核对。" },
 { slug:"welding/hanjiegongzhuangjiajusheji", inputs:{length:"2000",width:"1000",weight:"50",ecc:"0"}, expect:["1.118", "工件回转半径"], ref:"宽度参与：2000×1000 半对角线 √(4e6+1e6)/2=1118mm=1.118m；旧版宽度不参与、无回转半径卡。" },
 { slug:"welding/hanjiegongzhuangjiajusheji", inputs:{length:"2000",width:"1000",weight:"300",ecc:"500"}, expect:["1470", "倾覆力矩"], ref:"重心偏心：300kg×9.8×0.5m=1470 N·m；旧版假定重心居中，无法反映偏心风险。" },
