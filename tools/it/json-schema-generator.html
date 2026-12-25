@@ -131,7 +131,7 @@
       "name": "输入为空、非法或含特殊键名时会怎样？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "输入为空或只有空白时，结果回到等待生成，字段数与大小归零，不保留上一次输出；语法错误、数值溢出或无效结构会显示生成失败并清空最近一次有效结果，避免误把旧 Schema 当成新输入产物。键名按原样保留在 properties 中，包括带空格、中文或特殊符号的键；对象样例只取前五个键生成 examples，数组样例取前两项。生成、结构与树形查看都在浏览器本地完成，不上传数据，也不保存输入历史。"
+        "text": "输入为空或只有空白时，结果回到等待生成，字段数与大小归零，不保留上一次输出；语法错误、数值溢出或无效结构会显示生成失败并清空最近一次有效结果，避免误把旧 Schema 当成新输入产物。键名按原样保留在 properties 中，包括带空格、中文或特殊符号的键；对象样例只取前五个键生成 examples，数组样例取前两项。生成、结构与树形查看都在浏览器本地完成，不上传数据；本地历史只保存生成选项与结果摘要，不保存原始 JSON 输入、字段名或示例值。"
       }
     }
   ]
@@ -225,7 +225,7 @@
     
     <div id="viewSchema">
       <div style="font-size:12px;color:var(--text-muted);margin:6px 0;" data-zh="输出区可直接编辑或粘贴 Schema，再点「✅ 验证」做结构校验（覆盖 draft-04/06/07 与 2020-12 的通用结构；布尔 Schema 亦合法）。">The output area is editable — paste or edit a schema there, then click "✅ Validate" for a structural check (common structure of draft-04/06/07 and 2020-12; boolean schemas are valid too).</div>
-      <div class="json-highlight" id="output" contenteditable="true" spellcheck="false" aria-label="可编辑 / 可粘贴的 Schema 输出区">等待生成...</div> <div id="json_schema_generatorTable"></div> <div id="json_schema_generatorDiff"></div> <div id="json_schema_generatorChart"></div> <div id="json_schema_generatorHist"></div>
+      <div class="json-highlight" id="output" contenteditable="true" spellcheck="false" aria-label="可编辑 / 可粘贴的 Schema 输出区">等待生成...</div> <p style="font-size:12px;color:var(--text-secondary);">本地历史只保存生成选项、结果摘要与通过/未通过，不保存原始 JSON 输入、字段名或示例值。</p> <div id="json_schema_generatorTable"></div> <div id="json_schema_generatorDiff"></div> <div id="json_schema_generatorChart"></div> <div id="json_schema_generatorHist"></div>
     </div>
     
     <div id="viewTree" style="display:none;">
@@ -266,7 +266,7 @@
 <dt>推断的 Schema 完整吗？</dt><dd>基于样例，极端情况需人工补充约束。</dd>
 <dt>为什么推断出来的类型不准？</dt><dd>因为只有一份样本：字段恰好为 null 会被推断成 null 类型，数字 1 无法区分整数还是浮点，空数组也无法得知元素类型。改进办法是用多份样本合并推断，之后再人工补全 required、format 与取值范围等业务约束。</dd>
 <dt>生成的 Schema 能直接当严格校验器使用吗？</dt><dd>它是由单个样例归纳出的结构草案，不是业务契约：数字整数与小数类型、字符串 email 或 date 等格式都来自样例形态判断；数组多个元素会做类型与结构合并，对象数组取键的并集，但必填只保留每个元素都出现的键。null 字段不进入必填，负整数不会生成臆造的下限，非负数字在开启范围时只补 0 作为下限。正式使用前应补充业务必填项、取值范围、格式例外与嵌套约束，并用真实响应样本回归；输出区可编辑或粘贴后点验证，只做通用结构检查而非完整标准一致性证明。</dd>
-<dt>输入为空、非法或含特殊键名时会怎样？</dt><dd>输入为空或只有空白时，结果回到等待生成，字段数与大小归零，不保留上一次输出；语法错误、数值溢出或无效结构会显示生成失败并清空最近一次有效结果，避免误把旧 Schema 当成新输入产物。键名按原样保留在 properties 中，包括带空格、中文或特殊符号的键；对象样例只取前五个键生成 examples，数组样例取前两项。生成、结构与树形查看都在浏览器本地完成，不上传数据，也不保存输入历史。</dd>
+<dt>输入为空、非法或含特殊键名时会怎样？</dt><dd>输入为空或只有空白时，结果回到等待生成，字段数与大小归零，不保留上一次输出；语法错误、数值溢出或无效结构会显示生成失败并清空最近一次有效结果，避免误把旧 Schema 当成新输入产物。键名按原样保留在 properties 中，包括带空格、中文或特殊符号的键；对象样例只取前五个键生成 examples，数组样例取前两项。生成、结构与树形查看都在浏览器本地完成，不上传数据；本地历史只保存生成选项与结果摘要，不保存原始 JSON 输入、字段名或示例值。</dd>
 </dl>
 </div>
 </section>
@@ -593,16 +593,19 @@ function keyToTitle(key) {
 
 function highlightJSON(obj) {
   const jsonStr = JSON.stringify(obj, null, getIndent());
-  let html = jsonStr
-    .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?)/g, function(match) {
-      let cls = 'jh-string';
-      if (/:$/.test(match)) cls = 'jh-key';
-      return '<span class="' + cls + '">' + match + '</span>';
-    })
-    .replace(/\b(true|false)\b/g, '<span class="jh-boolean">$1</span>')
-    .replace(/\b(null)\b/g, '<span class="jh-null">$1</span>')
-    .replace(/\b(-?\d+\.?\d*(?:[eE][+-]?\d+)?)\b/g, '<span class="jh-number">$1</span>');
-  return html;
+  // 先做 HTML 转义，再用单次 token 正则着色：属性名/字符串里的标签只作为文本显示，
+  // 不会被 innerHTML 解释成 DOM，也不会被后续关键词正则二次包裹。
+  const escaped = jsonStr.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const re = /("(?:\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*")(\s*:)?|\b(?:true|false)\b|\bnull\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+  return escaped.replace(re, function(match, str, colon) {
+    if (str) {
+      const cls = colon ? 'jh-key' : 'jh-string';
+      return '<span class="' + cls + '">' + str + (colon || '') + '</span>';
+    }
+    if (match === 'true' || match === 'false') return '<span class="jh-boolean">' + match + '</span>';
+    if (match === 'null') return '<span class="jh-null">' + match + '</span>';
+    return '<span class="jh-number">' + match + '</span>';
+  });
 }
 
 function countFields(schema) {
@@ -738,21 +741,37 @@ function buildTreeView(schema, level = 0) {
   return result;
 }
 
+function __schemaCurrentText() {
+  // 结果区可直接编辑用于验证：优先以编辑区当前文本为准，只有占位态才回退最近一次生成结果。
+  var raw = __schemaRawText();
+  var en = (typeof TBKit !== 'undefined' && (TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')));
+  if (!__schemaIsPlaceholder(raw)) {
+    try { JSON.parse(raw); return raw; }
+    catch (e) {
+      ToolBox.showToast(en ? 'Edited schema is not valid JSON' : '编辑后的 Schema 不是合法 JSON');
+      return '';
+    }
+  }
+  if (!lastSchema) return '';
+  return JSON.stringify(lastSchema, null, getIndent());
+}
+
 function copySchema() {
-  if (!lastSchema) { ToolBox.showToast(i18nText('toast.msg474')); return; }
-  const text = JSON.stringify(lastSchema, null, getIndent());
+  const text = __schemaCurrentText();
+  if (!text) { if (!__schemaRawText() || __schemaIsPlaceholder(__schemaRawText())) ToolBox.showToast(i18nText('toast.msg474')); return; }
   ToolBox.copyText(text);
 }
 
 function downloadSchema() {
-  if (!lastSchema) { ToolBox.showToast(i18nText('toast.msg473')); return; }
-  const text = JSON.stringify(lastSchema, null, getIndent());
+  const text = __schemaCurrentText();
+  if (!text) { if (!__schemaRawText() || __schemaIsPlaceholder(__schemaRawText())) ToolBox.showToast(i18nText('toast.msg473')); return; }
   ToolBox.downloadText('schema.json', text, 'application/json');
 }
 
-function __schemaIssues(node, path, depth) {
+function __schemaIssues(node, path, depth, version) {
   var issues = [];
-  if (depth > 12) return issues;
+  // 超过上限不再静默放过：明确报告「结构检查未覆盖」，避免把未检查的深层 schema 当有效。
+  if (depth > 64) { issues.push(path + ': nesting too deep to validate (max depth 64)'); return issues; }
   // 布尔 Schema（true/false）自 draft-06 起合法，且在 properties/items/anyOf 的任意层级可作子 Schema。
   if (node === true || node === false) return issues;
   if (node === null || typeof node !== 'object' || Array.isArray(node)) {
@@ -772,7 +791,7 @@ function __schemaIssues(node, path, depth) {
     var p = node.properties;
     if (!p || typeof p !== 'object' || Array.isArray(p)) issues.push(path + '.properties: not an object');
     else Object.keys(p).forEach(function(k) {
-      issues = issues.concat(__schemaIssues(p[k], path + '.properties.' + k, depth + 1));
+      issues = issues.concat(__schemaIssues(p[k], path + '.properties.' + k, depth + 1, version));
     });
   }
   if ('required' in node) {
@@ -783,11 +802,21 @@ function __schemaIssues(node, path, depth) {
       issues.push(path + '.required: not a string array');
     }
   }
-  if ('items' in node) issues = issues.concat(__schemaIssues(node.items, path + '.items', depth + 1));
+  if ('items' in node) {
+    // draft-04/06/07 的 items 可以是 tuple 数组（每项一个子 schema）；2020-12 只允许单个 schema。
+    if (Array.isArray(node.items)) {
+      if (String(version || '').indexOf('2020-12') >= 0) issues.push(path + '.items: array form is not allowed in draft 2020-12 (use prefixItems)');
+      else node.items.forEach(function(sub, idx) {
+        issues = issues.concat(__schemaIssues(sub, path + '.items.' + idx, depth + 1, version));
+      });
+    } else {
+      issues = issues.concat(__schemaIssues(node.items, path + '.items', depth + 1, version));
+    }
+  }
   if ('anyOf' in node) {
     if (!Array.isArray(node.anyOf)) issues.push(path + '.anyOf: not an array');
     else node.anyOf.forEach(function(sub, idx) {
-      issues = issues.concat(__schemaIssues(sub, path + '.anyOf.' + idx, depth + 1));
+      issues = issues.concat(__schemaIssues(sub, path + '.anyOf.' + idx, depth + 1, version));
     });
   }
   return issues;
@@ -825,7 +854,8 @@ function validateSchema() {
       return;
     }
   }
-  var issues = __schemaIssues(obj, 'root', 0);
+  var version = (obj && typeof obj === 'object' && !Array.isArray(obj) && typeof obj.$schema === 'string') ? obj.$schema : '';
+  var issues = __schemaIssues(obj, 'root', 0, version);
   if (issues.length) {
     var first = issues[0] + (issues.length > 1 ? ' (+' + (issues.length - 1) + ')' : '');
     ToolBox.showToast('❌ ' + first);
@@ -870,6 +900,8 @@ function __json_schema_generatorSnap(){
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){
         var e=els[i];
+        // 原始 JSON 输入不写入 localStorage 历史；历史只保存生成选项与结果摘要。
+        if(e.id==='input') continue;
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
@@ -919,14 +951,14 @@ function __json_schema_generatorRender(keys,rk,en){
                     if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
                 }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='input') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                downloadSchema();
+                generateSchema();
             }catch(e2){}
             __json_schema_generator_skip=false;
         });
@@ -962,10 +994,12 @@ function __json_schema_generatorExtras(){
         if(same&&String(last[rk])===String(res)) return;
     }
     __json_schema_generator_last=now;
+    var score=__json_schema_generatorScore(res);
+    var summary=score>=1?(en?'Schema generated':'Schema 已生成'):(en?'Generation failed':'生成失败');
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
-    rec.__tbScore=__json_schema_generatorScore(res);
+    rec[rk]=summary;
+    rec.__tbScore=score;
     TBKit.history.record(rec);
     __json_schema_generatorRender(keys,rk,en);
 }
@@ -986,7 +1020,7 @@ function __json_schema_generatorPresets(){
     TBKit.preset.bar('#json_schema_generatorPresets',[{label:'默认参数',labelEn:'Default',values:{'schemaVersion':'draft-07', 'indent':'2'}},
   {"label":"必填+示例","labelEn":"Required+Examples","values":{"optRequired":true,"optExamples":true,"schemaVersion":"draft-07","indent":"2","input":"{\"name\":\"test\",\"age\":5}"}},
   {"label":"描述+极值+标题","labelEn":"Desc+MinMax+Title","values":{"optDescriptions":true,"optMinMax":true,"optTitle":true,"schemaVersion":"2020-12","indent":"4","input":"{\"score\":80}"}},
-  {"label":"draft-04 必填","labelEn":"draft-04 Required","values":{"optRequired":true,"schemaVersion":"draft-04","indent":"4","input":"{\"id\":1}"}}],function(){ downloadSchema(); });
+  {"label":"draft-04 必填","labelEn":"draft-04 Required","values":{"optRequired":true,"schemaVersion":"draft-04","indent":"4","input":"{\"id\":1}"}}],function(){ generateSchema(); });
 }
 var __json_schema_generator_f0=(typeof downloadSchema==='function')?downloadSchema:null;
 if(__json_schema_generator_f0){

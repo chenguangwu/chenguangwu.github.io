@@ -7554,6 +7554,24 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   expect: ["BICFULL OK"],
   ref: "BIC 复核遗留：当前查询导出完整结果 CSV（不截断 2000 字，与历史摘要分列按钮），页末相关工具与简介改为 BIC/IBAN/路由号等真实金融工具和适用场景。"
 }
+,{
+  slug: "finance/insurance-calculator",
+  clicks: ["switchMethod('life-value');document.getElementById('lv_age').value='30.5';calc();var bad=currentResult===null&&document.getElementById('statGrid').innerHTML==='';document.getElementById('lv_age').value='30';calc();var good=!!currentResult;document.getElementById('__tbProbe').textContent='INSINV '+((bad&&good)?'OK':'BAD '+bad+' '+good);"],
+  expect: ["INSINV OK"],
+  ref: "生命价值法无效年龄清理：小数/越界年龄必须把 currentResult 置空并清空统计卡，避免保存或导出旧结果；改为合法整数后可重新计算，且不再因临时无效输入清空用户历史。"
+}
+,{
+  slug: "finance/insurance-calculator",
+  clicks: ["switchMethod('four-three');document.getElementById('ft_income').value='35';document.getElementById('ft_members').value='4';document.getElementById('assumeMultiple').value='7';document.getElementById('assumeHealthMin').value='45';document.getElementById('assumePremiumPct').value='12';calc();try{saveHistory();}catch(e){}var r1=JSON.stringify(currentResult);document.getElementById('ft_income').value='99';document.getElementById('ft_members').value='9';document.getElementById('assumeMultiple').value='2';try{loadHistory(0);}catch(e){}var r2=JSON.stringify(currentResult);var ok=document.getElementById('ft_income').value==='35'&&document.getElementById('ft_members').value==='4'&&document.getElementById('assumeMultiple').value==='7'&&r1===r2;document.getElementById('__tbProbe').textContent='INSHIST '+(ok?'OK':'BAD '+r1+' || '+r2);"],
+  expect: ["INSHIST OK"],
+  ref: "手动历史完整回放：保存后应记录当前方法全部输入与可调假设，修改参数再回放同一记录必须还原原输入并算出一致结果；旧记录仅存收入，回放会得到不同保额。"
+}
+,{
+  slug: "finance/insurance-calculator",
+  clicks: ["switchMethod('four-three');document.getElementById('ft_income').value='90';document.getElementById('ft_members').value='3';document.getElementById('assumePremiumPct').value='20';document.getElementById('assumeHealthMin').value='100';calc();var h=document.getElementById('res').innerHTML;var ok=currentResult&&currentResult.healthInsurance===100&&currentResult.premiumBudget===18&&h.indexOf('35.6%')>=0&&h.indexOf('26.7%')>=0&&h.indexOf('17.8%')>=0;document.getElementById('__tbProbe').textContent='INS4321 '+(ok?'OK':'BAD '+JSON.stringify(currentResult)+' '+h.slice(0,300));"],
+  expect: ["INS4321 OK"],
+  ref: "4321 法则假设一致：重疾保额须采用可调的 aHealthMin 下限（不再固定 30 万）；保险比例调为 20% 时，其余预算按 4:3:2 缩放为 35.6%/26.7%/17.8%，四项合计保持 100%。"
+}
 ];
 
 // ---------------------------------------------------------------- main

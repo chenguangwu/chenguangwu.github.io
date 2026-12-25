@@ -47,3 +47,14 @@
 **仍保留裁断**：条目属金融/图像模型与业务口径、校验标准/规范版本、阈值系数、历史快照字段与回填/导出截断、CSV 转义、i18n 译层、onclick-div 键盘无障碍或真机测量；本批未改源码，继续待专业裁断；验证：`node scripts/verify_finance_calc.js` 952/952，基线未下降。
 
 **it 子项二次复核（2026-12-03，p11）**：it 子项二次复核：`tools/it/json-schema-generator.html`/`xml-to-yaml.html` 剩余条目属 innerHTML 转义方案、缓存与回填时序、校验草案盲区、输入隐私持久化，不在本轮机械可修范围；既有守卫已确认，未改源码，保留原待裁断。
+
+
+## 第168批复核修复（2026-12-25）
+
+**结论：原卡四项共 13 条可复现问题均已修复并补回归，归档。**
+
+- **保险需求计算器**：`__insInvalid()` 统一清 `currentResult` 与统计卡且不再调用 `TBKit.history.clear()`，生命价值法小数/越界年龄改走该流程；4321 法重疾保额使用可调 `aHealthMin`，保险比例非 10% 时其余预算按 4:3:2 等比缩放并在明细标明实际比例；`result.inputs` 保存方法完整输入与假设，`loadHistory` 完整回放，旧记录缺 inputs 时只恢复方法与收入并 toast 提示；顶部声明、公式/参考表、`finance.json` 中英文 meta 与第三层英文映射同步为“经验参考、可调假设、不构成购买建议”，历史页注明本地 localStorage 保存与可清空。新增 `INSINV`、`INSHIST`、`INS4321` 用例。
+- **JSON Schema 生成器**：`highlightJSON` 先做 HTML 转义再着色（属性名/字符串中的 HTML 仅作文本，新增 `JSEXP`）；结果区可编辑 JSON 时复制/下载均以编辑区为准，失败和清空同步清 `lastSchema`（新增 `JSEDIT`）；预设/历史回填改走 `generateSchema()` 不自动下载；结构校验深度上限改为 64 并明确报告未覆盖，draft-04/06/07 `items` tuple 逐项校验，声明 2020-12 时提示 `items` 数组非法改用 `prefixItems`（新增 `JSTUPLE`）；历史快照不再保存原始 `input` 与完整结果，仅保存选项、结果摘要和通过状态，并在页面及 FAQ 明确告知（新增 `JSONPRIV`）。
+- **XML 转 YAML**：新增同名子元素交错检测，交错时明确警告可能无法保序或无损还原（新增 `XMLORD`）；保存完整 YAML 于 `window.__xmlLastYaml` 并提供“导出完整 YAML”下载 `converted.yaml`，历史摘要按钮改名区分（新增 `YAMLFILE`）；历史快照不再保存原始 XML 与截断输出，仅记选项和摘要，页面、FAQ、英文映射同步说明（新增 `XMLPRIV`）；公式/说明/FAQ 已按单向 DOMParser XML→YAML、属性 @、#text、同名分组、混合/交错边界更新。
+- **罗马数字**：历史表固定数字输入/罗马输入两列并记录 `__romanDir`，回填恢复双方向输入并按记录方向显示；1 秒节流改为尾随计时，导出前刷新当前结果；meta/公式说明/规则/FAQ 与英文映射明确“4 写作 IV”的规范化口径，并说明部分钟表传统 IIII 变体，本工具只支持规范写法、不声称所有钟表写法都错误。新增 `ROMHIST` 用例。
+- **验证**：`node scripts/verify_it_calc.js json-schema-generator xml-to-yaml` 36/36；`node scripts/verify_finance_calc.js insurance-calculator` 20/20；`node scripts/verify_life_calc.js roman-numeral` 14/14；`node scripts/check_inline_js_syntax.js` 16745 脚本通过；`node scripts/_en_i18n_probe.mjs --check it/json-schema-generator it/xml-to-yaml life/roman-numeral finance/insurance-calculator` 4 页残留 0；`python _build.py` 成功并复核关键文案存活、保险 meta 已刷新；未运行全量门禁与真机浏览器交互。

@@ -3,7 +3,7 @@
 window.INDUSTRY_INFO = {
   'it'                   : { name: 'IT 开发', icon: '💻', hot: 30289289 },
   'life'                 : { name: '日常生活', icon: '🏠', hot: 11659144 },
-  'finance'              : { name: '金融财务', icon: '💰', hot: 9163375 },
+  'finance'              : { name: '金融财务', icon: '💰', hot: 9163377 },
   'design'               : { name: '设计创意', icon: '🎨', hot: 7127109 },
   'image'                : { name: '图像处理', icon: '🖼️', hot: 6073178 },
   'office'               : { name: '办公文档', icon: '📄', hot: 5014683 },

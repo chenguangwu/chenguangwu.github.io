@@ -5720,6 +5720,13 @@ ref: "公式表同步自定义 D 与近似式适用条件：精确式写成 D �
     expect: ["DSTFOLD OK"],
     ref: "夏令时方向判别：前跳偏移由 300 降到 240 不是重复时刻（2024-03-10 01:30 纽约不应提示回拨重复）；回拨偏移由 240 升到 300 才是重复区间。旧实现只比较前后偏移是否不等，把前跳基准/目标误标为回拨重复。"
   },
+  {
+    slug: "life/roman-numeral",
+    inputs: {},
+    clicks: ["var recs=[],head=[],rows=[];TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(sel,d){head=d.head;rows=d.rows;}},history:{list:function(){return recs;},last:function(){return recs[recs.length-1];},record:function(r){recs.push({t:Date.now(),d:r});},mount:function(){},clear:function(){recs=[];}}};__roman_numeral_last=0;switchTab('num');document.getElementById('numInput').value='2024';convertNum();__roman_numeral_last=0;switchTab('roman');document.getElementById('romanInput').value='XLII';convertRoman();__roman_numeral_last=0;switchTab('num');document.getElementById('numInput').value='1987';convertNum();var flat=JSON.stringify(rows),h=JSON.stringify(head);document.getElementById('__tbProbe').textContent='ROMHIST '+((h.indexOf('数字输入')>=0&&h.indexOf('罗马输入')>=0&&flat.indexOf('2024')>=0&&flat.indexOf('XLII')>=0&&flat.indexOf('1987')>=0)?'OK':'BAD '+h+' / '+flat.slice(0,180));"],
+    expect: ["ROMHIST OK"],
+    ref: "罗马数字历史列与导出时效：切换方向后历史表仍须同时显示数字输入/罗马输入列，保留各方向输入；导出前先刷新当前结果，连续操作不再因 1 秒节流丢失最新 1987 记录。"
+  },
 ];
 // ---------------------------------------------------------------- main
 async function main() {

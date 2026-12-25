@@ -26836,6 +26836,59 @@ Array.prototype.push.apply(CASES, [
     "expect": ["DECINPUT OK"],
     "ref": "输入改动失效回归：解码 65 得 A 后修改输入框必须清空旧输出，避免界面显示与当前输入不一致的过期结果；通过 oninput 直接触发用户改动路径，默认态零命中。"
   }
+  ,{
+    "slug": "it/json-schema-generator",
+    "inputs": {"input": "{\"<img src=x onerror=__schemaXss=1>\":\"<b>x</b>\"}"},
+    "clicks": ["generateSchema();var o=document.getElementById('output');var t=document.getElementById('treeOutput');var ok=o.innerHTML.indexOf('&lt;img src=x')>=0&&o.innerHTML.indexOf('<img')<0&&o.innerHTML.indexOf('<b>')<0&&t.innerHTML.indexOf('&lt;img src=x')>=0&&t.innerHTML.indexOf('<img')<0&&window.__schemaXss!==1;document.getElementById('__tbProbe').textContent='JSEXP '+(ok?'OK':'BAD');"],
+    "expect": ["JSEXP OK"],
+    "ref": "JSON Schema XSS 转义：属性名/字符串中的 HTML 标签只能作为文本显示，结果区和树视图不得生成 img/b 等 DOM，也不得执行内联事件；旧实现直接拼接 innerHTML。"
+  }
+  ,{
+    "slug": "it/json-schema-generator",
+    "inputs": {"input": "{\"a\":1}"},
+    "clicks": ["generateSchema();document.getElementById('output').textContent='{\"edited\":true}';var a='',b='';var oc=ToolBox.copyText,od=ToolBox.downloadText;ToolBox.copyText=function(x){a=x;};ToolBox.downloadText=function(n,x){b=x;};try{copySchema();downloadSchema();}catch(e){}ToolBox.copyText=oc;ToolBox.downloadText=od;var ok=a.indexOf('edited')>=0&&b.indexOf('edited')>=0&&a===b;document.getElementById('__tbProbe').textContent='JSEDIT '+(ok?'OK':'BAD '+a+'|'+b);"],
+    "expect": ["JSEDIT OK"],
+    "ref": "可编辑结果同步：结果区被手工编辑为合法 JSON 后，复制与下载都必须以编辑区内容为准，不能继续导出缓存旧 schema；旧实现只读 lastSchema。"
+  }
+  ,{
+    "slug": "it/json-schema-generator",
+    "inputs": {"input": "{\"a\":1}"},
+    "clicks": ["var o=document.getElementById('output'),st=document.getElementById('statusText');var ot=ToolBox.showToast;ToolBox.showToast=function(){};o.textContent='{\"items\":[{\"type\":\"string\"},{\"type\":\"integer\"}]}';validateSchema();var a=st.textContent;o.textContent='{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"items\":[{\"type\":\"string\"}]}';validateSchema();var b=st.textContent;ToolBox.showToast=ot;document.getElementById('__tbProbe').textContent='JSTUPLE '+((a.indexOf('有效')>=0&&b.indexOf('2020-12')>=0)?'OK':'BAD '+a+'|'+b);"],
+    "expect": ["JSTUPLE OK"],
+    "ref": "结构校验草案差异：draft-07 tuple 形式的 items 数组须逐项校验并判有效；声明 draft 2020-12 时 items 数组应明确报非法（该版本要求 prefixItems），不能静默当有效。"
+  }
+  ,{
+    "slug": "it/json-schema-generator",
+    "inputs": {"input": "{\"secretKey\":\"secret-value\"}"},
+    "clicks": ["var s=__json_schema_generatorSnap();var ok=!Object.prototype.hasOwnProperty.call(s,'input')&&!JSON.stringify(s).includes('secret-value');document.getElementById('__tbProbe').textContent='JSONPRIV '+(ok?'OK':'BAD '+JSON.stringify(s));"],
+    "expect": ["JSONPRIV OK"],
+    "ref": "历史隐私：原始 JSON 输入（可能含敏感字段/值）不得进入历史快照与 localStorage；__json_schema_generatorSnap 直接跳过 input，旧实现会把完整输入写入快照 ⇒ 含 secret-value。"
+  }
+
+  ,{
+    "slug": "it/xml-to-yaml",
+    "domParser": true,
+    "inputs": {"source": "<r><a>1</a><b>2</b><a>3</a></r>", "indent": "2"},
+    "clicks": ["calcTool();var t=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='XMLORD '+((t.indexOf('同名交错元素')>=0||t.indexOf('interleaved')>=0)?'OK':'BAD '+t.slice(0,160));"],
+    "expect": ["XMLORD OK"],
+    "ref": "同名交错元素保序警告：<a>1</a><b>2</b><a>3</a> 按标签名合并会丢原交错顺序，结果区必须明确警告可能无法保序；旧实现无任何提示。"
+  }
+  ,{
+    "slug": "it/xml-to-yaml",
+    "domParser": true,
+    "inputs": {"source": "<r><item>A</item><item>B</item></r>", "indent": "2"},
+    "clicks": ["calcTool();var got='';var od=ToolBox.downloadText;ToolBox.downloadText=function(n,x){got=n+'|'+x;};try{__xml_to_yamlExportYaml();}catch(e){}ToolBox.downloadText=od;document.getElementById('__tbProbe').textContent='YAMLFILE '+((got.indexOf('converted.yaml|')===0&&got.indexOf('A')>=0&&got.indexOf('B')>=0)?'OK':'BAD '+got.slice(0,120));"],
+    "expect": ["YAMLFILE OK"],
+    "ref": "完整 YAML 导出：新增导出完整 YAML 应下载当前完整结果而非历史 80 字摘要，文件名 converted.yaml，内容含全部列表项 A/B；旧实现仅导出截断历史表。"
+  }
+  ,{
+    "slug": "it/xml-to-yaml",
+    "inputs": {"source": "<secret><token>abc123</token></secret>", "indent": "2"},
+    "clicks": ["var s=__xml_to_yamlSnap();var ok=!Object.prototype.hasOwnProperty.call(s,'source')&&!JSON.stringify(s).includes('abc123');document.getElementById('__tbProbe').textContent='XMLPRIV '+(ok?'OK':'BAD '+JSON.stringify(s));"],
+    "expect": ["XMLPRIV OK"],
+    "ref": "历史隐私：原始 XML 输入可能含敏感配置，不得写入 localStorage 历史；__xml_to_yamlSnap 跳过 source，旧实现会保存完整 XML ⇒ 含 abc123。完整结果走显式导出完整 YAML。"
+  }
+
 ]);
 
 module.exports = { runCase, CASES, inlineScripts, makeEl, collectStrings, extractCases };
