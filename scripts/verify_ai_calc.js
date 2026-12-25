@@ -1397,8 +1397,8 @@ const CASES = [
 ,{ slug:"ai/steps-per-epoch", inputs:{data:"51000",batch:"64",gpus:"4"}, expect:["200"], forbidden:["782"], ref:"N=51000、单卡 batch=64、4 卡 ⇒ 全局批量 256，步数 ⌈51000/256⌉=200，不是只看单卡批次的 782。" }
 ,{ slug:"ai/epoch-time", inputs:{epochs:"2",data:"50000",batch:"64",speed:"200"}, expect:["1564 步","0.14 h"], ref:"总步数=⌈每轮50000/64⌉×2=1564；旧公式 ⌈2×50000/64⌉ 会少算尾批。" }
 ,{ slug:"ai/cross-entropy", inputs:{y:"1",p:"0.5",n:"10"}, expect:["0.6931","6.9315"], ref:"y=1,p=0.5 单样本 ln2≈0.6931，批量 n=10 为 6.9315。" }
-,{ slug:"ai/auc-rank", inputs:{nPos:"2",nNeg:"2",sumRank:"4.5"}, expect:["4.5","0.3750"], ref:"并列秩可为 0.5，导出/表格不得把 4.5 显示成 5；U=4.5−3=1.5，AUC=0.375。" }
-
+,{ slug:"ai/auc-rank", inputs:{nPos:"2",nNeg:"2",sumRank:"4.5"}, expect:["4.5","0.3750"], ref:"并列秩可为 0.5，导出/表格不得把 4.5 显示成 5；U=4.5−3=1.5，AUC=0.375。" },
+{"slug":"ai/ai-4","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var ok1=typeof __aiCopyT==='function'&&__aiCopyT('已复制结果','Result copied')==='Result copied';document.documentElement.lang='zh-CN';if(TBKit)TBKit.util.isEn=function(){return false;};var ok2=typeof __aiCopyT==='function'&&__aiCopyT('已复制结果','Result copied')==='已复制结果';document.getElementById('__tbProbe').textContent='AI227 '+(ok1&&ok2?'OK':'BAD');"],"expect":["AI227 OK"],"ref":"第227批：AI 工具复制结果提示英文/中文分支切换。"}
 ];
 
 // ---------------------------------------------------------------- DOM 宿主回归（AI-N7 / N10 / N15 / N19）
