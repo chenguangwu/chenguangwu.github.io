@@ -24389,6 +24389,12 @@ const CASES = [
     clicks: ["(function(){globalThis.TBKit={util:{isEn:function(){return true;}}};searchQuery='subqueries';renderCommands();var h=String(document.getElementById('cmdList').innerHTML||'');var ok=h.indexOf('Supports subqueries')>=0&&h.indexOf('支持子查询')<0&&h.indexOf('第3页')<0;document.getElementById('__tbProbe').textContent='SQLENTR '+(ok?'OK':'BAD');})()"],
     expect: ["SQLENTR OK"],
     ref: "复核失败：英文态须翻译参数并按英文关键词可搜（subqueries 命中 Supports subqueries），代码注释/示例不再混入中文；旧实现直接输出中文 params 与注释 ⇒ BAD。"
+  },
+  {
+    slug: "it/string-obfuscator",
+    clicks: ["(function(){var orig=Intl.Segmenter;var out='';try{Intl.Segmenter=undefined;document.getElementById('input').value='a'+String.fromCharCode(0x301)+'b';document.getElementById('mode').value='rev';obfuscate();out=document.getElementById('output').value;}catch(e){}finally{Intl.Segmenter=orig;}var kc=__segFallback('1'+String.fromCharCode(0xFE0F)+String.fromCharCode(0x20E3)+'x');var fam=__segFallback(String.fromCharCode(0x1F468,0x200D,0x1F469,0x200D,0x1F467));var ok=out===('b'+'a'+String.fromCharCode(0x301))&&kc.length===2&&kc[0].length===3&&fam.length===1;document.getElementById('__tbProbe').textContent='OBREV2 '+(ok?'OK':'BAD '+JSON.stringify({out:out,kc:kc.length,fam:fam.length}));})()"],
+    expect: ["OBREV2 OK"],
+    ref: "复核失败：Intl.Segmenter 不可用/异常时必须用字符簇回退正确反转，a+组合重音+b 反转为 b+a+重音；回退同时把键帽 1️⃣ 与 ZWJ 家庭表情视为单独字符簇。旧实现回退按码点拆散组合符/键帽 ⇒ BAD。"
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）

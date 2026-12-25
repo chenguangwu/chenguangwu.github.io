@@ -326,11 +326,16 @@ var OB_EN=/(?:^|[?&])lang=en/i.test(location.search);
 // 不支持 Intl.Segmenter 的环境用本地字符簇规则回退，不退化为码点反转。
 function __segFallback(text){
   var chars=Array.from(text), out=[], i=0, len=chars.length;
+  var markRe=null;
+  try{ markRe=new RegExp('\\p{Mark}','u'); }catch(e){ markRe=null; }
   function cp(ch){return ch.codePointAt(0);}
-  function isExtend(c){
-    return (c>=0x0300&&c<=0x036F)||(c>=0x1AB0&&c<=0x1AFF)||(c>=0x1DC0&&c<=0x1DFF)||
-      (c>=0x20D0&&c<=0x20FF)||(c>=0xFE00&&c<=0xFE0F)||(c>=0xFE20&&c<=0xFE2F)||
-      (c>=0x1F3FB&&c<=0x1F3FF)||(c>=0xE0100&&c<=0xE01EF);
+  function isExtend(c, ch){
+    if(markRe){ try{ if(markRe.test(ch)) return true; }catch(e){} }
+    return (c>=0x0300&&c<=0x036F)||(c>=0x0483&&c<=0x0489)||(c>=0x0591&&c<=0x05BD)||
+      (c>=0x0610&&c<=0x061A)||(c>=0x064B&&c<=0x065F)||(c>=0x06D6&&c<=0x06ED)||
+      (c>=0x1AB0&&c<=0x1AFF)||(c>=0x1DC0&&c<=0x1DFF)||(c>=0x20D0&&c<=0x20FF)||
+      (c>=0xFE00&&c<=0xFE0F)||(c>=0xFE20&&c<=0xFE2F)||(c===0x3099||c===0x309A)||
+      (c===0x20E3)||(c>=0x1F3FB&&c<=0x1F3FF)||(c>=0xE0020&&c<=0xE007F)||(c>=0xE0100&&c<=0xE01EF);
   }
   function isRI(c){return c>=0x1F1E6&&c<=0x1F1FF;}
   while(i<len){
@@ -338,7 +343,7 @@ function __segFallback(text){
     if(isRI(cp(cluster))&&i<len&&isRI(cp(chars[i]))) cluster+=chars[i++]; // 国旗为两个区域指示符
     while(i<len){
       var nxt=chars[i], c=cp(nxt);
-      if(isExtend(c)){cluster+=nxt;i++;continue;}
+      if(isExtend(c,nxt)){cluster+=nxt;i++;continue;}
       if(nxt==='\u200D'){cluster+=nxt;i++;if(i<len){cluster+=chars[i++];}continue;} // ZWJ 连接下一个基字符
       break;
     }
