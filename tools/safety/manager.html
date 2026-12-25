@@ -344,21 +344,23 @@ function hasMaster(){return !!localStorage.getItem(MKEY);}
 
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 
+function __mgrEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();}
+function __mgrT(zh,en){return __mgrEn()?en:zh;}
 function strength(pw){
   if(!pw)return {score:0,label:'',color:'var(--border)'};
   var s=0;
   if(pw.length>=8)s++;if(pw.length>=12)s++;
   if(/[a-z]/.test(pw))s++;if(/[A-Z]/.test(pw))s++;
   if(/\d/.test(pw))s++;if(/[^A-Za-z0-9]/.test(pw))s++;
-  if(s<=2)return {score:25,label:'弱',color:'#B91C1C'};
-  if(s<=4)return {score:60,label:'中等',color:'#92400E'};
-  return {score:100,label:'强',color:'#065F46'};
+  if(s<=2)return {score:25,label:'弱',labelEn:'Weak',color:'#B91C1C'};
+  if(s<=4)return {score:60,label:'中等',labelEn:'Medium',color:'#92400E'};
+  return {score:100,label:'强',labelEn:'Strong',color:'#065F46'};
 }
 function updateStrength(pw,barId,lblId){
   var st=strength(pw);
   var bar=document.getElementById(barId),lbl=document.getElementById(lblId);
   if(bar){bar.style.width=st.score+'%';bar.style.background=st.color;}
-  if(lbl){lbl.textContent=st.label?'强度：'+st.label:'';lbl.style.color=st.color;}
+  if(lbl){lbl.textContent=st.label?__mgrT('强度：'+st.label,'Strength: '+(st.labelEn||st.label)):'';lbl.style.color=st.color;}
 }
 
 // 初始化界面
@@ -389,7 +391,7 @@ async function doSetup(){
     await saveVault();
     ToolBox.showToast(i18nText());
     enterMain();
-  }catch(e){masterPw=null;vault=[];try{localStorage.removeItem(MKEY);}catch(_){}ToolBox.showToast('浏览器不支持 Web Crypto 或初始化失败：'+(e&&e.message||e),'error');}
+  }catch(e){masterPw=null;vault=[];try{localStorage.removeItem(MKEY);}catch(_){}ToolBox.showToast(__mgrT('浏览器不支持 Web Crypto 或初始化失败：','Web Crypto is unavailable or initialization failed: ')+(e&&e.message||e),'error');}
 }
 async function doUnlock(){
   var pw=document.getElementById('unlockPw').value;
@@ -398,11 +400,11 @@ async function doUnlock(){
     ToolBox.showToast(i18nText(), 'error');return;
   }
   var data=await readVaultData(pw);
-  if(data===null){ToolBox.showToast('保管库认证失败或已损坏，未覆盖原数据；请从备份恢复。','error');return;}
+  if(data===null){ToolBox.showToast(__mgrT('保管库认证失败或已损坏，未覆盖原数据；请从备份恢复。','Vault authentication failed or the data is corrupted; original data was not overwritten. Restore from a backup.'),'error');return;}
   vault=data; masterPw=pw;
   // 旧 XOR 记录在成功解锁后立即迁移到 AES-GCM；认证失败绝不覆盖原库。
   if(isLegacyRecord(localStorage.getItem(MKEY))||isLegacyRecord(localStorage.getItem(VKEY))){
-    try{localStorage.setItem(MKEY,await aesEncrypt(VERIFY,pw));await saveVault();ToolBox.showToast('旧版保管库已升级为 AES-GCM 加密');}catch(e){}
+    try{localStorage.setItem(MKEY,await aesEncrypt(VERIFY,pw));await saveVault();ToolBox.showToast(__mgrT('旧版保管库已升级为 AES-GCM 加密','Legacy vault upgraded to AES-GCM encryption'));}catch(e){}
   }
   enterMain();
 }
@@ -416,7 +418,7 @@ function enterMain(){
 async function lockVault(){
   await saveChain;
   if(lastSaveError){
-    ToolBox.showToast('保管库尚有保存失败，已取消锁定以免丢失修改：'+(lastSaveError.message||lastSaveError),'error');
+    ToolBox.showToast(__mgrT('保管库尚有保存失败，已取消锁定以免丢失修改：','The vault has unsaved changes; locking was cancelled to avoid data loss: ')+(lastSaveError.message||lastSaveError),'error');
     return;
   }
   masterPw=null;vault=[];vaultEpoch++;
@@ -439,7 +441,7 @@ async function addEntry(){
     await saveVault();
   }catch(e){
     vault=prev; renderList();
-    ToolBox.showToast('保管库保存失败，未清空输入：'+(e&&e.message||e),'error');
+    ToolBox.showToast(__mgrT('保管库保存失败，未清空输入：','Vault save failed; input was not cleared: ')+(e&&e.message||e),'error');
     return;
   }
   document.getElementById('inSite').value='';
@@ -455,13 +457,13 @@ async function delEntry(id){
   vault=vault.filter(function(e){return e.id!==id;});
   renderList();
   try{ await saveVault(); }
-  catch(e){ vault=prev; renderList(); ToolBox.showToast('保管库保存失败，记录未删除：'+(e&&e.message||e),'error'); return; }
+  catch(e){ vault=prev; renderList(); ToolBox.showToast(__mgrT('保管库保存失败，记录未删除：','Vault save failed; the record was not deleted: ')+(e&&e.message||e),'error'); return; }
   ToolBox.showToast(i18nText());
 }
 function copyPass(id){
   var e=vault.find(function(x){return x.id===id;});
   if(!e)return;
-  ToolBox.copyText(e.pass, i18nText('toast.copy_success', '已复制 '+e.site+' 的密码'));
+  ToolBox.copyText(e.pass, __mgrT('已复制 '+e.site+' 的密码','Copied password for '+e.site));
 }
 function togglePass(id){
   var el=document.getElementById('pw_'+id);
@@ -473,7 +475,7 @@ function secureCrypto(){return (typeof crypto!=='undefined'&&crypto&&crypto.getR
 function secureInt(max){var c=secureCrypto();if(!c)throw new Error('NO_CRYPTO');var limit=Math.floor(4294967296/max)*max;var a=new Uint32Array(1);do{c.getRandomValues(a);}while(a[0]>=limit);return a[0]%max;}
 function genPassword(){
   if(!secureCrypto()){
-    document.getElementById('inPass').value='当前浏览器不支持 Web Crypto 安全随机数，无法生成密码';
+    document.getElementById('inPass').value=__mgrT('当前浏览器不支持 Web Crypto 安全随机数，无法生成密码','Web Crypto secure random numbers are unavailable; cannot generate a password');
     ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Current browser does not support secure random numbers; please upgrade your browser":"当前浏览器不支持安全随机数，请升级浏览器"));
     return;
   }
@@ -510,12 +512,12 @@ function renderList(){
 
 function copyUser(el){
   var v=el.getAttribute('data-user')||'';
-  if(v) ToolBox.copyText(v,'已复制账号');
+  if(v) ToolBox.copyText(v,__mgrT('已复制账号','Username copied'));
 }
 async function exportBackup(){
   if(!masterPw)return;
   await saveChain;
-  if(lastSaveError){ ToolBox.showToast('保管库存在未保存成功的修改，暂不导出旧备份：'+(lastSaveError.message||lastSaveError),'error'); return; }
+  if(lastSaveError){ ToolBox.showToast(__mgrT('保管库存在未保存成功的修改，暂不导出旧备份：','The vault has unsaved changes; the old backup was not exported: ')+(lastSaveError.message||lastSaveError),'error'); return; }
   var data={version:2,master:localStorage.getItem(MKEY),vault:localStorage.getItem(VKEY)};
   ToolBox.downloadText('password-vault-backup.json',JSON.stringify(data,null,2),'application/json');
   ToolBox.showToast(i18nText());
@@ -535,7 +537,7 @@ function exportVaultCsv(){
   var lines=[['网站/账户','账号','密码','备注','强度'].map(function(h,i){return en?['Site','Username','Password','Notes','Strength'][i]:h;})];
   vault.forEach(function(e){
     var st=strength(e.pass);
-    lines.push([e.site,e.user,e.pass,e.notes||'',st?st.label:'']);
+    lines.push([e.site,e.user,e.pass,e.notes||'',st?(en?(st.labelEn||st.label):st.label):'']);
   });
   var csv='\ufeff'+lines.map(function(r){return r.map(__mgrCsvCell).join(',');}).join('\r\n');
   ToolBox.downloadText(en?'password-vault.csv':'口令保管库.csv', csv, 'text/csv;charset=utf-8');
@@ -548,29 +550,29 @@ function importBackup(ev){
   reader.onload=async function(){
     try{
       var data=JSON.parse(reader.result);
-      if(!data||typeof data.master!=='string'||typeof data.vault!=='string'||!data.master||!data.vault)throw new Error('格式错误');
+      if(!data||typeof data.master!=='string'||typeof data.vault!=='string'||!data.master||!data.vault)throw new Error(__mgrT('格式错误','Invalid format'));
       /* 解析并验证加密备份结构，避免把损坏记录写入 localStorage */
       var mrec=JSON.parse(data.master), vrec=JSON.parse(data.vault);
-      if(!mrec||mrec.v!==2||!mrec.salt||!mrec.iv||!mrec.ct||!vrec||vrec.v!==2||!vrec.salt||!vrec.iv||!vrec.ct)throw new Error('备份不是有效的 AES-GCM v2 记录');
-      var backupPw=prompt('请输入备份时的主密码以验证备份（不会保存）');
+      if(!mrec||mrec.v!==2||!mrec.salt||!mrec.iv||!mrec.ct||!vrec||vrec.v!==2||!vrec.salt||!vrec.iv||!vrec.ct)throw new Error(__mgrT('备份不是有效的 AES-GCM v2 记录','The backup is not a valid AES-GCM v2 record'));
+      var backupPw=prompt(__mgrT('请输入备份时的主密码以验证备份（不会保存）','Enter the backup master password to verify the backup (it will not be saved)'));
       if(backupPw===null){ ev.target.value=''; return; }
-      if(!backupPw || !(await verifyMaster(data.master,backupPw)))throw new Error('备份主密码验证失败');
+      if(!backupPw || !(await verifyMaster(data.master,backupPw)))throw new Error(__mgrT('备份主密码验证失败','Backup master password verification failed'));
       var backupData;
-      try{ backupData=JSON.parse(await aesDecrypt(data.vault,backupPw)); }catch(e){ throw new Error('备份保管库解密失败'); }
-      if(!Array.isArray(backupData))throw new Error('备份保管库格式错误');
+      try{ backupData=JSON.parse(await aesDecrypt(data.vault,backupPw)); }catch(e){ throw new Error(__mgrT('备份保管库解密失败','Failed to decrypt the backup vault')); }
+      if(!Array.isArray(backupData))throw new Error(__mgrT('备份保管库格式错误','Invalid backup vault format'));
       if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Import will overwrite the current vault after validation. Continue?":"备份已验证，导入将覆盖当前保管库。继续？")))return;
       /* 等旧写入队列排空后再切换 epoch 并一次性写入，防止旧队列回写覆盖导入 */
       await saveChain;
       vaultEpoch++;
       localStorage.setItem(MKEY,data.master);
       localStorage.setItem(VKEY,data.vault);
-      if(localStorage.getItem(MKEY)!==data.master||localStorage.getItem(VKEY)!==data.vault)throw new Error('写入校验失败');
+      if(localStorage.getItem(MKEY)!==data.master||localStorage.getItem(VKEY)!==data.vault)throw new Error(__mgrT('写入校验失败','Write verification failed'));
       lastSaveError=null;
       masterPw=null;vault=[];
-      ToolBox.showToast('备份已导入，请用备份主密码解锁','success');
+      ToolBox.showToast(__mgrT('备份已导入，请用备份主密码解锁','Backup imported; unlock it with the backup master password'),'success');
       initUI();
     }catch(err){
-      ToolBox.showToast('备份导入失败：'+(err&&err.message||err), 'error');
+      ToolBox.showToast(__mgrT('备份导入失败：','Backup import failed: ')+(err&&err.message||err), 'error');
     }
     ev.target.value='';
   };

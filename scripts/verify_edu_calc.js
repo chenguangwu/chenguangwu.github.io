@@ -3647,6 +3647,17 @@ const CASES = [
       "NMEN OK"
     ],
     "ref": "第193批：英文态复制成绩须输出英文分隔与 Best record/digits 及 Score copied 提示，不复制中文模板；中文默认态不执行该 click。"
+  },
+  {
+    "slug": "edu/reminder-1",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};__rmSaveFailed();var ok=__t[0]==='Save failed (storage disabled or full); this change was not applied';document.getElementById('__tbProbe').textContent='RMEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "RMEN OK"
+    ],
+    "ref": "第194批：英文态错题本保存失败 toast 须为英文文案，不向英文用户弹中文；默认中文态不执行该 click。"
   }
 ];
 

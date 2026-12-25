@@ -380,7 +380,9 @@ function save(){
 }
 function __rmSnapshot(){ try{ return JSON.stringify(questions); }catch(e){ return null; } }
 function __rmRestore(snap){ if(!snap) return; try{ questions=JSON.parse(snap); }catch(e){} }
-function __rmSaveFailed(){ ToolBox.showToast('保存失败（存储被禁用或空间不足），本次修改未生效','error'); }
+function __rmEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();}
+function __rmT(zh,en){return __rmEn()?en:zh;}
+function __rmSaveFailed(){ ToolBox.showToast(__rmT('保存失败（存储被禁用或空间不足），本次修改未生效','Save failed (storage disabled or full); this change was not applied'),'error'); }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function rmEsc(s){return ToolBox.escHtml(String(s==null?'':s));}
 function rmSafeId(id){return /^[A-Za-z0-9_-]{1,40}$/.test(String(id==null?'':id))?String(id):uid();}
@@ -472,7 +474,7 @@ function saveQuestion(){
 function findQ(id){for(var i=0;i<questions.length;i++){if(questions[i].id===id)return questions[i];}return null;}
 
 function delQuestion(id){
-  if(!confirm('确定删除这道错题？'))return;
+  if(!confirm(__rmT('确定删除这道错题？','Delete this wrong-question record?')))return;
   var __before=__rmSnapshot();
   for(var i=0;i<questions.length;i++){if(questions[i].id===id){questions.splice(i,1);break;}}
   if(!save()){ __rmRestore(__before); __rmSaveFailed(); return; }
@@ -537,7 +539,7 @@ function markReview(mastered){
   if(!save()){ q.stage=__wasStage; q.reviewCount=__wasCount; q.lastReview=__wasLast; __rmSaveFailed(); return; }
   if(mastered){
     if(q.stage>=4) ToolBox.showToast(i18nText('toast.msg249'));
-    else ToolBox.showToast('已掌握，下次复习：'+getNextReviewDate(q));
+    else ToolBox.showToast(__rmT('已掌握，下次复习：','Mastered; next review: ')+getNextReviewDate(q));
   }else{
     ToolBox.showToast(i18nText('toast.msg331'));
   }
@@ -760,13 +762,13 @@ function exportData(){
 function importData(input){
   var file=input.files&&input.files[0];
   if(!file){return;}
-  if(file.size>5*1024*1024){ToolBox.showToast('导入文件过大（上限 5 MB），请检查备份文件','error');input.value='';return;}
+  if(file.size>5*1024*1024){ToolBox.showToast(__rmT('导入文件过大（上限 5 MB），请检查备份文件','Import file too large (5 MB limit); check the backup file'),'error');input.value='';return;}
   var reader=new FileReader();
   reader.onload=function(){
     var parsed;
-    try{ parsed=JSON.parse(String(reader.result||'')); }catch(e){ToolBox.showToast('导入失败：文件不是有效的 JSON','error');input.value='';return;}
+    try{ parsed=JSON.parse(String(reader.result||'')); }catch(e){ToolBox.showToast(__rmT('导入失败：文件不是有效的 JSON','Import failed: the file is not valid JSON'),'error');input.value='';return;}
     var list=Array.isArray(parsed)?parsed:(parsed&&Array.isArray(parsed.questions)?parsed.questions:null);
-    if(!list){ToolBox.showToast('导入失败：未找到错题数组（应为导出文件或包含 questions 数组）','error');input.value='';return;}
+    if(!list){ToolBox.showToast(__rmT('导入失败：未找到错题数组（应为导出文件或包含 questions 数组）','Import failed: no question array found (expected an exported file or a questions array)'),'error');input.value='';return;}
     var valid=[],bad=0;
     list.forEach(function(raw){
       if(!raw||typeof raw!=='object'||typeof raw.text!=='string'||!raw.text.trim()){bad++;return;}
@@ -783,8 +785,8 @@ function importData(input){
       };
       valid.push(q);
     });
-    if(!valid.length){ToolBox.showToast('导入失败：文件中没有可用的错题记录'+(bad?'（'+bad+' 条字段不完整）':''),'error');input.value='';return;}
-    var overwrite=confirm('将导入 '+valid.length+' 条错题'+(bad?'（跳过 '+bad+' 条无效记录）':'')+'。\n\n点击「确定」覆盖当前全部数据；点击「取消」与当前数据合并（同一 ID 以导入数据为准）。');
+    if(!valid.length){ToolBox.showToast(__rmT('导入失败：文件中没有可用的错题记录'+(bad?'（'+bad+' 条字段不完整）':''),'Import failed: no usable question records in the file'+(bad?' ('+bad+' records have incomplete fields)':'')),'error');input.value='';return;}
+    var overwrite=confirm(__rmT('将导入 '+valid.length+' 条错题'+(bad?'（跳过 '+bad+' 条无效记录）':'')+'。\n\n点击「确定」覆盖当前全部数据；点击「取消」与当前数据合并（同一 ID 以导入数据为准）。','Import '+valid.length+' question(s)'+(bad?' (skip '+bad+' invalid record(s))':'')+'.\n\nClick OK to overwrite all current data; click Cancel to merge with current data (imported data wins for the same ID).'));
     var __before=__rmSnapshot();
     if(overwrite){
       questions=valid;
@@ -795,16 +797,16 @@ function importData(input){
     }
     if(!save()){ __rmRestore(__before); __rmSaveFailed(); input.value='';return; }
     currentFilter='all';currentSubjFilter='all';currentErrTypeFilter='all';
-    render();ToolBox.showToast('已导入 '+valid.length+' 条错题'+(overwrite?'（覆盖）':'（合并）'),'success');
+    render();ToolBox.showToast(__rmT('已导入 '+valid.length+' 条错题'+(overwrite?'（覆盖）':'（合并）'),'Imported '+valid.length+' question(s)'+(overwrite?' (overwrite)':' (merge)')),'success');
     input.value='';
   };
-  reader.onerror=function(){ToolBox.showToast('读取文件失败，请重试或重新导出备份','error');input.value='';};
+  reader.onerror=function(){ToolBox.showToast(__rmT('读取文件失败，请重试或重新导出备份','Failed to read the file; retry or export the backup again'),'error');input.value='';};
   reader.readAsText(file,'utf-8');
 }
 
 function clearAll(){
   if(!questions.length)return;
-  if(!confirm('确定清空全部错题？此操作不可恢复。'))return;
+  if(!confirm(__rmT('确定清空全部错题？此操作不可恢复。','Clear all wrong-question records? This cannot be undone.')))return;
   var __before=__rmSnapshot();
   questions=[];
   if(!save()){ __rmRestore(__before); __rmSaveFailed(); return; }

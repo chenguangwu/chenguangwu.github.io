@@ -5169,6 +5169,17 @@ const CASES = [
       "PALEN OK"
     ],
     "ref": "第193批：英文态点击色块复制，toast 提示须为 Copied #ff8800；默认态不执行该 click，无 PALEN 串。"
+  },
+  {
+    "slug": "design/image-format-converter",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};var blocked=window.__svgFileBlocked({name:'x.svg',type:'image/svg+xml'});var ok=blocked===true&&__t[0]==='Only raster images (PNG/JPG/WebP) are supported; SVG is not supported.';document.getElementById('__tbProbe').textContent='IFCEN '+(ok?'OK':'BAD '+JSON.stringify({blocked:blocked,msg:__t[0]}));"
+    ],
+    "expect": [
+      "IFCEN OK"
+    ],
+    "ref": "第194批：英文态拦截 SVG 上传 toast 须为英文且仍返回阻止；默认态不执行该 click。"
   }
 ];
 
@@ -5233,7 +5244,8 @@ function paletteSourceChecks() {
     const srcName = name.replace(/^Material /, "");
     if (mc[srcName] && JSON.stringify(vals) !== JSON.stringify(mc[srcName])) issues.push("color-palette " + name + " 与 Material 源不一致");
   }
-  return [{ name: "PRESET986 " + (issues.length ? "BAD " + issues.slice(0, 8).join("；") : "OK"), ok: !issues.length }];
+  return [{ name: "PRESET986 " + (issues.length ? "BAD " + issues.slice(0, 8).join("；") : "OK"), ok: !issues.length }
+];
 }
 
 // ---------------------------------------------------------------- main

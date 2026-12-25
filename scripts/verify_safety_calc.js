@@ -265,7 +265,19 @@ const CASES = [
   "ref": "保存队列固定快照与主密码、错误向上传播并回滚输入；锁定/导出等待队列；导入先验证备份密码与记录再排空旧队列原子切换。"
 },
 
-{ slug:"safety/assessor-drill", inputs:{people:"180",floors:"6",tStart:"09:00:00",tEnd:"09:04:30"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='DRILLCOPY '+((got.indexOf('Emergency drill record')>=0&&got.indexOf('Evacuation duration: 4 min 30 s')>=0&&got.indexOf('Evacuation flow: 40.0 people/min')>=0&&got.indexOf('does not judge pass/fail')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,220));"], expect:["DRILLCOPY OK"], ref:"英文态复制应急演练记录须输出英文标题/人数楼层/时长/流量/参考对比/免责声明，且时长用英文单位而非中文时分秒；数值同既有 40.0 人/分钟用例。" },];
+{ slug:"safety/assessor-drill", inputs:{people:"180",floors:"6",tStart:"09:00:00",tEnd:"09:04:30"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='DRILLCOPY '+((got.indexOf('Emergency drill record')>=0&&got.indexOf('Evacuation duration: 4 min 30 s')>=0&&got.indexOf('Evacuation flow: 40.0 people/min')>=0&&got.indexOf('does not judge pass/fail')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,220));"], expect:["DRILLCOPY OK"], ref:"英文态复制应急演练记录须输出英文标题/人数楼层/时长/流量/参考对比/免责声明，且时长用英文单位而非中文时分秒；数值同既有 40.0 人/分钟用例。" },
+  {
+    "slug": "safety/manager",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __c=[];ToolBox.copyText=function(t,m){__c.push(m);};var btn=document.createElement('button');btn.setAttribute('data-user','alice');copyUser(btn);var lbl=document.getElementById('addStrLbl');updateStrength('abc','addStr','addStrLbl');var ok=__c[0]==='Username copied'&&lbl&&lbl.textContent==='Strength: Weak';document.getElementById('__tbProbe').textContent='MGREN '+(ok?'OK':'BAD '+JSON.stringify({msg:__c[0],lbl:lbl&&lbl.textContent}));"
+    ],
+    "expect": [
+      "MGREN OK"
+    ],
+    "ref": "第194批：英文态口令保管库复制账号提示须为 Username copied，动态强度标签须为 Strength: Weak；默认中文态不执行该 click。"
+  }
+];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
