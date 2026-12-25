@@ -43,3 +43,14 @@
 原因：原卡残留问题仍属未闭环项，本轮核对当前源码后未能机械确认可安全落地（或需真机/专业规范核验）。
 原卡末尾残留摘要：**结论（二次复核 2026-12-03）**：本卡 it 子项经核现源码，剩余条目属专业阈值/算法递推口径、隐私快照重构、英文运行时残留、异步时序、词法/标准规范、文案与资料来源，不在可安全机械落地的范围；既有空态/失效守卫已确认，未改源码，原「待专业裁断」文本保留备查。
 本轮仅跑基线：`node scripts/verify_it_calc.js it/shell-script-formatter` 通过（既有用例全绿，不代表残留项已修）。
+
+## 主Agent复核修正（2026-12-25，第108批）
+
+本批逐条核对并修复 6 项：
+1. 行尾转义空白：新增 `shellRtrim()`（保留奇数反斜杠转义的尾随空格，仍去掉普通尾随空白），美化/压缩均改用它；补充 `SHTRAIL` 探针验证 `foo\ ` 保留。
+2. here-document：`shellHeredoc` 改为 `shellHeredocs(line)` 返回数组，支持单行多个定界符、`<<-` 仅剥前导 Tab 匹配、引号/反引号/注释内 `<<` 与 `<<<` 不触发；`formatShell`/`minifyShell` 按顺序逐一匹配并原样保留正文与结束行；补充 `SHMULTI`/`SHTAB` 探针。
+3. 结构检查：`doValidate` 改为有限基础结构检查，跟踪 here-document 与引号，校验 if/for/while/until/case 与 fi/done/esac 配对、括号平衡，跳过合法 case 分支右括号；文案明确不替代 shellcheck，不再显示「校验通过」；补充 `SHCASE`/`SHMISMATCH`/`SHHDUNCLOSED` 探针。
+4. 历史/导出：美化/压缩/校验统一记录摘要，不存输入或输出原文（输入仅存长度）；新增「导出当前结果」下载当前格式化/压缩脚本，原按钮更名「导出历史 CSV」并在界面/隐私文案区分；补充 `SHHIST` 探针。
+5. 输入失效：增加 `__shellHasResult`/`shellStateKey()` 与 input/change 监听，编辑输入或切换缩进后清空旧结果并提示重生成，`copyOutput()` 无当前结果时拒绝复制旧代码；补充 `SHSTALE`/`SHMETA` 探针。
+6. 文案：页面/元描述/深度解析/英文 map 将「对齐注释」改为「按嵌套层级缩进注释」；`set -e` 表格说明条件/管道等豁免例外，不再声称所有非零即中止。
+验证：`node --check scripts/verify_it_calc.js`、`node scripts/check_inline_js_syntax.js` 通过；`node scripts/verify_it_calc.js it/shell-script-formatter` 18/18 通过（新增 9 条探针）；`python _build.py` 成功并复核关键函数/文案存活；`node scripts/_en_i18n_probe.mjs --check it/shell-script-formatter` 0 残留。未覆盖：真实 Bash 全量解释器语法比对（页面明示有限静态检查，不替代 shellcheck）、未跑全量门禁、未推送。
