@@ -679,7 +679,37 @@ async function main() {
     clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/sports/xuerusuanyuzhiceding.html','utf8');var ok=src.indexOf('h.raw==null')>=0&&src.indexOf('缺少原始测点，无法恢复输入或重算')>=0;document.getElementById('__tbProbe').textContent='XRUHIST '+(ok?'OK':'BAD');"],
     expect: ["XRUHIST OK"],
     ref: "第345批：旧摘要记录缺少 raw 时只显示不可恢复说明，不得沿用当前输入重算。"
-  }
+  },
+{
+  "slug": "sports/speed-5",
+  "inputs": {
+    "v0": "5",
+    "v1": "5",
+    "t": "3",
+    "m": "70"
+  },
+  "expect": [
+    "匀速过程",
+    "加速度为零，速度保持不变（匀速），合力为零。"
+  ],
+  "ref": "复核失败：v0=v1 时加速度为 0，必须标为匀速过程且提示合力为零；旧实现对 a>=0 一律加速，修复后精确 a===0 才判匀速。"
+},
+{
+  "slug": "sports/speed-5",
+  "inputs": {
+    "v0": "5",
+    "v1": "5.000000001",
+    "t": "2",
+    "m": "70"
+  },
+  "clicks": [
+    "var h=String(document.getElementById('res').innerHTML);var ok=h.indexOf('加速过程')>=0&&h.indexOf('5.000e-10')>=0&&h.indexOf('3.500e-8')>=0&&h.indexOf('加速度为零')<0&&h.indexOf('匀速过程')<0;document.getElementById('__tbProbe').textContent='SP5TOL '+(ok?'OK':'BAD '+h.slice(0,160));"
+  ],
+  "expect": [
+    "SP5TOL OK"
+  ],
+  "ref": "复核失败：非零极小加速度 5e-10 不得因 1e-9 容差被标成匀速/零加速度与零合力；现判据改精确符号，微小值用科学计数显示并通过探针断言不是零加速度。"
+}
 ];
   const __allCases = CASES.concat(__legacyCases);
   const cases = only.length ? __allCases.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases;
