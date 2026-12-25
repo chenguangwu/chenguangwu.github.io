@@ -18882,6 +18882,40 @@ const CASES = [
   },
   {
     slug: "it/nanoid-generator",
+    inputs: { length: "0", count: "5" },
+    clicks: ["gen()"],
+    expect: ["长度需在 1–100 之间，当前为 0。"],
+    ref: "复核失败：长度/数量被静默取默认或夹取。现严格校验整数与范围，0/小数/越界直接报错，不生成也不沿用旧结果。",
+  },
+  {
+    slug: "it/nanoid-generator",
+    inputs: { length: "1", count: "1" },
+    clicks: ["gen()"],
+    expect: ["理论熵低于 60 bits", "不要作为认证令牌"],
+    ref: "复核失败：长度 1 等低熵配置仍被泛称安全令牌。现在结果区展示字符集大小/长度/理论熵，并在熵低于 60 bits 时明确警告不可作认证令牌。",
+  },
+  {
+    slug: "it/nanoid-generator",
+    inputs: { length: "8", count: "1" },
+    clicks: ["getAlphabet=function(){return Array.from('ABC+/');};gen();document.getElementById('__tbProbe').textContent='NDURL '+(document.getElementById('results').innerHTML.indexOf('非 URL 未保留字符')>=0?'OK':'BAD');"],
+    expect: ["NDURL OK"],
+    ref: "复核失败：Base64 含 + /、自定义可含 Unicode，却称 URL 友好。现在字母表含非 [A-Za-z0-9_-] 字符时提示百分号编码；探针注入含 + / 的字母表验证警告出现。",
+  },
+  {
+    slug: "it/nanoid-generator",
+    clicks: ["var clr=0,rec=0;TBKit={util:{isEn:function(){return false;},diffBox:function(){}},history:{clear:function(){clr++;},record:function(){rec++;},list:function(){return[];},last:function(){return null;},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};__nanoid_generatorBoot();var snap=__nanoid_generatorSnap();document.getElementById('__tbProbe').textContent='NDHIST '+(clr===1&&rec===0&&snap.__alphabet==='url'?'OK':'BAD '+clr+'/'+rec+'/'+snap.__alphabet);"],
+    expect: ["NDHIST OK"],
+    ref: "复核失败：结果与字母表默认写本地历史，旧历史缺字母表回填失败。现在启动清理旧历史且不再写入，快照保留 __alphabet 兼容旧记录；探针验证 clear、不 record 与字母表记录。",
+  },
+  {
+    slug: "it/nanoid-generator",
+    inputs: { length: "6", count: "2" },
+    clicks: ["gen();var cap='',name='';ToolBox.downloadText=function(n,c){name=n;cap=c;};ToolBox.showToast=function(){};__nanoid_generatorExport();var lines=String(cap).split(String.fromCharCode(13)).join('').split(String.fromCharCode(10));var p1=lines.length>1?lines[1].split(','):[];var p2=lines.length>2?lines[2].split(','):[];var ok=(name==='nanoid-generator.csv'&&lines.length===3&&lines[0].indexOf('序号')>=0&&p1[0]==='1'&&p1[1]&&p1[1].length===6&&p2[0]==='2'&&p2[1]&&p2[1].length===6);document.getElementById('__tbProbe').textContent='NDEXP '+(ok?'OK':'BAD '+name+'|'+lines.join('~'));"],
+    expect: ["NDEXP OK"],
+    ref: "复核失败：导出仅为最近 10 条历史且 1 秒节流可能漏。现在只导出当前页面生成的全部 ID 为 CSV，快速多次生成也以当前结果为准；探针核对文件名、表头与两行 6 位结果。",
+  },
+  {
+    slug: "it/nanoid-generator",
     inputs: { length: "12", count: "4" },
     clicks: [
       'gen();(function(){var h=document.getElementById("results").innerHTML;var m=h.match(/<code>[^<]+<\\/code>/g)||[];var c=m.map(function(s){return s.slice(6,-7);});var ok=c.length===4&&c.every(function(x){return x.length===12&&/^[A-Za-z0-9_-]+$/.test(x);});document.getElementById("results").innerHTML=ok?"NANOID-FMT-OK-4x12":"NANOID-FMT-FAIL:"+c.length;})()'
