@@ -416,7 +416,8 @@ const CASES = [
     "BEAT-R 1/1/true"
   ],
   "ref": "运行中重复开始拦截回归：start() 二次调用必须被 running 守卫拦下，session 保持 1、blocked 计数=1、开始按钮禁用；旧实现 start 不查 running、不清旧 setTimeout，旧会话回调会提前结束新一轮（4 秒即「样本不足/完成」）。探针在受控环境屏蔽结束计时器，断言落在页面真实守卫计数与会话状态，默认态无 BEAT-R 前缀。"
-}
+},
+{"slug":"cognition/corsi-block-test","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var ok1=typeof __msg235T==='function'&&__msg235T('本试次正确 ✓','Correct this trial ✓')==='Correct this trial ✓';document.documentElement.lang='zh-CN';if(TBKit)TBKit.util.isEn=function(){return false;};var ok2=typeof __msg235T==='function'&&__msg235T('本试次正确 ✓','Correct this trial ✓')==='本试次正确 ✓';document.getElementById('__tbProbe').textContent='COG235 '+(ok1&&ok2?'OK':'BAD');"],"expect":["COG235 OK"],"ref":"第235批：认知测试正确/错误提示英文/中文分支切换。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
