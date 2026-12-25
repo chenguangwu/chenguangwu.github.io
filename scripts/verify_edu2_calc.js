@@ -277,7 +277,8 @@ const CASES = [
     "PTSTAT OK"
   ],
   "ref": "第533批：实时/提交/快照统一按已输入字符扣除错误字母计速度与正确率，未完成音节不再显示 100%/0%，并移除未实现的净速度/击键间隔承诺。"
-}
+},
+{"slug":"edu2/wrong-book","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};data=[{id:1,subject:'Math',question:'1+1',answer:'2',reason:'x',status:'new',reviewDate:'2026-01-01'}];clearAllData();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Clear all 1 wrong item(s)? This action cannot be undone!';document.getElementById('__tbProbe').textContent='WBC '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["WBC OK"],"ref":"第216批：英文态错题本清空全部确认英文；__wbT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
