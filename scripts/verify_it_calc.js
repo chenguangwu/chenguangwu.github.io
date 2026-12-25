@@ -26609,6 +26609,130 @@ Array.prototype.push.apply(CASES, [
     "CIEXP OK"
   ],
   "ref": "复核失败：导出必须区分当前完整报告与历史摘要；当前报告 CSV 需含当前输入、区间结果与计算明细并写入 confidence-interval-report.csv，历史导出另用 confidence-interval-history.csv。"
+},
+{
+  "slug": "it/curl-parser",
+  "inputs": {
+    "cmd": "curl https://example.com -H \"X: a\\\" b\""
+  },
+  "clicks": [
+    "var ok=!!lastRequest&&lastRequest.headers.length===1&&lastRequest.headers[0]==='X: a\" b'&&lastRequest.url==='https://example.com';document.getElementById('__tbProbe').textContent='CURLQ '+(ok?'OK':'BAD '+JSON.stringify(lastRequest));"
+  ],
+  "expect": [
+    "CURLQ OK"
+  ],
+  "ref": "复核失败卡2：双引号内转义引号 \\\" 不得截断分词；状态机分词后 -H \"X: a\\\" b\" 的完整值应为 X: a\" b。"
+},
+{
+  "slug": "it/curl-parser",
+  "inputs": {
+    "cmd": "curl -H 'X-Path: C:\\tmp\\a' https://x.com/"
+  },
+  "clicks": [
+    "var ok=!!lastRequest&&lastRequest.headers[0]==='X-Path: C:\\\\tmp\\\\a';document.getElementById('__tbProbe').textContent='CURLSQ '+(ok?'OK':'BAD '+JSON.stringify(lastRequest&&lastRequest.headers));"
+  ],
+  "expect": [
+    "CURLSQ OK"
+  ],
+  "ref": "复核失败卡2：单引号内反斜杠是字面量，不得被当作转义符吞掉；C:\\\\tmp\\\\a 原样保留。"
+},
+{
+  "slug": "it/curl-parser",
+  "inputs": {
+    "cmd": "curl -H \"X: a https://x.com/"
+  },
+  "expect": [
+    "存在未闭合的引号"
+  ],
+  "ref": "复核失败卡2：未闭合引号必须明确提示，不得静默吞掉剩余内容。"
+},
+{
+  "slug": "it/curl-parser",
+  "inputs": {
+    "cmd": "curl -k 'https://example.com'"
+  },
+  "clicks": [
+    "var ok=!!lastRequest&&lastRequest.url==='https://example.com';document.getElementById('__tbProbe').textContent='CURLK '+(ok?'OK':'BAD url='+(lastRequest&&lastRequest.url));"
+  ],
+  "expect": [
+    "CURLK OK"
+  ],
+  "ref": "复核失败卡3：未知无参选项 -k 后带引号的 URL 分词后已去引号，looksLikeUrl 应识别为 URL，不得被当成 -k 的值吞掉。"
+},
+{
+  "slug": "it/curl-parser",
+  "inputs": {
+    "cmd": "curl -d @payload.json https://x.com/api"
+  },
+  "clicks": [
+    "var h=String(document.getElementById('out').innerHTML);var ok=!!lastRequest&&lastRequest.method==='POST'&&lastRequest.body===''&&lastRequest.dataFiles&&lastRequest.dataFiles[0]==='payload.json'&&h.indexOf('需要读取本地文件')>=0&&h.indexOf('未写入请求体')>=0;document.getElementById('__tbProbe').textContent='CURLFILE '+(ok?'OK':'BAD '+h.replace(/<[^>]+>/g,' ').slice(0,160));"
+  ],
+  "expect": [
+    "CURLFILE OK"
+  ],
+  "ref": "复核失败卡3：-d @payload.json 的 @file 语义是读取本地文件而非字面量；静态页面应提示无法读取、不把 @payload.json 当请求体，仍按 curl 语义判 POST。"
+},
+{
+  "slug": "it/curl-parser",
+  "inputs": {
+    "cmd": "curl -F 'name=alice' -F 'file=@a.txt' -u alice:secret -b 'session=abc; theme=dark' https://x.com/up"
+  },
+  "clicks": [
+    "genFetch();genPython();var f=String(document.getElementById('codeFetch').textContent);var y=String(document.getElementById('codePython').textContent);var ok=f.indexOf('const form = new FormData();')>=0&&f.indexOf('form.append(\"name\", \"alice\")')>=0&&f.indexOf('// TODO: file uploads file \"a.txt\"')>=0&&f.indexOf('headers.append(\"Authorization\", \"Basic \" + btoa(\"alice:***\"))')>=0&&f.indexOf('headers.append(\"Cookie\", \"session=***; theme=***\")')>=0&&y.indexOf('auth = (\"alice\", \"***\")')>=0&&y.indexOf('cookies = {')>=0&&y.indexOf('\"session\": \"***\"')>=0&&y.indexOf('\"name\": \"alice\"')>=0&&y.indexOf('files = {')>=0&&y.indexOf('open(\"a.txt\", \"rb\")')>=0&&f.indexOf('secret')<0&&y.indexOf('secret')<0&&y.indexOf('abc')<0&&f.indexOf('abc')<0;document.getElementById('__tbProbe').textContent='CURLGEN '+(ok?'OK':'BAD f='+f.slice(0,180)+' | y='+y.slice(0,180));"
+  ],
+  "expect": [
+    "CURLGEN OK"
+  ],
+  "ref": "复核失败卡3：-F/-u/-b 生成代码不得静默丢失；fetch 用 FormData+Headers.append 占位认证/Cookie，Python 生成 data/files/auth/cookies，文件字段保留 TODO/open 占位且所有密钥仅出现 ***。"
+},
+{
+  "slug": "it/curl-parser",
+  "inputs": {
+    "cmd": "curl -H 'X-A: 1' -H 'X-A: 2' https://x.com/"
+  },
+  "clicks": [
+    "genFetch();genPython();var f=String(document.getElementById('codeFetch').textContent);var y=String(document.getElementById('codePython').textContent);var cnt=(f.match(/headers\\.append\\(\"X-A\"/g)||[]).length;var ok=cnt===2&&y.indexOf('重复请求头 x-a 出现多次')>=0;document.getElementById('__tbProbe').textContent='CURLDUP '+(ok?'OK':'BAD cnt='+cnt);"
+  ],
+  "expect": [
+    "CURLDUP OK"
+  ],
+  "ref": "复核失败卡3：重复同名请求头 fetch 用 Headers.append 保留两条值；Python requests 字典只能保留最后一条，必须在生成代码中明确提示限制。"
+},
+{
+  "slug": "it/curl-parser",
+  "inputs": {
+    "cmd": "curl https://old.test/api"
+  },
+  "clicks": [
+    "document.getElementById('cmd').value='curl -X POST https://new.test/latest';genFetch();var f=String(document.getElementById('codeFetch').textContent);var y=String(document.getElementById('codePython').textContent);var ok=f.indexOf('https://new.test/latest')>=0&&f.indexOf('old.test')<0&&y.indexOf('https://new.test/latest')>=0&&f.indexOf('method: \"POST\"')>=0;document.getElementById('cmd').value='curl https://changed.test/';var ce=document.getElementById('cmd');if(ce.fire) ce.fire('input');else ce.dispatchEvent(new Event('input'));var cleared=String(document.getElementById('codeFetch').textContent)===''&&String(document.getElementById('codePython').textContent)===''&&String(document.getElementById('out').innerHTML).indexOf('命令已修改')>=0;document.getElementById('__tbProbe').textContent='CURLSTALE '+(ok&&cleared?'OK':'BAD '+JSON.stringify({f:f.slice(0,80),cleared:cleared}));"
+  ],
+  "expect": [
+    "CURLSTALE OK"
+  ],
+  "ref": "复核失败卡3：修改命令后代码生成必须按当前输入重新解析（不得沿用 lastRequest 旧请求）；输入变化事件须清除旧结果与旧代码，复制按钮不再复制旧代码。"
+},
+{
+  "slug": "it/curl-parser",
+  "inputs": {
+    "cmd": "curl -u alice:secret -H 'Authorization: Bearer tok123' -H 'X-Api-Key: keytopsecret' -b 'session=sid123; theme=dark' -d '{\"password\":\"pw999\"}' 'https://api.test/x?token=qsecret&a=1'"
+  },
+  "clicks": [
+    "var recs=[];globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(){}},chart:{line:function(){}},history:{list:function(){return recs;},last:function(){return recs[0]&&recs[0].d;},record:function(d){recs.unshift({t:Date.now(),d:d});},mount:function(){},clear:function(){recs=[];}}};var oq=document.querySelectorAll;document.querySelectorAll=function(sel){if(String(sel).indexOf('textarea')>=0) return [document.getElementById('cmd')];return oq?oq.call(document,sel):[];};__curl_parser_last=0;__curl_parser_skip=false;parse();var all=JSON.stringify(recs);var r=recs[0]&&recs[0].d;var ok=recs.length>0&&all.indexOf('secret')<0&&all.indexOf('tok123')<0&&all.indexOf('keytopsecret')<0&&all.indexOf('sid123')<0&&all.indexOf('pw999')<0&&all.indexOf('qsecret')<0&&r&&r.cmd.indexOf('alice:***')>=0&&r.cmd.indexOf('Authorization: ***')>=0&&r.cmd.indexOf('X-Api-Key: ***')>=0&&r.cmd.indexOf('token=***')>=0&&all.indexOf('body=[redacted]')>=0;document.getElementById('__tbProbe').textContent='CURLHIST '+(ok?'OK':JSON.stringify(r).slice(0,300));"
+  ],
+  "expect": [
+    "CURLHIST OK"
+  ],
+  "ref": "复核失败卡3：历史与 CSV 不得持久化原始敏感命令；快照只记录脱敏命令（-u 密码、Authorization/X-Api-Key 头、Cookie、请求体、URL 查询参数全脱敏），结果摘要仅记录 body=[redacted] 等元信息。"
+},
+{
+  "slug": "it/curl-parser",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/curl-parser.html','utf8');var ov=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/_en_override.json','utf8');var it=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/it.json','utf8');var ok=h.indexOf('function tokenizeShell')>=0&&h.indexOf('__curl_parserPurgeLegacy')>=0&&h.indexOf('tbk_curl_parser_safe_v2')>=0&&h.indexOf('__curl_parserMaskUrl')>=0&&h.indexOf('build a curl command from request details')<0&&ov.indexOf('build a curl command from request details')<0&&it.indexOf('build a curl command from request details')<0&&h.indexOf('from request details')<0;document.getElementById('__tbProbe').textContent='CURLMETA '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "CURLMETA OK"
+  ],
+  "ref": "复核失败卡3：英文描述不得再声称可从请求详情反向构建 curl；页面与 i18n 英文简介统一为解析命令；旧版明文历史须由 __curl_parserPurgeLegacy 一次性清理。"
 }
 ]);
 

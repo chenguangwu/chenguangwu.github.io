@@ -114,3 +114,16 @@
 原因：原卡残留问题仍属未闭环项，本轮核对当前源码后未能机械确认可安全落地（或需真机/专业规范核验）。
 原卡末尾残留摘要：**结论（二次复核 2026-12-03，p11 收尾批）**：本卡 it 子项经核现源码，剩余条目属算法递推/下溢与大数精度、抽样与性能、隐私快照重构与回填重算、Worker/异步时序、转义方言与字符簇处理、文案/资料来源与标准规范、导出为历史摘要，或需真机/浏览器核验；不在可安全机械落地范围，既有守卫已确认，未改源码，原「待专业裁断」文本保留备查。
 本轮仅跑基线：`node scripts/verify_it_calc.js it/curl-parser` 通过（既有用例全绿，不代表残留项已修）。
+
+## 主Agent复核修正（2026-12-25，第105批）
+
+- **卡1（Infinity/NaN 数值误报）**：复核确认现有源码已移除数值关键字扫描并保留 HTML 转义，既有 verify 用例覆盖 URL/头/体含 `Infinity`/`NaN`，本轮未回归。
+- **卡2（引号分词）**：`tools/it/curl-parser.html` 新增 `tokenizeShell(raw)` 状态机：单引号内反斜杠与换行按字面量保留；双引号处理 `\"`、`\\`、`\$`、反引号与续行；引号外反斜杠转义下一字符；未闭合引号返回 `unterminated` 并在提示区明确警告，不再依赖 `trimQuote` 对已截断片段兜底。
+- **卡3（历史脱敏/代码生成/陈旧请求/语义边界/英文描述）**：
+  - 新增 `__curl_parserMaskUrl`、`__curl_parserRedactCommand`、`__curl_parserSnap` 脱敏快照、`__curl_parserSafeResult` 安全摘要与 `__curl_parserPurgeLegacy`（`tbk_curl_parser_safe_v2` 标记一次性清理旧版历史）；历史与 CSV 不再保存原始命令、原始 body 或完整结构化请求（`-u` 密码、Authorization/X-API-Key 等敏感头、Cookie、请求体、URL 查询值均替换为 `***`）。
+  - 重写 `buildFetchCode`/`pyCode`：`-F` 文本字段与文件字段（fetch `FormData` 占位 / Python `files` + `open(...)` 或 `<` 读文件占位）、`-u` 认证占位、`-b` Cookie 占位不再静默丢失；重复同名请求头 fetch 用 `Headers.append` 保留全部并在 Python 代码提示字典只能保留最后一项；`-d @file`/`-F` 文件字段明确警告静态页不读取本地文件、不写入请求体字面量。
+  - `parse()` 开头清空旧代码并隐藏代码框；命令输入监听在值变化时清空 `lastRequest`/旧结果/旧代码并提示「命令已修改，请点击「解析」刷新结果。」；`genFetch`/`genPython` 通过 `ensureParsed()` 按当前 `#cmd` 自动重新解析。
+  - 同步英文描述：`tools/it/curl-parser.html` 的 `desc-en` 与首段英文 fallback、`i18n/tools/_en_override.json`、`i18n/tools/it.json` 全部改为仅解析语义（删除“from request details”反向构建描述）。
+  - 同步深度解析 FAQ 边界说明；`i18n/tools/en/it/curl-parser.json` 同步拆分的 `Python` 术语链接文本节点英文 map。
+- **验证**：`node scripts/verify_it_calc.js it/curl-parser` 30/30（新增 10 条探针覆盖转义引号/单引号反斜杠/未闭合引号/未知选项带引号 URL/`-d @file`/`-F -u -b` 代码生成/重复头/修改命令后清空与重解析/历史脱敏/英文描述与旧历史清理）；`check_inline_js_syntax.js` 通过；`python _build.py` 成功且关键串存活；`node scripts/_en_i18n_probe.mjs --check it/curl-parser` 0 残留。
+- **未覆盖范围**：未在真实浏览器/真实 shell 执行 curl 对拍；未覆盖所有 curl 方言与全部选项（未支持选项仍按警告列出）；静态页面本就无法读取本地文件与执行命令，相关行为以警告/占位注释明示。

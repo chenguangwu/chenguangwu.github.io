@@ -51,7 +51,7 @@
 <meta name="twitter:card" content="summary">
 
 <meta name="title-en" content="curl Command Parser">
-<meta name="desc-en" content="Parse a curl command into its method, headers, body and options, or build a curl command from request details">
+<meta name="desc-en" content="Parse a curl command into its method, URL, headers, body and options">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/it/curl-parser.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/it/curl-parser.html">
@@ -112,7 +112,7 @@
       "name": "解析结果和生成代码有哪些使用边界，认证信息会被上传吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "解析只做静态文本拆分，不执行命令，也不会发送请求；它不解析 shell 变量替换、命令替换、管道、重定向或配置文件，遇到无法还原的选项会列在提示中，--compressed 这类只影响传输协商的参数会被明确标注为无法静态还原。生成的 fetch 与 py 的 requests代码只是等价起点，需要自行补齐超时、重试和业务错误处理。认证、Cookie 值以及 Authorization、Cookie、X-API-Key 等敏感请求头的值会在展示前替换成三个星号，生成的代码里同样保持脱敏，换行续行在未加引号或双引号内会被合并。所有解析都在浏览器本地完成，不会向网络发送命令内容。"
+        "text": "解析只做静态文本拆分，不执行命令，也不会发送请求；它不解析 shell 变量替换、命令替换、管道、重定向或配置文件，遇到无法还原的选项会列在提示中，--compressed 这类只影响传输协商的参数会被明确标注为无法静态还原。生成的 fetch 与 py 的 requests代码只是等价起点，需要自行补齐超时、重试和业务错误处理。认证、Cookie 值以及 Authorization、Cookie、X-API-Key 等敏感请求头的值会在展示前替换成三个星号，生成的代码里同样保持脱敏，换行续行在未加引号或双引号内会被合并。所有解析都在浏览器本地完成，不会向网络发送命令内容。历史记录与 CSV 只保存脱敏后的命令和摘要（如 body=[redacted]），首次打开新版会自动清理旧版可能包含明文的历史；-d @文件名 与 -F 文件字段不会读取本地文件，仅给出警告或占位注释；重复同名请求头在 fetch 中用 append 保留，Python requests 字典只能保留最后一项并会在代码中提示。修改命令后旧结果与旧代码会立即清空，直接生成代码也会按当前输入重新解析。"
       }
     }
   ]
@@ -154,7 +154,7 @@
 </div>
 <div class="card">
     <h2 data-zh="📊 curl 命令解析器">📊 curl Command Parser</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="从 curl 命令提取 URL、方法、Header 与 Body。">Parse a curl command into its method, headers, body and options, or build a curl command from request details.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="从 curl 命令提取 URL、方法、Header 与 Body。">Parse a curl command into its method, URL, headers, body and options..</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">先按「双引号包裹串 / 单引号包裹串 / 非空白串」三种形态做引号感知切词；再按「选项是否带值」映射表成对消费参数：-X/--request 取方法，-H/--header 收请求头，-d/--data/--data-raw/--data-binary/--data-urlencode 取请求体，-F/--form 取表单字段，-u/-o/-A/-b/-T 等带值选项只消费值不参与 URL；-G/--get 把数据追加到查询串（默认 GET），-I/--head 默认 HEAD；未显式 -X 而带数据时按 curl 语义默认 POST，-T 上传默认 PUT；-u/-b/-A/-e 保留为认证、Cookie、User-Agent、Referer 语义；首个非选项词作为 URL；凭据默认脱敏，所有输出统一 HTML 转义，并附结构化 JSON</div>
   <div class="formula-desc">把 curl 命令解析为结构化的请求信息。</div>
@@ -317,9 +317,47 @@ function looksLikeUrl(t) {
 }
 
 function isEnPage(){ return (typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))||/lang=en-US/i.test(location.search); }
+// shell 词法：单引号内全字面量；双引号内支持 " \\ \$ \` 与续行；引号外反斜杠转义下一字符。
+function tokenizeShell(raw){
+  const s=String(raw==null?'':raw);
+  const out=[]; let cur='', has=false, q=null;
+  for(let i=0;i<s.length;i++){
+    const c=s.charAt(i);
+    if(q===null){
+      if(/\s/.test(c)){ if(has){ out.push(cur); cur=''; has=false; } continue; }
+      has=true;
+      if(c==="'"){ q="'"; continue; }
+      if(c==='"'){ q='"'; continue; }
+      if(c==='\\'){ if(i+1<s.length){ i++; cur+=s.charAt(i); } continue; }
+      cur+=c; continue;
+    }
+    if(q==="'"){
+      if(c==="'"){ q=null; } else { cur+=c; }
+      continue;
+    }
+    // 双引号内
+    if(c==='"'){ q=null; continue; }
+    if(c==='\\' && i+1<s.length){
+      const n=s.charAt(i+1);
+      if(n==='"'||n==='\\'||n==='$'||n==='`'){ cur+=n; i++; continue; }
+      if(n==='\n'){ i++; continue; }
+      cur+=c; continue;
+    }
+    cur+=c;
+  }
+  if(has) out.push(cur);
+  return { tokens: out, unterminated: q!==null };
+}
+function clearGeneratedCode(){
+  var cf=document.getElementById('codeFetch'), cp=document.getElementById('codePython'), box=document.getElementById('codeBox');
+  if(cf) cf.textContent='';
+  if(cp) cp.textContent='';
+  if(box&&box.style) box.style.display='none';
+}
 function parse() {
   const en = isEnPage();
   const T = function(zh,enT){ return en ? enT : zh; };
+  clearGeneratedCode();
   const raw0 = document.getElementById('cmd').value || '';
   // shell 续行：未引用或双引号内的「\ + 换行」删除二者（不插入空格），
   // 这样 `exa\`+换行+`mple.com` 拼成 `example.com`；单引号内反斜杠与换行都是字面内容。
@@ -343,7 +381,8 @@ function parse() {
     return out;
   };
   const raw = joinContinuations(raw0);
-  const tokens = raw.match(/(?:"[^"]*"|'[^']*'|\S)+/g) || [];
+  const __tok = tokenizeShell(raw);
+  const tokens = __tok.tokens;
 
   let method = 'GET';
   let explicitMethod = false;
@@ -352,10 +391,12 @@ function parse() {
   const unknown = [];
   const omitted = [];
   const warnings = [];
+  if (__tok.unterminated) warnings.push(T('存在未闭合的引号：已按当前位置尽力解析，请检查命令中的单引号/双引号是否成对。','Unclosed quote detected: parsed as far as possible; check that single/double quotes are paired.'));
   let data = '';
   let hasData = false;
   let getMode = false, headMode = false, uploadMode = false;
   let auth = '', cookies = [], uploadFile = '';
+  const dataFiles = [], formFiles = [];
   let url = '';
 
   for (let i = 0; i < tokens.length; i++) {
@@ -391,16 +432,32 @@ function parse() {
           if (i + 1 < tokens.length) val = tokens[++i];
           else continue;
         }
-        val = trimQuote(val);
+        val = String(val);
         if (kind === 'method') { method = val.toUpperCase(); explicitMethod = true; }
         else if (kind === 'header') headers.push(val);
         else if (kind === 'data') {
-          // --data-urlencode：name 视为已编码原样保留、只编码 value；空格转 +（curl 口径）
-          const enc = (name === '--data-urlencode') ? urlEncodeData(val) : val;
-          data = data ? data + '&' + enc : enc;
-          hasData = true;
+          // curl --data/--data-binary/--data-urlencode 的 @file 是读取本地文件；--data-raw 才把 @ 当字面量。
+          if (name !== '--data-raw' && val.charAt(0) === '@') {
+            dataFiles.push(val.slice(1));
+            warnings.push(T(name + ' ' + val + ' 需要读取本地文件，静态页面无法读取文件内容，未写入请求体', name + ' ' + val + ' reads a local file; this static page cannot read file contents, so the body was not populated'));
+            hasData = true;
+          } else {
+            // --data-urlencode：name 视为已编码原样保留、只编码 value；空格转 +（curl 口径）
+            const enc = (name === '--data-urlencode') ? urlEncodeData(val) : val;
+            data = data ? data + '&' + enc : enc;
+            hasData = true;
+          }
         }
-        else if (kind === 'form') { formFields.push(val); hasData = true; }
+        else if (kind === 'form') {
+          formFields.push(val); hasData = true;
+          const fm = /^([^=]*)=([@<])(.*)$/.exec(val);
+          if (fm) {
+            let fp = fm[3];
+            const semi = fp.indexOf(';');
+            if (semi >= 0) fp = fp.slice(0, semi);
+            formFiles.push({ field: fm[1], path: fp, content: fm[2] === '<' });
+          }
+        }
         else if (kind === 'user') auth = val;
         else if (kind === 'cookie') cookies.push(val);
         else if (kind === 'userAgent') headers.push('User-Agent: ' + val);
@@ -418,13 +475,13 @@ function parse() {
       }
       // 未识别选项：不把它的值当 URL；仅当紧随其后的词不像 URL 时才跳过该词并提示
       if (i + 1 < tokens.length && !tokens[i + 1].startsWith('-') && !looksLikeUrl(tokens[i + 1])) {
-        unknown.push(name + ' ' + trimQuote(tokens[++i]));
+        unknown.push(name + ' ' + tokens[++i]);
       } else {
         unknown.push(name);
       }
       continue;
     }
-    if (!url) url = trimQuote(t);
+    if (!url) url = t;
   }
 
   if (getMode && data) {
@@ -434,6 +491,11 @@ function parse() {
   }
   if (getMode && formFields.length) warnings.push(T('-G 与 -F 组合：表单字段未自动并入查询串，请人工确认','-G with -F: form fields were not merged into the query string; please verify manually'));
   if (headMode && getMode) warnings.push(T('-I 与 -G 同时出现：按 HEAD 处理，数据去向请人工确认','-I with -G: treated as HEAD; verify where the data should go'));
+  const __hn = {};
+  headers.forEach(function(h){ const ix=String(h).indexOf(':'); if(ix>0){ const nm=String(h).slice(0,ix).trim().toLowerCase(); __hn[nm]=(__hn[nm]||0)+1; } });
+  const dupHeaders = Object.keys(__hn).filter(function(n){ return __hn[n]>1; });
+  if (dupHeaders.length) warnings.push(T('重复同名请求头：' + dupHeaders.join('、') + '。fetch 代码用 Headers.append 保留全部；Python requests 的 headers 字典只保留最后一个值，请按需改用底层客户端。','Duplicate header names: ' + dupHeaders.join(', ') + '. The fetch code uses Headers.append to keep every value; Python requests headers dict keeps only the last value, so use a lower-level client if all lines must be sent.'));
+  if (formFiles.length) warnings.push(T('表单文件字段（' + formFiles.map(function(f){return f.field + '=' + (f.content?'<':'@') + f.path;}).join('、') + '）需要本地文件；静态页面不读取文件内容，仅在生成代码中保留读取占位。','Form file fields (' + formFiles.map(function(f){return f.field + '=' + (f.content?'<':'@') + f.path;}).join(', ') + ') need local files; this static page does not read file contents and only leaves placeholders in generated code.'));
 
   // curl 语义：显式 -X 优先；否则 -I => HEAD，-G => GET，-T => PUT，带数据 => POST。
   if (!explicitMethod) {
@@ -445,8 +507,9 @@ function parse() {
   const maskedHeaders = headers.map(maskHeader);
   const authMasked = auth ? maskAuth(auth) : '';
   const cookieMasked = cookies.length ? cookies.map(maskCookie) : [];
-  const req = { method, url, headers: maskedHeaders, body: data, form: formFields, auth: authMasked, cookies: cookieMasked, omitted, warnings };
+  const req = { method, url, headers: maskedHeaders, body: data, form: formFields, auth: authMasked, cookies: cookieMasked, dataFiles: dataFiles, omitted, warnings };
   lastRequest = req;
+  lastParsedRaw = raw0;
 
   const __h0=`<p>${T('方法：','Method: ')}<strong>${esc(method)}</strong></p>` +
     `<p>${T('URL：','URL: ')}<strong>${esc(url || T('未识别','not detected'))}</strong></p>` +
@@ -465,6 +528,7 @@ function parse() {
 }
 
 function trimQuote(v) {
+  v=String(v==null?'':v);
   // IT-D38：双引号包裹时，内部的 \" 是转义引号，须还原成 "；
   // 单引号包裹时反斜杠是字面量（curl 语义），保持原样。
   const dq = v.length >= 2 && v[0] === '"' && v[v.length - 1] === '"';
@@ -476,51 +540,205 @@ function trimQuote(v) {
 // 空格按 application/x-www-form-urlencoded 转 +（与 curl 实际生成的 URL 一致）。
 // 裸值（无 =）整体编码。
 function urlEncodeData(v) {
+  v=String(v==null?'':v);
   const enc = s => encodeURIComponent(s).replace(/[!'()*]/g, ch => '%' + ch.charCodeAt(0).toString(16).toUpperCase()).replace(/%20/g, '+');
   const eq = v.indexOf('=');
   if (eq < 0) return enc(v);
   return v.slice(0, eq) + '=' + enc(v.slice(eq + 1));
 }
 
-let lastRequest = null;
+let lastRequest = null, lastParsedRaw = null;
+function __curl_parserMaskUrl(url){
+  return String(url||'')
+    .replace(/([?&][^=&#\s]+)=([^&#\s]*)/g, '$1=***')
+    .replace(/\/\/([^\/@\s]+)@/, '//***@');
+}
+function __curl_parserQuoteToken(tok){
+  var t=String(tok==null?'':tok);
+  if(t==='') return "''";
+  if(/^[A-Za-z0-9_@%+=:,.\/-]+$/.test(t)) return t;
+  return "'" + t.replace(/'/g, "'\\''") + "'";
+}
+function __curl_parserRedactCommand(raw){
+  var tk=tokenizeShell(String(raw||''));
+  var toks=tk.tokens||[];
+  var out=[], expectKind=null;
+  for(var i=0;i<toks.length;i++){
+    var t=toks[i];
+    if(expectKind){
+      if(expectKind==='header') t=maskHeader(t);
+      else if(expectKind==='user') t=maskAuth(t);
+      else if(expectKind==='cookie') t=maskCookie(t);
+      else if(expectKind==='data'||expectKind==='form'||expectKind==='upload') t='***';
+      else if(expectKind==='url') t=__curl_parserMaskUrl(t);
+      out.push(__curl_parserQuoteToken(t)); expectKind=null; continue;
+    }
+    if(t.indexOf('-')===0 && t.indexOf('=')>0){
+      var eq=t.indexOf('='), nm=t.slice(0,eq), val=t.slice(eq+1), k=CURL_VALUE_OPTS[nm];
+      if(k==='header') t=nm+'='+maskHeader(val);
+      else if(k==='user') t=nm+'='+maskAuth(val);
+      else if(k==='cookie') t=nm+'='+maskCookie(val);
+      else if(k==='data'||k==='form'||k==='upload') t=nm+'=***';
+      out.push(__curl_parserQuoteToken(t)); continue;
+    }
+    if(t.indexOf('-')===0){
+      var kind=CURL_VALUE_OPTS[t];
+      if(!kind && t.indexOf('--')!==0 && t.length>2) kind=CURL_VALUE_OPTS[t.slice(0,2)];
+      if(kind && CURL_VALUE_OPTS[t]===kind){ expectKind=kind; }
+      else if(kind && t.indexOf('--')!==0 && t.length>2){
+        var iv=t.slice(2), mk=kind;
+        if(mk==='header') iv=maskHeader(iv);
+        else if(mk==='user') iv=maskAuth(iv);
+        else if(mk==='cookie') iv=maskCookie(iv);
+        else if(mk==='data'||mk==='form'||mk==='upload') iv='***';
+        t='-'+t.charAt(1)+iv;
+      }
+      out.push(__curl_parserQuoteToken(t)); continue;
+    }
+    if(looksLikeUrl(t)) t=__curl_parserMaskUrl(t);
+    out.push(__curl_parserQuoteToken(t));
+  }
+  return out.join(' ');
+}
+function headersEntries(req){
+  var out=[];
+  (req.headers||[]).forEach(function(h){
+    var s=String(h), i=s.indexOf(':');
+    if(i>0) out.push([s.slice(0,i).trim(), s.slice(i+1).trim()]);
+    else if(s.trim()) out.push([s.trim(),'']);
+  });
+  return out;
+}
 function headersObject(req){
-  const o = {};
-  (req.headers || []).forEach(function(h){ const i = String(h).indexOf(':'); if(i > 0) o[String(h).slice(0,i).trim()] = String(h).slice(i+1).trim(); });
+  var o={};
+  headersEntries(req).forEach(function(p){ o[p[0]]=p[1]; });
   return o;
 }
+function dupHeaderNames(req){
+  var seen={}, out=[];
+  headersEntries(req).forEach(function(p){ var k=p[0].toLowerCase(); seen[k]=(seen[k]||0)+1; });
+  Object.keys(seen).forEach(function(k){ if(seen[k]>1) out.push(k); });
+  return out;
+}
+function parseFormField(f){
+  var raw=String(f), i=raw.indexOf('=');
+  var key=i>=0?raw.slice(0,i):raw, val=i>=0?raw.slice(i+1):'';
+  var file=false, content=false;
+  if(val.charAt(0)==='@'){ file=true; val=val.slice(1); }
+  else if(val.charAt(0)==='<'){ file=true; content=true; val=val.slice(1); }
+  if(file){ var semi=val.indexOf(';'); if(semi>=0) val=val.slice(0,semi); }
+  return {key:key, val:val, file:file, content:content};
+}
+function cookieDict(cookies){
+  var o={};
+  (cookies||[]).forEach(function(c){
+    String(c).split(';').forEach(function(p){ var i=p.indexOf('='); if(i>0) o[p.slice(0,i).trim()]=p.slice(i+1).trim(); });
+  });
+  return o;
+}
+function ensureParsed(){
+  var el=document.getElementById('cmd');
+  var raw=el?String(el.value||''):'';
+  if(!lastRequest || lastParsedRaw!==raw) parse();
+}
+function buildFetchCode(req){
+  if(!req) return '';
+  var en=isEnPage();
+  var entries=headersEntries(req);
+  var form=(req.form||[]).map(parseFormField);
+  var hasForm=form.length>0;
+  var isBodyMethod=req.method!=='GET' && req.method!=='HEAD';
+  var pre='';
+  var needHeaders=entries.length>0 || !!req.auth || (req.cookies&&req.cookies.length>0);
+  if(needHeaders){
+    pre+='const headers = new Headers();\n';
+    entries.forEach(function(p){ pre+='headers.append('+JSON.stringify(p[0])+', '+JSON.stringify(p[1])+');\n'; });
+    if(req.auth) pre+='headers.append("Authorization", "Basic " + btoa('+JSON.stringify(req.auth)+')); // replace *** with the real password\n';
+    if(req.cookies&&req.cookies.length) pre+='headers.append("Cookie", '+JSON.stringify(req.cookies.join('; '))+'); // replace *** with real cookie values\n';
+  }
+  if(hasForm){
+    pre+='const form = new FormData();\n';
+    form.forEach(function(f){
+      if(!f.file) pre+='form.append('+JSON.stringify(f.key)+', '+JSON.stringify(f.val)+');\n';
+      else pre+='// TODO: '+f.key+(f.content?' reads text from ':' uploads file ')+JSON.stringify(f.val)+'; this static page cannot read local files. Append a File/Blob here.\n';
+    });
+  }
+  var opts='const options = {\n  method: '+JSON.stringify(req.method)+',\n';
+  if(needHeaders) opts+='  headers,\n';
+  if(hasForm) opts+='  body: form,\n';
+  else if(isBodyMethod && req.body) opts+='  body: '+JSON.stringify(req.body)+',\n';
+  opts+='};\n';
+  var code=pre+opts+'\n';
+  code+='fetch('+JSON.stringify(req.url||'https://example.com')+', options)\n  .then(r => r.text())\n  .then(console.log);';
+  var notes=[];
+  if(req.auth || (req.cookies&&req.cookies.length)) notes.push(en?'Credentials/cookies are masked; replace *** before running.':'认证/Cookie 已脱敏，请替换 *** 后再运行。');
+  if(form.some(function(f){ return f.file; })) notes.push(en?'File fields are placeholders; attach local File/Blob values before running.':'文件字段为占位，运行前请补上本地 File/Blob。');
+  if(dupHeaderNames(req).length) notes.push(en?'Duplicate headers are preserved with Headers.append.':'重复同名请求头已用 Headers.append 保留。');
+  if(req.dataFiles&&req.dataFiles.length) notes.push(en?'Body file references ('+req.dataFiles.join(', ')+') were not read statically; add the body manually.':'请求体文件引用（'+req.dataFiles.join(', ')+'）未静态读取，请手动补充 body。');
+  if(req.omitted&&req.omitted.length) notes.push(en?'Unsupported options were omitted; see the parse result.':'不支持的选项已略过，详见解析结果。');
+  if(notes.length) code+='\n\n// '+notes.join('\n// ');
+  return code;
+}
 function genFetch() {
-  const req = lastRequest || { method: 'GET', url: '', headers: [], body: '' };
-  const o = { method: req.method };
-  const hs = headersObject(req);
-  if (Object.keys(hs).length) o.headers = hs;
-  if (req.body && req.method !== 'GET' && req.method !== 'HEAD') o.body = req.body;
-  const code = 'const options = ' + JSON.stringify(o, null, 2) + ';\n\n' +
-    'fetch(' + JSON.stringify(req.url || 'https://example.com') + ', options)\n' +
-    '  .then(r => r.text())\n' +
-    '  .then(console.log);' +
-    (req.auth || req.cookies.length ? '\n\n// ' + (isEnPage() ? 'Credentials/cookies are masked; replace *** before running.' : '认证/Cookie 已脱敏，请替换 *** 后再运行。') : '');
-  document.getElementById('codeFetch').textContent = code;
-  document.getElementById('codePython').textContent = pyCode(req);
-  document.getElementById('codeBox').style.display = 'block';
+  ensureParsed();
+  const req=lastRequest||{ method:'GET', url:'', headers:[], body:'', auth:'', cookies:[], form:[] };
+  document.getElementById('codeFetch').textContent=buildFetchCode(req);
+  document.getElementById('codePython').textContent=pyCode(req);
+  var box=document.getElementById('codeBox'); if(box&&box.style) box.style.display='block';
 }
 function pyStr(v){ return JSON.stringify(String(v == null ? '' : v)); }
 function pyCode(req) {
-  const hs = headersObject(req);
-  let code = 'import requests\n\nurl = ' + pyStr(req.url || 'https://example.com') + '\n';
-  code += 'headers = ' + JSON.stringify(hs, null, 2) + '\n\n';
-  code += 'response = requests.request(' + pyStr(req.method) + ', url, headers=headers';
-  if (req.body && req.method !== 'GET' && req.method !== 'HEAD') code += ', data=' + pyStr(req.body);
-  code += ')\nprint(response.status_code)\nprint(response.text)';
-  if (req.auth || req.cookies.length) code += '\n\n# ' + (isEnPage() ? 'Credentials/cookies are masked; replace *** before running.' : '认证/Cookie 已脱敏，请替换 *** 后再运行。');
+  if(!req) return '';
+  var en=isEnPage();
+  var hs=headersObject(req);
+  var form=(req.form||[]).map(parseFormField);
+  var isBodyMethod=req.method!=='GET' && req.method!=='HEAD';
+  var pre='import requests\n\nurl = '+pyStr(req.url||'https://example.com')+'\n';
+  pre+='headers = '+JSON.stringify(hs,null,2)+'\n';
+  var params=['headers=headers'];
+  var notes=[];
+  if(req.auth){
+    var ci=req.auth.indexOf(':');
+    var u=ci>=0?req.auth.slice(0,ci):req.auth;
+    var pw=ci>=0?req.auth.slice(ci+1):'***';
+    pre+='auth = ('+pyStr(u)+', '+pyStr(pw)+')  # replace *** with the real password\n';
+    params.push('auth=auth');
+  }
+  var cd=cookieDict(req.cookies||[]);
+  if(Object.keys(cd).length){
+    pre+='cookies = '+JSON.stringify(cd,null,2)+'\n';
+    params.push('cookies=cookies');
+  }
+  if(form.length){
+    var dataEntries=[], fileEntries=[];
+    form.forEach(function(f){
+      if(!f.file) dataEntries.push(pyStr(f.key)+': '+pyStr(f.val));
+      else if(f.content) dataEntries.push(pyStr(f.key)+': open('+pyStr(f.val)+', "r", encoding="utf-8").read()');
+      else fileEntries.push(pyStr(f.key)+': open('+pyStr(f.val)+', "rb")');
+    });
+    if(dataEntries.length){ pre+='data = {\n    '+dataEntries.join(',\n    ')+'\n}\n'; params.push('data=data'); }
+    if(fileEntries.length){ pre+='files = {\n    '+fileEntries.join(',\n    ')+'\n}\n'; params.push('files=files'); }
+    if(fileEntries.length) notes.push(en?'File fields open local paths at runtime; make sure those files exist in the working directory.':'文件字段会在运行时打开本地路径，请确保工作目录中存在这些文件。');
+  } else if(isBodyMethod && req.body && !(req.dataFiles&&req.dataFiles.length)){
+    params.push('data='+pyStr(req.body));
+  }
+  var dups=dupHeaderNames(req);
+  if(dups.length) notes.push(en?'Duplicate header(s) '+dups.join(', ')+' appear more than once; requests headers dict keeps only the last value. Use a lower-level client if every line must be sent.':'重复请求头 '+dups.join('、')+' 出现多次；requests 的 headers 字典仅保留最后一个值，如需逐行发送请改用底层客户端。');
+  if(req.dataFiles&&req.dataFiles.length) notes.push(en?'Body file references ('+req.dataFiles.join(', ')+') were not read statically; add the body manually.':'请求体文件引用（'+req.dataFiles.join(', ')+'）未静态读取，请手动补充 body。');
+  if(req.auth || Object.keys(cd).length) notes.push(en?'Credentials/cookies are masked; replace *** before running.':'认证/Cookie 已脱敏，请替换 *** 后再运行。');
+  var code=pre+'\nresponse = requests.request('+[pyStr(req.method), 'url'].concat(params).join(', ')+')\nprint(response.status_code)\nprint(response.text)';
+  if(notes.length) code+='\n\n# '+notes.join('\n# ');
   return code;
 }
 function genPython() {
-  const req = lastRequest || { method: 'GET', url: '', headers: [], body: '', auth: '', cookies: [] };
-  const cf = document.getElementById('codeFetch');
-  if (!cf.textContent || cf.textContent.indexOf('fetch(') < 0) cf.textContent = 'const options = ' + JSON.stringify({ method: req.method }, null, 2) + ';' + '\n// 先点“生成 fetch”查看完整代码。';
-  document.getElementById('codePython').textContent = pyCode(req);
-  document.getElementById('codeBox').style.display = 'block';
+  ensureParsed();
+  const req=lastRequest||{ method:'GET', url:'', headers:[], body:'', auth:'', cookies:[], form:[] };
+  const cf=document.getElementById('codeFetch');
+  if(!cf.textContent || cf.textContent.indexOf('fetch(')<0) cf.textContent=buildFetchCode(req);
+  document.getElementById('codePython').textContent=pyCode(req);
+  var box=document.getElementById('codeBox'); if(box&&box.style) box.style.display='block';
 }
+
 function copyCode(id) {
   const el = document.getElementById(id);
   const text = el ? (el.textContent || '') : '';
@@ -538,6 +756,18 @@ function copyResult() {
 }
 
 parse();
+(function bindCurlInputInvalidation(){
+  var el=document.getElementById('cmd');
+  if(!el || !el.addEventListener) return;
+  el.addEventListener('input', function(){
+    var cur=String(el.value||'');
+    if(lastRequest && lastParsedRaw===cur) return;
+    lastRequest=null; lastParsedRaw=null;
+    clearGeneratedCode();
+    var out=document.getElementById('out');
+    if(out) out.innerHTML='<p>'+esc(isEnPage()?'Command changed. Click "Parse" to refresh results.':'命令已修改，请点击「解析」刷新结果。')+'</p>';
+  });
+})();
 
 var __curl_parser_last=0,__curl_parser_skip=false;
 function __curl_parserSnap(){
@@ -548,9 +778,23 @@ function __curl_parserSnap(){
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        // 命令原文可能含 Authorization、Cookie、-u 密码、请求体与查询参数；历史只保存脱敏后的命令。
+        if(e.id==='cmd' && typeof __curl_parserRedactCommand==='function') v=__curl_parserRedactCommand(v);
         if(v!==''&&v!=null) out[e.id]=v;
     }
     return out;
+}
+function __curl_parserSafeResult(){
+    if(!lastRequest) return '';
+    var r=lastRequest;
+    var parts=[r.method+' '+__curl_parserMaskUrl(r.url||'')];
+    if(r.headers&&r.headers.length) parts.push('headers='+r.headers.length);
+    if(r.form&&r.form.length) parts.push('form='+r.form.length);
+    if(r.body) parts.push('body=[redacted]');
+    if(r.dataFiles&&r.dataFiles.length) parts.push('bodyFiles='+r.dataFiles.length);
+    if(r.auth) parts.push('auth='+r.auth);
+    if(r.cookies&&r.cookies.length) parts.push('cookies='+r.cookies.length);
+    return parts.join(' · ').slice(0,2000);
 }
 function __curl_parserResText(){
     var r=document.querySelector('.result-box');
@@ -615,7 +859,7 @@ function __curl_parserExtras(){
     var snap=__curl_parserSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
-    var res=__curl_parserResText();
+    var res=__curl_parserSafeResult();
     if(!res) return;
     var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
@@ -657,7 +901,18 @@ var __curl_parser_f0=(typeof parse==='function')?parse:null;
 if(__curl_parser_f0){
     parse=function(){ var __r=__curl_parser_f0.apply(null,arguments); try{ __curl_parserExtras(); }catch(e){} return __r; };
 }
-function __curl_parserBoot(){ try{ __curl_parserPresets(); }catch(e){} }
+function __curl_parserPurgeLegacy(){
+    try{
+        var marker='tbk_curl_parser_safe_v2';
+        if(localStorage.getItem(marker)==='1') return;
+        if(typeof TBKit!=='undefined' && TBKit.history && typeof TBKit.history.list==='function' && typeof TBKit.history.clear==='function'){
+            var arr=TBKit.history.list();
+            if(arr && arr.length) TBKit.history.clear();
+        }
+        localStorage.setItem(marker,'1');
+    }catch(e){}
+}
+function __curl_parserBoot(){ try{ __curl_parserPurgeLegacy(); }catch(e){} try{ __curl_parserPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __curl_parserBoot();
 else document.addEventListener('DOMContentLoaded', __curl_parserBoot);
 </script>
@@ -694,7 +949,7 @@ else document.addEventListener('DOMContentLoaded', __curl_parserBoot);
 <dt>能转成其它语言的请求代码吗？</dt><dd>结合代码生成器可转 requests 片段。</dd>
 <dt>复制出来的命令带了 --compressed 会有影响吗？</dt><dd>它只是告诉 curl 自动解压 gzip/br 响应，不改变请求语义，多数 HTTP 客户端默认就会发送并解压，转换时通常无需对应处理。真正要注意的是 -H 里的 Cookie 与 Authorization——它们含会话凭据，分享或提交到仓库前务必删除。</dd>
 <dt>支持哪些常用参数，未写方法时如何推断请求方法？</dt><dd>解析器逐项识别方法、地址、请求头、请求体、表单字段、认证、Cookie、上传文件和输出选项，支持长短选项的常见写法，也接受 --header=值 这类等号形式与短选项连写。方法优先取显式 -X 或 --request；没有显式指定时，-I 或 --head 判为 HEAD，-G 或 --get 判为 GET，-T 或 --upload-file 判为 PUT，出现 -d、--data 或表单字段则判为 POST，否则为 GET。-G 会把累计的数据按原顺序用与号拼到地址查询串，若地址已有参数则接在末尾，片段部分保留在最后。</dd>
-<dt>解析结果和生成代码有哪些使用边界，认证信息会被上传吗？</dt><dd>解析只做静态文本拆分，不执行命令，也不会发送请求；它不解析 shell 变量替换、命令替换、管道、重定向或配置文件，遇到无法还原的选项会列在提示中，--compressed 这类只影响传输协商的参数会被明确标注为无法静态还原。生成的 fetch 与 py 的 requests代码只是等价起点，需要自行补齐超时、重试和业务错误处理。认证、Cookie 值以及 Authorization、Cookie、X-API-Key 等敏感请求头的值会在展示前替换成三个星号，生成的代码里同样保持脱敏，换行续行在未加引号或双引号内会被合并。所有解析都在浏览器本地完成，不会向网络发送命令内容。</dd>
+<dt>解析结果和生成代码有哪些使用边界，认证信息会被上传吗？</dt><dd>解析只做静态文本拆分，不执行命令，也不会发送请求；它不解析 shell 变量替换、命令替换、管道、重定向或配置文件，遇到无法还原的选项会列在提示中，--compressed 这类只影响传输协商的参数会被明确标注为无法静态还原。生成的 fetch 与 py 的 requests代码只是等价起点，需要自行补齐超时、重试和业务错误处理。认证、Cookie 值以及 Authorization、Cookie、X-API-Key 等敏感请求头的值会在展示前替换成三个星号，生成的代码里同样保持脱敏，换行续行在未加引号或双引号内会被合并。所有解析都在浏览器本地完成，不会向网络发送命令内容。历史记录与 CSV 只保存脱敏后的命令和摘要（如 body=[redacted]），首次打开新版会自动清理旧版可能包含明文的历史；-d @文件名 与 -F 文件字段不会读取本地文件，仅给出警告或占位注释；重复同名请求头在 fetch 中用 append 保留，<a class="term-link" href="/tools/it/python-formatter.html">Python</a> requests 字典只能保留最后一项并会在代码中提示。修改命令后旧结果与旧代码会立即清空，直接生成代码也会按当前输入重新解析。</dd>
 </dl>
 </div>
 </section>
