@@ -59,7 +59,8 @@ const CASES = [
     "MAEN OK"
   ],
   "ref": "第199批：英文态尚无计时结果提示须为英文，不得回退中文。"
-}
+},
+{"slug":"martial/routine-timer","inputs":{},"clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var h=__maTr('评估：<span class=\"grade-tag grade-pass\">偏快</span> 低于比赛下限');h+=' '+__maTr('接近自定义标准 但不在比赛范围内，是否合格以赛事规程为准');var ok=h.indexOf('below the competition minimum')>=0&&h.indexOf('Close to custom standard')>=0&&h.indexOf('eligibility follows the event rules')>=0&&!/[\u4e00-\u9fff]/.test(h);document.getElementById('__tbProbe').textContent='MAEN2 '+(ok?'OK':'BAD '+h.slice(0,180));"],"expect":["MAEN2 OK"],"ref":"第259批：英文态拳术计时偏快/接近自定义标准状态说明不得残留中文。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
