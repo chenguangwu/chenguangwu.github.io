@@ -321,7 +321,7 @@ const CASES = [
 {
   // 导出临时表必须用 DOM textContent 写用户名称，不得把名称直拼 innerHTML。
   "slug": "food-processing/material-balance",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food-processing/material-balance.html','utf8');var i=h.indexOf('function __mbExport(){');var seg=h.slice(i,i+1500);var ok=seg.indexOf('textContent')>=0&&seg.indexOf('innerHTML')<0;document.getElementById('__tbProbe').textContent='MBEXP0 '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food-processing/material-balance.html','utf8');var i=h.indexOf('function __mbExport(){');var seg=h.slice(i,i+1800);var ok=seg.indexOf('textContent')>=0&&seg.indexOf('innerHTML')<0;document.getElementById('__tbProbe').textContent='MBEXP0 '+(ok?'OK':'BAD');"],
   "expect": ["MBEXP0 OK"],
   "ref": "输入 <b>X</b> 导出时不得被解析为元素；旧版 __mbExport 把用户名称直接拼入 tbody.innerHTML"
 },
