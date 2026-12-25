@@ -500,7 +500,18 @@ const CASES = [
   "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/language/translator.html','utf8');var ok=src.indexOf('var oi=hist.indexOf(r);')>=0&&src.indexOf('rowBtns(oi>=0?oi:0,')>=0&&src.indexOf('onPairChange()')>=0&&src.indexOf('invalidateTranslation()')>=0&&src.indexOf('time:Date.now()')>=0&&src.indexOf('{t:Date.now()')<0;document.getElementById('__tbProbe').textContent='TRGUARD '+(ok?'OK':'BAD');"],
   "expect": ["TRGUARD OK"],
   "ref": "翻译历史筛选后操作映射原始下标（hist.indexOf(r) 传入 rowBtns），语言切换调用 onPairChange→invalidateTranslation 重译/失效，记录使用独立 time 字段无重复 t 覆盖。"
-}
+},
+  {
+    "slug": "language/language-toolkit",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __c=[];ToolBox.copyText=function(t,m){__c.push(m);};copyVerb(0);document.getElementById('acronymWord').textContent='NASA';copyAcronym();copyHello(1);var j=__c.join('|');var ok=j==='Copied: arise / arose / arisen|Copied acronym: NASA|Copied: English - Hello'&&!/[\\u4e00-\\u9fff]/.test(j);document.getElementById('__tbProbe').textContent='LANGEN '+(ok?'OK':'BAD '+j);"
+    ],
+    "expect": [
+      "LANGEN OK"
+    ],
+    "ref": "第193批：英文态复制不规则动词/缩写/你好提示须为英文 Copied 前缀，且不含汉字；默认中文态不执行该 click。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

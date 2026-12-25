@@ -256,7 +256,18 @@ const CASES = [
   },
 
   { slug: "audit/irr-table", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/audit/irr-table.html','utf8');var ok=h.indexOf('步长 ≤ 0 时取 1')<0&&h.indexOf('步长必须 > 0')>=0&&h.indexOf('最多 2000 档')>=0;document.getElementById('__tbProbe').textContent='IRRTXT '+(ok?'OK':'BAD');"], expect: ["IRRTXT OK"], ref: "复核失败：说明称非法步长静默取 1，与实际严格拒绝矛盾；改为有限范围、正步长、起止与 2000 档上限的实际规则。" }
-
+,
+  {
+    "slug": "audit/ratio-analysis",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __c=[];ToolBox.copyText=function(t,m){__c.push(t+'|'+m);};document.getElementById('curAssets').value='500000';document.getElementById('inventory').value='150000';document.getElementById('curLiab').value='250000';document.getElementById('totalAssets').value='1000000';document.getElementById('totalLiab').value='400000';document.getElementById('equity').value='600000';document.getElementById('revenue').value='800000';document.getElementById('cogs').value='500000';document.getElementById('netProfit').value='120000';calc();copyReport();var g=__c[0]||'';var ok=g.indexOf('Financial ratio analysis report')>=0&&g.indexOf('Current ratio: 2.00')>=0&&g.indexOf('Composite score:')>=0&&g.indexOf('valid metrics')>=0&&!/[\\u4e00-\\u9fff]/.test(g);document.getElementById('__tbProbe').textContent='RAEN '+(ok?'OK':'BAD '+g.slice(0,200));"
+    ],
+    "expect": [
+      "RAEN OK"
+    ],
+    "ref": "第193批：英文态复制财务比率报告须输出英文标题、指标名与综合得分说明，不复制中文模板；默认中文态不执行该 click，无 RAEN 串。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -3636,7 +3636,18 @@ const CASES = [
     "PYEXPORT OK"
   ],
   "ref": "第532批：当前导出输出原文/拼音/模式/开关快照，历史导出单独命名，不再只导历史表。"
-}
+},
+  {
+    "slug": "edu/number-memory",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};document.getElementById('resultText').textContent='8 / 10';document.getElementById('bestRecord').textContent='12';var __c=[];ToolBox.copyText=function(t,m){__c.push(t+'|'+m);};copyScore();var g=__c[0]||'';document.getElementById('__tbProbe').textContent='NMEN '+((g==='8 / 10; Best record 12 digits|Score copied')?'OK':'BAD '+g);"
+    ],
+    "expect": [
+      "NMEN OK"
+    ],
+    "ref": "第193批：英文态复制成绩须输出英文分隔与 Best record/digits 及 Score copied 提示，不复制中文模板；中文默认态不执行该 click。"
+  }
 ];
 
 async function main() {

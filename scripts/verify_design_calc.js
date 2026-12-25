@@ -5158,7 +5158,18 @@ const CASES = [
     expect: ["ISOGRID P40_OK P10_OK W40_OK PREVIEW_OK DOC_OK"],
     ref: "isometric-grid 两组 repeating-linear-gradient 30°/150° 以固定垂直周期 0.5s 绘制连续平行线：s=40 时周期 20px，同向线水平间距 2×20=40＝s；s=10、线宽 5 时周期仍 5px、有效线宽收窄为 4px 保持 1px 透明间隔，水平间距 10＝s；预览与复制 CSS 一致；说明文字不再声称周期不小于线宽+1。"
   },
-{ slug:"design/checker", inputs:{fgColor:"#4B5563"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='CHKCOPY '+((got.indexOf('Contrast ratio: 7.56:1')>=0&&got.indexOf('AA normal text: Pass')>=0&&got.indexOf('AAA normal text: Pass')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,200));"], expect:["CHKCOPY OK"], ref:"英文态复制 WCAG 对比度结果须输出英文前景/背景/对比度/AA-AAA 通过标签，不复制中文模板；数值同既有 7.56:1 用例。" }
+{ slug:"design/checker", inputs:{fgColor:"#4B5563"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='CHKCOPY '+((got.indexOf('Contrast ratio: 7.56:1')>=0&&got.indexOf('AA normal text: Pass')>=0&&got.indexOf('AAA normal text: Pass')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,200));"], expect:["CHKCOPY OK"], ref:"英文态复制 WCAG 对比度结果须输出英文前景/背景/对比度/AA-AAA 通过标签，不复制中文模板；数值同既有 7.56:1 用例。" },
+  {
+    "slug": "design/palette-extractor",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __c=[];ToolBox.copyText=function(t,m){__c.push(t+'|'+m);};window.copySwatchHex('#ff8800');var g=__c.join(';');document.getElementById('__tbProbe').textContent='PALEN '+((g==='#ff8800|Copied #ff8800')?'OK':'BAD '+g);"
+    ],
+    "expect": [
+      "PALEN OK"
+    ],
+    "ref": "第193批：英文态点击色块复制，toast 提示须为 Copied #ff8800；默认态不执行该 click，无 PALEN 串。"
+  }
 ];
 
 // 第986批：色板源数据一致性（官方值 / 阶数 / 单调性 / 预设复用）
