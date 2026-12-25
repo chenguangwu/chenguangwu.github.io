@@ -26,3 +26,10 @@
 ode scripts/verify_chemistry_calc.js 127/127 通过。
 
 ---
+
+---
+
+## 第138批复核记录（2026-12-25，主 Agent 单线）
+
+- 对照当前源码复核：卡内机械缺陷均已在位（示例可操作输入、精确判定/守卫、错误分支清旧结果/不写历史、演示阈值与免责等）。
+- `node scripts/verify_chemistry_calc.js` 140/140 全绿，未发现可复现新缺陷。
