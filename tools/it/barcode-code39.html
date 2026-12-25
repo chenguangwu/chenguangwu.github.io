@@ -95,7 +95,7 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
       "name": "Code 39 一定要加 * 号吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "标准 Code 39 不强制校验位；需要时可用 Mod 43。与 EAN/UPC 不同，它的校验位是可选的，由应用方决定是否启用——这也是同一串数据在两个系统里长度可能差一位的原因。"
+        "text": "星号 * 是 Code 39 规定的起止符，工具会自动在编码数据两端各加一个，因此输入数据里不要再写 *（否则会因起止符重复而报错）。标准 Code 39 的校验位是可选的，只有勾选“追加 Mod 43 校验位”时才追加到终止星号之前。"
       }
     },
     {
@@ -163,14 +163,14 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
 </div>
 
     <label for="data">文本（A-Z 0-9 - . $ / + % 空格）</label>
-    <input type="text" id="data" value="CODE-39" style="margin-bottom:12px;">
+    <input type="text" id="data" value="CODE-39" oninput="generate()" style="margin-bottom:12px;">
     <label for="moduleWidth">模块宽度（px）</label>
     <select id="moduleWidth" style="margin-bottom:12px;" onchange="generate()">
       <option value="2" selected>2（默认，静区 20px）</option>
       <option value="3">3（静区 30px）</option>
       <option value="4">4（静区 40px）</option>
     </select>
-    <label style="display:inline-flex;gap:6px;align-items:center;margin-bottom:12px;"><input type="checkbox" id="addCheck"> 追加 Mod 43 校验位</label>
+    <label style="display:inline-flex;gap:6px;align-items:center;margin-bottom:12px;"><input type="checkbox" id="addCheck" onchange="generate()"> 追加 Mod 43 校验位</label>
     <div class="toolbar">
       <div id="barcode_code39Presets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="downloadBarcodePNG()">下载 PNG</button><button class="btn" type="button" onclick="__barcode_code39Export()">导出明细 CSV</button>
       <button type="button" class="btn success" onclick="copyResult()">复制</button>
@@ -208,7 +208,7 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
 <div class="dd-example"><div class="dd-ex-title">Example B: Mod 43 check character and rejected characters</div><div class="dd-ex-body">勾选“追加 Mod 43 校验位”后，输入 HELLO 会按字符值求和：H=17、E=14、L=21、L=21、O=24，总和 97，97 除以 43 余 11，余数 11 对应字母 B，因此编码文本变成 HELLOB，标签为 *HELLOB*。再如 CODE-39 各字符值合计 111，余 25 对应 P，标签变成 *CODE-39P*。若输入 contain* 或 café，星号会被提示不得手写，重音字母 é 会作为不支持字符报错；ASCII 小写虽自动转大写，其他非 ASCII 文字不会被强行折叠。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>Code 39 一定要加 * 号吗？</dt><dd>标准 Code 39 不强制校验位；需要时可用 Mod 43。与 EAN/UPC 不同，它的校验位是可选的，由应用方决定是否启用——这也是同一串数据在两个系统里长度可能差一位的原因。</dd>
+<dt>Code 39 一定要加 * 号吗？</dt><dd>星号 * 是 Code 39 规定的起止符，工具会自动在编码数据两端各加一个，因此输入数据里不要再写 *（否则会因起止符重复而报错）。标准 Code 39 的校验位是可选的，只有勾选“追加 Mod 43 校验位”时才追加到终止星号之前。</dd>
 <dt>能编码小写字母吗？</dt><dd>标准 Code 39 只有大写 A–Z、0–9、空格与 - . $ / + % 共 43 个字符；小写需借助扩展 Code 39（用两个字符组合表示一个 ASCII 字符），条码长度会明显增加。若必须支持小写，建议改用 Code 128。</dd>
 <dt>What characters does Code 39 accept, and why is an asterisk rejected?</dt><dd>Code 39 的数据字符集只有 A-Z、0-9、空格以及 - . $ / + %，起止星号 * 由工具自动加在两端，所以数据里再写 * 会报错，避免起止符重复导致扫码器提前结束。ASCII 小写 a-z 会自动转成对应大写，但 ß、é 这类非 ASCII 字符保持原样校验并提示不支持，防止转写后静默改变内容。空输入直接提示输入内容，确实要编码空格时请显式输入至少一个空格，工具不会把空框替换成空格。</dd>
 <dt>How is the Mod 43 check character calculated, and what do width options change?</dt><dd>校验字符按 Code 39 字符值表把每个数据字符的序号相加，再对 43 取余：0-9 对应 0-9，A-Z 对应 10-35，- 为 36、. 为 37、空格为 38、$ 为 39、/ 为 40、+ 为 41、% 为 42；余数再查回字符，例如 HELLO 的值之和为 97，余 11 得 B。勾选后它只追加在终止星号之前，不会计入下一次校验和。模块宽度可选 2、3、4px，决定每条窄条宽度，同时静区按 10 个模块同步变为 20、30、40px；画布总宽度等于条码位数乘模块宽度再加两侧静区，PNG 导出沿用当前预览。</dd>
@@ -340,24 +340,37 @@ function generate(){
   const modW=parseInt(document.getElementById('moduleWidth').value,10)||2;
   const out=document.getElementById('output');
   if(text.length===0){
+    window.__code39LastEncoded='';
     out.innerHTML='<p style="color:var(--danger)">⚠ '+(__code39En()?'Enter content to encode. To encode a space, type at least one space explicitly; empty input is never replaced by a space.':'请输入要编码的内容。若确实需要编码空格，请明确输入至少一个空格；空输入不会被替换成空格。')+'</p>';
     return;
   }
   const built=buildCode39(text,withCheck);
   if(built.error){
+    window.__code39LastEncoded='';
     if(built.reason==='star') out.innerHTML='<p style="color:var(--danger)">⚠ '+(__code39En()?'Character '+(built.index||'?')+' is “*”: the start/stop bars are added automatically; do not include * in the data.':'第 '+(built.index||'?')+' 个字符是「*」：Code 39 的起止符由工具自动添加，数据中不得再含 *。')+'</p>';
     else out.innerHTML='<p style="color:var(--danger)">⚠ '+(__code39En()?'Character '+(built.index||'?')+' “'+escapeHtml(built.error)+'” is unsupported; Code 39 accepts A–Z, 0–9, space, and - . $ / + %; ASCII lowercase is uppercased automatically.':'第 '+(built.index||'?')+' 个字符「'+escapeHtml(built.error)+'」不受支持，Code 39 仅支持 A–Z、0–9、空格与 - . $ / + %；ASCII 小写会自动转为大写。')+'</p>';
     return;
   }
   const canvas=drawBarcode(built.bits,built.text,modW);
+  window.__code39LastEncoded=built.text;
+  window.__code39LastInput=text;
+  window.__code39LastCheck=!!withCheck;
+  window.__code39LastModW=modW;
   const __h0='<div class="bar-wrap"></div><div class="bar-text">*'+escapeHtml(built.text)+'*'+(built.normalized?(__code39En()?' (ASCII lowercase converted to uppercase)':'（ASCII 小写已转为大写）'):'')+(__code39En()?' · quiet zone '+(10*modW)+'px each':' · 静区各 '+(10*modW)+'px')+'</div>';
   out.innerHTML=__h0;
   out.querySelector('.bar-wrap').appendChild(canvas);
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function copyResult(){
-  const text = document.getElementById('output').textContent || document.getElementById('output').innerText;
-  navigator.clipboard.writeText(text).then(() => alert(((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Copied":"已复制")));
+  const en=__code39En();
+  const data=window.__code39LastEncoded||'';
+  if(!data){ if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(en?'Generate a valid barcode first':'请先生成有效条形码','error'); else alert(en?'Generate a valid barcode first':'请先生成有效条形码'); return; }
+  const msg=en?('Copied encoded data: '+data):('已复制编码数据：'+data);
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(data).then(function(){ if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(msg,'success'); else alert(msg); },function(){ if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(en?'Copy failed: clipboard unavailable':'复制失败：剪贴板不可用','error'); else alert(en?'Copy failed: clipboard unavailable':'复制失败：剪贴板不可用'); });
+    }else{ throw new Error('clipboard unavailable'); }
+  }catch(err){ if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast(en?'Copy failed: clipboard unavailable':'复制失败：剪贴板不可用','error'); else alert(en?'Copy failed: clipboard unavailable':'复制失败：剪贴板不可用'); }
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
@@ -408,6 +421,7 @@ function __barcode_code39ResText(){
     var r=document.getElementById('output');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t&&r.innerHTML) t=String(r.innerHTML).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0, 2000);
@@ -477,8 +491,6 @@ function __barcode_code39Extras(){
     if(!res) return;
     var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__barcode_code39_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -488,7 +500,6 @@ function __barcode_code39Extras(){
         }
         if(same&&String(last[rk])===String(res)) return;
     }
-    __barcode_code39_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
@@ -497,16 +508,23 @@ function __barcode_code39Extras(){
     __barcode_code39Render(keys,rk,en);
 }
 function __barcode_code39Export(){
-    if (typeof TBKit === 'undefined') return;
+    var en=__code39En();
+    function cell(v){ return (typeof csvCell==='function')?csvCell(v):String(v==null?'':v); }
+    function q2(x){ return (x<10?'0':'')+x; }
+    var now=new Date();
+    var stamp=now.getFullYear()+'-'+q2(now.getMonth()+1)+'-'+q2(now.getDate())+' '+q2(now.getHours())+':'+q2(now.getMinutes())+':'+q2(now.getSeconds());
+    var head=[en?'Time':'时间',en?'Input':'输入文本',en?'Encoded data (with check if enabled)':'实际编码数据（含校验位）',en?'Mod 43 check':'Mod 43 校验位',en?'Module width (px)':'模块宽度（px）',en?'Quiet zone each side (px)':'单侧静区（px）',en?'Current status':'当前状态'];
+    var encoded=window.__code39LastEncoded||'';
+    var status=encoded?__barcode_code39ResText():'';
+    var row=[stamp,(document.getElementById('data')||{}).value||'',encoded,(document.getElementById('addCheck')||{}).checked?'on':'off',(document.getElementById('moduleWidth')||{}).value||'2',String(10*(parseInt((document.getElementById('moduleWidth')||{}).value||'2',10)||2)),status];
+    var csv='\ufeff'+[head,row].map(function(r){return r.map(cell).join(',');}).join('\r\n')+'\r\n';
+    var name='barcode-code39.csv';
+    globalThis.__barcode_code39LastCsv=csv;
     try{
-        var box=document.querySelector('#barcode_code39Table');
-        if(!box||!box.querySelector('tr')){
-            var snap=__barcode_code39Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
-            __barcode_code39Render(keys,en?'Result':'结果',en);
-        }
+        if(typeof ToolBox!=='undefined'&&ToolBox&&typeof ToolBox.downloadText==='function') ToolBox.downloadText(name,csv,'text/csv;charset=utf-8');
+        else if(typeof downloadText==='function') downloadText(name,csv,'text/csv;charset=utf-8');
     }catch(e){}
-    try { TBKit.util.exportTable('#barcode_code39Table','barcode-code39.csv'); } catch(e){}
+    return csv;
 }
 function __barcode_code39Presets(){
     if (typeof TBKit === 'undefined') return;

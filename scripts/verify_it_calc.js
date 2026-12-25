@@ -24301,6 +24301,20 @@ const CASES = [
     clicks: ["try{document.getElementById('theme').value='scifi';document.getElementById('count').value='3';generate();var cap=String(__gamertag_generatorExport()||'');var hdr=cap.indexOf('当前结果')>=0||cap.indexOf('Current result')>=0;var ok=hdr&&cap.indexOf('、')>=0&&cap.indexOf('复制')<0&&cap.indexOf('Copy')<0;document.getElementById('__tbProbe').textContent='GTEXP '+(ok?'OK':'BAD '+cap.slice(0,160));}catch(e){document.getElementById('__tbProbe').textContent='GTEXP ERR '+e.message;}"],
     expect: ["GTEXP OK"],
     ref: "复核失败：导出应输出当前输入与当前生成结果明细（纯昵称不混入复制按钮），旧实现导出最近十次历史摘要表且受 1 秒节流影响；探针调用 __gamertag_generatorExport() 检查返回 CSV。"
+  },
+  {
+    slug: "it/barcode-code39",
+    inputs: { data: "CODE-39", moduleWidth: "2" },
+    clicks: ["generate();var cap='';var old=navigator.clipboard;navigator.clipboard={writeText:function(t){cap=String(t);return Promise.resolve();}};globalThis.alert=function(){};copyResult();navigator.clipboard=old;document.getElementById('data').value='***';generate();var stale=window.__code39LastEncoded||'';var warn=document.getElementById('output').innerHTML.indexOf('*')>=0;var ok=cap==='CODE-39'&&stale===''&&warn;document.getElementById('__tbProbe').textContent='C39COPY '+(ok?'OK':'BAD cap='+cap+' stale='+stale+' warn='+warn);"],
+    expect: ["C39COPY OK"],
+    ref: "复核失败：复制应只复制纯编码数据（不含起止星号、大小写提示与静区说明），且生成后再输入非法字符必须清掉旧编码值；默认态不执行 clicks。"
+  },
+  {
+    slug: "it/barcode-code39",
+    inputs: { data: "HELLO", moduleWidth: "2" },
+    clicks: ["try{document.getElementById('addCheck').checked=true;generate();var cap=String(__barcode_code39Export()||'');var hdr=cap.indexOf('实际编码数据')>=0||cap.indexOf('Encoded data')>=0;var ok=hdr&&cap.indexOf('HELLOB')>=0&&cap.indexOf('HELLO')>=0;document.getElementById('__tbProbe').textContent='C39EXP '+(ok?'OK':'BAD '+cap.slice(0,180));}catch(e){document.getElementById('__tbProbe').textContent='C39EXP ERR '+e.message;}"],
+    expect: ["C39EXP OK"],
+    ref: "复核失败：导出应为当前输入与当前实际编码数据（含 Mod 43 校验位 HELLOB）CSV，旧实现导出最近十次历史摘要且受 1 秒节流影响；探针调用 __barcode_code39Export() 检查返回内容。"
   }];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(
