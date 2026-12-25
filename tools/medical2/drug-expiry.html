@@ -156,7 +156,7 @@
     </div>
 
     <div id="statsBox"></div>
-    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__drug_expiryExport()">导出明细 CSV</button></div><div id="listBox"></div> <div id="drug_expiryTable"></div> <div id="drug_expiryDiff"></div> <div id="drug_expiryChart"></div> <div id="drug_expiryHist"></div>
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__drug_expiryExport()">导出明细 CSV</button><span style="margin-left:8px;color:var(--text-muted);font-size:12px;">库存核对清单（不含导入恢复）</span></div><div id="listBox"></div> <div id="drug_expiryTable"></div> <div id="drug_expiryDiff"></div> <div id="drug_expiryChart"></div> <div id="drug_expiryHist"></div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -281,7 +281,14 @@ function loadData(){
   }catch(e){ data = []; }
 }
 function saveData(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }catch(e){}
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); return true; }catch(e){ return false; }
+}
+function __drugThresholds(){
+  var wRaw=String((document.getElementById('warningDays')||{}).value==null?'':document.getElementById('warningDays').value).trim();
+  var uRaw=String((document.getElementById('urgentDays')||{}).value==null?'':document.getElementById('urgentDays').value).trim();
+  var w=/^\d+$/.test(wRaw)?parseInt(wRaw,10):NaN, u=/^\d+$/.test(uRaw)?parseInt(uRaw,10):NaN;
+  if(!isFinite(w)||!isFinite(u)||w<=0||u<=0||u>w) return null;
+  return {warn:w,urgent:u};
 }
 
 function getStatus(item, today, warnDays, urgentDays){
@@ -309,8 +316,13 @@ function __drugLoadScene(){
 }
 
 function render(){
-  var warnDays = parseInt(document.getElementById('warningDays').value) || 180;
-  var urgentDays = parseInt(document.getElementById('urgentDays').value) || 30;
+  var th=__drugThresholds();
+  if(!th){
+    document.getElementById('statsBox').innerHTML='<div class="tip-box tip-error" style="margin-top:12px;">预警阈值须为大于 0 的整数，且「临期紧急」天数不得大于「近效期」天数。请修正后再查看库存。</div>';
+    document.getElementById('listBox').innerHTML='';
+    return;
+  }
+  var warnDays=th.warn, urgentDays=th.urgent;
   var fStatus = document.getElementById('filterStatus').value;
   var today = new Date();
   today.setHours(0,0,0,0);
@@ -357,7 +369,7 @@ function render(){
       listHtml += '<td>'+ToolBox.escHtml(it.batch||'-')+'</td>';
       listHtml += '<td>'+it.qty+'</td>';
       listHtml += '<td>'+it.expiry+'</td>';
-      listHtml += '<td style="font-weight:600;color:'+(it._status.days<0?'var(--danger)':it._status.days<=30?'var(--warning)':it._status.days<=180?'var(--info)':'var(--success)')+'">'+daysStr+'</td>';
+      listHtml += '<td style="font-weight:600;color:'+(it._status.key==='expired'?'var(--danger)':it._status.key==='urgent'?'var(--warning)':it._status.key==='warning'?'var(--info)':'var(--success)')+'">'+daysStr+'</td>';
       listHtml += '<td><span class="grade-tag '+it._status.tag+'">'+it._status.label+'</span></td>';
       listHtml += '<td><button type="button" class="btn" style="padding:4px 10px;font-size:12px;" onclick="openEdit(\''+it.id+'\')">编辑</button></td>';
       listHtml += '</tr>';
@@ -375,8 +387,7 @@ function openAdd(){
   document.getElementById('fSpec').value = '';
   document.getElementById('fBatch').value = '';
   document.getElementById('fQty').value = '1';
-  var d = new Date(); d.setMonth(d.getMonth()+12);
-  document.getElementById('fExpiry').value = d.toISOString().slice(0,10);
+  document.getElementById('fExpiry').value = '';
   document.getElementById('fLocation').value = '';
   document.getElementById('delBtn').style.display = 'none';
   document.getElementById('formModal').style.display = 'flex';
@@ -405,23 +416,34 @@ function saveForm(){
     ToolBox.showToast(i18nText(),'error');
     return;
   }
+  var qtyRaw=String((document.getElementById('fQty')||{}).value==null?'':document.getElementById('fQty').value).trim();
+  var qty=parseInt(qtyRaw,10);
+  if(!/^\d+$/.test(qtyRaw)||qty<1){
+    ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Quantity must be a positive integer':'数量须为大于 0 的整数'),'error');
+    return;
+  }
   var item = {
     id: editingId || ('d'+Date.now()+Math.random().toString(36).slice(2,6)),
     name: name,
     spec: document.getElementById('fSpec').value.trim(),
     batch: document.getElementById('fBatch').value.trim(),
-    qty: parseInt(document.getElementById('fQty').value) || 1,
+    qty: qty,
     expiry: expiry,
     location: document.getElementById('fLocation').value.trim(),
-    created: editingId ? (data.filter(function(x){return x.id===editingId;})[0].created) : new Date().toISOString()
+    created: editingId ? (data.filter(function(x){return x.id===editingId;})[0]||{}).created : new Date().toISOString()
   };
+  var prev=data.slice();
   if(editingId){
     var idx = data.findIndex(function(x){return x.id===editingId;});
     if(idx>=0) data[idx] = item;
   } else {
     data.push(item);
   }
-  saveData();
+  if(!saveData()){
+    data=prev;
+    ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Save failed: local storage is unavailable or full. Your form is kept open; please retry.':'保存失败：本地存储不可用或空间不足，表单已保留，请重试或先清理空间'),'error');
+    return;
+  }
   closeForm();
   render();
   ToolBox.showToast(i18nText('toast.saved', editingId?'已更新':'已添加'),'success');
@@ -450,18 +472,19 @@ function clearExpired(){
 }
 function exportData(){
   if(data.length===0){ ToolBox.showToast(i18nText(),'info'); return; }
-  var warnDays = parseInt(document.getElementById('warningDays').value) || 180;
-  var urgentDays = parseInt(document.getElementById('urgentDays').value) || 30;
+  var th=__drugThresholds();
+  if(!th){ ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Fix warning/urgent thresholds before exporting':'请先修正预警阈值后再导出'),'error'); return; }
+  var warnDays=th.warn, urgentDays=th.urgent;
   var today = new Date(); today.setHours(0,0,0,0);
   var text = '药品效期预警表 ('+new Date().toLocaleString('zh-CN')+')\n';
-  text += '预警阈值：近效期 '+warnDays+' 天，临期紧急 '+urgentDays+' 天\n\n';
+  text += '预警阈值：近效期 '+warnDays+' 天，临期紧急 '+urgentDays+' 天\n说明：本文件为库存核对清单，不含导入恢复。\n\n';
   var sorted = data.slice().map(function(it){
     it._s = getStatus(it, today, warnDays, urgentDays);
     return it;
   }).sort(function(a,b){ return a._s.days - b._s.days; });
   sorted.forEach(function(it, i){
     var d = it._s.days < 0 ? '已过期'+Math.abs(it._s.days)+'天' : '剩余'+it._s.days+'天';
-    text += (i+1)+'. ['+it._s.label+'] '+it.name+' '+it.spec+' 批号:'+it.batch+' 数量:'+it.qty+' 效期:'+it.expiry+' ('+d+')\n';
+    text += (i+1)+'. ['+it._s.label+'] '+it.name+' '+it.spec+' 批号:'+it.batch+' 数量:'+it.qty+' 效期:'+it.expiry+' 存放:'+(it.location||'-')+' ('+d+')\n';
   });
   ToolBox.downloadText('药品效期预警_'+new Date().toISOString().slice(0,10)+'.txt', text);
 }
@@ -651,16 +674,24 @@ function __drug_expiryExtras(){
     __drug_expiryRender(keys,rk,en);
 }
 function __drug_expiryExport(){
-    if (typeof TBKit === 'undefined') return;
+    if(!data||!data.length){ try{ ToolBox.showToast('当前没有库存记录可导出','info'); }catch(e){} return; }
+    var th=__drugThresholds();
+    if(!th){ try{ ToolBox.showToast('请先修正预警阈值后再导出','error'); }catch(e){} return; }
+    var today=new Date(); today.setHours(0,0,0,0);
+    var hs=['药品名称','规格','批号','数量','有效期','存放位置','状态','剩余天数'];
+    function esc(v){ v=String(v==null?'':v); return /[",\r\n]/.test(v)?('"'+v.replace(/"/g,'""')+'"'):v; }
+    var lines=[hs.map(esc).join(',')];
+    data.slice().map(function(it){ return {it:it, st:getStatus(it,today,th.warn,th.urgent)}; })
+      .sort(function(a,b){ return a.st.days-b.st.days; })
+      .forEach(function(x){
+        var it=x.it, st=x.st;
+        lines.push([it.name,it.spec||'',it.batch||'',it.qty,it.expiry,it.location||'',st.label,st.days].map(esc).join(','));
+      });
     try{
-        var box=document.querySelector('#drug_expiryTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__drug_expirySnap(); var keys=Object.keys(snap);
-            var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-            __drug_expiryRender(keys,en?'Result':'结果',en);
+        if(typeof ToolBox!=='undefined'&&typeof ToolBox.downloadText==='function'){
+            ToolBox.downloadText('drug-expiry.csv',lines.join('\r\n'),'text/csv;charset=utf-8');
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#drug_expiryTable','drug-expiry.csv'); } catch(e){}
 }
 function __drug_expiryPresets(){
     if (typeof TBKit === 'undefined') return;
@@ -702,6 +733,8 @@ else document.addEventListener('DOMContentLoaded', __drug_expiryBoot);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
-/*TBKIT-INJECT-END*/</script>
+/*TBKIT-INJECT-END*/
+(function(){var __drugDayKey=new Date().toDateString();setInterval(function(){var nowKey=new Date().toDateString();if(nowKey!==__drugDayKey){__drugDayKey=nowKey;try{render();}catch(e){}}},60000);})();
+</script>
 </body>
 </html>
