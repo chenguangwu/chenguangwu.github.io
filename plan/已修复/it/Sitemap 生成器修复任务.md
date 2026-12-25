@@ -69,3 +69,14 @@
 原因：原卡残留问题仍属未闭环项，本轮核对当前源码后未能机械确认可安全落地（或需真机/专业规范核验）。
 原卡末尾残留摘要：该批条目涉及模型适用边界、标准/规范版本、阈值系数、专业术语、真机行为、i18n 译层、历史快照或前端转义，需对照权威标准、真机浏览器与专项前端核验；本批静态源码无法自证，保留为待裁断项。
 本轮仅跑基线：`node scripts/verify_it_calc.js it/sitemap-generator` 通过（既有用例全绿，不代表残留项已修）。
+
+## 主Agent复核修正（2026-12-25，第109批）
+
+本批逐条核对并修复残留项：
+1. 超限分片：`calcTool()` 按协议顺序自动分片，单文件同时受 50000 条 URL 与未压缩 50MB（UTF-8 精确字节）双重限制；超过任一上限生成 `sitemap-1.xml`… 与 `sitemap-index.xml`（sitemapindex，可选 lastmod），结果区展示索引/各分片下载按钮、各自 URL 数与 UTF-8 字节数；单条 URL 节点独占超过 50MB 时拒绝生成；大文件预览截断 60000 字符并提示用复制/下载获取完整内容；索引 loc 默认取首个 URL 的站点根目录并提示可替换。探针 `SMSHARD` 覆盖 50001 条 URL 拆成 50000+1 两片、索引内容、分片下载与精确字节校验。
+2. URL 序列化：沿用 `pu.href` 百分号编码输出，`escXml` 转义 `& < > " '`，旧探针 `SMURL2` 继续通过。
+3. 重置：核对 `resetForm()` 清空 `#lastmod` 后重算，新增 `SMRESET` 探针确认旧日期不继承。
+4. 导出与下载：新增 `__sitemapDownloadFile(name)` 下载索引或任一分片，单文件 `__sitemapDownloadXml()` 下载完整 `sitemap.xml`；页面历史导出按钮更名为「导出历史 CSV」并在深度解析/英文 map 区分历史表与地图文件；`SMSIZE` 探针验证下载内容为完整当前 XML；结果区显示精确 UTF-8 字节数而非估算。
+5. 结构化历史状态：`__sitemapLastStatus` 区分 success/partial/error，历史记录写 `__tbStatus` 与分数 1/0.5/0（部分无效行不再被误判为完全失败，也不再从结果文案推断）；结论列显示 通过/部分跳过/未通过；`__sitemap_generatorResText()` 增加 innerHTML 文本回退便于无头验证；`SMPARTSTAT` 覆盖三态记录与分数。
+6. 文档同步：页面限制/使用说明、示例、FAQ、元描述、`it.json`、`_en_override.json` 与 `i18n/tools/en/it/sitemap-generator.json` 同步说明自动分片、精确字节数、导出入口区分；英文探针 0 残留。
+验证：`node scripts/check_inline_js_syntax.js` 通过；`node scripts/verify_it_calc.js it/sitemap-generator` 12/12 通过（新增 SMSHARD/SMSIZE/SMPARTSTAT/SMRESET 4 条）；`python _build.py` 成功并核对关键串存活；`node scripts/_en_i18n_probe.mjs --check it/sitemap-generator` 0 残留。未覆盖：未在真实浏览器逐一下载 50MB 级大文件；未跑全量门禁、未推送。
