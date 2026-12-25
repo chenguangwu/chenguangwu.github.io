@@ -66,3 +66,14 @@
 原因：原卡残留问题仍属未闭环项，本轮核对当前源码后未能机械确认可安全落地（或需真机/专业规范核验）。
 原卡末尾残留摘要：**结论（二次复核 2026-12-03）**：本卡 it 子项经核现源码，剩余条目属专业阈值/算法递推口径、隐私快照重构、英文运行时残留、异步时序、词法/标准规范、文案与资料来源，不在可安全机械落地的范围；既有空态/失效守卫已确认，未改源码，原「待专业裁断」文本保留备查。
 本轮仅跑基线：`node scripts/verify_it_calc.js it/nginx-config-generator` 通过（既有用例全绿，不代表残留项已修）。
+
+## 主Agent复核修正（2026-12-25，第107批）
+
+- **HTTPS 历史回填私钥路径**：`tools/it/nginx-config-generator.html` 历史恢复时若模式为 `https`，先清空 `certKey`（历史仅保存长度 `私钥路径长度`，不含原文），再重算并提示「SSL 私钥路径不能为空；历史回填出于隐私不会恢复私钥路径，请重新输入。」；不再沿用当前页面上一次的私钥路径生成错配配置。
+- **功能说明与模式一致**：将「场景」列表改为仅静态站点/反向代理/HTTPS 静态站基础 server 块，明确负载均衡（upstream）、SPA 回退、TLS 协议版本与密码套件需自行补充、本页不生成；同步修正核心项与 HTTPS 条目避免声称已生成协议/套件限制。
+- **输入变化结果失效**：新增 `nginxFormKey`、`__nginx_config_generatorOnInput` 与 boot 期 input/change 监听；输入与原计算快照不一致时清空 `__nginx_currentCfg`、清空旧结果并提示「输入已修改，请点击「计算」刷新配置。」，点击计算后按当前输入恢复新配置。
+- **导出区分当前配置与历史**：工具栏新增「导出当前配置」调用 `__nginx_config_generatorExportConfig()`，通过 `ToolBox.downloadText('nginx-server.conf', ...)` 导出当前完整 server 块（失效后拒绝导出并 toast）；原按钮改名为「导出历史 CSV」保留历史表导出。
+- **预设端口冲突**：反向代理 API 预设上游由 `http://127.0.0.1:8080` 改为 `http://127.0.0.1:3000`（前端监听仍 8080），避免常见同机端口冲突。
+- **i18n/深度解析同步**：`i18n/tools/content_deepdive.json` 更新末条 FAQ（导出历史 CSV 只存私钥长度、导出当前配置、输入变更失效、历史回填清空私钥）；`i18n/tools/en/it/nginx-config-generator.json` 同步 7 条 map 键值（场景/核心项/HTTPS 说明、导出按钮、FAQ 问答）。
+- **验证**：`node scripts/verify_it_calc.js it/nginx-config-generator` 10/10（新增 4 条探针：输入变更失效与重算、HTTPS 历史清空私钥并提示、当前配置导出与失效拒绝、元数据/预设/按钮/事件守卫）；`check_inline_js_syntax.js` 通过；`python _build.py` 成功；`node scripts/_en_i18n_probe.mjs --check it/nginx-config-generator` 0 残留。
+- **未覆盖范围**：未在真实浏览器下载文件或执行 nginx -t；Nginx 语法仅按页面既有校验与文本输出断言，不替代实际服务器验证。

@@ -100,10 +100,10 @@
     },
     {
       "@type": "Question",
-      "name": "输入会保存或上传吗，导出明细会记录私钥路径吗？",
+      "name": "输入会保存或上传吗，导出历史 CSV 会记录私钥路径吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "计算与校验全在当前页面本地完成，不连接主机、不发网络请求，也不把配置保存到浏览器存储；刷新页面回到默认值。结果区是普通代码框，没有单独的一键复制按钮，可手动选中文本复制。导出明细按钮输出的是工具框架记录的历史快照与统计，其中私钥路径只记录长度而不是明文，避免把服务器目录结构带进导出文件；域名、端口、模式等非敏感项按原值保留。清空或修改表单后需要重新点击计算，重置则恢复默认并重算。"
+        "text": "计算与校验全在当前页面本地完成，不连接主机、不发网络请求。导出历史 CSV 输出工具框架记录的历史快照与统计，其中私钥路径只记录长度而不是明文，避免把服务器目录结构带进导出文件；导出当前配置则下载当前计算结果中的完整 server 块。输入、场景或证书/私钥路径修改后旧配置会立即失效并提示重新点击计算，重置恢复默认并重算。历史回填时私钥路径出于隐私不会恢复，会清空该字段并提示重新输入。"
       }
     }
   ]
@@ -141,9 +141,9 @@
   <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">按模式取值：域名为空时用下划线占位；域名逐项校验只允许字母/数字/点/连字符/下划线/通配符；静态目录与证书路径校验为以 / 开头的可打印 ASCII 且不得含分号、大括号、$ 或控制字符，含空格的路径输出时加双引号并按 Nginx 语法转义引号与反斜杠；反向代理地址用 URL 解析校验 http/https；端口必须是 1–65535 的整数。静态模式生成 server 块，依次写入监听端口、服务名、根目录、默认首页，以及「依次尝试请求路径、路径作为目录、否则返回 404」的 location；反向代理模式生成 server 块，依次写入监听端口、服务名，以及把请求转发到所填上游地址的 location，并设置转发请求头中的主机名与客户端真实地址。输出时对整段配置做 HTML 转义后在代码块中展示</div>
   <div class="formula-desc">按场景生成 Nginx server 配置。</div>
   <ul class="formula-list">
-    <li><b>场景</b>：静态站点、反向代理、HTTPS、负载均衡、单页应用（SPA）回退。</li>
-    <li><b>核心项</b>：listen 端口、server_name、root/index、location 匹配规则与优先级。</li>
-    <li><b>HTTPS</b>：ssl_certificate、ssl_certificate_key，并限制协议版本与加密套件。</li>
+    <li><b>场景</b>：仅生成静态站点、反向代理、HTTPS 静态站三类基础 server 块；负载均衡（upstream）、单页应用（SPA）回退、TLS 协议版本与密码套件属于需自行补充的部署选项，本页不生成。</li>
+    <li><b>核心项</b>：listen 端口、server_name、证书/私钥路径；静态模式输出 root/index 与 location / 的 try_files，反向代理模式输出 location / 下的 proxy_pass 与 Host/X-Real-IP 转发头。</li>
+    <li><b>HTTPS</b>：输出 ssl_certificate、ssl_certificate_key 与 listen 端口 ssl；TLS 协议版本与加密套件需自行补充。</li>
     <li><b>反代</b>：需设置 proxy_set_header 传递真实客户端 IP，否则后端日志全是代理 IP。</li>
   </ul>
 </div>
@@ -179,7 +179,7 @@
       </div>
     </div>
     <div class="toolbar">
-      <div id="nginx_config_generatorPresets"></div><button class="btn primary" onclick="calcTool()">计算</button><button class="btn" type="button" onclick="__nginx_config_generatorExport()">导出明细 CSV</button>
+      <div id="nginx_config_generatorPresets"></div><button class="btn primary" onclick="calcTool()">计算</button><button class="btn" type="button" onclick="__nginx_config_generatorExportConfig()">导出当前配置</button><button class="btn" type="button" onclick="__nginx_config_generatorExport()">导出历史 CSV</button>
       <button class="btn" onclick="resetForm()">重置</button>
     </div>
     <div class="result-box" id="result"></div> <div id="nginx_config_generatorTable"></div> <div id="nginx_config_generatorDiff"></div> <div id="nginx_config_generatorChart"></div> <div id="nginx_config_generatorHist"></div>
@@ -303,7 +303,18 @@ function nginxUpstream(v){
   return {ok:true,value:v};
 }
 function nginxFail(id,zh,en){nginxMark(id,true);document.getElementById('result').innerHTML=nginxError(zh,en);}
-function calcTool(){var mode=String((document.getElementById('mode')||{}).value||'static');
+var __nginx_config_generator_lastKey='',__nginx_currentCfg='';
+function nginxFormKey(){return ['mode','domain','root','port','cert','certKey'].map(function(id){var e=document.getElementById(id);return id+'='+((e&&e.value)||'');}).join('\u0001');}
+function __nginx_config_generatorOnInput(){
+  try{
+    if(!document.getElementById('result')) return;
+    var cur=nginxFormKey();
+    if(__nginx_config_generator_lastKey===cur) return;
+    __nginx_config_generator_lastKey=cur; __nginx_currentCfg='';
+    document.getElementById('result').innerHTML='<p class="muted">'+(nginxIsEn()?'Form changed. Click "Calculate" to refresh the configuration.':'输入已修改，请点击「计算」刷新配置。')+'</p>';
+  }catch(e){}
+}
+function calcTool(){__nginx_config_generator_lastKey=nginxFormKey();__nginx_currentCfg='';var mode=String((document.getElementById('mode')||{}).value||'static');
 var domainRaw=document.getElementById('domain').value;
 var root=document.getElementById('root').value;
 var cert=document.getElementById('cert').value;
@@ -324,6 +335,7 @@ if(mode==='proxy'){
   if(!path.ok){nginxFail('root','静态根目录必须以 / 开头，且不得包含分号、大括号、$ 或控制字符。','The static root must start with / and must not contain semicolons, braces, $ or control characters.');return;}
   root=path.value;
   if(mode==='https'){
+    if(!String(certKey||'').trim()){nginxFail('certKey','SSL 私钥路径不能为空；历史回填出于隐私不会恢复私钥路径，请重新输入。','The SSL private key path is required; history restore does not recover it for privacy, so enter it again.');return;}
     var cp=nginxPath(cert,true),kp=nginxPath(certKey,true);
     if(!cp.ok){nginxFail('cert','SSL 证书路径必须以 / 开头，且不得包含分号、大括号、$ 或控制字符。','The SSL certificate path must start with / and must not contain semicolons, braces, $ or control characters.');return;}
     if(!kp.ok){nginxFail('certKey','SSL 私钥路径必须以 / 开头，且不得包含分号、大括号、$ 或控制字符。','The SSL private key path must start with / and must not contain semicolons, braces, $ or control characters.');return;}
@@ -338,6 +350,7 @@ if(mode==='static'){
 }else{
   cfg='server {\n  listen '+port+';\n  server_name '+domain+';\n  location / {\n    proxy_pass '+nginxToken(root)+';\n    proxy_set_header Host $host;\n    proxy_set_header X-Real-IP $remote_addr;\n  }\n}';
 }
+__nginx_currentCfg=cfg;
 var html='<div class="result-title">nginx 配置</div>';
 html+='<pre class="code-box" style="white-space:pre;font-size:12.5px;overflow-x:auto;">'+escH(cfg)+'</pre>';
 html+='<p class="muted">'+(nginxIsEn()?'Paths containing spaces are quoted per nginx syntax. Always run nginx -t before reloading.':'含空格的路径已按 Nginx 语法加引号；部署前请务必运行 nginx -t 检查语法，再 reload。')+'</p>';
@@ -411,6 +424,8 @@ function __nginx_config_generatorRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                var __rm=String((document.getElementById('mode')||{}).value||'static');
+                if(__rm==='https'){var __ck=document.getElementById('certKey');if(__ck) __ck.value='';}
                 calcTool();
             }catch(e2){}
             __nginx_config_generator_skip=false;
@@ -454,6 +469,14 @@ function __nginx_config_generatorExtras(){
     TBKit.history.record(rec);
     __nginx_config_generatorRender(keys,rk,en);
 }
+function __nginx_config_generatorExportConfig(){
+  try{
+    var en=nginxIsEn();
+    if(typeof ToolBox==='undefined'||!ToolBox.downloadText){if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(en?'Download unavailable.':'下载功能不可用。','warning');return;}
+    if(!__nginx_currentCfg){if(ToolBox.showToast) ToolBox.showToast(en?'No current configuration. Click Calculate first.':'当前没有可导出的配置，请先点击「计算」。','warning');return;}
+    ToolBox.downloadText('nginx-server.conf',__nginx_currentCfg+'\n','text/plain');
+  }catch(e){}
+}
 function __nginx_config_generatorExport(){
     if (typeof TBKit === 'undefined') return;
     try{
@@ -470,14 +493,14 @@ function __nginx_config_generatorPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#nginx_config_generatorPresets',[{label:'默认参数',labelEn:'Default',values:{'mode':'static', 'domain':'example.com', 'root':'/var/www/html', 'port':'80'}},
   {"label":"静态博客","labelEn":"Static blog","values":{"domain":"myblog.com","root":"/srv/blog","port":"80","mode":"static"}},
-  {"label":"反向代理 API","labelEn":"Reverse proxy","values":{"domain":"api.myapp.com","root":"http://127.0.0.1:8080","port":"8080","mode":"proxy"}},
+  {"label":"反向代理 API","labelEn":"Reverse proxy","values":{"domain":"api.myapp.com","root":"http://127.0.0.1:3000","port":"8080","mode":"proxy"}},
   {"label":"HTTPS 静态站","labelEn":"HTTPS static","values":{"domain":"cdn.example.org","root":"/data/web","port":"443","mode":"https","cert":"/etc/nginx/ssl/cdn.example.org.crt","certKey":"/etc/nginx/ssl/cdn.example.org.key"}}],function(){ calcTool(); });
 }
 var __nginx_config_generator_f0=(typeof calcTool==='function')?calcTool:null;
 if(__nginx_config_generator_f0){
     calcTool=function(){ var __r=__nginx_config_generator_f0.apply(null,arguments); try{ __nginx_config_generatorExtras(); }catch(e){} return __r; };
 }
-function __nginx_config_generatorBoot(){ try{ __nginx_config_generatorPresets(); }catch(e){} }
+function __nginx_config_generatorBoot(){ try{ __nginx_config_generatorPresets(); }catch(e){} try{ ['mode','domain','root','port','cert','certKey'].forEach(function(id){var e=document.getElementById(id);if(e&&e.addEventListener){e.addEventListener('input',__nginx_config_generatorOnInput);e.addEventListener('change',__nginx_config_generatorOnInput);}}); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __nginx_config_generatorBoot();
 else document.addEventListener('DOMContentLoaded', __nginx_config_generatorBoot);
 </script>
@@ -514,7 +537,7 @@ else document.addEventListener('DOMContentLoaded', __nginx_config_generatorBoot)
 <dt>生成后怎么用？</dt><dd>放入 conf.d 并 `nginx -t` 校验后 reload。</dd>
 <dt>生成后还要补什么？</dt><dd>至少三件事：一是 HTTPS 的收尾（本工具可生成证书与私钥路径，仍需自行补 HTTP/2 与 80→443 跳转）；二是安全头（HSTS、X-Content-Type-Options，CSP 视情况）；三是上传大小与超时（client_max_body_size、proxy_read_timeout），默认值常不适合实际业务。上线前务必 nginx -t 校验。</dd>
 <dt>生成的配置能直接放进主配置文件吗？</dt><dd>不能直接替换完整主配置：本页只生成一个 server 虚拟主机片段，不包含 events、http 全局块、日志、压缩、缓存、重定向或安全响应头，也不写 upstream 负载均衡组与多后端健康检查。它不会访问服务器、检查证书文件是否真实存在、验证私钥与证书是否配对，也不会自动重载服务；把片段放进站点配置后，应先用系统的 nginx 配置测试命令检查语法与上下文，通过后再平滑重载。含空白的路径会按页面提示加引号，但若路径本身含引号等特殊字符仍应人工确认。</dd>
-<dt>输入会保存或上传吗，导出明细会记录私钥路径吗？</dt><dd>计算与校验全在当前页面本地完成，不连接主机、不发网络请求，也不把配置保存到浏览器存储；刷新页面回到默认值。结果区是普通代码框，没有单独的一键复制按钮，可手动选中文本复制。导出明细按钮输出的是工具框架记录的历史快照与统计，其中私钥路径只记录长度而不是明文，避免把服务器目录结构带进导出文件；域名、端口、模式等非敏感项按原值保留。清空或修改表单后需要重新点击计算，重置则恢复默认并重算。</dd>
+<dt>输入会保存或上传吗，导出历史 CSV 会记录私钥路径吗？</dt><dd>计算与校验全在当前页面本地完成，不连接主机、不发网络请求。导出历史 CSV 输出工具框架记录的历史快照与统计，其中私钥路径只记录长度而不是明文，避免把服务器目录结构带进导出文件；导出当前配置则下载当前计算结果中的完整 server 块。输入、场景或证书/私钥路径修改后旧配置会立即失效并提示重新点击计算，重置恢复默认并重算。历史回填时私钥路径出于隐私不会恢复，会清空该字段并提示重新输入。</dd>
 </dl>
 </div>
 </section>
