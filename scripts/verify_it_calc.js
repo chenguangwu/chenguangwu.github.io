@@ -24262,6 +24262,27 @@ const CASES = [
     clicks: ["try{var cap=String(__screen_sizeExport()||'');var bw=cap.indexOf('分辨率宽')>=0||cap.indexOf('Width (px)')>=0;var bc=cap.indexOf('当前结果')>=0||cap.indexOf('Current result')>=0;var ok=bw&&bc&&cap.indexOf('1920')>=0&&cap.indexOf('91.79')>=0&&cap.indexOf('PPI')>=0;document.getElementById('result').innerHTML='SSEXP '+(ok?'OK':'BAD '+bw+'/'+bc+'/'+cap.slice(0,160));}catch(e){document.getElementById('result').innerHTML='SSEXP ERR '+e.message;}"],
     expect: ["SSEXP OK"],
     ref: "复核失败：屏幕尺寸导出 CSV 必须导出当前输入与当前结果完整明细（含 PPI），旧实现导出最近十条历史摘要且受 1 秒节流影响。探针调用 __screen_sizeExport() 读取返回的当前结果 CSV。"
+  },
+  {
+    slug: "it/vector-dot-product",
+    inputs: { dim: "2", a0: "0", a1: "0", b0: "3", b1: "4" },
+    clicks: ["calculate();var o=document.getElementById('output').innerHTML;var ok=o.indexOf('A 是零向量')>=0&&o.indexOf('标量投影与投影向量均为零')>=0&&o.indexOf('均未定义')<0&&o.indexOf('0, 0')>=0;document.getElementById('output').innerHTML='VDOTZERO '+(ok?'OK':'BAD '+o.slice(0,140));"],
+    expect: ["VDOTZERO OK"],
+    ref: "复核失败：零向量 A 向非零 B 投影应为零，仅夹角未定义；旧文案同时称夹角、标量投影与投影向量均未定义，与后续计算结果矛盾。"
+  },
+  {
+    slug: "it/vector-dot-product",
+    inputs: { dim: "2", a0: "1", a1: "2", b0: "3", b1: "4" },
+    clicks: ["try{var cap=String(__vector_dot_productExport()||'');var hdr=cap.indexOf('当前结果')>=0||cap.indexOf('Current result')>=0;var ok=hdr&&cap.indexOf('A · B')>=0&&cap.indexOf('= 11')>=0&&cap.indexOf('a0')>=0;document.getElementById('output').innerHTML='VDOTEXP '+(ok?'OK':'BAD '+cap.slice(0,180));}catch(e){document.getElementById('output').innerHTML='VDOTEXP ERR '+e.message;}"],
+    expect: ["VDOTEXP OK"],
+    ref: "复核失败：向量点积导出应输出当前输入与当前完整结果 CSV（含 A·B 步骤），旧实现导出最近十次历史摘要表。探针调用 __vector_dot_productExport() 检查返回内容。"
+  },
+  {
+    slug: "it/vector-dot-product",
+    inputs: { dim: "2", a0: "1e200", a1: "0", b0: "1e200", b1: "0" },
+    clicks: ["calculate();var o=document.getElementById('output').innerHTML;var ok=o.indexOf('超出可表示的数值范围')>=0;document.getElementById('output').innerHTML='VDOTOVF '+(ok?'OK':'BAD '+o.slice(0,140));"],
+    expect: ["VDOTOVF OK"],
+    ref: "复核失败：有限大输入点积中间乘方溢出时须明确提示超范围，旧实现落入通用‘检查是否为有效正数’误导；探针用 1e200 触发 Infinity。"
   }];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(

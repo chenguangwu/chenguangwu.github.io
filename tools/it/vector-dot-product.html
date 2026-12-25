@@ -141,7 +141,7 @@ label{margin-top:10px;}
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="• 向量点积">• Vector Dot Product</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">向量点积（数量积）<br>A · B = Σᵢ aᵢ × bᵢ = a₁b₁ + a₂b₂ + … + aₙbₙ（结果为标量）<br>夹角公式：cos θ = (A·B) ÷ (|A|·|B|)，θ = arccos(…)×180/π<br>投影：标量投影（带符号）= (A·B) ÷ |B|；投影长度 = |(A·B) ÷ |B||（非负）；投影向量 proj_B A = ((A·B) ÷ |B|²) × B<br>几何判读：A·B = 0 正交（垂直）｜&gt;0 锐角｜&lt;0 钝角；零向量时投影未定义</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">向量点积（数量积）<br>A · B = Σᵢ aᵢ × bᵢ = a₁b₁ + a₂b₂ + … + aₙbₙ（结果为标量）<br>夹角公式：cos θ = (A·B) ÷ (|A|·|B|)，θ = arccos(…)×180/π<br>投影：标量投影（带符号）= (A·B) ÷ |B|；投影长度 = |(A·B) ÷ |B||（非负）；投影向量 proj_B A = ((A·B) ÷ |B|²) × B<br>几何判读：A·B = 0 正交（垂直）｜&gt;0 锐角｜&lt;0 钝角；向零向量 B 的投影未定义，零向量 A 向非零 B 投影为零向量</div>
   <div class="formula-desc">计算两个向量的点积（内积）。</div>
   <div class="formula-desc">点积按有效数字/科学计数法显示；小量与大数不再被固定阈值抹零，零向量（分量全为 0）才判定为夹角未定义。</div>
   <ul class="formula-list">
@@ -255,9 +255,9 @@ function build(){
   }
   const defA=i=>(i===0?1:0), defB=i=>(i===0?0:i===1?1:0);
   let html='<label>向量 A</label><div class="pairs">';
-  for(let i=0;i<d;i++) html+='<div class="pair"><input type="number" id="a'+i+'" value="'+(oldA[i]!==undefined?oldA[i]:defA(i))+'" step="any" placeholder="如 '+(i===0?1:0)+'"><span style="color:var(--text-muted);font-size:12px;">'+labels[i]+'</span></div>';
+  for(let i=0;i<d;i++) html+='<div class="pair"><input type="number" id="a'+i+'" value="'+(oldA[i]!==undefined?oldA[i]:defA(i))+'" step="any" oninput="calculate()" placeholder="如 '+(i===0?1:0)+'"><span style="color:var(--text-muted);font-size:12px;">'+labels[i]+'</span></div>';
   html+='</div><label>向量 B</label><div class="pairs">';
-  for(let i=0;i<d;i++) html+='<div class="pair"><input type="number" id="b'+i+'" value="'+(oldB[i]!==undefined?oldB[i]:defB(i))+'" step="any" placeholder="如 '+(i===0?0:i===1?1:0)+'"><span style="color:var(--text-muted);font-size:12px;">'+labels[i]+'</span></div>';
+  for(let i=0;i<d;i++) html+='<div class="pair"><input type="number" id="b'+i+'" value="'+(oldB[i]!==undefined?oldB[i]:defB(i))+'" step="any" oninput="calculate()" placeholder="如 '+(i===0?0:i===1?1:0)+'"><span style="color:var(--text-muted);font-size:12px;">'+labels[i]+'</span></div>';
   html+='</div>';
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('inputArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('inputArea').innerHTML=__h0;
   // 清空上一维度的旧结果、明细表、图表与历史，避免新表单沿用旧结论。
@@ -310,6 +310,10 @@ function calculate(){
   const A=ra.v, B=rb.v;
   const dp=A.reduce((s,x,i)=>s+x*B[i],0);
   const mA=mag(A), mB=mag(B);
+  if(!isFinite(dp)||!isFinite(mA)||!isFinite(mB)){
+    out.innerHTML='<p style="color:var(--danger)">✗ 结果超出可表示的数值范围（约 ±1.8e308），请缩小输入分量后重试。</p>';
+    return;
+  }
   let html='<p><strong>A = </strong>'+vecStr(A)+'</p><p><strong>B = </strong>'+vecStr(B)+'</p>';
   html+='<div class="big-result">A · B = '+fmt(dp)+'</div>';
   html+='<p style="margin-top:10px;"><strong>计算步骤：</strong></p>';
@@ -330,8 +334,12 @@ function calculate(){
     if(Math.abs(cosT)<1e-9) html+='<div class="step-line" style="color:var(--success);">A · B ≈ 0，A 与 B 正交（垂直）</div>';
     else if(dp>0) html+='<div class="step-line" style="color:var(--text-light);">A · B &gt; 0，夹角为锐角</div>';
     else html+='<div class="step-line" style="color:var(--text-light);">A · B &lt; 0，夹角为钝角</div>';
+  }else if(mA===0&&mB===0){
+    html+='<div class="step-line" style="color:var(--danger);">A、B 均为零向量：夹角未定义；向零向量 B 的投影未定义。</div>';
+  }else if(mA===0){
+    html+='<div class="step-line" style="color:var(--danger);">A 是零向量：夹角未定义；但向非零 B 的标量投影与投影向量均为零。</div>';
   }else{
-    html+='<div class="step-line" style="color:var(--danger);">零向量没有确定方向：夹角、标量投影与投影向量均未定义。</div>';
+    html+='<div class="step-line" style="color:var(--danger);">B 是零向量：夹角未定义，且向零向量 B 的投影未定义。</div>';
   }
   html+='<p style="margin-top:10px;"><strong>投影：</strong></p>';
   if(mB===0){
@@ -347,7 +355,7 @@ function calculate(){
     html+='<div class="step-line">投影长度（非负） = |(A·B)/|B|| = '+fmt(len)+'</div>';
     html+='<div class="step-line">投影向量 proj<sub>B</sub>A = ((A·B)/|B|²) × B = '+fmt(coeff)+' × B = '+vecStr(proj)+'</div>';
     if(scalar<0) html+='<div class="step-line" style="color:var(--text-light);">标量投影为负：A 在 B 方向上的分量与 B 反向；长度仍取绝对值 '+fmt(len)+'。</div>';
-    if(Math.abs(scalar)<1e-9*mA) html+='<div class="step-line" style="color:var(--success);">A ⊥ B，投影为零向量，投影长度为 0。</div>';
+    if(mA>0&&Math.abs(scalar)<1e-9*mA) html+='<div class="step-line" style="color:var(--success);">A ⊥ B，投影为零向量，投影长度为 0。</div>';
   }
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=(function(s){var en=(/[?&]lang=en-US/.test(location.search||"")||/^en/i.test(document.documentElement.lang||""));if(!en)return s;var p=[["A · B ≈ 0，A 与 B 正交（垂直）", "A · B ≈ 0, so A and B are orthogonal (perpendicular)"], ["，夹角为锐角", ", the angle is acute"], ["，夹角为钝角", ", the angle is obtuse"], ["零向量没有确定方向：夹角、标量投影与投影向量均未定义。", "A zero vector has no defined direction: the angle, scalar projection, and projection vector are all undefined."], ["投影：", "Projection: "], ["标量投影（带符号）", "Scalar projection (signed)"], ["投影长度（非负）", "Projection length (non-negative)"], ["投影向量 proj<sub>B</sub>A", "Projection vector proj<sub>B</sub>A"], [" = 未定义", " = undefined"], ["（B 是零向量）", "(B is a zero vector)"], ["，投影为零向量，投影长度为 0。", ", the projection is the zero vector and its length is 0."]];p.sort(function(a,b){return b[0].length-a[0].length});for(var i=0;i<p.length;i++)s=s.split(p[i][0]).join(p[i][1]);return s;})(__h1);
 }
@@ -391,6 +399,7 @@ function __vector_dot_productResText(){
     var r=document.getElementById('output');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t&&r.innerHTML) t=String(r.innerHTML).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0, 2000);
@@ -454,8 +463,6 @@ function __vector_dot_productExtras(){
     if(!res) return;
     var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__vector_dot_product_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -465,7 +472,6 @@ function __vector_dot_productExtras(){
         }
         if(same&&String(last[rk])===String(res)) return;
     }
-    __vector_dot_product_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
@@ -474,16 +480,23 @@ function __vector_dot_productExtras(){
     __vector_dot_productRender(keys,rk,en);
 }
 function __vector_dot_productExport(){
-    if (typeof TBKit === 'undefined') return;
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')));
+    function cell(v){ return (typeof csvCell==='function')?csvCell(v):String(v==null?'':v); }
+    function q2(x){ return (x<10?'0':'')+x; }
+    var now=new Date();
+    var stamp=now.getFullYear()+'-'+q2(now.getMonth()+1)+'-'+q2(now.getDate())+' '+q2(now.getHours())+':'+q2(now.getMinutes())+':'+q2(now.getSeconds());
+    var snap=__vector_dot_productSnap();
+    var keys=Object.keys(snap);
+    var head=[en?'Time':'时间'].concat(keys).concat([en?'Current result':'当前结果']);
+    var row=[stamp].concat(keys.map(function(k){return snap[k];})).concat([__vector_dot_productResText()]);
+    var csv='\ufeff'+[head,row].map(function(r){return r.map(cell).join(',');}).join('\r\n')+'\r\n';
+    var name='vector-dot-product.csv';
+    globalThis.__vector_dot_productLastCsv=csv;
     try{
-        var box=document.querySelector('#vector_dot_productTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__vector_dot_productSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
-            __vector_dot_productRender(keys,en?'Result':'结果',en);
-        }
+        if(typeof ToolBox!=='undefined'&&ToolBox&&typeof ToolBox.downloadText==='function') ToolBox.downloadText(name,csv,'text/csv;charset=utf-8');
+        else if(typeof downloadText==='function') downloadText(name,csv,'text/csv;charset=utf-8');
     }catch(e){}
-    try { TBKit.util.exportTable('#vector_dot_productTable','vector-dot-product.csv'); } catch(e){}
+    return csv;
 }
 function __vector_dot_productPresets(){
     if (typeof TBKit === 'undefined') return;
