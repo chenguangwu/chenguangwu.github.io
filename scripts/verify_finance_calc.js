@@ -7620,7 +7620,25 @@ ref: "英文态复制数字大写金额须以英文前缀 Amount in Chinese capi
     clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyBatchResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10),TAB=String.fromCharCode(9);var head='VAT batch calculation (rate 13%)'+NL+'Line'+TAB+'Input amount'+TAB+'Excluding tax'+TAB+'VAT amount (input rate)'+TAB+'Including tax'+NL;var ok=got.indexOf(head)===0&&got.indexOf(NL+'1'+TAB+'1000'+TAB+'884.96'+TAB+'115.04'+TAB+'1000.00'+NL)>=0&&got.indexOf(NL+'3'+TAB+'5000'+TAB+'4424.78'+TAB+'575.22'+TAB+'5000.00'+NL)>=0&&got.indexOf('Total (sum of per-line rounded values)'+TAB+TAB+'5309.74'+TAB+'690.26'+TAB+'6000.00'+NL)>=0&&got.indexOf('Ignored 1 line(s); totals exclude them:')>=0&&got.indexOf('Line 2'+TAB+'abc'+TAB+'not a number')>=0&&!hasCjk(got);document.getElementById('__tbProbe').textContent='VATBATEN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"],
     expect: ["VATBATEN OK"],
     ref: "英文态增值税批量复制：表头、合计标注、忽略行原因（not a number）与复制文本均须为英文，金额按逐行舍入 1000/5000 含税→不含税；旧实现整段中文表头。"
-  }
+  },
+{
+  "slug": "finance/gold-price-calculator",
+  "inputs": {
+    "goldPrice": "650",
+    "weightInput": "10",
+    "weightUnit": "g",
+    "puritySel": "0.75",
+    "discountRate": "100",
+    "usdRate": ""
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';window.I18n={get:function(){return 'en-US';}};switchMode('wt');calcAll();__goldResultValid=true;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyGoldResult();ToolBox.copyText=oc;var ok=got.indexOf('[Gold price conversion]')===0&&got.indexOf('Gold price: ¥650.00/g | Purity: 18K gold')>=0&&got.indexOf('【黄金价格换算】')<0;p.textContent='GOLDPREEN '+(ok?'OK':'BAD '+got.slice(0,180));"
+  ],
+  "expect": [
+    "GOLDPREEN OK"
+  ],
+  "ref": "英文态黄金价格换算复制摘要须输出 [Gold price conversion] 标题、Gold price/Purity 英文标签与英文纯度名 18K gold，不得复制中文摘要头；650 元/克、10g、18K。"
+}
 ];
 
 // ---------------------------------------------------------------- main

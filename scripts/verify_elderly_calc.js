@@ -173,8 +173,18 @@ const CASES = [
   ,{ slug:"elderly/assessor-35", inputs:{age:"80"}, clicks:["function setAll(score){var ids=['a1','a2','a3','a4','a5','a6','a7','a8','a9','a10'];var max=[10,5,5,10,10,10,10,15,15,10];var rem=score;for(var i=0;i<10;i++){var v=Math.min(rem,max[i]);rem-=v;document.getElementById(ids[i]).value=String(v);}document.getElementById('cog').value='1';calc();}var r='';setAll(61);r=document.getElementById('res').innerHTML;var ok61=r.indexOf('轻度依赖')>=0;setAll(60);r=document.getElementById('res').innerHTML;var ok60=r.indexOf('中度依赖')>=0&&r.indexOf('每日探访')<0&&r.indexOf('每周探访')<0;setAll(40);r=document.getElementById('res').innerHTML;var ok40=r.indexOf('重度依赖')>=0;setAll(100);r=document.getElementById('res').innerHTML;var ok100=r.indexOf('无依赖')>=0&&r.indexOf('认知状况仅作照护提示')>=0&&r.indexOf('不提高或改变')>=0;document.getElementById('__tbProbe').textContent='EL35B '+((ok61&&ok60&&ok40&&ok100)?'OK':'BAD 61:'+ok61+' 60:'+ok60+' 40:'+ok40+' 100:'+ok100);"], expect:["EL35B OK"], ref:"第759批：阈值边界 61→轻度、60→中度、40→重度、100→无依赖；认知轻度下降不改变 100 分无依赖等级且明确仅作照护提示；结果不输出固定探访频次。" }
   ,{ slug:"elderly/assessor-35", clicks:["calc();var r=document.getElementById('res').innerHTML;var ok=r.indexOf('请先完成全部 10 项')>=0&&r.indexOf('无依赖')<0&&r.indexOf('轻度依赖')<0&&r.indexOf('中度依赖')<0&&r.indexOf('重度依赖')<0;document.getElementById('__tbProbe').textContent='EL35C '+((ok)?'OK':'BAD '+r.slice(0,120));"], expect:["EL35C OK"], ref:"第759批：首屏所有 ADL 下拉为未评估占位，加载即 calc 也不输出任何等级结论。" }
   ,{ slug:"elderly/assessor-35", inputs:{age:""}, clicks:["for(var i=1;i<=10;i++){document.getElementById('a'+i).value=String(document.getElementById('a'+i).options[document.getElementById('a'+i).options.length-1].value);}document.getElementById('cog').value='0';calc();var r=document.getElementById('res').innerHTML;var ok=r.indexOf('请填写必要的输入参数后再计算')>=0&&r.indexOf('%')<0&&r.indexOf('依赖')<0;document.getElementById('__tbProbe').textContent='EL35D '+((ok)?'OK':'BAD '+r.slice(0,120));"], expect:["EL35D OK"], ref:"第759批：ADL 全部作答但年龄为空时仍给明确输入提示，不出分级。" },
-{ slug:"elderly/assessor-risk-1", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync('tools/elderly/assessor-risk-1.html','utf8');var ok=h.indexOf('有效性趋势')<0&&h.indexOf('rec.__tbScore')<0&&h.indexOf('Current result')>=0&&h.indexOf('_timer=setTimeout')>=0;document.getElementById('__tbProbe').textContent='RISKHIST '+(ok?'OK':'BAD');"], expect:["RISKHIST OK"], ref:"第865批：删除无依据通过/未通过与有效性趋势，历史保留真实输入与结果，导出含当前评估与历史，节流尾随补记。" }
-
+{ slug:"elderly/assessor-risk-1", inputs:{}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync('tools/elderly/assessor-risk-1.html','utf8');var ok=h.indexOf('有效性趋势')<0&&h.indexOf('rec.__tbScore')<0&&h.indexOf('Current result')>=0&&h.indexOf('_timer=setTimeout')>=0;document.getElementById('__tbProbe').textContent='RISKHIST '+(ok?'OK':'BAD');"], expect:["RISKHIST OK"], ref:"第865批：删除无依据通过/未通过与有效性趋势，历史保留真实输入与结果，导出含当前评估与历史，节流尾随补记。" },
+{
+  "slug": "elderly/fall-risk",
+  "inputs": {},
+  "clicks": [
+    "document.documentElement.lang='en-US';getScore=function(){return 3;};renderAdvice();unansweredCount=function(){return 0;};fallValid=true;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};ToolBox.showToast=function(){};exportPlan();ToolBox.copyText=oc;var ok=got.indexOf('Fall prevention checklist')===0&&got.indexOf('防跌倒改善清单')<0;p.textContent='FALLEN '+(ok?'OK':'BAD '+got.slice(0,160));"
+  ],
+  "expect": [
+    "FALLEN OK"
+  ],
+  "ref": "英文态防跌倒改善清单导出标题须为 Fall prevention checklist，不得把中文『防跌倒改善清单』复制给英文用户；清单条目仍逐项输出。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

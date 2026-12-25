@@ -279,8 +279,20 @@ const CASES = [
   "inputs": {"titleA": "标题甲", "titleB": "标题乙", "aShow": "1000", "aClick": "1000", "bShow": "1000", "bClick": "1000"},
   "expect": ["两标题 CTR 持平", "[-0.38, 0.38]"],
   "ref": "根4卡14：两组点击均等于曝光（p=1）的边界，Wald 同样零宽退化；Newcombe Wilson 混合区间 [-0.38, 0.38] 非零宽。"
+},
+{
+  "slug": "media/analysis-26",
+  "inputs": {
+    "data": "服务很好，很满意\n不满意，很失望"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';var r=document.getElementById('res');r.innerHTML='';r.textContent='';r.innerText='';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyRes();ToolBox.copyText=oc;var ok=got==='Nothing to copy; run the analysis first.';p.textContent='A26EN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"
+  ],
+  "expect": [
+    "A26EN OK"
+  ],
+  "ref": "英文态情感分析空结果复制提示须输出英文 'Nothing to copy; run the analysis first.'，不得把中文空态提示复制给英文用户。"
 }
-
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -595,8 +595,27 @@ const CASES = [
     "expect": ["SMTREF OK"],
     "ref": "第24批：面积比/宽厚比阈值统一标为常见工艺参考线（非 IPC 条款判定），删除 IPC-7525 表格引据与确定化措辞；短边宽厚比与非法输入守卫保持。"
   }
-,{ slug:"electronics/pcb-power", inputs:{power:"8",area:"100",ambient:"25",coverage:"60"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PCBCOPY '+((got.indexOf('PCB temperature-rise estimate: power 8 W, area 100 cm²')>=0&&got.indexOf('temperature rise 26.2°C')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,180));"], expect:["PCBCOPY OK"], ref:"英文态复制 PCB 温升须输出英文标签、数值与教学估算限制，不复制中文模板；数值同既有 26.2°C 用例。" }
-
+,{ slug:"electronics/pcb-power", inputs:{power:"8",area:"100",ambient:"25",coverage:"60"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PCBCOPY '+((got.indexOf('PCB temperature-rise estimate: power 8 W, area 100 cm²')>=0&&got.indexOf('temperature rise 26.2°C')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,180));"], expect:["PCBCOPY OK"], ref:"英文态复制 PCB 温升须输出英文标签、数值与教学估算限制，不复制中文模板；数值同既有 26.2°C 用例。" },
+{
+  "slug": "electronics/crystal-divider",
+  "inputs": {
+    "xtal1": "24",
+    "divider1": "8",
+    "xtal2": "8",
+    "multi": "9",
+    "preDiv": "1",
+    "outDiv": "2",
+    "xtal3": "12",
+    "target": "48"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';setMode('div');calc();var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var ok=got==='Crystal divider: 3.0000 kHz (Output frequency = crystal 24.0000 kHz ÷ 8)'&&got.indexOf('晶振分频')<0;p.textContent='XTEN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"
+  ],
+  "expect": [
+    "XTEN OK"
+  ],
+  "ref": "英文态晶振分频复制须输出 Crystal divider 英文模板与英文输出频率说明，不得把中文『晶振分频/输出频率』复制给英文用户；24kHz÷8=3.0000 kHz。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
