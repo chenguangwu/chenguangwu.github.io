@@ -376,6 +376,18 @@ const CASES = [
     "expect": ["DSTTIME OK"],
     "ref": "第36批：跨天用 UTC 日历序号；不存在的夏令时当地时间拦截、重复时间提示按浏览器默认偏移，注明设备时区限制。"
   }
+,
+{
+  "slug": "transport/cycle-signal",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};document.getElementById('cycle').value='10';useWebster();exportPlan();savePlan();ToolBox.showToast=__os;var ok=__t[0]==='Parameters failed validation; cannot calculate the optimal cycle'&&__t[1]==='Parameters failed validation; cannot export the plan'&&__t[2].indexOf('Current plan is invalid and was not saved: ')==0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SIGEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "SIGEN OK"
+  ],
+  "ref": "第201批：英文态信号配时参数校验失败时最佳周期/导出/保存提示须为英文。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

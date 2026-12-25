@@ -317,6 +317,18 @@ const CASES = [
   "expect": ["CFCOOL BISQUE_OK DIR_OK GLAZE_OK"],
   "ref": "英文态冷却阶段速率不再输出中文「自然降温」而用 Passive cooling（阶段列表、复制、CSV 三处），开窑说明改为 open only below 200°C，与中文「200°C 以下方可开窑」方向一致；素烧与釉烧两条阶段表都覆盖。"
 }
+,
+{
+  "slug": "ceramics/ceramic-firing",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};window.__cfCurrent=null;copyResult();__cfExportCsv();ToolBox.showToast=__os;var ok=__t[0]==='No valid curve to copy.'&&__t[1]==='No valid curve to export.';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='CFEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "CFEN OK"
+  ],
+  "ref": "第201批：英文态陶瓷烧成无有效曲线时的复制/导出提示须为英文。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

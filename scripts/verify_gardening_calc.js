@@ -585,6 +585,18 @@ const CASES = [
 "expect":["PRUNECOPY OK"],
 "ref":"英文态复制最佳修剪植物须输出英文季节/月份/植物名/timeEn 修剪要点，不复制中文 name/time；沿用春季默认筛选与月季 timeEn 用例。"
 },
+
+{
+  "slug": "gardening/reminder-cycle-succulent",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};if(!plants.length)plants.push({id:99,name:'A',lastWater:'2026-01-01',intervalDays:7});markWatered(plants[0].id);var __op=window.prompt;window.prompt=function(){return '';};adjustPlan(plants[0].id);window.prompt=function(){return 'bad';};adjustPlan(plants[0].id);window.prompt=function(){return '2030-01-01';};adjustPlan(plants[0].id);window.prompt=__op;ToolBox.showToast=__os;var ok=/ watered and recorded$/.test(__t[0])&&__t[1]==='Restored automatic calculation from the last watering date'&&__t[2]==='Date format must be YYYY-MM-DD'&&__t[3]==='Next watering date adjusted';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SUCCEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "SUCCEN OK"
+  ],
+  "ref": "第201批：英文态多肉浇水记录与调整日期提示须为英文。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

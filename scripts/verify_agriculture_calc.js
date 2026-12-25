@@ -2325,6 +2325,18 @@ const CASES = [
     "ref": "第198批：英文态农作种植日期晚于今天提示须为英文且不加记录；默认中文态不执行该 click。"
   }
 
+,
+{
+  "slug": "agriculture/cycle-honey",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};if(!hives.length)hives.push({id:99,name:'A'});var __op=window.prompt;window.prompt=function(){return 'abc';};quickExtr(hives[0].id);window.prompt=function(){return '5';};quickExtr(hives[0].id);window.prompt=__op;var eh=document.getElementById('extrHive');eh.innerHTML='<option value=\"'+hives[0].id+'\">A</option>';eh.value=String(hives[0].id);document.getElementById('extrDate').value='2999-01-01';document.getElementById('extrAmount').value='2';addExtraction();ToolBox.showToast=__os;var ok=__t[0]==='Enter a complete non-negative number (kg) without units or other characters'&&__t[1]==='Honey extraction recorded: A 5kg'&&__t[2]==='Extraction date cannot be later than today; future dates cannot be recorded as completed';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HONEYEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "HONEYEN OK"
+  ],
+  "ref": "第201批：英文态摇蜜产量校验、记录成功与未来日期拦截提示须为英文。"
+}
 ];;
 
 // ---------------------------------------------------------------- main

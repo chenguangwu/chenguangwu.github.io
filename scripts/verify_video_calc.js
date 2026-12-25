@@ -398,6 +398,18 @@ const CASES = [
     "ref": "第198批：英文态视频转码未生成参数即复制命令 toast 须为英文；默认中文态不执行该 click。"
   }
 
+,
+{
+  "slug": "video/subtitle-tool",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};var __od=ToolBox.downloadText;ToolBox.downloadText=function(){};subtitles=[{start:-1,end:-0.5,text:'x'}];exportSRT();subtitles=[{start:-1,end:-0.5,text:'x'},{start:1,end:2,text:'y'}];exportVTT();ToolBox.downloadText=__od;ToolBox.showToast=__os;var ok=__t[0]==='All subtitles are before timeline 0 or have no valid duration; nothing was exported.'&&__t[1]==='Skipped 1 subtitle(s) with negative time or zero duration';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "STEN OK"
+  ],
+  "ref": "第201批：英文态字幕导出无有效字幕与跳过负时间/零时长提示须为英文。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
