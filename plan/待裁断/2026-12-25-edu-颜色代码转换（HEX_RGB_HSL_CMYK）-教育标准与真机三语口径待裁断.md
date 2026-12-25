@@ -43,3 +43,10 @@ verify_edu_calc.js 518/518 通过；其余限制与待核验项见原卡，需�
 - 已核对源码位置：`tools/edu/convert-2.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_edu_calc.js` 538/538、`verify_edu2_calc.js` 35/35 全绿（无回归）。
 - 未覆盖/待裁断：基线 verify 保持。
+
+---
+
+## 第149批处置记录（2026-12-25，主 Agent 单线）
+
+- 原卡标注基线 verify 全绿，剩余为学科/内容标准、量表依据或浏览器真机交互/三语/导出复核；机械项已在位。
+- 本卡移入 `plan/待裁断/` 待专业内容与真机复核。
