@@ -76,3 +76,12 @@
 原因：原卡残留问题仍属未闭环项，本轮核对当前源码后未能机械确认可安全落地（或需真机/专业规范核验）。
 原卡末尾残留摘要：英文词典补 6 个被 `<code>` 切分的文本片段译文，探针 0 残留。
 本轮仅跑基线：`node scripts/verify_it_calc.js it/ascii-tree-generator` 通过（既有用例全绿，不代表残留项已修）。
+
+## 主Agent复核修正（2026-12-25）
+
+复核确认已闭环（无新代码变更）：逐项核对当前 `tools/it/ascii-tree-generator.html`：
+1) 自动模式歧义：输入说明已明确「无 `/` 且存在缩进时自动按缩进树解析，单行偶然前导空格也可能被当成缩进树；路径列表请手动切到路径列表」；路径分隔限制已明示只按正斜杠 `/` 切分，反斜杠需先转换（TREEAMB/TREEWIN 探针在位）。
+2) 同名冲突双向提示与真实预设面板已在前批修复（`noteConflict(p)` 与 `TBKit.preset.bar` 在位）。
+3) 历史节流：`__ascii_tree_generatorExtras()` 已把简单 return 改为 `wait>0` 时 `setTimeout` 延迟补录（写入 `__ascii_tree_generator_timer`，执行前清理），末次编辑可落盘。
+4) 导出分离：工具栏明确区分「导出当前目录树 TXT」（`__ascii_tree_generatorExport` 导出 `#output` 原文）与「导出历史明细 CSV」（`__ascii_tree_generatorExportHistory` 导出历史矩阵），无当前树时拒绝并提示。
+验证：`node scripts/verify_it_calc.js it/ascii-tree-generator` 19/19 通过；未做真实浏览器 CSV/TXT 下载与节流计时真机实测。
