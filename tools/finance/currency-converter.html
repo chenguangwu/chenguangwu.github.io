@@ -519,6 +519,7 @@ function fromUSD(usd, code){
 }
 
 function __ccIsEn(){ return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && window.__tbIsEnNow()); }
+function __ccT(zh,en){try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return en;}catch(e){}return __ccIsEn()?en:zh;}
 // 手动汇率状态：区分「未启用手动」与「手动值无效」，避免无效输入静默回退到内置汇率。
 function __ccPairKey(){ return fromCurrency + '>' + toCurrency; }
 function __ccBindManualPair(){
@@ -856,13 +857,13 @@ function swapCurrencies(){
 
 function saveHistory(){
   var amt = parseMoneyStrict(document.getElementById('fromAmount').value);
-  if(amt===null){ ToolBox.showToast('金额不是有效数字，无法保存历史', 'warning'); return; }
+  if(amt===null){ ToolBox.showToast(__ccT('金额不是有效数字，无法保存历史','Amount is not a valid number; cannot save to history'), 'warning'); return; }
   if(!amt){ ToolBox.showToast(i18nText('toast.msg920'), 'warning'); return; }
   var mi = __ccManualInfo();
   if (mi.active && !mi.valid){ ToolBox.showToast(__ccManualError(), 'error'); return; }
   var rate = convert(1, fromCurrency, toCurrency);
   var result = convert(amt, fromCurrency, toCurrency);
-  if (!isFinite(rate) || !isFinite(result)){ ToolBox.showToast('汇率无效，无法保存历史', 'error'); return; }
+  if (!isFinite(rate) || !isFinite(result)){ ToolBox.showToast(__ccT('汇率无效，无法保存历史','Invalid exchange rate; cannot save to history'), 'error'); return; }
   var record = {
     time: new Date().toISOString(),
     from: fromCurrency,
@@ -933,7 +934,7 @@ function loadHistory(i){
     // 旧记录没有保存汇率来源/数值，无法还原当时结果；回退内置表并明确告知按当前汇率估算。
     document.getElementById('rateMode').value = 'builtin';
     document.getElementById('manualRate').value = '';
-    ToolBox.showToast('旧记录未保存当次汇率，已按当前内置参考汇率重算；历史列表中的原结果显示为估算值。', 'warning');
+    ToolBox.showToast(__ccT('旧记录未保存当次汇率，已按当前内置参考汇率重算；历史列表中的原结果显示为估算值。','The old record did not store its exchange rate; it was recalculated using the current built-in reference rate. Original results in the history list are shown as estimates.'), 'warning');
   }
   // 历史恢复须把手动汇率绑定同步到本次记录的币种对：旧绑定仍指向上一个币对时，
   // __ccManualInfo() 会因 pairMismatch 判新恢复的手动汇率无效，导致记录无法重现。
@@ -1080,7 +1081,7 @@ function exportBatchCSV(){
   var snap = __ccBatchSnapshot;
   if(!snap || snap.empty){ ToolBox.showToast(i18nText('toast.empty_export'), 'warning'); return; }
   if(snap.invalid){ ToolBox.showToast(snap.error, 'error'); return; }
-  if(snap.errors.length){ var e0=snap.errors[0]; ToolBox.showToast('第 '+e0.line+' 行「'+e0.raw+'」不是有效金额，请先修正后再导出', 'error'); return; }
+  if(snap.errors.length){ var e0=snap.errors[0]; ToolBox.showToast(__ccT('第 '+e0.line+' 行「'+e0.raw+'」不是有效金额，请先修正后再导出','Line '+e0.line+' "'+e0.raw+'" is not a valid amount; fix it before exporting'), 'error'); return; }
   var en=__ccIsEn();
   var csv = '\uFEFF' + (en?'No.':'序号') + ',' + snap.from + '(' + __ccName(snap.fromC) + '),' + snap.to + '(' + __ccName(snap.toC) + ')\n';
   snap.rows.forEach(function(row, i){
@@ -1096,7 +1097,7 @@ function copyBatchResult(){
   var snap = __ccBatchSnapshot;
   if(!snap || snap.empty){ ToolBox.showToast(i18nText('toast.msg487'), 'warning'); return; }
   if(snap.invalid){ ToolBox.showToast(snap.error, 'error'); return; }
-  if(snap.errors.length){ var e0=snap.errors[0]; ToolBox.showToast('第 '+e0.line+' 行「'+e0.raw+'」不是有效金额，请先修正后再复制', 'error'); return; }
+  if(snap.errors.length){ var e0=snap.errors[0]; ToolBox.showToast(__ccT('第 '+e0.line+' 行「'+e0.raw+'」不是有效金额，请先修正后再复制','Line '+e0.line+' "'+e0.raw+'" is not a valid amount; fix it before copying'), 'error'); return; }
   var en=__ccIsEn();
   var text = (en?'Currency conversion (':'货币换算（') + snap.from + ' → ' + snap.to + '）\n';
   text += (en?'No.':'序号') + '\t' + snap.from + '(' + __ccName(snap.fromC) + ')\t' + snap.to + '(' + __ccName(snap.toC) + ')\n';

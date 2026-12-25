@@ -3669,6 +3669,28 @@ const CASES = [
       "EXAMEN OK"
     ],
     "ref": "第195批：英文态计时进行中应用预设，toast 须为英文且不覆盖当前计时；默认态不执行该 click。"
+  },
+  {
+    "slug": "edu/word-memory",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};window.prompt=function(){return '   ';};addCustomWord();var ok=__t[0]==='Word cannot be empty (spaces only are invalid)';document.getElementById('__tbProbe').textContent='WMWEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "WMWEN OK"
+    ],
+    "ref": "第196批：英文态自定义词条空单词校验 toast 须为英文，且只拦截空格输入；默认中文态不执行该 click。"
+  },
+  {
+    "slug": "edu/countdown-5",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};__cdSaveFailed();var ok=__t[0]==='Save failed (storage disabled or full); this change was not applied';document.getElementById('__tbProbe').textContent='CD5EN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "CD5EN OK"
+    ],
+    "ref": "第196批：英文态考试倒计时保存失败提示须为英文，不再弹中文；默认中文态不执行该 click。"
   }
 
 ];

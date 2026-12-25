@@ -7638,7 +7638,30 @@ ref: "英文态复制数字大写金额须以英文前缀 Amount in Chinese capi
     "GOLDPREEN OK"
   ],
   "ref": "英文态黄金价格换算复制摘要须输出 [Gold price conversion] 标题、Gold price/Purity 英文标签与英文纯度名 18K gold，不得复制中文摘要头；650 元/克、10g、18K。"
-}
+},
+  {
+    "slug": "finance/currency-converter",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};document.getElementById('fromAmount').value='abc';saveHistory();var ok=__t[0]==='Amount is not a valid number; cannot save to history';document.getElementById('__tbProbe').textContent='CCEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "CCEN OK"
+    ],
+    "ref": "第196批：英文态汇率换算保存历史遇到无效金额 toast 须为英文；默认中文态不执行该 click。"
+  },
+  {
+    "slug": "finance/register-depreciation",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};document.getElementById('aName').value='Test';document.getElementById('aDate').value='2025-01-01';document.getElementById('aCost').value='1000';document.getElementById('aSalvage').value='0';document.getElementById('aLife').value='0';addAsset();var ok=__t[0]==='Useful life must be a whole number from 1 to 100 years (no decimals or oversized values)';document.getElementById('__tbProbe').textContent='REGEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "REGEN OK"
+    ],
+    "ref": "第196批：英文态固定资产登记使用年限非法 toast 须为英文并保留 1–100 上限；默认中文态不执行该 click。"
+  }
+
 ];
 
 // ---------------------------------------------------------------- main
