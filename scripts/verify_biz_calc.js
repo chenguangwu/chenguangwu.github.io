@@ -1753,6 +1753,18 @@ const CASES = [
 "expect":["UNICOPY OK"],
 "ref":"英文态复制 NFKC 结果须输出兼容归一化文本 ÅΩ fi 1 한국，且状态提示为 Copied NFKC to clipboard，不提示中文剪贴板文案。"
 },
+
+{
+  "slug": "biz/simplified-traditional",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};var __res=document.getElementById('result');if(__res)__res.textContent='';swapText();clearHistory();ToolBox.showToast=__os;var ok=__t[0]==='Generate a conversion result before swapping'&&__t[1]==='History cleared';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BIZEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "BIZEN OK"
+  ],
+  "ref": "第199批：英文态转换结果交换与清空历史提示须为英文。"
+}
 ];
 
 

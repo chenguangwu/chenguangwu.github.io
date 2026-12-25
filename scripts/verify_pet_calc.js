@@ -568,6 +568,21 @@ const CASES = [
   ],
   "ref": "英文态宠物训练计划复制标题须为 Pet training plan，不得把『宠物训练计划』发给英文用户；概要/周计划正文沿用页面渲染文本。"
 }
+,
+{
+  "slug": "pet/training-planner",
+  "inputs": {
+    "age": "senior",
+    "dailyTime": "20"
+  },
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};try{localStorage.removeItem('pet_training_history');}catch(e){}restorePlan(0);generate();__t=[];var __set=localStorage.setItem;localStorage.setItem=function(){throw new Error('quota');};savePlan();localStorage.setItem=__set;ToolBox.showToast=__os;var ok=__t[0]==='Save failed: browser storage is unavailable. Export a CSV backup first.';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TPEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "TPEN OK"
+  ],
+  "ref": "第199批：英文态无完整计划恢复失败与存储不可用保存失败提示须为英文。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

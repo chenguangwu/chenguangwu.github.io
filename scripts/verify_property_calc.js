@@ -413,6 +413,18 @@ const CASES = [
     "ref": "第195批：英文态添加电梯成功 toast 须为英文且包含电梯编号；默认中文态不执行该 click。"
   }
 
+,
+{
+  "slug": "property/cycle-10",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};document.getElementById('routeName').value='A';document.getElementById('routeFreq').value='custom';document.getElementById('customFreq').value='0';document.getElementById('routeLast').value='2026-01-01';addRoute();document.getElementById('customFreq').value='30';document.getElementById('routeLast').value='bad';addRoute();ToolBox.showToast=__os;var ok=__t[0]==='Cycle must be a whole number of days from 1 to 3650'&&__t[1]==='Invalid last inspection date; please choose again';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='C10EN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "C10EN OK"
+  ],
+  "ref": "第199批：英文态巡检路线周期与上次巡检日期校验提示须为英文，不得回退中文。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

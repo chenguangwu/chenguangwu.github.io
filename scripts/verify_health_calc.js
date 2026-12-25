@@ -1147,6 +1147,18 @@ const CASES = [
 {"slug":"health/insulin-dose","clicks":["document.getElementById('currentBg').value='8.5';document.getElementById('targetBg').value='5.5';document.getElementById('icr').value='10';document.getElementById('isf').value='2.5';document.getElementById('carbs').value='60';document.getElementById('activeIns').value='0';document.getElementById('exercise').value='1';calc();var b1=document.getElementById('doseScale').style.display;document.getElementById('currentBg').value='0';calc();var b2=document.getElementById('doseScale').style.display;var m2=document.getElementById('doseMarker').style.visibility;document.getElementById('currentBg').value='8.5';calc();var b3=document.getElementById('doseScale').style.display;var ok=b1!=='none'&&b2==='none'&&m2==='hidden'&&b3!=='none';document.getElementById('__tbProbe').textContent='INSLID '+ (ok?'OK':'BAD '+b1+'/'+b2+'/'+m2+'/'+b3);"],"expect":["INSLID OK"],"ref":"复核失败：输入无效时剂量参考条与指针须整块隐藏，合法输入后恢复显示，不得只在 2U 端显示旧指针。"},
 {"slug":"health/vo2-max-calculator","clicks":["setMethod('walking');document.getElementById('walkAge').value='30';document.getElementById('walkWeight').value='70';document.getElementById('walkMin').value='16';document.getElementById('walkSec').value='30';document.getElementById('walkHr').value='0.5';calc();var ok1=document.getElementById('vo2Desc').textContent.indexOf('1–250 bpm')>=0;setMethod('rest');document.getElementById('restAge').value='30';document.getElementById('restBmi').value='22';document.getElementById('restHr').value='0.5';calc();var ok2=document.getElementById('vo2Desc').textContent.indexOf('1–250 bpm')>=0;document.getElementById('__tbProbe').textContent='VO2HR '+((ok1&&ok2)?'OK':'BAD '+ok1+'/'+ok2);"],"expect":["VO2HR OK"],"ref":"复核失败：步行与静息心率须按 1–250 bpm 校验，0.5 bpm 必须拒绝，不得进入估算。"},
 {"slug":"health/blood-type-calculator","clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/health/blood-type-calculator.html','utf8');var ok=h.indexOf('按 ABO 与 Rh 遗传规律')<0&&h.indexOf('ABO 与 Rh 血型')<0&&h.indexOf('Work out the possible ABO and Rh')<0&&h.indexOf('本工具不含 Rh 推算')>=0&&h.indexOf('存在 AA/AO 或 BB/BO 歧义时本工具只列可能 ABO 血型')>=0;document.getElementById('bloodResult').innerHTML='<p>BTYPE2 '+(ok?'OK':'BAD')+'</p>';"],"expect":["BTYPE2 OK"],"ref":"复核失败：页面 meta/OG/Twitter/desc-en/深解不再宣称推算 Rh，明确仅 ABO 且歧义时不输出伪精确概率。"}
+,
+{
+  "slug": "health/rehab-timer",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};document.getElementById('newName').value='Test';document.getElementById('newType').value='热敷';document.getElementById('newDuration').value='2';document.getElementById('newSets').value='3';document.getElementById('newRest').value='30';addItem();ToolBox.showToast=__os;var ok=__t[0]==='Duration must be 5–3600 s, sets 1–20, and rest 0–300 s, all as whole numbers';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='RHEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "RHEN OK"
+  ],
+  "ref": "第199批：英文态康复项目参数越界提示须为英文。"
+}
 ];
 
 async function main() {

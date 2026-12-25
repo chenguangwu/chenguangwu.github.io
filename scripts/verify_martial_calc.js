@@ -48,6 +48,18 @@ const CASES = [
   ,{"slug":"martial/routine-timer","clicks":["document.getElementById('standardTime').value='0';document.getElementById('tolerance').value='2';document.getElementById('manualTime').value='80';document.getElementById('routineType').value='changquan';compare();"],"expect":["标准时长」须大于 0"],"ref":"第594批：标准时长 0 不得进入计算（原来 allowZero 未生效会算出 Infinity）。"},
   {"slug":"martial/routine-timer","clicks":["document.getElementById('standardTime').value='80';document.getElementById('tolerance').value='2';document.getElementById('manualTime').value='0';document.getElementById('routineType').value='changquan';compare();"],"expect":["完成耗时」须大于 0"],"ref":"第594批：完成耗时 0 不得参与除法。"},
   {"slug":"martial/routine-timer","clicks":["document.getElementById('standardTime').value='360';document.getElementById('tolerance').value='5';document.getElementById('manualTime').value='290';document.getElementById('routineType').value='taijiquan';compare();"],"expect":["偏快","低于比赛下限","是否合格以赛事规程为准"],"ref":"第594批：太极低于下限 300 秒时应提示偏快/超范围，不再落入偏慢且显示合格。"}
+,
+{
+  "slug": "martial/routine-timer",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};try{useRecorded();}catch(e){__t.push('E1:'+e.message);}try{if(typeof __routine_timerExport==='function')__routine_timerExport();else __t.push('NOFN');}catch(e){__t.push('E2:'+e.message);}ToolBox.showToast=__os;var ok=__t[0]==='No timing result yet; click Start to time first';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='MAEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "MAEN OK"
+  ],
+  "ref": "第199批：英文态尚无计时结果提示须为英文，不得回退中文。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
