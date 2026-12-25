@@ -278,8 +278,7 @@ const CASES = [
   "clicks": ["document.getElementById('manualCarb').value='';document.getElementById('manualProtein').value='';document.getElementById('manualFat').value='';calculate();document.getElementById('result').textContent='EMPTY:'+document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ').trim();"],
   "expect": ["EMPTY:请输入手动营养素，或先添加食物后再计算热量。"],
   "ref": "空态守卫（2026-11-05）：无食物条目且手动碳水/蛋白/脂肪均空（或全 0）时，不再输出「总热量 0 kcal」等全 0 结果，只给提示。⚠ 单项 0 合法（如纯脂餐碳水 0）照常计算。"
-}
-,
+},
 {
   "slug": "nutrition/calc-1",
   "inputs": {
@@ -302,8 +301,7 @@ const CASES = [
     "expect": ["MED33 OK"],
     "ref": "第493批：旧历史缺 m1–m14 时提示无法完整重现并保留当前输入；14 项量表不再混用 Panagiotakos 0–55 分口径；红酒项允许不饮酒者勾选，避免固定分母惩罚；高依从不宣称显著保护效果。"
   },
-
-  ,{
+  {
     "slug": "nutrition/self-assess-5",
     "inputs": {},
     "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nutrition/self-assess-5.html','utf8');var ok=h.indexOf('规律进餐、限添加糖')<0&&h.indexOf('食物多样性')<0&&h.indexOf('谷类占比')<0&&h.indexOf('本页不评估规律进餐')>=0&&h.indexOf('自评范围')>=0&&h.indexOf('参考分档')>=0;document.getElementById('__tbProbe').textContent='NUTDOC '+(ok?'OK':'BAD');"],

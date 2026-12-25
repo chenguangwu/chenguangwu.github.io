@@ -111,6 +111,7 @@ for (const { cat, slug } of TARGETS) {
     .filter((id) => id && /^[A-Za-z0-9_-]+$/.test(id))
     .filter((id, i, a) => a.indexOf(id) === i);
   if (!boxIds.length) { skip++; console.log(`  ↷ ${tag} 页面无复选框，跳过`); continue; }
+  if (/安全敏感结果不写入浏览器历史/.test(raw) && /TBKit\.history\.clear\(\)/.test(raw) && !/TBKit\.history\.record\(/.test(raw)) { skip++; console.log(`  ↷ ${tag} 安全敏感结果声明不写入历史，跳过`); continue; }
 
   let built;
   try { built = build(raw, `https://x.test/${f}`); }
