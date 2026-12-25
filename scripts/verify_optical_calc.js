@@ -1392,7 +1392,9 @@ const CASES = [
     expect: ["GBWBAD OK"],
     ref: "高斯光束束腰：非正焦距拒绝主区计算时，必须同时清空旧的图表与明细表，不得保留负束腰曲线或旧表；旧探针只查图表未查明细表。"
   }
-
+,
+{"slug":"optical/calc-47","inputs":{"idxN":"1.5","idxR":"100","idxH":"30","idxK":"20"},"clicks":["var __cap=[];globalThis.TBKit={util:{isEn:function(){return false;}},matrix:{table:function(){}},chart:{line:function(){}},history:{list:function(){return __cap;},last:function(){return null;},record:function(r){__cap.push(r);},mount:function(){}}};calc();document.getElementById('__tbProbe').textContent='C47NOREC '+((__cap.length===0)?'OK':'BAD '+__cap.length);"],"expect":["C47NOREC OK"],"ref":"复核失败：负根式/错误分支不得写入历史；旧 wrapper 仍保存非空错误提示。"},
+{"slug":"optical/lens-maker","inputs":{"n":"1.5","R1":"0","R2":"-100"},"clicks":["var __cap=[];globalThis.TBKit={util:{isEn:function(){return false;}},matrix:{table:function(){}},chart:{line:function(){}},history:{list:function(){return __cap;},last:function(){return null;},record:function(r){__cap.push(r);},mount:function(){}}};calcTool();document.getElementById('__tbProbe').textContent='LMNOREC '+((__cap.length===0)?'OK':'BAD '+__cap.length);"],"expect":["LMNOREC OK"],"ref":"复核失败：R1=0 时附表/历史不得记录 0 半径；旧 wrapper 未在 record 前拦截。"}
 ];
 
 async function main() {
