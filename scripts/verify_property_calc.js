@@ -424,7 +424,8 @@ const CASES = [
     "C10EN OK"
   ],
   "ref": "第199批：英文态巡检路线周期与上次巡检日期校验提示须为英文，不得回退中文。"
-}
+},
+{"slug":"property/cycle-elevator","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};elevators=[{id:1,building:'A',elevatorId:'E1',model:'M',installDate:'2020-01-01',logs:[]}];delElevator(1);clearAll();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Delete this elevator and all maintenance records?'&&C[1]==='Clear all elevators and maintenance records? This action cannot be undone!';document.getElementById('__tbProbe').textContent='CES '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["CES OK"],"ref":"第211批：英文态电梯维保删除电梯与清空确认英文；__ceT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);

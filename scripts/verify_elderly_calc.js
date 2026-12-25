@@ -184,7 +184,8 @@ const CASES = [
     "FALLEN OK"
   ],
   "ref": "英文态防跌倒改善清单导出标题须为 Fall prevention checklist，不得把中文『防跌倒改善清单』复制给英文用户；清单条目仍逐项输出。"
-}
+},
+{"slug":"elderly/reminder-time","clicks":["var C=[],T=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};var oT=ToolBox.showToast;ToolBox.showToast=function(m){T.push(String(m));};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};meds=[{id:1,name:'A',dose:'1',freqType:'daily',times:['08:00'],note:'',color:'#000'}];delMed(1);clearAll();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;ToolBox.showToast=oT;}var ok=C[0]==='Delete this medication?'&&C[1]==='Clear all medications?';document.getElementById('__tbProbe').textContent='ER '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["ER OK"],"ref":"第211批：英文态服药提醒删除药物与清空确认英文；__erT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -76,7 +76,8 @@ const CASES = [
   "inputs": {"amount":"","rate":"2"},
   "expect": ["请填写金额（万元）与佣金比例（%）后再计算。"],
   "ref": "空态守卫：清空成交金额后只给填写提示，不渲染 0 元结论。serviceFee 默认 0 属合法值。"
-}
+},
+{"slug":"rental/reminder-4","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};leases=[{id:1,address:'A',tenant:'B',phone:'1',endDate:'2027-01-01'}];delLease(1);clearLeases();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Delete this lease?'&&C[1]==='Clear all lease data?';document.getElementById('__tbProbe').textContent='RM4 '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["RM4 OK"],"ref":"第211批：英文态租约到期提醒删除租约与清空确认英文；__rm4T。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
