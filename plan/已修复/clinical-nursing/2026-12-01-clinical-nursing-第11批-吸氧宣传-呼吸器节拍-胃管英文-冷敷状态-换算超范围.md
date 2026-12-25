@@ -50,3 +50,11 @@
 - **处置分类：保留裁断（专业/口径）**
 - **判定依据：** ## 本次复核：未通过（静态）；吸氧深度解析仍宣传目标 SpO₂ 回推（`tools/clinical-nursing/oxygen-concentration.html:248-253`），与第 1 项及简介不符。；冷敷暂停和完成不采集历史，零剩余快照记为 `ready`；不符合第 4 项开始/暂停/重置记录及状态口径（`tools/clinical-nursing/cold-compress-timer.html:409-446,4
 - **去向：** 留 `plan/复核失败/` 原位，未移动、未改工具源码；本批注为静态诊断，未逐条真机复现。
+
+
+<!-- 第157批复核确认（2026-12-25） -->
+## 第157批复核确认（2026-12-25，主 Agent 单线）
+
+- 静态复核当前源码：oxygen-concentration.html 正文明确不提供目标 SpO₂ 回推；convert-flow-concentration.html 运行时提示与结果口径统一为 0–6 L/min 输出估算、6–15 仅警告；gastric-tube-depth.html 注册 toolbox:langchange 重算提示，复制不再混用旧语言；cold-compress-timer.html 历史记录保留 __timerState。
+- 本批复核：`node scripts/verify_clinical-nursing_calc.js` 通过。
+- 限制：未运行真实浏览器交互回归；本卡移入 plan/已修复/clinical-nursing 等待独立复核。

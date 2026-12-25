@@ -31,3 +31,11 @@
 - **处置分类：保留裁断（专业/口径）**
 - **判定依据：** ## 本次复核：未通过（静态）；第1项：`tools/clinical-nursing/fall-emergency-flow.html:163-165,417-430,437-444`，零完成步骤暂停后继续被清零已用时间；计时运行中“新演练”被提前返回而不重置。；第4项：`tools/clinical-nursing/suction-pressure.html:238-247` 深度解析仍写“密闭式吸痰按管路校准”及“100 mmHg
 - **去向：** 留 `plan/复核失败/` 原位，未移动、未改工具源码；本批注为静态诊断，未逐条真机复现。
+
+
+<!-- 第157批复核确认（2026-12-25） -->
+## 第157批复核确认（2026-12-25，主 Agent 单线）
+
+- 静态复核当前源码：fall-emergency-flow.html pausedElapsed 继续计时不再清零，计时运行中新演练可重置；suction-pressure.html 深度解析已移除密闭式按管路校准及 100 mmHg 属安全区间表述。
+- 本批复核：`node scripts/verify_clinical-nursing_calc.js` 通过。
+- 限制：未运行真实浏览器交互回归；本卡移入 plan/已修复/clinical-nursing 等待独立复核。

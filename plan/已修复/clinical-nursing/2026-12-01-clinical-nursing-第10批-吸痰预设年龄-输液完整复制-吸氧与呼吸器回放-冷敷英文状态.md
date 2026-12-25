@@ -49,3 +49,11 @@
 ## 复核失败证据（静态）
 
 - 第 5 项承诺运行时按钮表示下一步动作“暂停 / Pause”。`tools/clinical-nursing/cold-compress-timer.html:485-495` 倒计时进入最后 5 分钟或最后 1 分钟时，计时仍运行，但状态改为 `near` 或 `last`；`:351-360` 仅对 `running` 显示暂停，这两种状态均显示“开始冷敷 / Start cooling”，与按钮实际操作不一致。未运行页面；临床使用仍需专业核验。
+
+
+<!-- 第157批复核确认（2026-12-25） -->
+## 第157批复核确认（2026-12-25，主 Agent 单线）
+
+- 静态复核当前源码：iv-drip-rate.html copyResult() 使用窗中已保存的数值滴系数 s.df，复制文本不再输出 custom；cold-compress-timer.html 在 running/near/last 三态均显示暂停按钮。
+- 本批复核：`node scripts/verify_clinical-nursing_calc.js` 通过。
+- 限制：未运行真实浏览器交互回归；本卡移入 plan/已修复/clinical-nursing 等待独立复核。
