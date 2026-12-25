@@ -5968,6 +5968,15 @@ ref: "英文态复制密度质量体积换算须输出英文标题/求解目标/
     "CYCLEEN OK"
   ],
   "ref": "英文态分子量复制须输出英文模板 Molecular weight of <formula> = <mw> g/mol，不得把中文复制串发给英文用户；C6H12O6 = 180.16 g/mol。"
+},
+{
+  "slug": "science/physics-constants",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/physics-constants.html','utf8');var ok=h.indexOf(\"(__pcIsEn()?'Copied ':'已复制 ')+(__pcIsEn()?c.nameEn:c.name)\")>=0;document.getElementById('__tbProbe').textContent='PCVALEN '+(ok?'OK':'BAD');"],
+  "expect": [
+    "PCVALEN OK"
+  ],
+  "ref": "英文态物理常数复制 toast 须输出 Copied <英文常数名>，不得把『已复制 真空中光速』发给英文用户；首项数值 299792458 m·s⁻¹ 不变。"
 }
 ];
 

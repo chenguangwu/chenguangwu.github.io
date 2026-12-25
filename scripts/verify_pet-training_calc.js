@@ -147,6 +147,21 @@ const CASES = [
 "expect":["CRCOPY OK"],
 "ref":"英文态复制口令记忆须输出英文保留率标题/复习计划/每次 Session 间隔与 retention，不复制中文复习计划模板；输入 12 次/24h/6 月为非默认参数。"
 },
+{
+  "slug": "pet-training/elimination-predict",
+  "inputs": {
+    "age": "3",
+    "afterDrink": "15",
+    "petType": "cat"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';calc();var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var ok=got.indexOf('Elimination prediction: ')===0&&got.indexOf('便溺预测：')<0&&got.indexOf(' - ')>=0;p.textContent='ELIMEN '+(ok?'OK':'BAD '+got.slice(0,160));"
+  ],
+  "expect": [
+    "ELIMEN OK"
+  ],
+  "ref": "英文态便溺预测复制前缀须为 Elimination prediction:，不得把『便溺预测：』发给英文用户；数值与副标题由页面渲染。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

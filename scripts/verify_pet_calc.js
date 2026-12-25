@@ -535,6 +535,38 @@ const CASES = [
   "clicks": ["calc();var b=document.getElementById('res').innerHTML;var ok=b.indexOf('其他收入已覆盖固定成本，无需按客流测算')>=0&&b.indexOf('单位贡献≤0，无法按客流测算')<0;document.getElementById('__tbProbe').textContent='CPREASON '+(ok?'OK':'BAD');"],
   "expect": ["CPREASON OK"],
   "ref": "保本客流原因标签回归：单位贡献>0 且其他收入覆盖固定成本时，need<=0 的保本客流应显示「其他收入已覆盖固定成本，无需按客流测算」，不得误写成「单位贡献≤0」。"
+},
+{
+  "slug": "pet/fish-tank-volume",
+  "inputs": {
+    "length": "90",
+    "width": "30",
+    "diameter": "40",
+    "frontLen": "60",
+    "backLen": "50",
+    "bowWidth": "30",
+    "height": "35",
+    "substrate": "5"
+  },
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pet/fish-tank-volume.html','utf8');var ok=h.indexOf(\"(__en?'Fish tank volume: ':'鱼缸水量：')+result+'\\\\n'+desc\")>=0;document.getElementById('__tbProbe').textContent='TANKEN '+(ok?'OK':'BAD');"],
+  "expect": [
+    "TANKEN OK"
+  ],
+  "ref": "英文态鱼缸水量复制前缀须为 Fish tank volume:，不得把『鱼缸水量：』发给英文用户；DOM 结果文本由运行时词典翻译，静态桩下仅锁定前缀与结果段存在。"
+},
+{
+  "slug": "pet/training-planner",
+  "inputs": {
+    "age": "senior",
+    "dailyTime": "20"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';generate();var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyPlan();ToolBox.copyText=oc;var ok=got.indexOf('Pet training plan')===0&&got.indexOf('宠物训练计划')<0&&got.indexOf('\\n\\n')>0;p.textContent='PLANEN '+(ok?'OK':'BAD '+got.slice(0,160));"
+  ],
+  "expect": [
+    "PLANEN OK"
+  ],
+  "ref": "英文态宠物训练计划复制标题须为 Pet training plan，不得把『宠物训练计划』发给英文用户；概要/周计划正文沿用页面渲染文本。"
 }
 ];
 async function main() {
