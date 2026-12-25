@@ -194,8 +194,8 @@ const CASES = [
 ,{ slug:"restaurant/bbq-portion", inputs:{"people":"6.5","type":"bbq","drink":"yes"}, clicks:["calcTool();"], expect:["1–40 的整数","不能填小数"], ref:"人数不再 Math.floor 静默取整；小数直接报错，避免 6.5 人被算成 6 人。" }
 ,{ slug:"restaurant/hotpot-portion", inputs:{"people":"4.5","style":"meat","intensity":"normal"}, clicks:["calcTool();"], expect:["1–30 的整数","不能填小数"], ref:"火锅人数不再静默向下取整；4.5 人直接报错。" }
 ,{ slug:"restaurant/seasoning-scaler", clicks:["document.getElementById('origServings').value='1000';document.getElementById('targetServings').value='1';seasonings=[{name:'盐',amount:'1',unit:'g'}];renderRows();calc();"], expect:["×0.001","0.001 g"], ref:"1/1000 缩放比例显示 0.001，微量结果按有效数字保留，不再变成 0 或 ×0.00。" }
-,{ slug:"restaurant/menu-pricing", inputs:{"material":"18","labor":"20","fixed":"6","margin":"65"}, clicks:["calc();"], expect:["税前总成本（人工按食材成本加成）：","27.60 元","税前建议售价：","78.86 元"], ref:"人工加成分母为食材成本：18×1.2+6=27.60；售价 27.60/0.35=78.86。页面不再声称税费或含税售价。" }
-
+,{ slug:"restaurant/menu-pricing", inputs:{"material":"18","labor":"20","fixed":"6","margin":"65"}, clicks:["calc();"], expect:["税前总成本（人工按食材成本加成）：","27.60 元","税前建议售价：","78.86 元"], ref:"人工加成分母为食材成本：18×1.2+6=27.60；售价 27.60/0.35=78.86。页面不再声称税费或含税售价。" },
+{"slug":"restaurant/dish-cost-card","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var ok1=typeof __msg242T==='function'&&__msg242T('请先完成有效计算再导出当前成本卡','Complete a valid calculation before exporting the current cost card')==='Complete a valid calculation before exporting the current cost card';document.documentElement.lang='zh-CN';if(TBKit)TBKit.util.isEn=function(){return false;};var ok2=typeof __msg242T==='function'&&__msg242T('请先完成有效计算再导出当前成本卡','Complete a valid calculation before exporting the current cost card')==='请先完成有效计算再导出当前成本卡';document.getElementById('__tbProbe').textContent='RS242 '+(ok1&&ok2?'OK':'BAD');"],"expect":["RS242 OK"],"ref":"第242批：餐饮工具英文/中文提示分支切换。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
