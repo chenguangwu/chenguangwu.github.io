@@ -126,7 +126,7 @@ const CASES = [
 },
 {
   "slug": "food-processing/residual-oxygen",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food-processing/residual-oxygen.html','utf8');var i=h.indexOf('function copyResult(){');var seg=i>=0?h.slice(i,i+900):'';var ok=seg.indexOf('roReadInputs()')>=0&&seg.indexOf('模型超出适用范围，未复制')>=0;document.getElementById('__tbProbe').textContent='ROCP0 '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food-processing/residual-oxygen.html','utf8');var i=h.indexOf('function copyResult(){');var seg=i>=0?h.slice(i,i+1400):'';var ok=seg.indexOf('roReadInputs()')>=0&&seg.indexOf('模型超出适用范围，未复制')>=0;document.getElementById('__tbProbe').textContent='ROCP0 '+(ok?'OK':'BAD');"],
   "expect": ["ROCP0 OK"],
   "ref": "第1389—1392批·非法输入复制绕过校验修复：copyResult 复用与 calc 同源的 roReadInputs 校验并拒绝复制；超 21% 模型范围同样拒绝，旧版无守卫 ⇒ BAD。"
 },

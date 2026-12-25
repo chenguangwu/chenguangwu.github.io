@@ -823,7 +823,8 @@ const CASES = [
   "ref": "空态守卫（2026-11-05）：清空每期支付额后不再输出「¥0.00 年金现值 / ¥0.00 年金终值 / ¥0.00 总支付额」与明细表，只给填写提示。⚠ 判空只认空串——利率 0%（无息年金）、支付额 0 元均为合法值，走原有 i=0 分支照常计算。"
 },
 { slug:"insurance/mortality-table", inputs:{"age":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
-{ slug:"insurance/mortality-table", inputs:{"age":""}, clicks:["calc();document.getElementById('__tbProbe').textContent='MORTB '+(document.getElementById('statGrid').textContent.trim()===''?'OK':'BAD '+document.getElementById('statGrid').textContent.slice(0,80));"], expect:["MORTB OK"], ref:"清空年龄后 calc 提前返回只替换 #result，statGrid 仍保留上一次 qx/lx/ex/总预期寿命 四卡；现提前返回时同步清空 statGrid。默认态不含 MORTB 串 ⇒ 强判别。" }
+{ slug:"insurance/mortality-table", inputs:{"age":""}, clicks:["calc();document.getElementById('__tbProbe').textContent='MORTB '+(document.getElementById('statGrid').textContent.trim()===''?'OK':'BAD '+document.getElementById('statGrid').textContent.slice(0,80));"], expect:["MORTB OK"], ref:"清空年龄后 calc 提前返回只替换 #result，statGrid 仍保留上一次 qx/lx/ex/总预期寿命 四卡；现提前返回时同步清空 statGrid。默认态不含 MORTB 串 ⇒ 强判别。" },
+{"slug":"insurance/claim-reserve","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var ok1=typeof __msg232T==='function'&&__msg232T('请先完成一次有效计算，明细为空时不导出。','Complete a valid calculation first; empty details are not exported.')==='Complete a valid calculation first; empty details are not exported.';document.documentElement.lang='zh-CN';if(TBKit)TBKit.util.isEn=function(){return false;};var ok2=typeof __msg232T==='function'&&__msg232T('请先完成一次有效计算，明细为空时不导出。','Complete a valid calculation first; empty details are not exported.')==='请先完成一次有效计算，明细为空时不导出。';document.getElementById('__tbProbe').textContent='INS232 '+(ok1&&ok2?'OK':'BAD');"],"expect":["INS232 OK"],"ref":"第232批：保险工具提示英文/中文分支切换。"}
 ];
 
 async function main() {
