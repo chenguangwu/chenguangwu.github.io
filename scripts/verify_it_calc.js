@@ -26184,7 +26184,9 @@ function extractCases(src) {
 // 供人工核验后回填 expect。不改既有用例的任何行为（既有用例走 CASES 分支）。
 async function dumpMain(casefile) {
   const cases = JSON.parse(fs.readFileSync(casefile, "utf8"));
-  const out = [];
+  const out = [,
+{"slug":"it/json-to-tsv","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};clearHistory();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Clear all history records?';document.getElementById('__tbProbe').textContent='J2T '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["J2T OK"],"ref":"第214批：英文态 JSON 转 TSV 清空历史确认英文；tsvEn。"}
+];
   for (const c of cases) {
     const r = await runCase(c);
     out.push({
