@@ -510,6 +510,41 @@ const CASES = [
 "expect":["SPT1COPY OK"],
 "ref":"英文态复制引体向上 1RM 须输出英文动作/实测或推算标签/体重次数/单次负荷/1RM/相对力量，不复制中文模板；数值沿用既有 70kg×10 次 Epley 93.3 / 1.33 用例。"
 },
+  {
+    slug: "sports/detector-14",
+    inputs: { hr1: "110", hr2: "130", hr3: "160", hr4: "175", hr5: "185", age: "30", rhr: "60" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Anaerobic threshold test','Anaerobic threshold heart rate: 130 bpm','% of max heart rate: 68%','% of heart rate reserve: 54%'].join(NL);var ok=got===ex&&!hasCjk(got);document.getElementById('__tbProbe').textContent='SPD14EN '+(ok?'OK':'BAD '+JSON.stringify({got:got,ex:ex}));"],
+    expect: ["SPD14EN OK"],
+    ref: "英文态无氧阈检测复制须输出英文标题与标签；110/130/160/175/185 中最大跃升位于第 2 级，AT=130，age=30 与 rhr=60 下最大心率分母 190 ⇒ 68%、54%。"
+  },
+  {
+    slug: "sports/estimate-tester",
+    inputs: { method: "0", distance: "3000", age: "30", weight: "70" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['VO2max estimate','VO2max: 55.8 ml/kg/min','Fitness level: Excellent','Test method: Cooper 12-minute run'].join(NL);var ok=got===ex&&!hasCjk(got);document.getElementById('__tbProbe').textContent='SPESTEN '+(ok?'OK':'BAD '+JSON.stringify({got:got,ex:ex}));"],
+    expect: ["SPESTEN OK"],
+    ref: "英文态 VO2max 估算复制须输出英文标题、体能等级与方法名；Cooper 12 分钟跑 3000 m 得 55.8，30 岁男性为 Excellent。"
+  },
+  {
+    slug: "sports/tester-7",
+    inputs: { vo2max: "50", atHr: "150", maxHr: "190", age: "30", rhr: "60" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Endurance test','VO2max: 50 ml/kg/min (Good)','Anaerobic threshold heart rate: 150 bpm (79% of max HR)'].join(NL);var ok=got===ex&&!hasCjk(got);document.getElementById('__tbProbe').textContent='SPT7EN '+(ok?'OK':'BAD '+JSON.stringify({got:got,ex:ex}));"],
+    expect: ["SPT7EN OK"],
+    ref: "英文态耐力测试复制须输出英文等级与无氧阈心率说明；VO2max=50 男性为良好，150/190 四舍五入为 79%。"
+  },
+  {
+    slug: "sports/tester-8",
+    inputs: { vo2max: "60", weight: "70", duration: "120", avgVo2: "45", restVo2: "5" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Maximal accumulated oxygen deficit test','MAOD: 30.0 ml/kg (Weak)','Accumulated oxygen deficit: 2.10 L'].join(NL);var ok=got===ex&&!hasCjk(got);document.getElementById('__tbProbe').textContent='SPT8EN '+(ok?'OK':'BAD '+JSON.stringify({got:got,ex:ex}));"],
+    expect: ["SPT8EN OK"],
+    ref: "英文态最大累积氧亏复制须输出英文标题、等级与数值；60/45 ml/kg/min、70 kg、120 s ⇒ 需氧 8.40 L、摄氧 6.30 L、MAOD 2.10 L、30.0 ml/kg（Weak）。"
+  },
+  {
+    slug: "sports/rater-35",
+    inputs: { ippon: "6", wazari: "4", yuko: "3", match: "10", win: "7", stand: "4", ground: "3", grip: "4" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Judo technical assessment','Overall score: 61/100 (Good)','Win rate: 70%','Ippon rate: 60%'].join(NL);var ok=got===ex&&!hasCjk(got);document.getElementById('__tbProbe').textContent='SPR35EN '+(ok?'OK':'BAD '+JSON.stringify({got:got,ex:ex}));"],
+    expect: ["SPR35EN OK"],
+    ref: "英文态柔道技术评分复制须输出英文标题/评级/胜率/一本率；技术均值 36.67×0.4+每场技术 86×0.3+胜率 70×0.3=61.47 ⇒ 61（Good），胜率 70%、一本率 60%。"
+  }
 ];
 
 // ---------------------------------------------------------------- main
