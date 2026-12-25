@@ -241,6 +241,7 @@
 
   <div class="card">
     <h2>📋 历史记录</h2>
+    <p class="hint" style="color:var(--text-muted);font-size:13px;margin:0 0 10px;">历史记录仅保存在本机浏览器，最多保留最近 20 条完整原文与密钥；旧版本遗留的不完整记录仅供预览，不能恢复重算；超出浏览器存储配额时本次不会保存并会给出提示。</p>
     <div id="historyList" style="max-height:300px;overflow-y:auto;"></div>
     <div class="toolbar" style="margin-top:12px;">
       <button type="button" class="btn danger" onclick="clearHistory()">清空历史</button>
@@ -655,10 +656,14 @@ function escapeHtml(text){
 
 // IT-N150: 500ms 防抖
 var __vigenereHistoryTimer = null;
-// 本地历史容量上限：明文/密文 2000 字符、密钥 200 字符；超出部分截断并标记 full=false，
-// 恢复时明确提示记录不完整，不再把截断数据当作完整结果静默回填。
-const HISTORY_TEXT_CAP = 2000;
-const HISTORY_KEY_CAP = 200;
+// 可恢复历史完整保存原文/密文/密钥，不再截断；旧版本留下的截断记录（full=false，
+// 或缺 full 且长度触及旧阈值）统一视为仅供预览，不允许回填重算。
+function __vigenereIsIncomplete(item){
+  if(!item) return true;
+  if(item.full === true) return false;
+  if(item.full === false) return true;
+  return String(item.input||'').length >= 200 || String(item.key||'').length >= 50;
+}
 function __vigenereCancelHistoryTimer(){
   if(__vigenereHistoryTimer){ clearTimeout(__vigenereHistoryTimer); __vigenereHistoryTimer=null; }
 }
@@ -667,19 +672,18 @@ function __vigenere_visualizerScheduleHistory(input, output, key, mode){
   __vigenereHistoryTimer = setTimeout(function(){ __vigenereHistoryTimer=null; saveHistory(input, output, key, mode); }, 500);
 }
 function saveHistory(input, output, key, mode){
-  if(!input || !output) return;
+  if(!input || !output) return false;
   let history = getHistory();
-  var full = input.length <= HISTORY_TEXT_CAP && output.length <= HISTORY_TEXT_CAP && key.length <= HISTORY_KEY_CAP;
   const item = {
-    input: input.substring(0, HISTORY_TEXT_CAP),
-    output: output.substring(0, HISTORY_TEXT_CAP),
-    key: key.substring(0, HISTORY_KEY_CAP),
+    input: String(input),
+    output: String(output),
+    key: String(key),
     mode,
-    full: full,
+    full: true,
     time: Date.now()
   };
   var dup = history.findIndex(function(h){ return h.input === item.input && h.key === key && h.mode === mode; });
-  if(dup === 0) return;
+  if(dup === 0) return true;
   if(dup > 0) history.splice(dup, 1);
   history.unshift(item);
   if(history.length > MAX_HISTORY) history = history.slice(0, MAX_HISTORY);
@@ -691,9 +695,10 @@ function saveHistory(input, output, key, mode){
       ? 'Local storage is full; this history entry was not saved.'
       : '本地存储空间不足，该条历史未保存。');
     if(typeof ToolBox!=='undefined' && ToolBox.showToast) ToolBox.showToast(__qMsg, 'warning');
-    return;
+    return false;
   }
   renderHistory();
+  return true;
 }
 
 function getHistory(){
@@ -714,7 +719,8 @@ function renderHistory(){
   const __h5=history.map((item, idx) => {
     const modeText = item.mode === 'encrypt' ? '加密' : '解密';
     const time = new Date(item.time).toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
-    const incomplete = item.full === false ? ' · 记录不完整' : '';
+    const __vEn = (typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')));
+    const incomplete = __vigenereIsIncomplete(item) ? (__vEn ? ' · incomplete (preview only)' : ' · 记录不完整') : '';
     return `
       <div class="history-item" onclick="loadHistory(${idx})">
         <div class="info">
@@ -733,7 +739,7 @@ function loadHistory(idx){
     const item = history[idx];
     // 截断记录（或缺少 full 标记、长度触及旧截断阈值的旧记录）仅供预览，
     // 不回填输入/密钥、不触发重算，避免把截断后的明文/密钥当作完整结果。
-    const incomplete = item.full === false || (item.full === undefined && (item.input.length >= 200 || item.key.length >= 50));
+    const incomplete = __vigenereIsIncomplete(item);
     if(incomplete){
       var __pMsg = ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))
         ? 'This history entry is truncated and is preview only; it cannot be restored for recomputation.'

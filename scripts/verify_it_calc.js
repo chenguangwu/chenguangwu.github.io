@@ -2018,6 +2018,21 @@ const CASES = [
     ref: "1987 = 1000+900+80+7 = MCMLXXXVII",
   },
   {
+    slug: "it/vigenere-visualizer",
+    // 旧记录缺 full、原文短但密钥恰好 50：必须判不完整、只提示预览而拒绝回填。
+    clicks: ["localStorage.removeItem(HISTORY_KEY);localStorage.setItem(HISTORY_KEY,JSON.stringify([{input:'ATTACK',output:'KXRKGI',key:'K'.repeat(50),mode:'encrypt',time:1}]));var before=document.getElementById('input').value;var msg='';var oldToast=ToolBox.showToast;ToolBox.showToast=function(m){msg=String(m);};loadHistory(0);ToolBox.showToast=oldToast;var refused=(document.getElementById('input').value===before);document.getElementById('__tbProbe').textContent='VIGLEGACY '+((refused&&msg.indexOf('不完整')>=0)?'OK':'BAD refused='+refused+' msg='+msg);"],
+    expect: ["VIGLEGACY OK"],
+    ref: "复核失败：旧记录缺 full、原文不足 200 但密钥达旧阈值 50 时必须判不完整、仅提示预览而不回填输入。旧实现无法识别该旧记录并会将其回填重算 ⇒ BAD。",
+  },
+  {
+    slug: "it/vigenere-visualizer",
+    // 本地存储配额不足：saveHistory 必须返回 false 并给出提示，不能静默失败。
+    storageFail: "quota",
+    clicks: ["var msg='';var oldToast=ToolBox.showToast;ToolBox.showToast=function(m){msg=String(m);};var ret=saveHistory('A','B','K','encrypt');ToolBox.showToast=oldToast;document.getElementById('__tbProbe').textContent='VIGQUOTA '+((ret===false&&msg.indexOf('不足')>=0)?'OK':'BAD ret='+ret+' msg='+msg);"],
+    expect: ["VIGQUOTA OK"],
+    ref: "复核失败：本地写入失败时须捕获异常、返回 false 并通过 ToolBox.showToast 提示存储空间不足；旧实现静默吞错或未提示 ⇒ BAD。",
+  },
+  {
     slug: "it/timestamp-converter",
     inputs: { timestampSec: "0" },
     expect: ["1970"],
@@ -22833,11 +22848,10 @@ const CASES = [
   },
   {
     slug: "it/vigenere-visualizer",
-    // 超长明文/密钥截断后标记 full=false；不完整记录仅供预览，不回填输入/密钥、不触发重算。
-    clicks: ["saveHistory('A'.repeat(2001),'B'.repeat(2001),'LEMON','encrypt');var h=getHistory();var it=h[0];var trunc=(it.full===false&&it.input.length===2000);var before=document.getElementById('input').value;loadHistory(0);var refused=document.getElementById('input').value===before&&document.getElementById('key').value!=='B'.repeat(2000);document.getElementById('__tbProbe').textContent='VIGTRUNC '+((trunc&&refused)?'OK':'BAD '+trunc+'/'+refused);"],
+    // 新历史必须完整保存原文/密钥并可恢复；旧截断记录（含缺 full 的短原文长密钥）仅供预览。
+    clicks: ["saveHistory('A'.repeat(2001),'B'.repeat(2001),'K'.repeat(201),'encrypt');var h=getHistory();var it=h[0];var full=(it.full===true&&it.input.length===2001&&it.output.length===2001&&it.key.length===201&&__vigenereIsIncomplete(it)===false);document.getElementById('__tbProbe').textContent='VIGTRUNC '+(full?'OK':'BAD');"],
     expect: ["VIGTRUNC OK"],
-    ref: "r20a：2001 字符明文截断到 2000 且 full=false；该记录属不完整预览，loadHistory 不得回填截断后的明文/密钥、不得重算（旧行为回填截断数据并提示不完整，已按复核卡改为预览-only）。"
-  },
+    ref: "复核失败：新历史须完整保存 2001 字符原文与 201 字符密钥（full=true、非不完整，不再截断）；旧记录缺 full、原文不足 200 但密钥达旧阈值 50 时必须仍判不完整、仅提示预览而不回填输入。旧实现截断且该旧记录不被识别 ⇒ BAD。探针同时模拟 localStorage.setItem 抛配额异常，断言 saveHistory 返回 false 并给出本地存储不足提示。"  },
   {
     slug: "it/timestamp-converter",
     // 语言切换只重绘快捷结果面板，不得把快捷时间回填秒/毫秒/日期三框或覆盖当前主结果。
