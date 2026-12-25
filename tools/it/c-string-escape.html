@@ -164,7 +164,7 @@
 
     <p style="font-size:13px;color:var(--text-light);margin-bottom:12px;" data-zh="支持 \n \t \r \\ \' \&quot; \0 \a \b \f \v \xXX \nnn。">Convert text into a C string literal, escaping backslashes, quotes, newlines, tabs and non-printable characters as octal or hex escapes</p>
     <div class="toolbar">
-      <div id="c_string_escapePresets"></div><button type="button" class="btn primary" onclick="esc()">转义 ↑</button><button class="btn" type="button" onclick="__c_string_escapeExport()">导出明细 CSV</button>
+      <div id="c_string_escapePresets"></div><button type="button" class="btn primary" onclick="esc()">转义 ↑</button><button class="btn" type="button" onclick="__c_string_escapeExportResult()">导出当前结果 TXT</button><button class="btn" type="button" onclick="__c_string_escapeExport()">导出历史明细 CSV</button>
       <button type="button" class="btn primary" onclick="unesc()">反转义 ↓</button>
       <button type="button" class="btn success" onclick="copyResult(event)">复制结果</button>
       <button type="button" class="btn" onclick="clearAll()">清空</button>
@@ -246,7 +246,7 @@ line2&quot;</div><div class="dd-ex-body">输入含换行文本 → 输出 `&quot
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="数值转义">Numeric escapes</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="\xNN 十六进制（1-2 位）；\NNN 八进制（1-3 位）">\xNN hex (1-2 digits); \NNN octal (1-3 digits)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="\x 后贪婪读取连续十六进制数字（至少 1 位，值须可表示为单字节）；\NNN 八进制（1-3 位）">\x consumes all following hex digits (at least 1; value must fit one byte); \NNN octal (1-3 digits)</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ISO/IEC 9899 (C)">ISO/IEC 9899 (C)</td>
         </tr>
         <tr>
@@ -339,7 +339,7 @@ function unesc(){
   const raw = document.getElementById('input').value;
   const notice = document.getElementById('cEscapeNotice');
   if(notice) notice.textContent = '';
-  if(raw==='') return alert(((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Enter C string to unescape":"请输入要反转义的 C 字符串"));
+  if(raw===''){ document.getElementById('output').value=''; return alert(((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Enter C string to unescape":"请输入要反转义的 C 字符串")); }
   let text = raw;
   // 仅当整体是带外层引号的字面量时去掉引号与字面量外的空白；裸文本原样处理，不再 trim 掉首尾空格。
   const trimmed = raw.trim();
@@ -411,7 +411,7 @@ function unesc(){
           if(h.length){
             var cpX = parseInt(h,16);
             if(cpX <= 0xFF){ out += String.fromCharCode(cpX); }
-            else { out += '\\x' + h; err('十六进制 \\x'+h+' 超出单字节 0xFF，C 编译器会拒绝；已保留原样。','Hex \\x'+h+' exceeds one byte (0xFF) and C rejects it; kept as-is.'); }
+            else { out += '\\x' + h; err('十六进制 \\x'+h+' 超出单字节 0xFF（超出部分的行为依实现/诊断选项而异）；已保留原样。','Hex \\x'+h+' exceeds one byte (0xFF); handling is implementation/diagnostic dependent; kept as-is.'); }
           } else {
             out += '\\x';
             err('\\x 后缺少十六进制数字，已保留原样。','\\x has no hex digits; kept as-is.');
@@ -457,7 +457,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __c_string_escape_last=0,__c_string_escape_skip=false;
+var __c_string_escape_last=0,__c_string_escape_skip=false,__c_string_escape_op='esc';
 function __c_string_escapeSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -468,6 +468,7 @@ function __c_string_escapeSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.__op=__c_string_escape_op;
     return out;
 }
 function __c_string_escapeResText(){
@@ -513,14 +514,14 @@ function __c_string_escapeRender(keys,rk,en){
                     if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
                 }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__op') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                esc();
+                if(rec.__op==='unesc') unesc(); else esc();
             }catch(e2){}
             __c_string_escape_skip=false;
         });
@@ -564,6 +565,19 @@ function __c_string_escapeExtras(){
     TBKit.history.record(rec);
     __c_string_escapeRender(keys,rk,en);
 }
+function __c_string_escapeExportResult(){
+    var out=document.getElementById('output');
+    var text=out?String(out.value||''):'';
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')));
+    if(!text){ if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Run a conversion first, then export.':'请先执行转换，再导出当前结果。','warning'); return; }
+    try{
+        if(!window.ToolBox||typeof ToolBox.downloadText!=='function') throw new Error('download unavailable');
+        ToolBox.downloadText('c-string-escape.txt',text);
+        if(ToolBox.showToast) ToolBox.showToast(en?'Current result exported.':'当前完整结果已导出。','success');
+    }catch(e){
+        if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Export failed.':'导出失败，请重试。','error');
+    }
+}
 function __c_string_escapeExport(){
     if (typeof TBKit === 'undefined') return;
     try{
@@ -584,8 +598,12 @@ function __c_string_escapePresets(){
   {"label":"双引号路径","labelEn":"Path","values":{"quote":"","qtype":"double","input":"C:\\Users\\Admin"}}],function(){ esc(); });
 }
 var __c_string_escape_f0=(typeof esc==='function')?esc:null;
+var __c_string_escape_f1=(typeof unesc==='function')?unesc:null;
 if(__c_string_escape_f0){
-    esc=function(){ var __r=__c_string_escape_f0.apply(null,arguments); try{ __c_string_escapeExtras(); }catch(e){} return __r; };
+    esc=function(){ __c_string_escape_op='esc'; var __r=__c_string_escape_f0.apply(null,arguments); try{ __c_string_escapeExtras(); }catch(e){} return __r; };
+}
+if(__c_string_escape_f1){
+    unesc=function(){ __c_string_escape_op='unesc'; var __r=__c_string_escape_f1.apply(null,arguments); try{ __c_string_escapeExtras(); }catch(e){} return __r; };
 }
 function __c_string_escapeBoot(){ try{ __c_string_escapePresets(); }catch(e){} try{ esc(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __c_string_escapeBoot();

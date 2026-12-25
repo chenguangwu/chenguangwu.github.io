@@ -2047,6 +2047,20 @@ const CASES = [
     ref: "复核失败：选项变更不清 __domainLast，复制仍返回旧候选。现在输入/选项的 input/change 事件调用 __domainInvalidate 清空旧候选并提示重新生成；探针直接验证失效函数的效果。",
   },
   {
+    slug: "it/c-string-escape",
+    inputs: { input: "  " },
+    clicks: ["unesc();document.getElementById('__tbProbe').textContent='CSWHITE '+((document.getElementById('output').value==='  ')?'OK':'BAD');"],
+    expect: ["CSWHITE OK"],
+    ref: "复核失败：只含空白的裸文本不能被 trim 当空拒绝；现在 raw==='' 才拒绝，裸空白原样反转义保留。",
+  },
+  {
+    slug: "it/c-string-escape",
+    inputs: {},
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},history:{last:function(){return null;},list:function(){return [];},mount:function(sel,fn){globalThis.__csCb=fn;},record:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('input').value='\\132';unesc();var snap=__c_string_escapeSnap();var recOp=snap.__op;var cb=null;__c_string_escapeRender([],'结果',false);cb=globalThis.__csCb;document.getElementById('input').value='';document.getElementById('output').value='';if(cb)cb({input:'\\132',output:'',qtype:'double',quote:'0',__op:'unesc',结果:'Z'});var ok=(recOp==='unesc'&&document.getElementById('output').value==='Z');document.getElementById('__tbProbe').textContent='CSOP '+(ok?'OK':'BAD op='+recOp+' out='+document.getElementById('output').value);"],
+    expect: ["CSOP OK"],
+    ref: "复核失败：反转义未入历史且回填固定 esc()。现在 wrapper 把 __c_string_escape_op 设为 unesc，快照记录 __op，回放按 __op 调用 unesc()；探针验证快照方向并回放反转义得到 Z。",
+  },
+  {
     slug: "it/timestamp-converter",
     inputs: { timestampSec: "0" },
     expect: ["1970"],
