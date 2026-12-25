@@ -177,3 +177,12 @@
 - **处置**：留原处，不移交。**原因**：页面元信息/结构化描述/简介/演练仍宣传 MESA 近似百分位与他汀讨论建议，与停用说明矛盾；临床判断需专业核验。
 - **源码位置**：`tools/cardiology/coronary-calcium.html`；基线 verify：`cardiology 171/171` 全绿，本片未改源码。
 - **阻塞类型**：临床专业裁断 / 真机时序与多语言复核（非本片可安全机械修复）。
+
+
+---
+
+## 2026-12-25 复核修复记录（第123批）
+
+- 已修机械项：页面 meta/og/JSON-LD、工具简介、功能/场景、FAQ、dd-list、content_deepdive 四段及英文词典统一为「仅按 Agatston 绝对积分分档（0 / 1–99 / 100–399 / 400–999 / ≥1000）」，删除 MESA 年龄/性别百分位、队列事件率、他汀/检查建议与固定随访日程等过时宣传；同步更新 `i18n/tools/cardiology.json` 的中英文 intro、`i18n/tools/en/cardiology/coronary-calcium.json` 10 条运行时映射、`i18n/tools/content_deepdive.json`（indent=1 定点替换），并修复 `echo-report` 的 40–49% 边界残留（content_deepdive/指南/en 词典同步）。
+- 验证：新增 `CACSCONS`（源码与深解不含 MESA 近似百分位/讨论他汀旧文案，含绝对分档口径）和 `ECHO40`（现 178 项）；`node scripts/verify_cardiology_calc.js` 178/178；`node scripts/check_inline_js_syntax.js` 通过；`python _build.py` 通过；英文探针 cardiology/coronary-calcium 与 cardiology/echo-report 均 0 残留。未做真实浏览器/移动端实测。
+- 剩余：绝对积分分档边界、0 分与非钙化斑块解释、以及是否需要其他临床风险信息仍需心血管专业审核；页面已不提供治疗/检查/随访指令，临床口径交专业裁断。

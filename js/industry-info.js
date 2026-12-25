@@ -108,7 +108,7 @@ window.INDUSTRY_INFO = {
   'psychology'           : { name: '心理咨询', icon: '💭', hot: 148776 },
   'dermatology'          : { name: '皮肤性病', icon: '🧴', hot: 146966 },
   'beauty'               : { name: '美容护肤', icon: '💄', hot: 146191 },
-  'cardiology'           : { name: '心血管科', icon: '🫀', hot: 145645 },
+  'cardiology'           : { name: '心血管科', icon: '🫀', hot: 145646 },
   'neurology'            : { name: '神经内科', icon: '🧠', hot: 145578 },
   'endocrinology'        : { name: '内分泌科', icon: '🧬', hot: 145436 },
   'medical'              : { name: '医疗专业', icon: '🏥', hot: 143120 },
