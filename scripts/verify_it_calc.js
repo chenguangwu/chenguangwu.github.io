@@ -26551,6 +26551,64 @@ Array.prototype.push.apply(CASES, [
     "BAYESDOC OK"
   ],
   "ref": "复核失败：元描述/标题/表单标签不得暗示可直接输入特异度；现描述标明先验、似然与误报率（=1−特异度），构建后标题改为「似然与误报率」且不再出现「特异度与患病率」，并拆分为当前报告/历史明细两个导出按钮。"
+},
+{
+  "slug": "it/confidence-interval",
+  "inputs": {
+    "mean": "50",
+    "std": "8",
+    "n": "130",
+    "conf": "0.95",
+    "stdType": "sample",
+    "dist": "auto"
+  },
+  "clicks": [
+    "calc()"
+  ],
+  "expect": [
+    "df=129 · df>120，t 临界值以 z 近似",
+    "（df>120，以 z 近似）"
+  ],
+  "ref": "复核失败：df>120 直接以 z 近似 t 临界值时，结果标签与计算明细必须明确标注近似，避免把近似值称作精确 t 分位。"
+},
+{
+  "slug": "it/confidence-interval",
+  "inputs": {
+    "mean": "0",
+    "std": "0.00001",
+    "n": "2",
+    "conf": "0.95",
+    "stdType": "population",
+    "dist": "z"
+  },
+  "clicks": [
+    "calc()"
+  ],
+  "expect": [
+    "[ -1.386e-5 , 1.386e-5 ]",
+    "科学计数法"
+  ],
+  "ref": "复核失败：均值 0、标准差 1e-5、n=2 的 z 区间非零，旧 toFixed(3) 显示 −0.000/0.000 零宽；现极小端点改科学计数并提示舍入规则。"
+},
+{
+  "slug": "it/confidence-interval",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/confidence-interval.html','utf8');var dd=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var p=h.indexOf(\"function __confidence_intervalPresets\");var q=h.indexOf(\"var __confidence_interval_f0\",p);var seg=p>=0?h.slice(p,q>p?q:p+2000):'';var cnt=(seg.match(/stdType/g)||[]).length;var ok=cnt>=4&&seg.indexOf('\"stdType\":\"population\"')>=0&&seg.indexOf('\"stdType\":\"sample\"')>=0&&dd.indexOf('本工具只计算均值区间')>=0&&dd.indexOf('比例区间请到「统计 → 比例置信区间」工具计算')>=0;document.getElementById('__tbProbe').textContent='CIDOC '+(ok?'OK':'BAD cnt='+cnt);"
+  ],
+  "expect": [
+    "CIDOC OK"
+  ],
+  "ref": "复核失败：四个预设必须显式重置 stdType（默认/99%t/95%auto 为 sample，90%z 为 population）；深度解析必须说明本工具仅均值区间并指向比例置信区间工具。"
+},
+{
+  "slug": "it/confidence-interval",
+  "clicks": [
+    "document.getElementById('mean').value='42';document.getElementById('std').value='42';document.getElementById('n').value='42';document.getElementById('conf').value='0.90';document.getElementById('stdType').value='population';document.getElementById('dist').value='z';window.__cap=null;window.ToolBox=window.ToolBox||{};ToolBox.downloadText=function(n,c){window.__cap=[n,c];};calc();__confidence_intervalExport();var cur=window.__cap;var hist=null;globalThis.TBKit={util:{exportTable:function(sel,n){hist=n;},diffBox:function(){}},history:{list:function(){return [];},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};try{__confidence_intervalExportHistory();}catch(e){hist='ERR';}var ok=cur&&cur[0]==='confidence-interval-report.csv'&&String(cur[1]).indexOf('样本均值')>=0&&String(cur[1]).indexOf('[ 31.339 , 52.661 ]')>=0&&String(cur[1]).indexOf('边际误差 ME = 1.645 × 6.4807 = 10.6608')>=0&&hist==='confidence-interval-history.csv';document.getElementById('__tbProbe').textContent='CIEXP '+(ok?'OK':'BAD '+JSON.stringify({cur:cur&&cur[0],hist:hist,has:cur&&String(cur[1]).indexOf('[ 31.339 , 52.661 ]')}));"
+  ],
+  "expect": [
+    "CIEXP OK"
+  ],
+  "ref": "复核失败：导出必须区分当前完整报告与历史摘要；当前报告 CSV 需含当前输入、区间结果与计算明细并写入 confidence-interval-report.csv，历史导出另用 confidence-interval-history.csv。"
 }
 ]);
 

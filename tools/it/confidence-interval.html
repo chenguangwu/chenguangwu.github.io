@@ -114,7 +114,7 @@ table{font-size:12px;}
       "name": "自动分布选择、临界值与区间宽度分别如何决定？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "置信水平下拉框提供 80、90、95、99 和 99.9 五档，对应双侧显著性水平不同。自动模式按离散值来源选分布：总体离散值已知时用正态分位 z 值，样本离散值时用 t 分布；也可以手动强制选 z 或 t。标准误等于离散值除以样本数 n 的二次方根，误差限等于临界值乘标准误，区间为均值加减误差限。t 分布自由度是 n 减 1，临界值从内置表中取不超过自由度的最近档位并在相邻档位间线性插值，自由度大于 120 时直接用 z 值近似。"
+        "text": "置信水平下拉框提供 80、90、95、99 和 99.9 五档，对应双侧显著性水平不同。自动模式按标准差来源选分布：已知总体标准差 σ 时用正态分位 z 值，样本标准差 s 时用 t 分布；也可以手动强制选 z 或 t。标准误等于标准差除以样本量 n 的二次方根，误差限等于临界值乘标准误，区间为均值加减误差限。t 分布自由度是 n 减 1，临界值从内置表中取不超过自由度的最近档位并在相邻档位间线性插值；自由度大于 120 时直接以 z 值近似 t 临界值，并在结果说明与计算明细旁标注近似。"
       }
     },
     {
@@ -122,7 +122,7 @@ table{font-size:12px;}
       "name": "输入校验、样本离散值的含义和结果可以怎样复制？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "均值、离散值和样本数任一为空或非数字时显示输入无效；样本数必须是不小于 1 的整数，离散值必须大于 0，否则不会给出区间。样本离散值表示从样本估计总体波动并用 t 分布承担小样本的不确定性，已知总体离散值则使用 z 分布，二者不可混用；即使样本数达到 30，自动模式仍按来源选择而不是强行切到 z，页面会提示大样本时若用样本离散值近似总体值应显式切换。结果区下方给出区间宽度、误差限与计算明细，复制按钮复制当前区间表达式，输入变化会实时重算且全部在本地完成。"
+        "text": "均值、标准差和样本量任一为空或非数字时显示输入无效；样本量必须是不小于 1 的整数，标准差必须大于 0，否则不会给出区间。样本标准差表示从样本估计总体波动并用 t 分布承担小样本的不确定性，已知总体标准差则使用 z 分布，二者不可混用；即使样本量达到 30，自动模式仍按来源选择而不是强行切到 z，手动在 σ 未知时选 z 则标注为近似区间。结果区下方给出标准误、临界值、误差限与区间计算明细；工具栏可分别导出当前报告 CSV（当前输入与完整计算明细）和历史明细 CSV（最近历史记录摘要）；输入变化会实时重算且全部在本地完成，不上传数据。"
       }
     }
   ]
@@ -193,7 +193,7 @@ table{font-size:12px;}
 </div>
 
 <div class="toolbar">
- <div id="confidence_intervalPresets"></div><button type="button" class="btn primary" onclick="calc()">📊 计算</button><button class="btn" type="button" onclick="__confidence_intervalExport()">导出明细 CSV</button>
+ <div id="confidence_intervalPresets"></div><button type="button" class="btn primary" onclick="calc()">📊 计算</button><button class="btn" type="button" onclick="__confidence_intervalExport()">导出当前报告 CSV</button><button class="btn" type="button" onclick="__confidence_intervalExportHistory()">导出历史明细 CSV</button>
 </div>
 
 <div class="result-box">
@@ -256,18 +256,18 @@ table{font-size:12px;}
 <h2>📚 深度解析：置信区间计算器</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li>由样本均值/比例估算总体参数的可信区间。</li>
-<li>A/B 测试解读：算出<a class="term-link" href="/tools/marketing/marketing-conversion-rate-calculator.html">转化率</a>的 95% 置信区间，若两个方案的区间大量重叠，说明<a class="term-link" href="/tools/stats/sample-size.html">样本量</a>还不足以判定优劣。</li>
+<li>由样本均值与<a class="term-link" href="/tools/it/standard-deviation.html">标准差</a>估算总体均值的置信区间（本工具只计算均值区间，不计算比例区间）。</li>
+<li>A/B 测试解读：先分别算出两组连续指标的 95% 置信区间；若两方案区间大量重叠，说明<a class="term-link" href="/tools/stats/sample-size.html">样本量</a>还不足以判定优劣。比例或<a class="term-link" href="/tools/marketing/marketing-conversion-rate-calculator.html">转化率</a>请改用统计分类中的<a class="term-link" href="/tools/statistics/confidence-proportion.html">比例置信区间</a>工具。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">比例 CI</div><div class="dd-ex-body">n=1000, 命中 520, 95% CI：p±1.96·√(0.52·0.48/1000)=0.52±0.031 → [0.489,0.551]。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法对照：比例 CI（本工具不计算）</div><div class="dd-ex-body">n=1000, 命中 520, 95% CI：p±1.96·√(0.52·0.48/1000)=0.52±0.031 → [0.489,0.551]。这是比例区间的公式对照，仅用于说明其与均值区间的区别；本页输入只有均值、标准差和样本量，比例区间请到「统计 → 比例置信区间」工具计算。</div></div>
 <div class="dd-example"><div class="dd-ex-title">示例 A：默认样本参数得到 t 分布区间</div><div class="dd-ex-body">默认均值为 50、离散值为 8、样本数为 30、置信水平为 95%，离散值类型为样本离散值、分布为自动。自动模式在总体离散值未知时选 t 分布，自由度 29 的临界值由表内 25 与 30 两档线性插值得到 2.0456，标准误为 8 除以 30 的二次方根约 1.4606，误差限约 2.988，区间显示为 [ 47.012 , 52.988 ]；说明行标注 该置信水平、t 分布、临界值 2.046 与自由度 29。</div></div>
 <div class="dd-example"><div class="dd-ex-title">示例 B：已知总体离散值时切换为 z 分布</div><div class="dd-ex-body">保持均值 50、离散值 8、样本数 30 和 95% 置信水平不变，把离散值类型改为已知总体离散值，分布保持自动。此时页面改用正态分位的 z 临界值 1.960，误差限为 1.96 乘 1.4606 约 2.863，区间变为 [ 47.137 , 52.863 ]，说明行标注 z 分布与总体 σ 已知。若保持样本离散值但把样本数改为 1，自动选择 t 分布时自由度会变成 0，页面显示输入无效并提示至少需要 2 个样本，而不是给出上下界相同的假区间。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>95% 置信度含义？</dt><dd>重复抽样下约 95% 的区间覆盖真值，非“真值有 95% 概率落此区间”。</dd>
 <dt>样本多小就不准了？</dt><dd>区间宽度与 √n 成反比，样本量翻 4 倍区间才缩窄一半。样本很小（如 n&lt;30）或比例接近 0/1 时正态近似会失效，应改用精确方法（如 Clopper-Pearson）或 t 分布；此时区间往往很宽，不宜据此下强结论。</dd>
-<dt>自动分布选择、临界值与区间宽度分别如何决定？</dt><dd>置信水平下拉框提供 80、90、95、99 和 99.9 五档，对应双侧显著性水平不同。自动模式按离散值来源选分布：总体离散值已知时用正态分位 z 值，样本离散值时用 t 分布；也可以手动强制选 z 或 t。标准误等于离散值除以样本数 n 的二次方根，误差限等于临界值乘标准误，区间为均值加减误差限。t 分布自由度是 n 减 1，临界值从内置表中取不超过自由度的最近档位并在相邻档位间线性插值，自由度大于 120 时直接用 z 值近似。</dd>
-<dt>输入校验、样本离散值的含义和结果可以怎样复制？</dt><dd>均值、离散值和样本数任一为空或非数字时显示输入无效；样本数必须是不小于 1 的整数，离散值必须大于 0，否则不会给出区间。样本离散值表示从样本估计总体波动并用 t 分布承担小样本的不确定性，已知总体离散值则使用 z 分布，二者不可混用；即使样本数达到 30，自动模式仍按来源选择而不是强行切到 z，页面会提示大样本时若用样本离散值近似总体值应显式切换。结果区下方给出区间宽度、误差限与计算明细，复制按钮复制当前区间表达式，输入变化会实时重算且全部在本地完成。</dd>
+<dt>自动分布选择、临界值与区间宽度分别如何决定？</dt><dd>置信水平下拉框提供 80、90、95、99 和 99.9 五档，对应双侧显著性水平不同。自动模式按标准差来源选分布：已知总体标准差 σ 时用正态分位 z 值，<a class="term-link" href="/tools/statistics/stddev-list.html">样本标准差</a> s 时用 t 分布；也可以手动强制选 z 或 t。标准误等于标准差除以样本量 n 的二次方根，误差限等于临界值乘标准误，区间为均值加减误差限。t 分布自由度是 n 减 1，临界值从内置表中取不超过自由度的最近档位并在相邻档位间线性插值；自由度大于 120 时直接以 z 值近似 t 临界值，并在结果说明与计算明细旁标注近似。</dd>
+<dt>输入校验、样本离散值的含义和结果可以怎样复制？</dt><dd>均值、标准差和样本量任一为空或非数字时显示输入无效；样本量必须是不小于 1 的整数，标准差必须大于 0，否则不会给出区间。样本标准差表示从样本估计总体波动并用 t 分布承担小样本的不确定性，已知总体标准差则使用 z 分布，二者不可混用；即使样本量达到 30，自动模式仍按来源选择而不是强行切到 z，手动在 σ 未知时选 z 则标注为近似区间。结果区下方给出标准误、临界值、误差限与区间计算明细；工具栏可分别导出当前报告 CSV（当前输入与完整计算明细）和历史明细 CSV（最近历史记录摘要）；输入变化会实时重算且全部在本地完成，不上传数据。</dd>
 </dl>
 </div>
 </section>
@@ -374,6 +374,12 @@ function getTCritical(df, alphaHalf){
  return exact;
 }
 
+function __ciNum(x, d){
+ if(!isFinite(x)) return String(x);
+ if(x===0) return x.toFixed(d);
+ if(Math.abs(x) < Math.pow(10,-d)) return x.toExponential(3);
+ return x.toFixed(d);
+}
 function calc(){
  // IT-N376：原来的 `+value || 0` / `|| 1` 会把空值、0 静默兜成 0 和 1，校验形同虚设；
  // 现在先判空串再转数字，任一非法即整块结果清空（不留上一次的区间给用户误读）
@@ -413,23 +419,26 @@ function calc(){
   if(detailEl) detailEl.innerHTML = '';
   return;
  }
- const critical = useT ? getTCritical(n-1, alphaHalf) : z;
+ const dfT = n - 1;
+ const tApprox = useT && dfT > 120;
+ const critical = useT ? getTCritical(dfT, alphaHalf) : z;
  const se = std / Math.sqrt(n);
  const me = critical * se;
  const lower = mean - me;
  const upper = mean + me;
 
- const __g2=`[ ${lower.toFixed(3)} , ${upper.toFixed(3)} ]`;document.getElementById('ci').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+ const __g2=`[ ${__ciNum(lower,3)} , ${__ciNum(upper,3)} ]`;document.getElementById('ci').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
  const en = (document.documentElement.lang || '').toLowerCase().startsWith('en');
- const __g3=(en ? `${conf*100}% confidence interval · ${useT?'t distribution':'z distribution'} · critical value=${critical.toFixed(3)}` : `${conf*100}% 置信区间 · ${useT?'t 分布':'z 分布'} · 临界值=${critical.toFixed(3)}`) + (useT ? (en?' · df='+(n-1):' · 自由度 df='+(n-1)) : (stdType==='population' ? (en?' · population sigma known':' · 总体 σ 已知') : (en?' · approximate: sigma unknown, using sample s':' · 近似：总体 σ 未知，以样本 s 代替')));document.getElementById('ci-label').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+ const __g3=(en ? `${conf*100}% confidence interval · ${useT?'t distribution':'z distribution'} · critical value=${critical.toFixed(3)}` : `${conf*100}% 置信区间 · ${useT?'t 分布':'z 分布'} · 临界值=${critical.toFixed(3)}`) + (useT ? ((en?' · df=':' · 自由度 df=')+(n-1))+(tApprox ? (en?' · df>120: t critical value approximated by z':' · df>120，t 临界值以 z 近似') : '') : (stdType==='population' ? (en?' · population sigma known':' · 总体 σ 已知') : (en?' · approximate: sigma unknown, using sample s':' · 近似：总体 σ 未知，以样本 s 代替')));document.getElementById('ci-label').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
  const __g4=`
  x̄ = ${mean}, ${en?'standard deviation':'标准差'} = ${std}, n = ${n}<br>
- ${en?'Standard error':'标准误'} SE = ${en?'standard deviation':'标准差'}/√n = ${std}/√${n} = ${se.toFixed(4)}<br>
+ ${en?'Standard error':'标准误'} SE = ${en?'standard deviation':'标准差'}/√n = ${std}/√${n} = ${__ciNum(se,4)}<br>
  ${useT ? (en?'Degrees of freedom':'自由度')+' df = n−1 = '+(n-1)+'<br>' : (stdType==='population' ? (en?'Assumption: population σ is known':'前提：总体 σ 已知')+'<br>' : (en?'Assumption: σ unknown; sample s used as an approximation':'前提：总体 σ 未知，以样本 s 近似 σ')+'<br>')}
- ${en?'Critical value':'临界值'} ${useT?'t'+(conf===0.95?'(0.025,'+(n-1)+')':''):'z'} = ${critical.toFixed(3)}<br>
- ${en?'Margin of error':'边际误差'} ME = ${critical.toFixed(3)} × ${se.toFixed(4)} = ${me.toFixed(4)}<br>
- ${en?'Confidence interval':'置信区间'} = [${mean} - ${me.toFixed(4)}, ${mean} + ${me.toFixed(4)}]
+ ${en?'Critical value':'临界值'} ${useT?'t'+(conf===0.95?'(0.025,'+(n-1)+')':''):'z'} = ${critical.toFixed(3)}${tApprox ? (en?' (df>120: approximated by z)':'（df>120，以 z 近似）') : ''}<br>
+ ${en?'Margin of error':'边际误差'} ME = ${critical.toFixed(3)} × ${__ciNum(se,4)} = ${__ciNum(me,4)}<br>
+ ${en?'Confidence interval':'置信区间'} = [${mean} - ${__ciNum(me,4)}, ${mean} + ${__ciNum(me,4)}] = [${__ciNum(lower,3)}, ${__ciNum(upper,3)}]<br>
+ <span style="font-size:12px;color:var(--text-muted);">${en?'Endpoints use 3 decimal places; very small magnitudes switch to scientific notation to avoid showing a nonzero interval as zero width.':'区间端点默认保留 3 位小数；极小量级自动改用科学计数法，避免非零区间被四舍五入显示成零宽。'}</span>
  `;document.getElementById('calc-detail').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -544,7 +553,33 @@ function __confidence_intervalExtras(){
     TBKit.history.record(rec);
     __confidence_intervalRender(keys,rk,en);
 }
+function __confidence_intervalCsvCell(v){
+    var s=String(v==null?'':v);
+    return /[",\r\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+}
 function __confidence_intervalExport(){
+    var en=/^en/i.test((document.documentElement.lang||''));
+    try{ calc(); }catch(e){}
+    var val=function(id){ var e=document.getElementById(id); return e&&e.value!=null?String(e.value):''; };
+    var d=document.getElementById('calc-detail');
+    var detail=d?String(d.textContent||d.innerHTML||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim():'';
+    var rows=[
+        [en?'Item':'项目', en?'Value':'值'],
+        [en?'Mean':'样本均值 x-bar', val('mean')],
+        [en?'Standard deviation':'标准差', val('std')],
+        [en?'Sample size n':'样本量 n', val('n')],
+        [en?'Confidence level':'置信水平', val('conf')],
+        [en?'Std dev source':'标准差来源', val('stdType')],
+        [en?'Distribution choice':'分布选择', val('dist')],
+        [en?'Confidence interval':'置信区间', ((document.getElementById('ci')||{}).textContent||'')],
+        [en?'Summary':'结果说明', ((document.getElementById('ci-label')||{}).textContent||'')],
+        [en?'Calculation detail':'计算明细', detail]
+    ];
+    var csv=rows.map(function(r){return r.map(__confidence_intervalCsvCell).join(',');}).join('\r\n');
+    if(window.ToolBox && typeof ToolBox.downloadText==='function') ToolBox.downloadText('confidence-interval-report.csv', '\ufeff'+csv, 'text/csv;charset=utf-8');
+    else if(typeof downloadText==='function') downloadText('confidence-interval-report.csv', '\ufeff'+csv, 'text/csv;charset=utf-8');
+}
+function __confidence_intervalExportHistory(){
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#confidence_intervalTable');
@@ -554,14 +589,14 @@ function __confidence_intervalExport(){
             __confidence_intervalRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#confidence_intervalTable','confidence-interval.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#confidence_intervalTable','confidence-interval-history.csv'); } catch(e){}
 }
 function __confidence_intervalPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#confidence_intervalPresets',[{label:'默认参数',labelEn:'Default',values:{'mean':'50', 'std':'8', 'n':'30', 'conf':'0.95', 'dist':'auto'}},
-  {"label":"90%·z","labelEn":"90% z","values":{"mean":"100","std":"15","n":"50","conf":"0.90","dist":"z"}},
-  {"label":"99%·t","labelEn":"99% t","values":{"mean":"75","std":"10","n":"20","conf":"0.99","dist":"t"}},
-  {"label":"95%·自动","labelEn":"95% auto","values":{"mean":"60","std":"12","n":"15","conf":"0.95","dist":"auto"}}],function(){ calc(); });
+    TBKit.preset.bar('#confidence_intervalPresets',[{label:'默认参数',labelEn:'Default',values:{'mean':'50', 'std':'8', 'n':'30', 'conf':'0.95', 'stdType':'sample', 'dist':'auto'}},
+  {"label":"90%·z","labelEn":"90% z","values":{"mean":"100","std":"15","n":"50","conf":"0.90","stdType":"population","dist":"z"}},
+  {"label":"99%·t","labelEn":"99% t","values":{"mean":"75","std":"10","n":"20","conf":"0.99","stdType":"sample","dist":"t"}},
+  {"label":"95%·自动","labelEn":"95% auto","values":{"mean":"60","std":"12","n":"15","conf":"0.95","stdType":"sample","dist":"auto"}}],function(){ calc(); });
 }
 var __confidence_interval_f0=(typeof calc==='function')?calc:null;
 if(__confidence_interval_f0){
