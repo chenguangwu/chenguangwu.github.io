@@ -98,7 +98,7 @@
       "name": "它能把逗号分隔文本拆成列表或解析复杂 csv 吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "不能。输入始终按换行逐行切分，每行整体作为一个项目，不会把行内逗号拆成多个字段，也不实现带引号字段、字段内换行、转义双引号识别等完整 csv 解析规则；输出里的 csv 模式只是每项一行加双引号并翻倍内部引号，适合粘贴到表格或文本编辑器的简单列表，不保证满足所有严格解析器的方言细节。带引号模式与 sql 模式只分别按各自规则转义双引号或单引号，不做字符集转换与安全过滤，生成的 sql 片段不能直接视为防注入安全代码，应使用参数化查询。"
+        "text": "不能。输入始终按换行逐行切分，每行整体作为一个项目，不会把行内逗号拆成多个字段，也不实现带引号字段、字段内换行、转义双引号识别等完整 csv 解析规则；输出里的 csv 模式只是每项一行加双引号并翻倍内部引号，适合粘贴到表格或文本编辑器的简单列表，不保证满足所有严格解析器的方言细节。带引号模式按 CSV 规则转义双引号；sql 模式默认标准 SQL 只翻倍单引号，选择 MySQL 方言时会额外转义反斜杠与常见控制字符。两种模式都不做字符集转换与安全过滤，生成的 sql 片段不能直接视为防注入安全代码，应使用参数化查询。"
       }
     },
     {
@@ -146,12 +146,12 @@
     <h2 data-zh="🔄 列表转换器">🔄 List Converter</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="把逐行列表一键转为各种格式：逗号分隔、JSON 数组、SQL IN 子句、HTML 列表、引号包裹、竖线分隔、CSV，开发数据处理必备。">Convert a line-by-line list into comma separated, JSON array, SQL IN clause or HTML list</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">先按换行切分、逐行去首尾空白并剔除空行得到有效项；八种输出：comma 用「, 」连接、quote 每项加双引号且内部双引号写成两个双引号、json 走 JSON.stringify(数组, null, 2)、sql 输出括号包裹的单引号列表且内部单引号写成两个单引号、csv 每项加双引号且内部双引号写成两个双引号并按换行连接、html 逐项输出转义后的 li 标签、pipe 用「 | 」连接、bullet 每行前加「- 」；统计项为有效行数</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">先按换行切分、逐行去首尾空白并剔除空行得到有效项；八种输出：comma 用「, 」连接、quote 每项加双引号且内部双引号写成两个双引号、json 走 JSON.stringify(数组, null, 2)、sql 输出括号包裹的单引号列表：标准 SQL 方言仅把内部单引号写成两个单引号，MySQL 方言先转义反斜杠与常见控制字符再把单引号写成两个单引号、csv 每项加双引号且内部双引号写成两个双引号并按换行连接、html 逐项输出转义后的 li 标签、pipe 用「 | 」连接、bullet 每行前加「- 」；统计项为有效行数</div>
   <div class="formula-desc">在不同格式的列表之间转换并做清洗。</div>
   <ul class="formula-list">
     <li><b>格式</b>：逗号分隔、换行分隔、空格分隔、分号分隔、JSON 数组。</li>
     <li><b>清洗</b>：支持去重、去空项、去首尾空白、排序与引号剥离。</li>
-    <li><b>转义</b>：值内若含分隔符，需引号包裹或转义，否则切分会出错。</li>
+    <li><b>转义</b>：SQL IN 模式提供“标准 SQL”（单引号翻倍）与“MySQL 反斜杠模式”（先转义反斜杠、控制字符，再翻倍单引号）；仅生成字面量片段，生产查询仍应使用参数化占位符。</li>
     <li><b>用途</b>：批量数据处理、生成 SQL IN 子句、整理配置项。</li>
   </ul>
 </div>
@@ -167,6 +167,13 @@
         <option value="html">HTML &lt;li&gt; 列表</option>
         <option value="pipe">竖线分隔</option>
         <option value="bullet">Markdown 列表</option>
+      </select>
+    </div>
+    <div class="input-row" style="align-items:center;">
+      <span style="white-space:nowrap;font-size:13px;">SQL 方言：</span>
+      <select id="sqlDialect" style="flex:2" onchange="convert()" aria-label="SQL 方言">
+        <option value="standard">标准 SQL（单引号翻倍）</option>
+        <option value="mysql">MySQL（反斜杠模式，转义反斜杠/引号/控制字符）</option>
       </select>
     </div>
     <label style="display:flex;align-items:center;gap:6px;font-size:13px;margin:8px 0;cursor:pointer;">
@@ -219,7 +226,7 @@ cherry</textarea>
 <dl class="dd-faq">
 <dt>引号怎么处理？</dt><dd>CSV 模式按需加引号。</dd>
 <dt>字段本身含分隔符怎么办？</dt><dd>需要转义或用引号包裹，规则与 CSV 一致：含分隔符、引号或换行的字段用双引号包围，字段内的双引号写成两个双引号。若源数据分隔符不统一（混用中英文逗号、分号），应先统一再转换，否则列会被切错。</dd>
-<dt>它能把逗号分隔文本拆成列表或解析复杂 csv 吗？</dt><dd>不能。输入始终按换行逐行切分，每行整体作为一个项目，不会把行内逗号拆成多个字段，也不实现带引号字段、字段内换行、转义双引号识别等完整 csv 解析规则；输出里的 csv 模式只是每项一行加双引号并翻倍内部引号，适合粘贴到表格或文本编辑器的简单列表，不保证满足所有严格解析器的方言细节。带引号模式与 sql 模式只分别按各自规则转义双引号或单引号，不做字符集转换与安全过滤，生成的 sql 片段不能直接视为防注入安全代码，应使用参数化查询。</dd>
+<dt>它能把逗号分隔文本拆成列表或解析复杂 csv 吗？</dt><dd>不能。输入始终按换行逐行切分，每行整体作为一个项目，不会把行内逗号拆成多个字段，也不实现带引号字段、字段内换行、转义双引号识别等完整 csv 解析规则；输出里的 csv 模式只是每项一行加双引号并翻倍内部引号，适合粘贴到表格或文本编辑器的简单列表，不保证满足所有严格解析器的方言细节。带引号模式按 CSV 规则转义双引号；sql 模式默认标准 SQL 只翻倍单引号，选择 MySQL 方言时会额外转义反斜杠与常见控制字符。两种模式都不做字符集转换与安全过滤，生成的 sql 片段不能直接视为防注入安全代码，应使用参数化查询。</dd>
 <dt>数据会上传吗，保留空行和去空白具体怎么算？</dt><dd>所有按行分割、去重无关的格式拼接与转义都在浏览器本地完成，不上传输入、不调用远程服务，也不保存草稿或写入本地存储；刷新页面后输入输出为空。末尾一个结束换行不算空项，始终被移除；不勾选保留空行时，每行先去首尾空白，再丢弃空字符串行；勾选后停止这两步，原样保留空行与空格，包括只含空格的行。导出明细按钮导出工具框架的历史统计与快照，其中包含输入和输出文本，处理敏感清单前请先确认。</dd>
 </dl>
 </div>
@@ -315,6 +322,8 @@ cherry</textarea>
 <script>
 
 function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function sqlEscMySQL(v){return String(v).replace(/\\/g,'\\\\').replace(/\0/g,'\\0').replace(/\n/g,'\\n').replace(/\r/g,'\\r').replace(/\t/g,'\\t').replace(/\x1a/g,'\\Z').replace(/'/g,"''");}
+function sqlEscStandard(v){return String(v).replace(/'/g,"''");}
 function copyOut(){var v=document.getElementById('output').value;if(!v){if(ToolBox.showToast)ToolBox.showToast(i18nText());return;}ToolBox.copyText(v);if(ToolBox.showToast)ToolBox.showToast(i18nText());}
 function convert(){
   var raw=document.getElementById('input').value.split(/\r\n|\r|\n/);
@@ -330,7 +339,7 @@ function convert(){
     case 'comma': result=lines.join(', ');break;
     case 'quote': result=lines.map(function(v){return '"'+v.replace(/"/g,'""')+'"';}).join(', ');break;
     case 'json': result=JSON.stringify(lines,null,2);break;
-    case 'sql': result='('+lines.map(function(v){return "'"+v.replace(/'/g,"''")+"'";}).join(', ')+')';break;
+    case 'sql': var __sqlDialect=(document.getElementById('sqlDialect')||{}).value||'standard'; var __esc=(__sqlDialect==='mysql')?sqlEscMySQL:sqlEscStandard; result='('+lines.map(function(v){return "'"+__esc(v)+"'";}).join(', ')+')';break;
     case 'csv': result=lines.map(function(v){return '"'+v.replace(/"/g,'""')+'"';}).join('\n');break;
     case 'html': result=lines.map(function(v){return '<li>'+escH(v)+'</li>';}).join('\n');break;
     case 'pipe': result=lines.join(' | ');break;

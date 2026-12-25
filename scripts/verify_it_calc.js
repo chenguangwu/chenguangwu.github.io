@@ -24315,6 +24315,18 @@ const CASES = [
     clicks: ["try{document.getElementById('addCheck').checked=true;generate();var cap=String(__barcode_code39Export()||'');var hdr=cap.indexOf('实际编码数据')>=0||cap.indexOf('Encoded data')>=0;var ok=hdr&&cap.indexOf('HELLOB')>=0&&cap.indexOf('HELLO')>=0;document.getElementById('__tbProbe').textContent='C39EXP '+(ok?'OK':'BAD '+cap.slice(0,180));}catch(e){document.getElementById('__tbProbe').textContent='C39EXP ERR '+e.message;}"],
     expect: ["C39EXP OK"],
     ref: "复核失败：导出应为当前输入与当前实际编码数据（含 Mod 43 校验位 HELLOB）CSV，旧实现导出最近十次历史摘要且受 1 秒节流影响；探针调用 __barcode_code39Export() 检查返回内容。"
+  },
+  {
+    slug: "it/list-converter",
+    clicks: ["var bs=String.fromCharCode(92),q=String.fromCharCode(39);document.getElementById('mode').value='sql';document.getElementById('sqlDialect').value='standard';document.getElementById('input').value='a'+bs+'nb'+String.fromCharCode(10)+q+'x';convert();var out=document.getElementById('output').value;var want='('+q+'a'+bs+'nb'+q+', '+q+q+q+'x'+q+')';document.getElementById('__tbProbe').textContent='LCSQLSTD '+(out===want?'OK':'BAD '+out);"],
+    expect: ["LCSQLSTD OK"],
+    ref: "复核失败：SQL 默认标准方言只翻倍单引号，反斜杠按普通字符原样保留，不生成 MySQL 反斜杠转义。"
+  },
+  {
+    slug: "it/list-converter",
+    clicks: ["var bs=String.fromCharCode(92),q=String.fromCharCode(39);document.getElementById('mode').value='sql';document.getElementById('sqlDialect').value='mysql';document.getElementById('input').value='a'+bs+'nb'+String.fromCharCode(9)+q+'y';convert();var out=document.getElementById('output').value;var want='('+q+'a'+bs+bs+'nb'+bs+'t'+q+q+'y'+q+')';document.getElementById('__tbProbe').textContent='LCSQLMY '+(out===want?'OK':'BAD '+out+' want='+want);"],
+    expect: ["LCSQLMY OK"],
+    ref: "复核失败：MySQL 方言须先把反斜杠翻倍、把制表符等控制字符转义为反斜杠序列，再翻倍单引号，避免字面量被误解析或被尾部反斜杠破坏。"
   }];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(
