@@ -2521,7 +2521,43 @@ const CASES = [
     expect: ["起拍价等于保留价（起拍即触达保留价）"],
     ref: "RE-本批：80% 起拍折扣与 80% 保留价比例按容差判等，正确进入相等分支。"
   },
-{ slug:"realestate/rater-usable-layout", inputs:{buildArea:"130",useArea:"92",width:"11",depth:"15"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='USABLECOPY '+((got.indexOf('Efficiency ratio: 70.8%')>=0&&got.indexOf('Depth-to-width ratio: 1.36')>=0&&got.indexOf('Building area: 130 m²')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,180));"], expect:["USABLECOPY OK"], ref:"英文态复制得房率与户型方正度评分须输出英文标题/得房率/进深面宽比/面积标签，不复制中文模板；数值同既有 70.8%/1.36 用例。" },];
+{ slug:"realestate/rater-usable-layout", inputs:{buildArea:"130",useArea:"92",width:"11",depth:"15"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='USABLECOPY '+((got.indexOf('Efficiency ratio: 70.8%')>=0&&got.indexOf('Depth-to-width ratio: 1.36')>=0&&got.indexOf('Building area: 130 m²')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,180));"], expect:["USABLECOPY OK"], ref:"英文态复制得房率与户型方正度评分须输出英文标题/得房率/进深面宽比/面积标签，不复制中文模板；数值同既有 70.8%/1.36 用例。" },
+  {
+    slug: "realestate/assessor-38",
+    inputs: { val: "200", ltv: "70", rate: "0.00", years: "30", type: "0", guarantee: "0.5" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Mortgage calculation','Loan amount: 140.00 10k CNY','Monthly payment: 0.3889 10k CNY','Total interest: 0.00 10k CNY'].join(NL);var ok=got.indexOf(ex)===0&&got.indexOf(NL+'Guarantee fee: ')>=0&&!hasCjk(got);document.getElementById('__tbProbe').textContent='RE38 '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"],
+    expect: ["RE38 OK"],
+    ref: "英文态复制结果须输出英文标题与英文标签，不得复制中文 dataset.copyValue 模板；输入沿用既有非默认用例。"
+  },
+  {
+    slug: "realestate/assessor-39",
+    inputs: { val: "200", type: "0", area: "90", years: "5", tax: "4" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Property tax calculation','Total taxes: 4.20 10k CNY','Deed tax: 2.00 10k CNY','VAT: 0.00 10k CNY'].join(NL);var ok=got.indexOf(ex)===0&&got.indexOf(NL+'Property tax: ')>=0&&got.indexOf(NL+'Individual income tax: ')>=0&&!hasCjk(got);document.getElementById('__tbProbe').textContent='RE39 '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"],
+    expect: ["RE39 OK"],
+    ref: "英文态复制结果须输出英文标题与英文标签，不得复制中文 dataset.copyValue 模板；输入沿用既有非默认用例。"
+  },
+  {
+    slug: "realestate/assessor-40",
+    inputs: { rebuild: "300", used: "6", durable: "40", loss: "25", method: "0", insured: "360" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Property insurance assessment','Replacement cost: 300.00 10k CNY','Actual value: 255.00 10k CNY','Loss amount: 75.00 10k CNY','Compensation: 75.00 10k CNY'].join(NL);var ok=got.indexOf(ex)===0&&!hasCjk(got);document.getElementById('__tbProbe').textContent='RE40 '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"],
+    expect: ["RE40 OK"],
+    ref: "英文态复制结果须输出英文标题与英文标签，不得复制中文 dataset.copyValue 模板；输入沿用既有非默认用例。"
+  },
+  {
+    slug: "realestate/assessor-42",
+    inputs: { area: "8", output: "4500", landComp: "10", resettle: "6", attach: "25000", crop: "1200", popul: "6" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Collective land expropriation compensation','Total compensation: 556600 CNY','Land compensation: 360000 CNY','Resettlement subsidy: 162000 CNY','Young crop compensation: 9600 CNY'].join(NL);var ok=got.indexOf(ex)===0&&!hasCjk(got);document.getElementById('__tbProbe').textContent='RE42 '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"],
+    expect: ["RE42 OK"],
+    ref: "英文态复制结果须输出英文标题与英文标签，不得复制中文 dataset.copyValue 模板；输入沿用既有非默认用例。"
+  },
+  {
+    slug: "realestate/assessor-43",
+    inputs: { assets: "8000", liab: "2400", intang: "1200", equity: "67", premium: "15" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Business valuation','Total enterprise value: 6440.00 10k CNY','67% equity value: 4314.80 10k CNY','Net assets: 5600.00 10k CNY'].join(NL);var ok=got.indexOf(ex)===0&&got.indexOf(NL+'Debt-to-asset ratio: ')>=0&&!hasCjk(got);document.getElementById('__tbProbe').textContent='RE43 '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"],
+    expect: ["RE43 OK"],
+    ref: "英文态复制结果须输出英文标题与英文标签，不得复制中文 dataset.copyValue 模板；输入沿用既有非默认用例。"
+  }
+];
 
 // ---------------------------------------------------------------- main
 async function main() {
