@@ -1252,7 +1252,10 @@ const CASES = [
   "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/cardiology/nyha-classification.html','utf8');var ok=h.indexOf('高死亡风险；')<0&&h.indexOf('1年内死亡或再住院风险显著升高（Bittner标准）')<0&&h.indexOf('轻度/代偿良好</td>')<0&&h.indexOf('仅记录距离')>=0&&h.indexOf('Bittner 1993')>=0;document.getElementById('__tbProbe').textContent='NYHADIST '+(ok?'OK':'BAD');"],
   "expect": ["NYHADIST OK"],
   "ref": "第733批·卡：6MWT 四档与「<300 m 一年死亡/再住院风险升高」源自 Bittner 1993 SOLVD 特定队列与 ATS 2002 声明，属群体关联；页面改为分段记录距离，不再给「代偿良好/极重度」等级或死亡风险结论。"
-}
+},
+  {"slug":"cardiology/has-bled","radios":{"htn":"0","stroke":"0","bleed":"0","inr":"0","elderly":"0","renal":"no","liver":"no","drugs":"no","alcohol":"no"},"clicks":["document.documentElement.lang='en-US';calc();var h=String(document.getElementById('result').innerHTML);var ok=h.indexOf('Not provided (varies by study cohort)')>=0&&h.indexOf('未提供（取决于研究队列）')<0;document.getElementById('__tbProbe').textContent='HASBLEEDEN '+(ok?'OK':'BAD '+h.slice(0,200));"],"expect":["HASBLEEDEN OK"],"ref":"复核失败：年出血率说明按当前语言切换，英文态不再残留中文。"},
+  {"slug":"cardiology/hypertension-jnc","inputs":{"sbp":"110","dbp":"70","followDate":"2024-01-01"},"checkIds":["stroke"],"clicks":["calc();var h=String(document.getElementById('result').innerHTML);var ok=h.indexOf('需临床评估')>=0&&h.indexOf('不自动生成固定 180/365 天随访日程')>=0&&h.indexOf('评估后 180 天')<0&&h.indexOf('2024-06-29')<0;document.getElementById('__tbProbe').textContent='JNCPEND '+(ok?'OK':'BAD '+h.slice(0,260));"],"expect":["JNCPEND OK"],"ref":"复核失败：正常血压合并卒中进入 pending 后，即使填写评估日期也不生成默认 180/365 天随访日程。"},
+  {"slug":"cardiology/aspirin-prevention","inputs":{"age":"49","ascvd":"5"},"clicks":["document.getElementById('age').value='49';document.getElementById('ascvd').value='5';calc();var h=String(document.getElementById('result').innerHTML);var ok=h.indexOf('undefined')<0&&h.indexOf('不推荐常规使用')>=0;document.documentElement.lang='en-US';calc();var h2=String(document.getElementById('result').innerHTML);var ok2=/[一-龥]/.test(h2)===false;document.getElementById('__tbProbe').textContent='ASPIRINUND '+((ok&&ok2)?'OK':'BAD '+JSON.stringify([ok,ok2,h2.slice(0,160)]));"],"expect":["ASPIRINUND OK"],"ref":"复核失败：40–49 岁低风险分支建议标签不得输出 undefined；英文态动态结果不得残留中文。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
