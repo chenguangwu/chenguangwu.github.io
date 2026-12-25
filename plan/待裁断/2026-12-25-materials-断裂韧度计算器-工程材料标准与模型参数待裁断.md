@@ -84,3 +84,10 @@
 - 核实对象：`tools/materials/fracture-toughness.html`。
 - 现状：extras 校验 Y>0、σ>0、a>0 清明细；图表扫描返回 null 清旧图，负裂纹半长不保留旧曲线。`verify_materials_calc.js materials/fracture-toughness` 基线保持。
 - 仍阻塞：断裂韧度 K_IC 几何因子 Y、适用厚度/平面应变条件属工程专业裁断，未新增标准依据。
+
+---
+
+## 第141批处置记录（2026-12-25，主 Agent 单线）
+
+- 原卡明确标注仍阻塞：材料疲劳/S-N/断裂/蠕变/热疲劳模型参数、硬度对照表、热物性与认证标准阈值缺权威材料试验或标准依据；verify_materials 全绿。
+- 按专业边界不编造标准与材料参数，本卡移入 `plan/待裁断/`。

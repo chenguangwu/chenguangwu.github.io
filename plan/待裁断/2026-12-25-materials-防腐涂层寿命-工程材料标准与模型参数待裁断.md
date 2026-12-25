@@ -52,3 +52,10 @@
 - 核实对象：`tools/materials/lifespan-6.html`。
 - 现状：`readInputs()` 先判 `rawThk/rawRate/rawMargin/rawUsed` 任一为空即 `{valid:false,missing:true}`（241-242 行），不再把空已用年限/裕量当 0；显式 0 用于新涂层/零裕量合法（`used<0` 才标非法）；缺失时清结果，不写历史。`verify_materials_calc.js materials/lifespan-6` 基线保持（4/4）。
 - 仍阻塞：线性外推模型与 ISO 12944 适用边界属腐蚀/防护专业裁断，未改模型。
+
+---
+
+## 第141批处置记录（2026-12-25，主 Agent 单线）
+
+- 原卡明确标注仍阻塞：材料疲劳/S-N/断裂/蠕变/热疲劳模型参数、硬度对照表、热物性与认证标准阈值缺权威材料试验或标准依据；verify_materials 全绿。
+- 按专业边界不编造标准与材料参数，本卡移入 `plan/待裁断/`。
