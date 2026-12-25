@@ -596,7 +596,8 @@ const CASES = [
     "SUCCEN OK"
   ],
   "ref": "第201批：英文态多肉浇水记录与调整日期提示须为英文。"
-}
+},
+{"slug":"gardening/compost-calculator","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var ok1=typeof __msg247T==='function'&&__msg247T('请先计算','Calculate first')==='Calculate first';document.documentElement.lang='zh-CN';if(TBKit)TBKit.util.isEn=function(){return false;};var ok2=typeof __msg247T==='function'&&__msg247T('请先计算','Calculate first')==='请先计算';document.getElementById('__tbProbe').textContent='GD247 '+(ok1&&ok2?'OK':'BAD');"],"expect":["GD247 OK"],"ref":"第247批：园艺工具英文/中文提示分支切换。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
