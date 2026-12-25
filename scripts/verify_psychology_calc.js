@@ -188,7 +188,8 @@ const CASES = [
   "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/psychology/attachment-style-test.html','utf8');var i=h.indexOf(\"$('atQuiz').addEventListener('change'\");var j=h.indexOf('function updateProgress',i);var seg=(i>=0&&j>i)?h.slice(i,j):'';var a=seg.split('classList.contains').length-1;var b=seg.split('classList.remove').length-1;var ok=a>=1&&b>=1;document.getElementById('__tbProbe').textContent='ATREFRESH '+(ok?'OK':'BAD');})();"],
   "expect": ["ATREFRESH OK"],
   "ref": "第1332批·改答案后旧结果不刷新修复源码形态强锚：原 change 事件只 updateProgress，结果区 #atResult 保留旧结果，而复制/导出按当前 state 重算致画面与导出不一致；修复后 change 段内结果已显示时 classList.remove('on') 隐藏旧结果。change 段内 classList.contains/remove 计数 before=0/fixed=1。按函数边界截取禁固定长度。"
-}
+},
+{"slug":"psychology/bubble-tea-personality-quiz","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var ok1=typeof __cpResT==='function'&&__cpResT('已复制文案 📋','Copy copied 📋')==='Copy copied 📋';document.documentElement.lang='zh-CN';if(TBKit)TBKit.util.isEn=function(){return false;};var ok2=typeof __cpResT==='function'&&__cpResT('已复制文案 📋','Copy copied 📋')==='已复制文案 📋';document.getElementById('__tbProbe').textContent='PSY229 '+(ok1&&ok2?'OK':'BAD');"],"expect":["PSY229 OK"],"ref":"第229批：英文/中文态复制文案 toast 分支切换。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
