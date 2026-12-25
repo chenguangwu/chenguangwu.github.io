@@ -24283,6 +24283,24 @@ const CASES = [
     clicks: ["calculate();var o=document.getElementById('output').innerHTML;var ok=o.indexOf('超出可表示的数值范围')>=0;document.getElementById('output').innerHTML='VDOTOVF '+(ok?'OK':'BAD '+o.slice(0,140));"],
     expect: ["VDOTOVF OK"],
     ref: "复核失败：有限大输入点积中间乘方溢出时须明确提示超范围，旧实现落入通用‘检查是否为有效正数’误导；探针用 1e200 触发 Infinity。"
+  },
+  {
+    slug: "it/gamertag-generator",
+    clicks: ["var c=document.getElementById('count'),v=document.getElementById('countVal');c.value='7';v.textContent='10';generate();document.getElementById('__tbProbe').textContent='GTSYNC '+(v.textContent==='7'?'OK':'BAD '+v.textContent);"],
+    expect: ["GTSYNC OK"],
+    ref: "复核失败：历史回填或预设直接改数量后可见 countVal 不得停留在旧值；generate() 入口同步 countVal。"
+  },
+  {
+    slug: "it/gamertag-generator",
+    clicks: ["var got=null;globalThis.TBKit={preset:{bar:function(sel,cfg,cb){got=cfg;}}};__gamertag_generatorPresets();var ok=got&&got.length===4&&got.every(function(p){return p.values&&'num' in p.values&&'x' in p.values&&'leet' in p.values;});document.getElementById('__tbProbe').textContent='GTPRESET '+(ok?'OK':'BAD');"],
+    expect: ["GTPRESET OK"],
+    ref: "复核失败：预设只指定部分复选框会继承上一次的 leet/x 勾选状态；四个预设均须完整声明 num/x/leet。"
+  },
+  {
+    slug: "it/gamertag-generator",
+    clicks: ["try{document.getElementById('theme').value='scifi';document.getElementById('count').value='3';generate();var cap=String(__gamertag_generatorExport()||'');var hdr=cap.indexOf('当前结果')>=0||cap.indexOf('Current result')>=0;var ok=hdr&&cap.indexOf('、')>=0&&cap.indexOf('复制')<0&&cap.indexOf('Copy')<0;document.getElementById('__tbProbe').textContent='GTEXP '+(ok?'OK':'BAD '+cap.slice(0,160));}catch(e){document.getElementById('__tbProbe').textContent='GTEXP ERR '+e.message;}"],
+    expect: ["GTEXP OK"],
+    ref: "复核失败：导出应输出当前输入与当前生成结果明细（纯昵称不混入复制按钮），旧实现导出最近十次历史摘要表且受 1 秒节流影响；探针调用 __gamertag_generatorExport() 检查返回 CSV。"
   }];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(

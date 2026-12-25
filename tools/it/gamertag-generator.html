@@ -150,8 +150,8 @@
   <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">标签 = 随机前缀段 + 随机后缀段；勾选数字则追加 0–999 的随机整数；可选 leet 字符替换；勾选 x 包裹时在首尾分别加 xX 与 Xx；按所选主题取词库，生成条数 = 设定条数</div>
   <div class="formula-desc">随机组合词库生成游戏 ID / 昵称。</div>
   <ul class="formula-list">
-    <li><b>构成</b>：形容词 + 名词 + 数字等模式随机组合，可控制长度与是否含数字。</li>
-    <li><b>风格</b>：可选酷炫、可爱、硬核等不同词库，并支持分隔符与大小写样式。</li>
+    <li><b>构成</b>：按所选主题的词库随机组合前缀与后缀，可选追加 0–999 数字、leet 替换与 xX/Xx 前后缀；当前不提供长度上限、分隔符或大小写样式控件。</li>
+    <li><b>风格</b>：可选奇幻、科幻、赛博朋克、末日、忍者等不同主题词库。</li>
     <li><b>过滤</b>：需避开冒犯性词汇、敏感词与已注册商标。</li>
     <li><b>说明</b>：结果仅作灵感参考，能否使用取决于目标平台的占用情况。</li>
   </ul>
@@ -270,27 +270,36 @@ const THEMES={
 function randInt(max){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%max;}
 function pick(arr){return arr[randInt(arr.length)];}
 function leet(s){return s.replace(/a/gi,'4').replace(/e/gi,'3').replace(/i/gi,'1').replace(/o/gi,'0').replace(/s/gi,'5');}
+var __gamertag_lastNames=[];
+function __gamertag_syncCount(){var c=document.getElementById('count'),v=document.getElementById('countVal');if(c&&v)v.textContent=c.value;}
 function generate(){
   const theme=document.getElementById('theme').value;
   const count=parseInt(document.getElementById('count').value);
+  __gamertag_syncCount();
   const num=document.getElementById('num').checked;
   const x=document.getElementById('x').checked;
   const leetOn=document.getElementById('leet').checked;
   const set=THEMES[theme];
   const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))||/lang=en-US/i.test(location.search);
+  const host=document.getElementById('output');
   const used=new Set();
   const names=[];
   const maxAttempts=count*60+50;
   let attempts=0;
-  while(names.length<count && attempts<maxAttempts){
-    attempts++;
-    let name=pick(set.a)+pick(set.b);
-    if(num)name+=String(randInt(1000));
-    if(leetOn)name=leet(name);
-    if(x)name='xX'+name+'Xx';
-    if(!used.has(name)){used.add(name);names.push(name);}
+  try{
+    while(names.length<count && attempts<maxAttempts){
+      attempts++;
+      let name=pick(set.a)+pick(set.b);
+      if(num)name+=String(randInt(1000));
+      if(leetOn)name=leet(name);
+      if(x)name='xX'+name+'Xx';
+      if(!used.has(name)){used.add(name);names.push(name);}
+    }
+  }catch(err){
+    host.innerHTML='<p class="gt-note">'+(en?'⚠ Secure random number generation is unavailable in this environment; cannot generate gamertags.':'⚠ 当前环境无法使用安全随机数（Web Crypto），生成失败；请改用支持 crypto.getRandomValues 的现代浏览器。')+'</p>';
+    return;
   }
-  const host=document.getElementById('output');
+  __gamertag_lastNames=names.slice();
   host.innerHTML='';
   names.forEach(function(name){
     const row=document.createElement('div');
@@ -300,15 +309,15 @@ function generate(){
     text.textContent=name;
     const btn=document.createElement('button');
     btn.type='button'; btn.className='btn gt-copy'; btn.textContent=(en?'Copy':'复制');
-    btn.addEventListener('click',function(){ navigator.clipboard.writeText(name).then(function(){ btn.textContent='✅'; setTimeout(function(){btn.textContent=(en?'Copy':'复制');},1200); }); });
+    btn.addEventListener('click',function(){ try{ navigator.clipboard.writeText(name).then(function(){ btn.textContent='✅'; setTimeout(function(){btn.textContent=(en?'Copy':'复制');},1200); },function(){ btn.textContent='❌'; setTimeout(function(){btn.textContent=(en?'Copy':'复制');},1600); }); }catch(err){ btn.textContent='❌'; setTimeout(function(){btn.textContent=(en?'Copy':'复制');},1600); } });
     row.appendChild(text); row.appendChild(btn); host.appendChild(row);
   });
   if(names.length<count){
     const note=document.createElement('p');
     note.className='gt-note';
     note.textContent=en
-      ? ('Only '+names.length+' distinct names could be generated from the current option space (requested '+count+').')
-      : ('当前选项组合空间不足，仅生成 '+names.length+' 个不重复昵称（请求 '+count+' 个）。');
+      ? ('Reached the random-attempt limit ('+maxAttempts+' tries) and generated only '+names.length+' distinct names (requested '+count+'). Reduce the count or adjust options and try again.')
+      : ('已达到随机尝试次数上限（'+maxAttempts+' 次），仅生成 '+names.length+' 个不重复昵称（请求 '+count+' 个）；可减少数量或调整选项后重试。');
     host.appendChild(note);
   }
 }function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -321,7 +330,8 @@ function copyResult(){
     return (nameEl ? nameEl.textContent : (r.textContent || '')) || '';
   }).filter(Boolean).join('\n');
   if(!text) text = host.textContent || host.innerText || '';
-  navigator.clipboard.writeText(text).then(() => alert(((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Copied":"已复制")));
+  var enMsg=(typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')));
+  try{ navigator.clipboard.writeText(text).then(function(){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(enMsg?'Copied':'已复制','success'); else alert(enMsg?'Copied':'已复制'); },function(){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(enMsg?'Copy failed: clipboard unavailable':'复制失败：剪贴板不可用','error'); else alert(enMsg?'Copy failed: clipboard unavailable':'复制失败：剪贴板不可用'); }); }catch(err){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(enMsg?'Copy failed: clipboard unavailable':'复制失败：剪贴板不可用','error'); else alert(enMsg?'Copy failed: clipboard unavailable':'复制失败：剪贴板不可用'); }
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
@@ -371,7 +381,11 @@ function __gamertag_generatorSnap(){
 function __gamertag_generatorResText(){
     var r=document.getElementById('output');
     if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    var t='';
+    if(__gamertag_lastNames&&__gamertag_lastNames.length) t=__gamertag_lastNames.join('、');
+    try{ var ns=r.querySelectorAll('.gt-name'); if(ns&&ns.length) t=Array.prototype.map.call(ns,function(e){return (e.textContent||'').trim();}).filter(Boolean).join('、'); }catch(e){}
+    if(!t) t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t&&r.innerHTML) t=String(r.innerHTML).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0, 2000);
@@ -417,7 +431,25 @@ function __gamertag_generatorRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                generate();
+                var savedNames=(rec&&rec.__gtNames&&rec.__gtNames.length)?rec.__gtNames:null;
+                if(savedNames){
+                    var host=document.getElementById('output');
+                    if(host){
+                        var enR=(typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')));
+                        host.innerHTML='';
+                        savedNames.forEach(function(name){
+                            var row=document.createElement('div'); row.className='code-row';
+                            var text=document.createElement('span'); text.className='gt-name'; text.textContent=name;
+                            var btn=document.createElement('button'); btn.type='button'; btn.className='btn gt-copy'; btn.textContent=(enR?'Copy':'复制');
+                            btn.addEventListener('click',function(){ try{ navigator.clipboard.writeText(name).then(function(){btn.textContent='✅';setTimeout(function(){btn.textContent=(enR?'Copy':'复制');},1200);},function(){btn.textContent='❌';setTimeout(function(){btn.textContent=(enR?'Copy':'复制');},1600);}); }catch(err){btn.textContent='❌';setTimeout(function(){btn.textContent=(enR?'Copy':'复制');},1600);} });
+                            row.appendChild(text); row.appendChild(btn); host.appendChild(row);
+                        });
+                        __gamertag_lastNames=savedNames.slice();
+                    }
+                    if(typeof __gamertag_syncCount==='function') __gamertag_syncCount();
+                }else{
+                    generate();
+                }
             }catch(e2){}
             __gamertag_generator_skip=false;
         });
@@ -441,8 +473,6 @@ function __gamertag_generatorExtras(){
     if(!res) return;
     var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__gamertag_generator_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -452,32 +482,40 @@ function __gamertag_generatorExtras(){
         }
         if(same&&String(last[rk])===String(res)) return;
     }
-    __gamertag_generator_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__gtNames=(__gamertag_lastNames||[]).slice(0,30);
     rec.__tbScore=__gamertag_generatorScore(res);
     TBKit.history.record(rec);
     __gamertag_generatorRender(keys,rk,en);
 }
 function __gamertag_generatorExport(){
-    if (typeof TBKit === 'undefined') return;
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')));
+    function cell(v){ return (typeof csvCell==='function')?csvCell(v):String(v==null?'':v); }
+    function q2(x){ return (x<10?'0':'')+x; }
+    var now=new Date();
+    var stamp=now.getFullYear()+'-'+q2(now.getMonth()+1)+'-'+q2(now.getDate())+' '+q2(now.getHours())+':'+q2(now.getMinutes())+':'+q2(now.getSeconds());
+    var snap=__gamertag_generatorSnap(); var keys=Object.keys(snap);
+    var head=[en?'Time':'时间'].concat(keys).concat([en?'Current result':'当前结果']);
+    var row=[stamp].concat(keys.map(function(k){return snap[k];})).concat([__gamertag_generatorResText()]);
+    var csv='\ufeff'+[head,row].map(function(r){return r.map(cell).join(',');}).join('\r\n')+'\r\n';
+    var name='gamertag-generator.csv';
+    globalThis.__gamertag_generatorLastCsv=csv;
     try{
-        var box=document.querySelector('#gamertag_generatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__gamertag_generatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
-            __gamertag_generatorRender(keys,en?'Result':'结果',en);
-        }
+        if(typeof ToolBox!=='undefined'&&ToolBox&&typeof ToolBox.downloadText==='function') ToolBox.downloadText(name,csv,'text/csv;charset=utf-8');
+        else if(typeof downloadText==='function') downloadText(name,csv,'text/csv;charset=utf-8');
     }catch(e){}
-    try { TBKit.util.exportTable('#gamertag_generatorTable','gamertag-generator.csv'); } catch(e){}
+    return csv;
 }
 function __gamertag_generatorPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#gamertag_generatorPresets',[{label:'默认参数',labelEn:'Default',values:{'theme':'fantasy', 'count':'10'}},
-  {"label":"科幻·数字","labelEn":"Scifi num","values":{"count":"8","num":"1","theme":"scifi"}},
-  {"label":"赛博·leet","labelEn":"Cyber leet","values":{"count":"12","leet":"1","theme":"cyber"}},
-  {"label":"忍者","labelEn":"Ninja","values":{"count":"6","x":"1","theme":"ninja"}}],function(){ generate(); });
+    TBKit.preset.bar('#gamertag_generatorPresets',[
+      {label:'默认参数',labelEn:'Default',values:{'theme':'fantasy','count':'10','num':'1','x':'0','leet':'0'}},
+      {label:'科幻·数字',labelEn:'Scifi num',values:{'theme':'scifi','count':'8','num':'1','x':'0','leet':'0'}},
+      {label:'赛博·leet',labelEn:'Cyber leet',values:{'theme':'cyber','count':'12','num':'0','x':'0','leet':'1'}},
+      {label:'忍者·xX',labelEn:'Ninja xX',values:{'theme':'ninja','count':'6','num':'0','x':'1','leet':'0'}}
+    ],function(){ generate(); });
 }
 var __gamertag_generator_f0=(typeof generate==='function')?generate:null;
 if(__gamertag_generator_f0){
