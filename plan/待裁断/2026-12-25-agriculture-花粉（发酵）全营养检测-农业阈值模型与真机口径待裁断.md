@@ -54,3 +54,10 @@
 - 已核对源码位置：`tools/agriculture/detector-nutrition.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_agriculture_calc.js` 284/284 全绿（无回归）。
 - 未覆盖/待裁断：历史快照与导出同步待核。
+
+---
+
+## 第152批处置记录（2026-12-25，主 Agent 单线）
+
+- 原卡标注 verify_agriculture 基线全绿（无回归），剩余为农业/养殖阈值模型、历史快照与导出同步、三语真机或产品建议口径；机械守卫已在位。
+- 无权威农业参数可自证，本卡移入 `plan/待裁断/` 待农业专业与真机复核。
