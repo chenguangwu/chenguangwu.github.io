@@ -100,7 +100,7 @@
       "name": "各字段在生成结果里的顺序和含义是什么？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "域名输入允许直接写或带末尾点写，页面会清理首尾点并转成小写，但带协议、路径、空格或非法字符会被拒绝；每一级标签需为 1 到 63 个字符且首尾不能是连字符，完整域名不超过 253 个字符。输出的每条记录都是域名、类型 CAA、标志位、标签和带双引号的值；issue 标签表示允许哪些证书颁发机构为域名签发证书，标签值来自勾选的机构域名，标志位 0 表示非关键，128 表示关键，遇到不认识的签发机构时客户端应拒绝签发。多条记录逐行输出，不额外加注释或空行。"
+        "text": "域名输入允许直接写或带末尾点写，页面会清理首尾点并转成小写，但带协议、路径、空格或非法字符会被拒绝；每一级标签需为 1 到 63 个字符且首尾不能是连字符，完整域名不超过 253 个字符。输出的每条记录都是域名、类型 CAA、标志位、标签和带双引号的值；issue 标签表示允许哪些证书颁发机构为域名签发证书，标签值来自勾选的机构域名，标志位 0 表示非关键，128 表示关键，遇到不认识的签发机构时客户端应拒绝签发。本工具当前只生成 issue 与 iodef，不单独设置 issuewild。多条记录逐行输出，不额外加注释或空行。"
       }
     },
     {
@@ -108,7 +108,7 @@
       "name": "勾选 iodef、取消全部机构或域名非法时会怎样？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "iodef 用于声明违规报告邮箱，勾选后才会显示邮箱输入框并附加一条 mailto 记录；邮箱必须形如账号@域名.后缀，未填或格式错误时输出清空并显示红色提示，不会拿示例地址凑数。若一个机构都没勾选且没有勾选 iodef，结果区提示至少选择一个机构；已填 iodef 时即使没有勾选机构也会只生成报告记录。域名不合法、标签过长或含空格路径时同样清空输出；复制按钮只在有生成结果时可用，全部拼接都在浏览器本地完成。"
+        "text": "iodef 用于声明违规报告邮箱，勾选后才会显示邮箱输入框并附加一条 mailto 记录；邮箱按常见 ASCII 邮箱校验（不接受引号、反斜杠或多余 @），本地部分做 URI 百分号编码并转义 DNS 字符串，未填或格式错误时输出清空并显示红色提示，不会拿示例地址凑数。无论是否开启 iodef，都至少勾选一个允许签发的 CA；只勾选 iodef 而未选 CA 时会提示并拒绝输出。本工具只生成 issue 与 iodef，不单独设置 issuewild；未配置 issuewild 时通配符证书受 issue 约束（具体以 RFC 8659 与 CA 实现为准）。域名不合法、标签过长或含空格路径时同样清空输出；导出 CSV 为当前完整记录（每条一行），不是历史摘要。"
       }
     }
   ]
@@ -152,12 +152,12 @@
     <h2 data-zh="✨ CAA 记录生成器">✨ CAA DNS Record Generator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="生成 DNS CAA 记录：指定域名与允许的证书颁发机构，输出标准 CAA 资源记录，防止证书误签发。">Generate DNS CAA records that restrict which certificate authorities may issue</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">域名去掉开头的连续点号与尾部空白；域名为空时清空输出。按勾选依次生成记录：勾选的 CA 各生成一条「标志位 + issue + 该 CA 的签发域名」，开启事件报告时再生成一条「标志位 + iodef + mailto: 加邮箱地址」；勾选后必须填写合法邮箱，空值或格式错误会拒绝输出（示例地址只作占位）。一条都没勾选时提示请至少选择一个 CA。最终每行按「域名 + 两个空格 + CAA + 两个空格 + 记录内容」拼接，记录之间以换行连接，并统计生成的记录条数</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">域名去掉开头的连续点号与尾部空白；域名为空时清空输出。无论是否开启 iodef，都至少勾选一个允许签发的 CA；未勾选时提示并拒绝输出（iodef 仅用于违规报告，不限制签发）。按勾选依次生成记录：勾选的 CA 各生成一条「标志位 + issue + 该 CA 的签发域名」，开启事件报告时再生成一条「标志位 + iodef + mailto: 加邮箱地址」；勾选 iodef 后必须填写常见 ASCII 邮箱，空值或格式错误会拒绝输出（示例地址只作占位），邮箱本地部分按 URI 百分号编码并转义 DNS 字符串。本工具当前只生成 issue 与 iodef，不单独设置 issuewild。最终每行按「域名 + 两个空格 + CAA + 两个空格 + 记录内容」拼接，记录之间以换行连接，并统计生成的记录条数</div>
   <div class="formula-desc">生成 DNS CAA 记录，限定哪些证书颁发机构可为该域名签发证书。</div>
   <ul class="formula-list">
     <li><b>作用</b>：RFC 6844 定义，用于降低证书被错误签发的风险。</li>
     <li><b>格式</b>：<code>&lt;flags&gt; &lt;tag&gt; &lt;value&gt;</code>，flags 通常为 0。</li>
-    <li><b data-zh="标签">Tags</b><span data-zh="：issue 允许签发普通证书、issuewild 管通配符、iodef 指定违规上报地址；iodef 邮箱必须真实可达，不要使用示例地址。">: issue authorizes ordinary certificates, issuewild controls wildcards, and iodef sets the violation-report address; the iodef mailbox must be real and reachable — never use the example address.</span></li>
+    <li><b data-zh="标签">Tags</b><span data-zh="：issue 允许签发普通证书、issuewild 管通配符、iodef 指定违规上报地址；本工具当前只生成 issue 与 iodef，不单独设置 issuewild，未配置 issuewild 时通配符证书受 issue 约束（具体以 RFC 8659 与 CA 实现为准）；iodef 邮箱必须真实可达，不要使用示例地址。">: issue authorizes ordinary certificates, issuewild controls wildcards, and iodef sets the violation-report address. This tool currently generates issue and iodef only and does not configure issuewild separately; without issuewild, wildcard certificates are governed by issue (see RFC 8659 and CA behavior). The iodef mailbox must be real and reachable — never use the example address.</span></li>
     <li><b>生效</b>：查询沿 CNAME 链向上回溯；若域名及其父级均无 CAA 记录，则任何 CA 都可签发。</li>
   </ul>
 </div>
@@ -184,7 +184,7 @@
     <div class="result-box" id="result"></div> <div id="caa_record_generatorTable"></div> <div id="caa_record_generatorDiff"></div> <div id="caa_record_generatorChart"></div> <div id="caa_record_generatorHist"></div>
     <textarea id="output" readonly style="min-height:140px;font-family:'SF Mono','Courier New',monospace;font-size:13px;" placeholder="生成的 CAA 记录将显示在这里..." aria-label="生成的 CAA 记录将显示在这里..."></textarea>
     <div class="toolbar">
-      <div id="caa_record_generatorPresets"></div><button class="btn primary" onclick="gen()">生成</button><button class="btn" type="button" onclick="__caa_record_generatorExport()">导出明细 CSV</button>
+      <div id="caa_record_generatorPresets"></div><button class="btn primary" onclick="gen()">生成</button><button class="btn" type="button" onclick="__caa_record_generatorExport()">导出当前记录 CSV</button>
       <button class="btn" onclick="copyOut()">复制记录</button>
     </div>
     <p style="font-size:12px;color:var(--muted,#9CA3AF);margin-top:10px;">💡 CAA（Certification Authority Authorization）限制哪些 CA 可为你的域名签发证书。添加后证书签发机构会检查该记录。</p>
@@ -214,7 +214,7 @@
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
 <li>限制哪些 CA 可签发本域证书，防误签发。</li>
-<li>证书签发前自检：上线前生成一条 issue 记录限定只允许自家 CA，配合 issuewild 限制通配证书，降低子域名被冒签的风险。</li>
+<li>证书签发前自检：上线前生成一条 issue 记录限定只允许自家 CA；本工具不单独生成 issuewild，若需独立控制通配符证书需在 DNS 自行配置 issuewild，未配置时通配符证书受 issue 约束（以 RFC 8659 与 CA 实现为准）。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">`example.com. CAA 0 issue &quot;letsencrypt.org&quot;` 仅允许 Let's Encrypt 签发。</div></div>
 <div class="dd-example"><div class="dd-ex-title">示例 A：默认域名产出两条授权记录</div><div class="dd-ex-body">默认域名为 example.com，标记位为 0（默认），只勾选 Google Trust Services 与 Let's Encrypt。页面去掉首尾点并转成小写后补上根域名的句点，输出两行：
@@ -226,8 +226,8 @@ example.com. CAA 0 issue &quot;letsencrypt.org&quot;
 <dl class="dd-faq">
 <dt>CAA 会影响现有证书吗？</dt><dd>不影响已签发，仅约束未来签发。</dd>
 <dt>CAA 记录会阻断所有证书签发吗？</dt><dd>只阻断未被授权的 CA。CAA 是「白名单」而非黑名单：没有记录时任何 CA 都可签发；一旦添加 issue 记录，只有列出的 CA 能签发。若需监控，可加 iodef 记录让 CA 把违规签发尝试报告到你指定的邮箱或 URL。</dd>
-<dt>各字段在生成结果里的顺序和含义是什么？</dt><dd>域名输入允许直接写或带末尾点写，页面会清理首尾点并转成小写，但带协议、路径、空格或非法字符会被拒绝；每一级标签需为 1 到 63 个字符且首尾不能是连字符，完整域名不超过 253 个字符。输出的每条记录都是域名、类型 CAA、标志位、标签和带双引号的值；issue 标签表示允许哪些证书颁发机构为域名签发证书，标签值来自勾选的机构域名，标志位 0 表示非关键，128 表示关键，遇到不认识的签发机构时客户端应拒绝签发。多条记录逐行输出，不额外加注释或空行。</dd>
-<dt>勾选 iodef、取消全部机构或域名非法时会怎样？</dt><dd>iodef 用于声明违规报告邮箱，勾选后才会显示邮箱输入框并附加一条 mailto 记录；邮箱必须形如账号@域名.后缀，未填或格式错误时输出清空并显示红色提示，不会拿示例地址凑数。若一个机构都没勾选且没有勾选 iodef，结果区提示至少选择一个机构；已填 iodef 时即使没有勾选机构也会只生成报告记录。域名不合法、标签过长或含空格路径时同样清空输出；复制按钮只在有生成结果时可用，全部拼接都在浏览器本地完成。</dd>
+<dt>各字段在生成结果里的顺序和含义是什么？</dt><dd>域名输入允许直接写或带末尾点写，页面会清理首尾点并转成小写，但带协议、路径、空格或非法字符会被拒绝；每一级标签需为 1 到 63 个字符且首尾不能是连字符，完整域名不超过 253 个字符。输出的每条记录都是域名、类型 CAA、标志位、标签和带双引号的值；issue 标签表示允许哪些证书颁发机构为域名签发证书，标签值来自勾选的机构域名，标志位 0 表示非关键，128 表示关键，遇到不认识的签发机构时客户端应拒绝签发。本工具当前只生成 issue 与 iodef，不单独设置 issuewild。多条记录逐行输出，不额外加注释或空行。</dd>
+<dt>勾选 iodef、取消全部机构或域名非法时会怎样？</dt><dd>iodef 用于声明违规报告邮箱，勾选后才会显示邮箱输入框并附加一条 mailto 记录；邮箱按常见 ASCII 邮箱校验（不接受引号、反斜杠或多余 @），本地部分做 URI 百分号编码并转义 DNS 字符串，未填或格式错误时输出清空并显示红色提示，不会拿示例地址凑数。无论是否开启 iodef，都至少勾选一个允许签发的 CA；只勾选 iodef 而未选 CA 时会提示并拒绝输出。本工具只生成 issue 与 iodef，不单独设置 issuewild；未配置 issuewild 时通配符证书受 issue 约束（具体以 RFC 8659 与 CA 实现为准）。域名不合法、标签过长或含空格路径时同样清空输出；导出 CSV 为当前完整记录（每条一行），不是历史摘要。</dd>
 </dl>
 </div>
 </section>
@@ -331,6 +331,24 @@ function __caaEn(){
   }catch(e){}
   return false;
 }
+function __caaValidEmail(em){
+  if(typeof em!=='string'||!em||em.length>254) return false;
+  var at=em.indexOf('@');
+  if(at<=0||at!==em.lastIndexOf('@')) return false;
+  var local=em.slice(0,at), domain=em.slice(at+1);
+  if(local.length>64||local.charAt(0)==='.'||local.charAt(local.length-1)==='.'||local.indexOf('..')>=0) return false;
+  if(!/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local)) return false;
+  var labels=domain.split('.');
+  if(labels.length<2) return false;
+  for(var i=0;i<labels.length;i++){
+    var l=labels[i];
+    if(!l||l.length>63||!/^[A-Za-z0-9-]+$/.test(l)||l.charAt(0)==='-'||l.charAt(l.length-1)==='-') return false;
+  }
+  return /^[A-Za-z0-9-]{2,}$/.test(labels[labels.length-1]);
+}
+function __caaZoneQuote(v){
+  return '"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+}
 function gen(){
   // 报告邮箱显隐先于域名校验更新：域名暂时无效时，勾选状态也必须立即反映到输入框。
   var iodef=document.getElementById('opt_iodef');
@@ -353,12 +371,18 @@ function gen(){
   d=d+'.';
   var flag=document.getElementById('flag').value;
   var out=document.getElementById('result');
+  var hasCA=document.getElementById('ca_google').checked||document.getElementById('ca_lets').checked||document.getElementById('ca_digicert').checked||document.getElementById('ca_comodo').checked;
+  if(!hasCA){
+    document.getElementById('output').value='';
+    out.innerHTML='<p style="color:var(--danger)">⚠ '+(__caaEn()?'Select at least one permitted CA; iodef only configures violation reporting and is not an issuance restriction.':'请至少选择一个允许签发的 CA；iodef 只负责违规报告，不能替代签发授权限制。')+'</p>';
+    return;
+  }
   if(!d){document.getElementById('output').value='';const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0;return;}
   var recs=[];
-  if(document.getElementById('ca_google').checked)recs.push(flag+' issue "pki.goog"');
-  if(document.getElementById('ca_lets').checked)recs.push(flag+' issue "letsencrypt.org"');
-  if(document.getElementById('ca_digicert').checked)recs.push(flag+' issue "digicert.com"');
-  if(document.getElementById('ca_comodo').checked)recs.push(flag+' issue "sectigo.com"');
+  if(document.getElementById('ca_google').checked)recs.push(flag+' issue '+__caaZoneQuote('pki.goog'));
+  if(document.getElementById('ca_lets').checked)recs.push(flag+' issue '+__caaZoneQuote('letsencrypt.org'));
+  if(document.getElementById('ca_digicert').checked)recs.push(flag+' issue '+__caaZoneQuote('digicert.com'));
+  if(document.getElementById('ca_comodo').checked)recs.push(flag+' issue '+__caaZoneQuote('sectigo.com'));
   if(iodef.checked){
     var em=document.getElementById('iodefEmail').value.trim();
     if(!em){
@@ -366,14 +390,16 @@ function gen(){
       out.innerHTML='<p style="color:var(--danger)">⚠ '+(__caaEn()?'iodef is checked — enter a real violation-report email; the example address is only a placeholder and is never written.':'已勾选 iodef，请填写真实的违规报告邮箱；示例地址只作占位，绝不写入记录。')+'</p>';
       return;
     }
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){
+    if(!__caaValidEmail(em)){
       document.getElementById('output').value='';
-      out.innerHTML='<p style="color:var(--danger)">⚠ '+(__caaEn()?'The violation-report email is malformed; enter an address such as security@example.com.':'违规报告邮箱格式不正确，请填写形如 security@example.com 的地址。')+'</p>';
+      out.innerHTML='<p style="color:var(--danger)">⚠ '+(__caaEn()?'The violation-report email is malformed; enter a plain ASCII address such as security@example.com (quotes, backslashes and extra @ are rejected).':'违规报告邮箱格式不正确，请填写形如 security@example.com 的常见 ASCII 邮箱（不接受引号、反斜杠或多余 @）。')+'</p>';
       return;
     }
-    recs.push(flag+' iodef "mailto:'+em+'"');
+    var __at=em.indexOf('@'), __local=em.slice(0,__at), __dom=em.slice(__at+1);
+    var __uri='mailto:'+encodeURIComponent(__local)+'@'+__dom;
+    recs.push(flag+' iodef '+__caaZoneQuote(__uri));
   }
-  if(!recs.length){document.getElementById('output').value='';const __h1='<p style="color:var(--warning)">请至少选择一个 CA</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;return;}
+  if(!recs.length){document.getElementById('output').value='';const __h1='<p style="color:var(--warning)">请至少选择一个 CA；iodef 仅用于违规报告</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;return;}
   var lines=recs.map(function(r){return d+'  CAA  '+r;});
   document.getElementById('output').value=lines.join('\n');
   const __h2='<p>'+(__caaEn()?'✅ Generated <strong>':'✅ 已生成 <strong>')+recs.length+(__caaEn()?'</strong> CAA records (paste into your DNS provider)</p>':'</strong> 条 CAA 记录（粘贴到 DNS 服务商）</p>');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
@@ -485,23 +511,38 @@ function __caa_record_generatorExtras(){
     __caa_record_generatorRender(keys,rk,en);
 }
 function __caa_record_generatorExport(){
-    if (typeof TBKit === 'undefined') return;
+    var en=__caaEn();
+    function cell(v){ return (typeof csvCell==='function')?csvCell(v):('"'+String(v==null?'':v).replace(/"/g,'""')+'"'); }
+    function q2(x){ return (x<10?'0':'')+x; }
+    var now=new Date();
+    var stamp=now.getFullYear()+'-'+q2(now.getMonth()+1)+'-'+q2(now.getDate())+' '+q2(now.getHours())+':'+q2(now.getMinutes())+':'+q2(now.getSeconds());
+    var out=(document.getElementById('output')||{}).value||'';
+    var recs=out.trim()?out.trim().split(/\r?\n/):[];
+    if(!recs.length){
+        if(typeof __caa_record_generatorToast==='function') __caa_record_generatorToast(en?'No CAA records to export yet':'暂无可导出的当前 CAA 记录');
+        return '';
+    }
+    var domain=(document.getElementById('domain')||{}).value||'';
+    var flag=(document.getElementById('flag')||{}).value||'0';
+    var email=(document.getElementById('iodefEmail')||{}).value||'';
+    var head=[en?'Time':'时间',en?'Domain input':'域名输入',en?'Flags':'标志',en?'Current CAA record':'当前 CAA 记录',en?'iodef email (if enabled)':'iodef 邮箱（启用时）'];
+    var rows=recs.map(function(r){ return [stamp,domain,flag,r,email]; });
+    var csv='\ufeff'+[head].concat(rows).map(function(r){return r.map(cell).join(',');}).join('\r\n')+'\r\n';
+    var name='caa-record-generator.csv';
+    globalThis.__caa_record_generatorLastCsv=csv;
     try{
-        var box=document.querySelector('#caa_record_generatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__caa_record_generatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
-            __caa_record_generatorRender(keys,en?'Result':'结果',en);
-        }
+        if(typeof ToolBox!=='undefined'&&ToolBox&&typeof ToolBox.downloadText==='function') ToolBox.downloadText(name,csv,'text/csv;charset=utf-8');
+        else if(typeof downloadText==='function') downloadText(name,csv,'text/csv;charset=utf-8');
     }catch(e){}
-    try { TBKit.util.exportTable('#caa_record_generatorTable','caa-record-generator.csv'); } catch(e){}
+    return csv;
 }
+function __caa_record_generatorToast(msg){ try{ if(typeof ToolBox!=='undefined'&&ToolBox.showToast){ToolBox.showToast(msg);return;} }catch(e){} }
 function __caa_record_generatorPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#caa_record_generatorPresets',[{label:'默认参数',labelEn:'Default',values:{'flag':'0'}},
-  {"label":"Google+Let's","labelEn":"Google+LE","values":{"domain":"example.com","ca_google":"1","ca_lets":"1","flag":"0"}},
-  {"label":"Digi+Comodo+iodef","labelEn":"Digi+Comodo","values":{"domain":"secure.example.org","ca_digicert":"1","ca_comodo":"1","opt_iodef":"1","iodefEmail":"sec@example.org","flag":"0"}},
-  {"label":"关键标记","labelEn":"Critical","values":{"domain":"shop.example.com","ca_lets":"1","ca_google":"1","flag":"128"}}],function(){ gen(); });
+    TBKit.preset.bar('#caa_record_generatorPresets',[{label:'默认参数',labelEn:'Default',values:{'domain':'example.com','ca_google':'1','ca_lets':'1','ca_digicert':'0','ca_comodo':'0','opt_iodef':'0','iodefEmail':'','flag':'0'}},
+  {"label":"Google+Let's","labelEn":"Google+LE","values":{"domain":"example.com","ca_google":"1","ca_lets":"1","ca_digicert":"0","ca_comodo":"0","opt_iodef":"0","iodefEmail":"","flag":"0"}},
+  {"label":"Digi+Comodo+iodef（需填邮箱）","labelEn":"Digi+Comodo+iodef (enter email)","values":{"domain":"secure.example.org","ca_google":"0","ca_lets":"0","ca_digicert":"1","ca_comodo":"1","opt_iodef":"1","iodefEmail":"","flag":"0"}},
+  {"label":"关键标记","labelEn":"Critical","values":{"domain":"shop.example.com","ca_google":"1","ca_lets":"1","ca_digicert":"0","ca_comodo":"0","opt_iodef":"0","iodefEmail":"","flag":"128"}}],function(){ gen(); });
 }
 var __caa_record_generator_f0=(typeof gen==='function')?gen:null;
 if(__caa_record_generator_f0){

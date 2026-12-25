@@ -24340,8 +24340,29 @@ const CASES = [
     inputs: { search: "json" },
     clicks: ["(function(){var rows=null,exp=0;globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(sel,n){exp++;}},matrix:{table:function(sel,cfg){rows=cfg.rows;}},history:{mount:function(){},list:function(){return[];},last:function(){return null;}},chart:{line:function(){}}};setCat('all');document.getElementById('search').value='json';render();__mime_typeExport();var ok=exp===1&&!!rows&&rows.length===2&&rows.every(function(r){return String(r[0]).indexOf('json')>=0||String(r[1]).indexOf('json')>=0;});document.getElementById('search').value='zzz';render();__mime_typeExport();ok=ok&&exp===1&&document.getElementById('count').textContent.indexOf('0')>=0;document.getElementById('__tbProbe').textContent='MIMEEXP '+(ok?'OK':'BAD '+JSON.stringify({exp:exp,rows:rows&&rows.length,cnt:document.getElementById('count').textContent}));})()"],
     expect: ["MIMEEXP OK"],
-    ref: "复核失败：搜索结果导出必须与当前筛选一致（搜 json 只导出 2 条 JSON 相关行），无匹配时阻止导出并提示；旧实现始终导出全量 84 条且空筛选仍导出 ⇒ BAD。"
-  }];
+    ref: "复核失败：搜索结果导出必须与当前筛选一致（搜 json 只导出 2 条 JSON 相关行），无匹配时阻止导出并提示；旧实现始终导出全量 84 条且空筛选仍导出 ⇒ BAD。"  },
+  {
+    slug: "it/caa-record-generator",
+    inputs: {},
+    clicks: ["(function(){['ca_google','ca_lets','ca_digicert','ca_comodo'].forEach(function(id){document.getElementById(id).checked=false;});document.getElementById('ca_lets').checked=true;document.getElementById('domain').value='a.test';document.getElementById('opt_iodef').checked=true;var em=document.getElementById('iodefEmail');em.value='a'+String.fromCharCode(34)+'b@example.com';gen();var bad=document.getElementById('output').value===''&&document.getElementById('result').innerHTML.indexOf('格式不正确')>=0;em.value='user+tag@example.com';gen();var o=document.getElementById('output').value;var ok=bad&&o.indexOf('iodef \"mailto:user%2Btag@example.com\"')>=0;document.getElementById('__tbProbe').textContent='CAAEMAIL '+(ok?'OK':'BAD '+JSON.stringify({bad:bad,o:o}));})()"],
+    expect: ["CAAEMAIL OK"],
+    ref: "复核失败：iodef 邮箱不得允许引号/反斜杠直接拼入 DNS 字符串；a\"b@example.com 必须被拒绝并清空输出，合法 user+tag@example.com 的本地部分 + 要按 URI 编码为 %2B 且 DNS 字符串引号正确闭合；旧实现弱正则接受引号并原样拼接 ⇒ BAD。"
+  },
+  {
+    slug: "it/caa-record-generator",
+    inputs: {},
+    clicks: ["(function(){['ca_google','ca_lets','ca_digicert','ca_comodo'].forEach(function(id){document.getElementById(id).checked=false;});document.getElementById('domain').value='a.test';document.getElementById('opt_iodef').checked=true;document.getElementById('iodefEmail').value='security@example.com';gen();var o=document.getElementById('output').value;var ok=o===''&&document.getElementById('result').innerHTML.indexOf('至少选择一个允许签发的 CA')>=0;document.getElementById('__tbProbe').textContent='CAAIODE '+(ok?'OK':'BAD '+JSON.stringify({o:o}));})()"],
+    expect: ["CAAIODE OK"],
+    ref: "复核失败：只勾选 iodef、不勾选任何 CA 时必须拒绝输出并提示至少选择一个允许签发的 CA；旧实现只判断 recs 非空而输出孤立 iodef 记录，与授权限制承诺冲突 ⇒ BAD。"
+  },
+  {
+    slug: "it/caa-record-generator",
+    inputs: {},
+    clicks: ["(function(){['ca_google','ca_lets','ca_digicert','ca_comodo'].forEach(function(id){document.getElementById(id).checked=false;});document.getElementById('ca_google').checked=true;document.getElementById('ca_lets').checked=true;document.getElementById('domain').value='shop.example.com';document.getElementById('flag').value='128';document.getElementById('opt_iodef').checked=true;document.getElementById('iodefEmail').value='security@example.com';gen();var csv=__caa_record_generatorExport();var L=csv.trim().split(String.fromCharCode(10)).map(function(x){return x.split(String.fromCharCode(13)).join('');});var ok=L.length===4&&L[0].indexOf('当前 CAA 记录')>=0&&L[1].indexOf('pki.goog')>=0&&L[2].indexOf('letsencrypt.org')>=0&&L[3].indexOf('mailto:security@example.com')>=0;document.getElementById('__tbProbe').textContent='CAAEXP '+(ok?'OK':'BAD '+JSON.stringify({n:L.length}));})()"],
+    expect: ["CAAEXP OK"],
+    ref: "复核失败：CSV 导出必须是当前完整记录（表头 + 当前 3 条完整 CAA 行），不能是最近 10 条历史摘要或只写条数；旧实现导出历史表且结果列仅“已生成 N 条” ⇒ BAD。"
+  }
+];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(
   { measureText: () => ({ width: 0 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), canvas: { width: 0, height: 0, clientWidth: 300, clientHeight: 300 } },

@@ -42,3 +42,7 @@
 原因：原卡残留问题仍属未闭环项，本轮核对当前源码后未能机械确认可安全落地（或需真机/专业规范核验）。
 原卡末尾残留摘要：**结论（二次复核 2026-12-03，p11 收尾批）**：本卡 it 子项经核现源码，剩余条目属算法递推/下溢与大数精度、抽样与性能、隐私快照重构与回填重算、Worker/异步时序、转义方言与字符簇处理、文案/资料来源与标准规范、导出为历史摘要，或需真机/浏览器核验；不在可安全机械落地范围，既有守卫已确认，未改源码，原「待专业裁断」文本保留备查。
 本轮仅跑基线：`node scripts/verify_it_calc.js it/caa-record-generator` 通过（既有用例全绿，不代表残留项已修）。
+
+## 主Agent复核修正（2026-12-25）
+
+复核失败逐项修复：① iodef 邮箱改为常见 ASCII 邮箱校验（单一 @、本地/域名长度与标签规则、点号位置），拒绝引号、反斜杠与多余 @，避免破坏 DNS 引号字符串；合法地址本地部分按 `encodeURIComponent` 做 mailto URI 编码；新增 `__caaZoneQuote` 统一对 DNS 字符串中的反斜杠与双引号转义，issue 与 iodef 值统一走该函数。② 无论是否勾选 iodef 都强制至少选择一个允许签发的 CA，只勾选 iodef 时提示并拒绝输出；同步更新公式说明、FAQ、JSON-LD、`content_deepdive.json` 与英文映射。③ 删除预设中的示例邮箱 `sec@example.org`，Digi+Comodo+iodef 预设将邮箱留空并要求用户填写；四个预设完整声明所有 CA 复选框、iodef 与邮箱字段，避免继承上次勾选状态。④ 说明与文案明确本工具只生成 issue 与 iodef、不单独配置 issuewild，并说明未配置 issuewild 时通配符受 issue 约束（以 RFC 8659 与 CA 实现为准）。⑤ CSV 导出改为当前完整 CAA 记录（每条一行，含时间、域名输入、标志、当前完整记录与 iodef 邮箱），无当前记录时阻止导出并提示；按钮改为「导出当前记录 CSV」。验证：`verify_it_calc.js it/caa-record-generator` 9/9（新增 CAAEMAIL 邮箱注入/编码、CAAIODE 仅 iodef 拒绝、CAAEXP 当前完整记录导出探针）、`check_inline_js_syntax.js` 通过、英文探针 0 残留、`_build.py` 重建后关键串存活。未覆盖：未接真实 DNS/zone 解析器与各 CA/DNS 服务商回读，属外部验证范围。
