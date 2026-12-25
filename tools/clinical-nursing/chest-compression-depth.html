@@ -568,6 +568,25 @@ function __chest_compression_depthTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __chest_compression_depthResultText(rec,en){
+    var s=rec||{};
+    var age=s.__tbState||'adult';
+    var cfg=ageConfig[age];
+    if(!cfg) return '';
+    var bt=s.bodyType||'normal';
+    var descZh=cfg.desc, descEn=cfg.descEn;
+    if(bt==='obese'){
+        descZh+='（肥胖患者需加大力度确保达到深度，目标深度不变）';
+        descEn+=' (obese patients need more force to reach the target depth; the target depth is unchanged)';
+    }else if(bt==='thin'){
+        descZh+='（瘦弱患者注意控制力度，避免过度按压）';
+        descEn+=' (thin patients should control force to avoid excessive compression)';
+    }
+    var rescuer=s.rescuer||'single';
+    var ratio=age==='adult'?'30:2':(rescuer==='two'?'15:2':'30:2');
+    if(en) return 'subject '+cfg.nameEn+' -> depth '+fmtDepth(cfg.depthMin,cfg.depthMax)+' cm, rate '+cfg.rate+'/min, ratio '+ratio+', full recoil, interruptions '+cfg.interruption+'; technique: '+cfg.handEn+'; detail: '+descEn;
+    return '对象：'+cfg.name+(bt==='obese'?'（肥胖）':(bt==='thin'?'（瘦弱）':''))+' → 按压深度 '+fmtDepth(cfg.depthMin,cfg.depthMax)+' cm、频率 '+cfg.rate+' 次/分、按压通气比 '+ratio+'、回弹要求「'+cfg.recoil+'」、中断 '+cfg.interruption+'；手法：'+cfg.hand+'; 说明：'+descZh;
+}
 function __chest_compression_depthRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
@@ -575,9 +594,10 @@ function __chest_compression_depthRender(keys,rk,en){
         var rows=arr.map(function(it){
             var row=[__chest_compression_depthTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var r=it.d[rk];
-            if(r==null) r=it.d['结果'];
-            if(r==null) r=it.d['Result'];
+            var r=__chest_compression_depthResultText(it.d,en);
+            if(!r) r=it.d[rk];
+            if(!r) r=it.d['结果'];
+            if(!r) r=it.d['Result'];
             row.push(r==null?'':r);
             return row;
         });
