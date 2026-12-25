@@ -99,7 +99,7 @@
       "name": "能查是否注册吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "本工具仅生成，注册需 WHOIS 查询。"
+        "text": "本工具只生成候选，不查询注册状态；DNS 无记录或 WHOIS 未命中也不能证明可注册，请以注册管理机构/注册商的实际注册状态为准，并另查商标与保留名风险。"
       }
     },
     {
@@ -146,8 +146,8 @@
     <h2 data-zh="🌐 域名生成器">🌐 Domain Generator</h2>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-  <div class="formula-eq">候选 = 前缀词库 × 后缀词库 × TLD<br>可用性需另行 WHOIS / DNS 查询</div>
-  <div class="formula-desc">本工具按「前缀 + 主体 + 可选后缀」的词库组合批量生成候选域名，并过滤掉超长（单标签 >63 字符）、含非法字符（仅允许字母、数字与连字符，且不能以连字符开头或结尾）的组合。需要强调的是：本页只在浏览器本地做字符串组合与过滤，不能判断域名是否已被注册——真正的可用性必须到注册商或 WHOIS/DNS 查询确认。挑选时优先短、易拼写、易口述的组合，并避开与已有商标近似的拼写。</div>
+  <div class="formula-eq">候选 = 前缀词库 × 后缀词库 × TLD<br>注册状态须以注册管理机构或注册商为准，WHOIS/DNS 未命中不能证明可注册</div>
+  <div class="formula-desc">本工具按「前缀 + 主体 + 可选后缀」的词库组合批量生成候选域名，并过滤掉超长（单标签 >63 字符）、含非法字符（仅允许字母、数字与连字符，且不能以连字符开头或结尾）的组合。需要强调的是：本页只在浏览器本地做字符串组合与过滤，不能判断域名是否已被注册；DNS 无记录或 WHOIS 未命中都不足以证明可注册。最终请以注册管理机构/注册商的实际注册状态为准，并另行检索商标与保留名风险。挑选时优先短、易拼写、易口述的组合，并避开与已有商标近似的拼写。</div>
 </div>
 
     <label for="kw">关键词</label>
@@ -210,7 +210,7 @@
 <div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">关键词 `cloud` → `cloudnest.io`、`getcloud.app`。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>能查是否注册吗？</dt><dd>本工具仅生成，注册需 WHOIS 查询。</dd>
+<dt>能查是否注册吗？</dt><dd>本工具只生成候选，不查询注册状态；DNS 无记录或 WHOIS 未命中也不能证明可注册，请以注册管理机构/注册商的实际注册状态为准，并另查商标与保留名风险。</dd>
 <dt>生成结果需要再校验什么？</dt><dd>至少三步：一是到注册商查是否被注册及价格；二是检索是否与已有商标或知名品牌近似，避免侵权与钓鱼嫌疑；三是检查社媒与搜索引擎上的同名情况。另外连字符与数字会显著降低口述传播效率，重要品牌建议避开。</dd>
 </dl>
 </div>
@@ -262,9 +262,16 @@ const PREFIXES=['get','my','the','go','try','use','join','hey'];
 const SUFFIXES=['ly','ify','hub','lab','base','ster','io','fy','ster2','ly2','kit','io2'];
 const WORDS=['nova','flux','mint','pulse','spark','wave','beam','core','edge','forge','sphere','grid','byte','bit','sync','loop'];
 function randInt(max){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%max;}
-function pick(arr){return arr[randInt(arr.length)];}
+function pick(arr){if(!arr||!arr.length) return ''; return arr[randInt(arr.length)]||'';}
 let __domainLast=[];
 function __dgMsg(zh,en){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?en:zh;}
+function __domainInvalidate(){
+  if(!__domainLast.length) return;
+  __domainLast=[];
+  const out=document.getElementById('output');
+  if(out) out.innerHTML='<p style="color:var(--text-muted)">'+escapeHtml(__dgMsg('选项已修改，请重新点击「生成」获取新候选。','Options changed — click Generate to refresh candidates.'))+'</p>';
+}
+
 function generate(){
   const rawKw=document.getElementById('kw').value.trim();
   const lowerKw=rawKw.toLowerCase();
@@ -335,6 +342,15 @@ function toggleToolTheme(){
     try{ localStorage.setItem('toolbox_theme','dark') }catch(e){};
   }
 }
+function __domainBindInvalidation(){
+  ['kw','count','prefix','suffix','blend'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(!el) return;
+    el.addEventListener('change',__domainInvalidate);
+  });
+}
+if(document.readyState && document.readyState !== 'loading') __domainBindInvalidation();
+else document.addEventListener('DOMContentLoaded', __domainBindInvalidation);
 (function(){
   if(localStorage.getItem('toolbox_theme') === 'dark'){
     document.documentElement.setAttribute('data-theme','dark');
@@ -366,6 +382,9 @@ function __domain_name_generatorSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    try{
+        out.__tlds=Array.prototype.slice.call(document.querySelectorAll('.tld')).filter(function(c){return c.checked;}).map(function(c){return c.value;}).join(',');
+    }catch(e){}
     return out;
 }
 function __domain_name_generatorResText(){
@@ -404,20 +423,7 @@ function __domain_name_generatorRender(keys,rk,en){
         TBKit.history.mount('#domain_name_generatorHist',function(rec){
             __domain_name_generator_skip=true;
             try{
-                // 恢复前先清空未记录的勾选：旧记录是稀疏的（只存勾选中的项），
-                // 不清理会把当前多勾的权限带过来（600→777→恢复 600 仍显示 777）。
-                var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');
-                for(var __ci=0;__ci<__cbs.length;__ci++){
-                    if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
-                }
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
-                }
+                __domainRestoreSnapshot(rec,rk);
                 generate();
             }catch(e2){}
             __domain_name_generator_skip=false;
@@ -431,6 +437,29 @@ function __domain_name_generatorRender(keys,rk,en){
             TBKit.chart.line('#domain_name_generatorChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
         }
     }catch(e3){}
+}
+function __domainRestoreSnapshot(rec,rk){
+    if(!rec) return;
+    if(Object.prototype.hasOwnProperty.call(rec,'__tlds')){
+        var __selected=String(rec.__tlds||'').split(',').filter(Boolean);
+        var __tlds=document.querySelectorAll('.tld');
+        for(var __ti=0;__ti<__tlds.length;__ti++){
+            __tlds[__ti].checked=__selected.indexOf(String(__tlds[__ti].value))!==-1;
+        }
+    }
+    var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');
+    for(var __ci=0;__ci<__cbs.length;__ci++){
+        if(__cbs[__ci].className&&(' '+__cbs[__ci].className+' ').indexOf(' tld ')>=0) continue;
+        if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
+    }
+    for(var k in rec){
+        if(k===rk||k==='__tbScore'||k==='__tlds') continue;
+        var e=document.getElementById(k);
+        if(!e) continue;
+        var t=(e.type||'').toLowerCase();
+        if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+        else{e.value=rec[k];}
+    }
 }
 function __domain_name_generatorExtras(){
     if (typeof TBKit === 'undefined') return;

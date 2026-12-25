@@ -2033,6 +2033,20 @@ const CASES = [
     ref: "复核失败：本地写入失败时须捕获异常、返回 false 并通过 ToolBox.showToast 提示存储空间不足；旧实现静默吞错或未提示 ⇒ BAD。",
   },
   {
+    slug: "it/domain-name-generator",
+    // TLD 复选框必须进入快照并可恢复，否则历史恢复清空全部 TLD 导致不能重算。
+    clicks: ["var boxes=[{value:'com',checked:false,type:'checkbox',id:'',className:'tld'},{value:'net',checked:true,type:'checkbox',id:'',className:'tld'},{value:'io',checked:false,type:'checkbox',id:'',className:'tld'}];var orig=document.querySelectorAll;document.querySelectorAll=function(sel){if(sel==='.tld'||sel==='input[type=checkbox],input[type=radio]')return boxes;return orig.call(document,sel);};var snap=__domain_name_generatorSnap();__domainRestoreSnapshot({kw:'cloud',count:'5',prefix:'0',suffix:'0',blend:'0',__tlds:'net'},'结果');var ok=(snap.__tlds==='net'&&boxes[0].checked===false&&boxes[1].checked===true&&boxes[2].checked===false&&document.getElementById('kw').value==='cloud');document.querySelectorAll=orig;document.getElementById('__tbProbe').textContent='DOMTLD '+(ok?'OK':'BAD snap='+JSON.stringify(snap)+' boxes='+boxes.map(function(b){return b.checked;}).join(','));"],
+    expect: ["DOMTLD OK"],
+    ref: "复核失败：TLD 复选框未入历史快照、恢复时又被清空导致 generate 报无 TLD。现在快照把选中 TLD 写入 __tlds，恢复按 __tlds 回填；探针用桩复选框验证快照与回填逻辑。",
+  },
+  {
+    slug: "it/domain-name-generator",
+    // 修改输入/选项后旧候选必须失效，不能继续复制上一次结果。
+    clicks: ["document.getElementById('kw').value='tech';generate();var had=__domainLast.length;document.getElementById('kw').value='cloud';__domainInvalidate();var ok=(had>0&&__domainLast.length===0&&document.getElementById('output').innerHTML.indexOf('重新')>=0);document.getElementById('__tbProbe').textContent='DOMINV '+(ok?'OK':'BAD had='+had+' len='+__domainLast.length);"],
+    expect: ["DOMINV OK"],
+    ref: "复核失败：选项变更不清 __domainLast，复制仍返回旧候选。现在输入/选项的 input/change 事件调用 __domainInvalidate 清空旧候选并提示重新生成；探针直接验证失效函数的效果。",
+  },
+  {
     slug: "it/timestamp-converter",
     inputs: { timestampSec: "0" },
     expect: ["1970"],
