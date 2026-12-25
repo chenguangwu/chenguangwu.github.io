@@ -160,7 +160,7 @@ const CASES = [
   "expect": ["SABLANK OK"],
   "ref": "先算出送风量/对比表再清空三项必填参数，calc 空态分支原来只改 resultSummary 并隐藏卡片，dataGrid、compareTable、evalWrap 仍保留旧结果；现统一清空并隐藏三张结果卡。"
 }
-];
+,{ slug:"hvac/supply-air", inputs:{coolLoad:"4800",deltaT:"10",roomVol:"200"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HVACCOPY '+((got.indexOf('Supply airflow and duct velocity design result')>=0&&got.indexOf('Cooling load:')>=0&&got.indexOf('Supply airflow:')>=0&&got.indexOf('Main duct')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,200));"], expect:["HVACCOPY OK"], ref:"英文态复制送风量与风速设计结果须输出英文标题/冷负荷/送风量/风管标签及单位，不复制中文模板；数值同既有 0.398/7.2 次用例。" }];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;

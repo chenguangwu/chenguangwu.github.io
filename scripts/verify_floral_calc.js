@@ -197,7 +197,7 @@ const CASES = [
 }
 ,{ slug:"floral/preservative", inputs:{water:"750"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PRESCOPY '+((got.indexOf('Preservative solution ratio:')>=0&&got.indexOf('Water: 750 ml')>=0&&got.indexOf('Approx. packets:')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,200));"], expect:["PRESCOPY OK"], ref:"英文态复制保鲜液配比须输出英文标题/类型/水量/用量/提示，不残留中文；商业配方优先使用 nameEn/descEn。" }
 
-];
+,{ slug:"floral/wedding-flowers", inputs:{tables:"30",guests:"200",price:"8",bridesmaidCount:"6",boutonCount:"12"}, checkIds:["itemBridal","itemBridesmaid","itemBouton","itemCorsage","itemCenter","itemArch","itemAisle","itemWelcome"], clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='WEDCOPY '+((got.indexOf('Wedding flower list')>=0&&got.indexOf('Bridal bouquet: 25 stems')>=0&&got.indexOf('Purchase total:')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,200));"], expect:["WEDCOPY OK"], ref:"英文态复制婚礼花材清单须输出英文标题/花材名/合计/费用标签，不残留中文名称；勾选全部花材用例。" }];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;

@@ -381,7 +381,7 @@ const CASES = [
 { slug:"food-testing/ingredient-sorter", inputs:{"ingredients":"水、大豆、小麦、食盐、白砂糖、谷氨酸钠"}, clicks:["calc();"], expect:["水、大豆、小麦、食盐、白砂糖、谷氨酸钠"], ref:"内置酱油预设为单行顿号分隔：解析为 6 个未标明比例配料，不静默丢片段。" },
 { slug:"food-testing/ingredient-sorter", inputs:{"ingredients":"水,白砂糖,果葡糖浆,柠檬酸,食用香精"}, clicks:["calc();"], expect:["水、白砂糖、果葡糖浆、柠檬酸、食用香精"], ref:"内置果汁预设为单行逗号分隔且无百分比：全部识别为 5 个未标明比例配料；旧实现只取第一段「水」。" }
 
-];
+,{ slug:"food-testing/detector-3", inputs:{da0:"0.5",dat:"0.3"}, clicks:["document.documentElement.lang='en-US';var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='DET3COPY '+((got.indexOf('Rapid pesticide residue test result')>=0&&got.indexOf('Interpretation: Suspicious (retest required)')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,180));"], expect:["DET3COPY OK"], ref:"英文态复制农残检测结果须输出英文标题/吸光度/抑制率/判读标签与英文等级，不复制中文模板；0.5→0.3 得 40% 可疑档。" }];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
