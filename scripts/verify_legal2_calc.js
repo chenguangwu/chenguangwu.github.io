@@ -99,8 +99,8 @@ const CASES = [
       "LGEN OK"
     ],
     "ref": "第197批：英文态法律关键词未提取即导出提示须为英文；默认中文态不执行该 click。"
-  }
-
+  },
+{"slug":"legal2/keyword-extract","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};__lgCurrent={text:'abc',items:[],cats:{}};__lgSaveHistory();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='This will save the current document text and extraction results to local browser history, visible only on this device. Save?';document.getElementById('__tbProbe').textContent='LGS '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["LGS OK"],"ref":"第218批：英文态关键词提取保存历史确认英文；__lgT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);

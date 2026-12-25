@@ -693,7 +693,8 @@ const CASES = [
     clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';layers=[{hole:'ZK205',run:'5',dFrom:20,dTo:25.5,thick:5.5,litho:'Limestone',color:'Gray',struct:'Fine-grained',desc:'Intact'}];var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyRes();ToolBox.copyText=oc;var NL=String.fromCharCode(10),TAB=String.fromCharCode(9);var ex=['Geological log table (grouped by hole)','','Hole No.: ZK205','Hole No.'+TAB+'Run'+TAB+'From (m)'+TAB+'To (m)'+TAB+'Thickness (m)'+TAB+'Lithology'+TAB+'Color'+TAB+'Structure'+TAB+'Description','ZK205'+TAB+'5'+TAB+'20.00'+TAB+'25.50'+TAB+'5.50'+TAB+'Limestone'+TAB+'Gray'+TAB+'Fine-grained'+TAB+'Intact',''].join(NL);document.getElementById('__tbProbe').textContent='GEOCOPYEN '+(got===ex?'OK':'BAD '+JSON.stringify({got:got}));"],
     expect: ["GEOCOPYEN OK"],
     ref: "英文态地质编录表复制：标题、孔号标签与九列表头必须为英文；全英文岩性记录下不得残留中文模板。"
-  }
+  },
+{"slug":"geology/dizhibianlujilubiao","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};layers=[{hole:'H1',run:1,dFrom:0,dTo:1,litho:'sand',color:'',struct:'',desc:''}];document.getElementById('holeId').value='H1';document.getElementById('run').value='2';document.getElementById('dFrom').value='2';document.getElementById('dTo').value='3';calc();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='This layer is not fully continuous with existing layers in the same hole (there is a gap). Keep the gap as recorded?';document.getElementById('__tbProbe').textContent='GEO '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["GEO OK"],"ref":"第218批：英文态地质编录层位间断确认英文；__geoT。"}
 ]
 
 

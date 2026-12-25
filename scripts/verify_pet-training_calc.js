@@ -161,7 +161,8 @@ const CASES = [
     "ELIMEN OK"
   ],
   "ref": "英文态便溺预测复制前缀须为 Elimination prediction:，不得把『便溺预测：』发给英文用户；数值与副标题由页面渲染。"
-}
+},
+{"slug":"pet-training/command-repetition","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};clearCmdLog();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Clear all locally saved training test records?'&&__petT('确定清空本机保存的全部实测训练记录？','Clear all locally saved training test records?')==='Clear all locally saved training test records?';document.getElementById('__tbProbe').textContent='CRL '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["CRL OK"],"ref":"第218批：英文态口令重复训练清空记录确认英文；__petT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
