@@ -300,10 +300,10 @@ function loadPattern(p){
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?null:v;}
 
 function flag(v,ref){
-  if(v==null) return {t:'未输入',c:''};
+  if(v==null) return {t:(typeof __EN!=='undefined'&&__EN)?'Not entered':'未输入',c:''};
   if(v<ref.lo) return {t:'↓',c:'var(--info)'};
   if(v>=ref.hi) return {t:'↑',c:'var(--danger)'};
-  return {t:'正常',c:'var(--success)'};
+  return {t:(typeof __EN!=='undefined'&&__EN)?'Normal':'正常',c:'var(--success)'};
 }
 
 function analyze(){
@@ -311,7 +311,7 @@ function analyze(){
   // 空态守卫：核心三项缺失时清空旧结论并提示，不再沿用上一次的判读
   if(tsh==null || ft3==null || ft4==null || !(tsh>0) || !(ft3>0) || !(ft4>0) || (tt3!=null&&tt3<0) || (tt4!=null&&tt4<0) || (tpo!=null&&tpo<0)){
     var _r=document.getElementById('result');
-    if(_r) _r.innerHTML='<p style="color:var(--text-muted);">请填写大于 0 的 TSH、FT3、FT4 核心指标；TT3/TT4/TPOAb 可留空，若填写须非负。无效输入不会沿用上一次结果。</p>';
+    if(_r) _r.innerHTML=(typeof __EN!=='undefined'&&__EN)?'<p style="color:var(--text-muted);">Enter positive core values for TSH, FT3 and FT4; TT3, TT4 and TPOAb may be left blank, and if entered must be non-negative. Invalid input does not reuse the previous result.</p>':'<p style="color:var(--text-muted);">请填写大于 0 的 TSH、FT3、FT4 核心指标；TT3/TT4/TPOAb 可留空，若填写须非负。无效输入不会沿用上一次结果。</p>';
     ['thy_tshBar','thy_ft3Bar','thy_ft4Bar'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
     return;
   }
@@ -385,7 +385,25 @@ function analyze(){
     mechanism=en? 'The hypothalamic–pituitary–thyroid axis is in normal negative feedback, so thyroid function stays in steady state.' : '下丘脑-垂体-甲状腺轴负反馈调节正常，甲状腺功能维持稳态。';
   }
 
+  if(en){
+    var __pm={
+      'FT3 与 FT4 方向不一致，暂不分型':{p:'FT3 and FT4 discordant; pattern not classified',d:'FT3 and FT4 point in opposite directions, so this cannot be read as a single hyperthyroid or hypothyroid pattern.',m:'Possible assay interference, specimen/unit error, binding-protein abnormality or critical illness; also possible early T3-predominant hyperthyroidism. Verify the report and units first, repeat FT3/FT4 and TSH, and add rT3, TBG or TRAb if needed.'},
+      '原发性甲状腺功能亢进症':{p:'Primary hyperthyroidism',d:'TSH decreased with FT3/FT4 increased: typical hyperthyroidism.',m:'The thyroid secretes excess hormone (T3/T4) and negative feedback strongly suppresses pituitary TSH. Common in Graves disease, toxic nodular goiter and early subacute thyroiditis.'},
+      '亚临床甲状腺功能亢进症':{p:'Subclinical hyperthyroidism',d:'TSH decreased with normal FT3/FT4: subclinical hyperthyroidism.',m:'Thyroid hormone is mildly raised but still in range, yet enough to suppress TSH. Seen in early hyperthyroidism, autonomous thyroid adenoma and excess exogenous hormone. Follow up regularly; when TSH is markedly suppressed or arrhythmia or osteoporosis is present, a specialist decides on treatment from age and cause.'},
+      '原发性甲状腺功能减退症':{p:'Primary hypothyroidism',d:'TSH increased with FT3/FT4 decreased: typical hypothyroidism.',m:'The thyroid makes too little T3/T4, loses negative feedback on the pituitary, and TSH rises to compensate. Common after Hashimoto thyroiditis, iodine-131 treatment and thyroid surgery.'},
+      '亚临床甲状腺功能减退症':{p:'Subclinical hypothyroidism',d:'TSH increased with normal FT3/FT4: subclinical hypothyroidism.',m:'Thyroid function is mildly impaired: hormone levels stay in range but need more TSH drive. Whether to start levothyroxine is decided by endocrinology from the TSH level, symptoms, lipids, pregnancy plans and antibodies; this page gives no prescription. TPOAb is usually positive in Hashimoto thyroiditis.'},
+      '中枢性(继发性)甲减':{p:'Central (secondary) hypothyroidism',d:'TSH decreased with FT3/FT4 decreased: TSH and hormones move in the same direction, suggesting a central cause.',m:'Insufficient pituitary TSH (secondary) or hypothalamic TRH (tertiary) reduces thyroid stimulation, so TSH is low rather than high. This is key to distinguishing primary from secondary hypothyroidism. Seen with pituitary tumors, Sheehan syndrome and after cranial irradiation.'},
+      '低T3综合征(非甲状腺病态)':{p:'Low T3 syndrome (non-thyroidal illness)',d:'Normal or low TSH with FT3 decreased and FT4 normal: possible non-thyroidal illness syndrome.',m:'In severe systemic illness, stress or malnutrition, peripheral conversion of T4 to T3 falls (reduced deiodinase activity) and rT3 rises. This is an adaptive response and usually does not require thyroid hormone replacement.'},
+      '甲状腺激素升高（需鉴别）':{p:'Raised thyroid hormones (needs workup)',d:'FT3 and/or FT4 increased without TSH suppression: does not fit the typical hyperthyroid negative-feedback pattern.',m:'Exclude assay interference (biotin/heterophile antibodies), exogenous thyroid hormone, thyroid hormone resistance syndrome or transient thyroiditis; repeat tests and add TRAb and thyroid ultrasound.'},
+      '甲状腺激素降低（需鉴别）':{p:'Low thyroid hormones (needs workup)',d:'FT3 and/or FT4 decreased without TSH elevation: suggests a central or non-thyroidal cause.',m:'Pituitary or hypothalamic insufficiency, severe systemic illness and drug effects can all cause this; combine the history, pituitary hormones and imaging, and check rT3 if needed.'},
+      '甲状腺功能正常':{p:'Euthyroid (normal thyroid function)',d:'TSH, FT3 and FT4 are within the adult non-pregnant reference ranges and the HPT-axis feedback is balanced; if TT3/TT4/TPOAb are entered as abnormal, the table flags them separately.',m:'The hypothalamic–pituitary–thyroid axis is in normal negative feedback, so thyroid function stays in steady state.'}
+    };
+    var __x=__pm[pattern]; if(__x){pattern=__x.p;desc=__x.d;mechanism=__x.m;}
+  }
   if(tpo!=null && tpo>34){
+    desc += en ? ' Anti-TPO antibody positive (>34 IU/mL), suggesting autoimmune thyroid disease (Hashimoto thyroiditis / Graves disease).' : ' 抗TPO抗体阳性(>34 IU/mL)，提示自身免疫性甲状腺疾病(桥本甲状腺炎/Graves病)。';
+  }
+  if(false && tpo!=null && tpo>34){
     desc += ' 抗TPO抗体阳性(>34 IU/mL)，提示自身免疫性甲状腺疾病(桥本甲状腺炎/Graves病)。';
   }
 
@@ -395,15 +413,15 @@ function analyze(){
   html += '<div style="font-size:12px;color:var(--text-secondary);line-height:1.7;">'+(en?'Mechanism: ':'机制：')+mechanism+'</div>';
   html += '</div>';
 
-  html += '<p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">参考区间：TSH '+REF.tsh.lo+'–'+REF.tsh.hi+' mIU/L、FT3 '+REF.ft3.lo+'–'+REF.ft3.hi+' pmol/L、FT4 '+REF.ft4.lo+'–'+REF.ft4.hi+' pmol/L（'+( __refBad.length?'部分录入区间无效已回退默认（'+__refBad.join('、')+'）；':'')+'默认值适用于成人非妊娠，妊娠、儿童、老年人及不同平台请以报告单区间为准）。</p>';
+  html += en ? '<p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">Reference ranges: TSH '+REF.tsh.lo+'–'+REF.tsh.hi+' mIU/L, FT3 '+REF.ft3.lo+'–'+REF.ft3.hi+' pmol/L, FT4 '+REF.ft4.lo+'–'+REF.ft4.hi+' pmol/L ('+( __refBad.length?'some entered ranges were invalid and fell back to defaults ('+__refBad.join(', ')+'); ':'')+'defaults apply to non-pregnant adults; for pregnancy, children, older adults and different platforms, use the range on the laboratory report).</p>' : '<p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">参考区间：TSH '+REF.tsh.lo+'–'+REF.tsh.hi+' mIU/L、FT3 '+REF.ft3.lo+'–'+REF.ft3.hi+' pmol/L、FT4 '+REF.ft4.lo+'–'+REF.ft4.hi+' pmol/L（'+( __refBad.length?'部分录入区间无效已回退默认（'+__refBad.join('、')+'）；':'')+'默认值适用于成人非妊娠，妊娠、儿童、老年人及不同平台请以报告单区间为准）。</p>';
   // values summary
-  html += '<table style="margin-top:12px;"><tr><th>指标</th><th>实测</th><th>参考范围</th><th>状态</th></tr>';
+  html += en ? '<table style="margin-top:12px;"><tr><th>Metric</th><th>Measured</th><th>Reference range</th><th>Status</th></tr>' : '<table style="margin-top:12px;"><tr><th>指标</th><th>实测</th><th>参考范围</th><th>状态</th></tr>';
   var rows = [['TSH',tsh,REF.tsh.lo+'-'+REF.tsh.hi+' mIU/L',flag(tsh,REF.tsh)],
     ['FT3',ft3,REF.ft3.lo+'-'+REF.ft3.hi+' pmol/L',ft3f],
     ['FT4',ft4,REF.ft4.lo+'-'+REF.ft4.hi+' pmol/L',ft4f]];
   if(tt3!=null) rows.push(['TT3',tt3,REF.tt3.lo+'-'+REF.tt3.hi+' nmol/L',flag(tt3,REF.tt3)]);
   if(tt4!=null) rows.push(['TT4',tt4,REF.tt4.lo+'-'+REF.tt4.hi+' nmol/L',flag(tt4,REF.tt4)]);
-  if(tpo!=null) rows.push(['TPOAb',tpo,'<34 IU/mL',tpo>34?{t:'↑阳性',c:'var(--danger)'}:{t:'阴性',c:'var(--success)'}]);
+  if(tpo!=null) rows.push(['TPOAb',tpo,'<34 IU/mL',tpo>34?{t:(en?'↑ positive':'↑阳性'),c:'var(--danger)'}:{t:(en?'Negative':'阴性'),c:'var(--success)'}]);
   rows.forEach(function(r){
     html += '<tr><td>'+r[0]+'</td><td>'+(r[1]!=null?r[1]:'—')+'</td><td>'+r[2]+'</td><td style="color:'+r[3].c+';font-weight:600;">'+r[3].t+'</td></tr>';
   });

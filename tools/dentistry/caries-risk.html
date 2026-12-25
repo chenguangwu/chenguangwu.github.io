@@ -345,7 +345,8 @@ const FACTORS = ['f1','f2','f3','f4','f5','f6','f7','f8','f9'];
 var __scaleDirty=false;
 function __markScaleDirty(){__scaleDirty=true;calc();}
 function calc() {
-  const factorNames = { f1: '龋病经历', f2: '全身疾病', f3: '饮食内容', f4: '饮食频率', f5: '菌斑量', f6: '变链菌', f7: '氟暴露', f8: '唾液分泌', f9: '唾液缓冲力' };
+  const __en = __cariesIsEn();
+  const factorNames = __en ? { f1: 'Caries experience', f2: 'Systemic disease', f3: 'Diet content', f4: 'Diet frequency', f5: 'Plaque amount', f6: 'Mutans streptococci', f7: 'Fluoride exposure', f8: 'Salivary flow', f9: 'Salivary buffering' } : { f1: '龋病经历', f2: '全身疾病', f3: '饮食内容', f4: '饮食频率', f5: '菌斑量', f6: '变链菌', f7: '氟暴露', f8: '唾液分泌', f9: '唾液缓冲力' };
   const vals = {};
   const answered = [];
   const missing = [];
@@ -358,20 +359,47 @@ function calc() {
   const el = document.getElementById('result');
   const __rb=document.getElementById('resultRefBar'); if(__rb) __rb.innerHTML='';
   if (missing.length) {
-    el.innerHTML = '<div style="text-align:center;padding:8px 0;"><div style="font-size:34px;font-weight:700;color:var(--text-muted);">' + answered.length + '/9</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">已完成项目数（缺项不生成总分或等级提示）</div></div>'
-      + '<div class="tip-box tip-warn" style="margin-top:8px;">尚缺 ' + missing.length + ' 项未测/未知：' + missing.map(function(k){return factorNames[k];}).join('、') + '。请为全部九项选择等级（确认无问题请选 0 分）；缺项不计算总分、不生成自查提示或建议。</div>';
+    el.innerHTML = __en
+      ? '<div style="text-align:center;padding:8px 0;"><div style="font-size:34px;font-weight:700;color:var(--text-muted);">' + answered.length + '/9</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Completed items (no total score or level is produced while items are missing)</div></div>'
+        + '<div class="tip-box tip-warn" style="margin-top:8px;">' + missing.length + ' item(s) not tested or unknown: ' + missing.map(function(k){return factorNames[k];}).join(', ') + '. Select a level for all nine items (choose 0 if confirmed no problem); missing items mean no total score or self-check advice is generated.</div>'
+      : '<div style="text-align:center;padding:8px 0;"><div style="font-size:34px;font-weight:700;color:var(--text-muted);">' + answered.length + '/9</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">已完成项目数（缺项不生成总分或等级提示）</div></div>'
+        + '<div class="tip-box tip-warn" style="margin-top:8px;">尚缺 ' + missing.length + ' 项未测/未知：' + missing.map(function(k){return factorNames[k];}).join('、') + '。请为全部九项选择等级（确认无问题请选 0 分）；缺项不计算总分、不生成自查提示或建议。</div>';
     return;
   }
   let total = 0;
   for (const k of FACTORS) total += vals[k];
   const highCount = FACTORS.filter(k => vals[k] >= 2).length;
-  const topFactors = Object.entries(vals).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>=2).slice(0,3).map(x=>factorNames[x[0]]).join('、') || '无明显突出因素';
+  const topFactors = Object.entries(vals).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>=2).slice(0,3).map(x=>factorNames[x[0]]).join(__en?', ':'、') || (__en?'No prominent factor':'无明显突出因素');
   let level,color,advice;
-  if(total<=6){ level='偏低'; color='#4caf50'; advice='九项得分较低。保持口腔清洁、控制含糖饮食频率并规律用氟，按口腔医师建议定期复查。'; }
-  else if(total<=15){ level='中等'; color='#92400E'; advice='存在若干需关注因素。建议加强菌斑控制、减少摄糖频率、使用含氟牙膏，并咨询口腔医师安排复查。'; }
-  else { level='偏高'; color='#f44336'; advice='九项中高关注因素较多。建议尽快到口腔科检查，由医师制定个性化防龋与复查计划。'; }
+  if(total<=6){
+    level=__en?'Low':'偏低'; color='#4caf50';
+    advice=__en?'The nine-item score is low. Maintain oral hygiene, limit how often you eat sugar, use fluoride regularly, and attend check-ups as advised by your dentist.':'九项得分较低。保持口腔清洁、控制含糖饮食频率并规律用氟，按口腔医师建议定期复查。';
+  } else if(total<=15){
+    level=__en?'Moderate':'中等'; color='#92400E';
+    advice=__en?'Several factors need attention. Improve plaque control, reduce sugar frequency, use fluoride toothpaste, and ask your dentist about a recall schedule.':'存在若干需关注因素。建议加强菌斑控制、减少摄糖频率、使用含氟牙膏，并咨询口腔医师安排复查。';
+  } else {
+    level=__en?'High':'偏高'; color='#f44336';
+    advice=__en?'Several high-concern factors are present. See a dentist soon for an individualized caries-prevention and recall plan.':'九项中高关注因素较多。建议尽快到口腔科检查，由医师制定个性化防龋与复查计划。';
+  }
   const pct = Math.min(100, Math.max(0, total/27*100));
-  const __g1=`
+  const __g1=__en ? `
+    <div style="text-align:center;padding:8px 0;">
+      <div style="font-size:44px;font-weight:700;color:${color};">${total}<span style="font-size:18px;color:var(--text-muted);">/27</span></div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Total score of nine factors (not a probability)</div>
+      <div style="font-size:18px;font-weight:600;color:${color};margin-top:6px;">Self-check level: ${level}</div>
+    </div>
+    <div class="risk-bar"><div class="risk-marker" style="left:${pct}%;"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);">
+      <span>≤6 Low</span><span>7–15 Moderate</span><span>≥16 High</span>
+    </div>
+    <div class="stat-grid" style="margin-top:14px;">
+      <div class="stat-card"><div class="val" style="color:${color};">${total}/27</div><div class="lbl">Total factor score</div></div>
+      <div class="stat-card"><div class="val">${highCount}</div><div class="lbl">High-concern factors (≥2 points)</div></div>
+      <div class="stat-card"><div class="val" style="font-size:14px;">${topFactors}</div><div class="lbl">Main factors</div></div>
+    </div>
+    <div class="tip-box tip-${total>=16?'error':total>=7?'warn':'success'}" style="margin-top:8px;">Advice: ${advice}</div>
+    <div class="info-box" style="margin-top:8px;">This page is not the official Cariogram algorithm, uses none of its proprietary weights, and does not output a new-caries probability; the total score is only for self-check ranking.</div>
+  ` : `
     <div style="text-align:center;padding:8px 0;">
       <div style="font-size:44px;font-weight:700;color:${color};">${total}<span style="font-size:18px;color:var(--text-muted);">/27</span></div>
       <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">九项因素总分（非概率）</div>
