@@ -1764,7 +1764,8 @@ const CASES = [
     "BIZEN OK"
   ],
   "ref": "第199批：英文态转换结果交换与清空历史提示须为英文。"
-}
+},
+{"slug":"biz/justify-text","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var ok1=typeof __msg251T==='function'&&__msg251T('请先对齐','Align the text first')==='Align the text first';document.documentElement.lang='zh-CN';if(TBKit)TBKit.util.isEn=function(){return false;};var ok2=typeof __msg251T==='function'&&__msg251T('请先对齐','Align the text first')==='请先对齐';document.getElementById('__tbProbe').textContent='BZ251 '+(ok1&&ok2?'OK':'BAD');"],"expect":["BZ251 OK"],"ref":"第251批：办公文本工具英文/中文提示分支切换。"}
 ];
 
 
