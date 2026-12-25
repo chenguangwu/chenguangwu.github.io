@@ -313,8 +313,12 @@ function fontPairingCjkStackChecks() {
   const enSynced = enKeys.some((k) => k.includes("本页导出的 CSS 已采用中英双字体栈"))
     || (enKeys.some((k) => k === "中文多用同族字重区分层级，西文再配一种点缀即可。本页导出的")
         && enKeys.some((k) => k.includes("已采用中英双字体栈：拉丁搭配字体在前")));
+  const fontStatusSafe = /document\.fonts\.forEach[\s\S]*?face\.status === 'loaded'/.test(src)
+    && /loadedFromRequest && registeredLoaded/.test(src)
+    && !/document\.fonts\.check\(/.test(src);
   return [
     { name: "font-pairing 定义中英双字体栈并有构造函数", ok: stackDef && stackFn },
+    { name: "font-pairing 字体状态按已注册且 loaded 的 FontFace 判定，不用可能误报的 fonts.check", ok: fontStatusSafe },
     { name: "font-pairing 两处 CSS 输出 + 预览区均用双字体栈", ok: cssUses >= 2 && previewUses },
     { name: "font-pairing FAQ 与英文映射同步双栈说明", ok: faqUpdated && enSynced },
   ];

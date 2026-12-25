@@ -71,3 +71,11 @@
 
 ## 再次复核（静态）
 - 字符集回放修复给四个 radio 添加了 id，并在存在选中项时同步标签和内部变量；但此前保存的旧历史记录不含这些 id。`tools/design/image-to-ascii.html:552-559` 回放时仍清除记录中不存在的所有 radio，`:561-576` 对没有字符集字段的旧记录也无法回填，且只在找到选中项时同步。先选二进制再回放该旧记录，仍会出现所有字符集 radio 未选中、原高亮及内部变量保留的已记录反例。未执行页面或浏览器验证。
+
+
+<!-- 第156批复核确认（2026-12-25） -->
+## 第156批复核确认（2026-12-25，主 Agent 单线）
+
+- 静态复核当前源码：image-to-ascii.html 旧历史无 charset 字段时回落到 charset-detailed 并同步高亮与内部状态；Tailwind 弹层可见性既有修复保留。
+- 本批复核：`node scripts/verify_design_calc.js` 591/591 通过，`node scripts/check_inline_js_syntax.js` 通过，构建成功。
+- 限制：未运行真实浏览器交互回归；本卡移入 plan/已修复/design 等待独立复核。

@@ -432,8 +432,19 @@ function updateFontStatuses(){
     const weight = el.getAttribute('data-weight') || '400';
     const label = el.textContent.indexOf('标题') === 0 || el.textContent.indexOf('Title') === 0 ? (en ? 'Title font' : '标题字体') : (en ? 'Body font' : '正文字体');
     document.fonts.load(weight + ' 32px "' + family + '"').then(function(faces){
-      const ok = !!(faces && faces.length) && document.fonts.check(weight + ' 32px "' + family + '"');
-      el.textContent = label + '：' + (ok ? (en ? 'local font loaded' : '本地字体已加载') : (en ? 'not loaded, using fallback' : '未加载，使用回退字体'));
+      const normFamily = String(family || '').replace(/^["']|["']$/g, '').toLowerCase();
+      let registeredLoaded = false;
+      try {
+        document.fonts.forEach(function(face){
+          const faceFamily = String(face.family || '').replace(/^["']|["']$/g, '').toLowerCase();
+          if (faceFamily === normFamily && face.status === 'loaded') registeredLoaded = true;
+        });
+      } catch (e) {}
+      const loadedFromRequest = !!(faces && faces.length) && Array.prototype.some.call(faces, function(face){
+        return face && String(face.family || '').replace(/^["']|["']$/g, '').toLowerCase() === normFamily && face.status === 'loaded';
+      });
+      const ok = loadedFromRequest && registeredLoaded;
+      el.textContent = label + '：' + (ok ? (en ? 'bundled font loaded' : '内置字体已加载') : (en ? 'not loaded, using fallback' : '未加载，使用回退字体'));
       el.classList.toggle('is-fallback', !ok);
     }).catch(function(){
       el.textContent = label + '：' + (en ? 'load failed, using fallback' : '加载失败，使用回退字体');
