@@ -4015,9 +4015,9 @@ document.addEventListener('DOMContentLoaded', enhanceNumberInputs);
 
       var foot = document.createElement('div');
       foot.className = 'tb-date-foot';
-      var tb = document.createElement('button'); tb.type = 'button'; tb.className = 'tb-date-today-btn'; tb.textContent = '今天';
+      var tb = document.createElement('button'); tb.type = 'button'; tb.className = 'tb-date-today-btn'; tb.textContent = isEnglishMode() ? 'Today' : '今天';
       tb.addEventListener('click', function(ev){ ev.stopPropagation(); pick(today.getFullYear(), today.getMonth(), today.getDate()); });
-      var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'tb-date-clear-btn'; cb.textContent = '清除';
+      var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'tb-date-clear-btn'; cb.textContent = isEnglishMode() ? 'Clear' : '清除';
       cb.addEventListener('click', function(ev){ ev.stopPropagation(); input.value = ''; input.dispatchEvent(new Event('change', { bubbles: true })); input.dispatchEvent(new Event('input', { bubbles: true })); close(); });
       foot.appendChild(tb); foot.appendChild(cb); popup.appendChild(foot);
 

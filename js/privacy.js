@@ -11,6 +11,13 @@
 (function (global) {
   'use strict';
 
+  function privacyIsEn() {
+    try {
+      if (/[?&]lang=en-US/i.test(location.search || '')) return true;
+      return /^en/i.test((document.documentElement && document.documentElement.lang) || '');
+    } catch (e) { return false; }
+  }
+
   // 工具产生的本地数据 key 模式
   var KNOWN = [
     'favTools', 'recentTools',
@@ -145,7 +152,7 @@
     document.getElementById('tb-priv-export').onclick = function () { exportData(); };
     document.getElementById('tb-priv-clear').onclick = function () {
       var removed = clear();
-      alert((function(){try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'')||/[?&]lang=en-US/i.test(location.search||'');}catch(e){return false;}})() ? 'Cleared ' + removed.length + ' item(s) of local data' : '已清空 ' + removed.length + ' 项本地数据');
+      alert(privacyIsEn() ? 'Cleared ' + removed.length + ' item(s) of local data' : '已清空 ' + removed.length + ' 项本地数据');
       close();
       if (global.ToolBox && global.ToolBox.refreshNav) global.ToolBox.refreshNav();
     };
@@ -163,7 +170,7 @@
       mClearBtn.onclick = function () {
         if (global.ToolBox && global.ToolBox.Metrics) global.ToolBox.Metrics.clear();
         var s = document.getElementById('tb-priv-metrics-summary');
-        if (s) s.textContent = '本机累计事件 0 条';
+        if (s) s.textContent = privacyIsEn() ? '0 events recorded on this device' : '本机累计事件 0 条';
       };
     }
     document.addEventListener('keydown', onKey);

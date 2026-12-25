@@ -178,13 +178,13 @@
     var bar = document.createElement('div');
     bar.className = 'tool-ux-bar';
     bar.setAttribute('role', 'toolbar');
-    bar.setAttribute('aria-label', '结果操作');
+    bar.setAttribute('aria-label', isEn() ? 'Result actions' : '结果操作');
     bar.setAttribute('data-i18n-aria', 'tool.result_actions');
 
     var copyBtn = document.createElement('button');
     copyBtn.type = 'button';
     copyBtn.className = 'btn';
-    copyBtn.textContent = '📋 复制结果';
+    copyBtn.textContent = isEn() ? '📋 Copy result' : '📋 复制结果';
     copyBtn.addEventListener('click', function () {
       var txt = getResultText(res);
       if (!txt) { toast(isEn() ? 'No result available' : '暂无结果', 'info'); return; }
@@ -196,7 +196,7 @@
     var dlBtn = document.createElement('button');
     dlBtn.type = 'button';
     dlBtn.className = 'btn';
-    dlBtn.textContent = '💾 下载结果';
+    dlBtn.textContent = isEn() ? '💾 Download result' : '💾 下载结果';
     dlBtn.addEventListener('click', function () {
       var txt = getResultText(res);
       if (!txt) { toast(isEn() ? 'No result available' : '暂无结果', 'info'); return; }
@@ -222,22 +222,22 @@
 
   /* ---------- 2) 输入校验友好提示 ---------- */
   function friendlyReason(el) {
-    if (el.validity && el.validity.valueMissing) return '此项为必填，请填写后再继续';
+    if (el.validity && el.validity.valueMissing) return isEn() ? 'This field is required; please fill it in to continue.' : '此项为必填，请填写后再继续';
     if (el.validity && el.validity.typeMismatch) {
       var ty = (el.getAttribute('type') || '').toLowerCase();
-      if (ty === 'email') return '请输入有效的邮箱地址';
-      if (ty === 'url') return '请输入有效的网址（含 http(s)://）';
-      if (ty === 'number') return '请输入有效的数字';
-      return '格式不正确，请检查后重试';
+      if (ty === 'email') return isEn() ? 'Please enter a valid email address.' : '请输入有效的邮箱地址';
+      if (ty === 'url') return isEn() ? 'Please enter a valid URL (including http(s)://).' : '请输入有效的网址（含 http(s)://）';
+      if (ty === 'number') return isEn() ? 'Please enter a valid number.' : '请输入有效的数字';
+      return isEn() ? 'Incorrect format; please check and try again.' : '格式不正确，请检查后重试';
     }
-    if (el.validity && el.validity.tooShort) return '内容过短，至少 ' + (el.getAttribute('minlength') || '?') + ' 个字符';
-    if (el.validity && el.validity.tooLong) return '内容过长，最多 ' + (el.getAttribute('maxlength') || '?') + ' 个字符';
-    if (el.validity && el.validity.rangeUnderflow) return '数值不能小于 ' + el.getAttribute('min');
-    if (el.validity && el.validity.rangeOverflow) return '数值不能大于 ' + el.getAttribute('max');
-    if (el.validity && el.validity.stepMismatch) return '请输入合法的步进值（如 ' + el.getAttribute('step') + ' 的倍数）';
-    if (el.validity && el.validity.patternMismatch) return '格式不符合要求，请按提示填写';
-    if (el.validity && el.validity.badInput) return '请输入有效内容';
-    return '输入有误，请检查后重试';
+    if (el.validity && el.validity.tooShort) return isEn() ? 'Too short: enter at least ' + (el.getAttribute('minlength') || '?') + ' characters.' : '内容过短，至少 ' + (el.getAttribute('minlength') || '?') + ' 个字符';
+    if (el.validity && el.validity.tooLong) return isEn() ? 'Too long: enter at most ' + (el.getAttribute('maxlength') || '?') + ' characters.' : '内容过长，最多 ' + (el.getAttribute('maxlength') || '?') + ' 个字符';
+    if (el.validity && el.validity.rangeUnderflow) return isEn() ? 'The value cannot be less than ' + el.getAttribute('min') + '.' : '数值不能小于 ' + el.getAttribute('min');
+    if (el.validity && el.validity.rangeOverflow) return isEn() ? 'The value cannot be greater than ' + el.getAttribute('max') + '.' : '数值不能大于 ' + el.getAttribute('max');
+    if (el.validity && el.validity.stepMismatch) return isEn() ? 'Please enter a valid step value (a multiple of ' + el.getAttribute('step') + ').' : '请输入合法的步进值（如 ' + el.getAttribute('step') + ' 的倍数）';
+    if (el.validity && el.validity.patternMismatch) return isEn() ? 'The format does not match the requirement; follow the hint.' : '格式不符合要求，请按提示填写';
+    if (el.validity && el.validity.badInput) return isEn() ? 'Please enter valid content.' : '请输入有效内容';
+    return isEn() ? 'Invalid input; please check and try again.' : '输入有误，请检查后重试';
   }
 
   function enhanceValidation() {
@@ -322,7 +322,7 @@
     clearBtn = document.createElement('button');
     clearBtn.type = 'button';
     clearBtn.className = 'tool-ux-clear';
-    clearBtn.title = '清空本页保存在浏览器的输入';
+    clearBtn.title = isEn() ? 'Clear the values saved in this browser for this page' : '清空本页保存在浏览器的输入';
     clearBtn.setAttribute('data-i18n-title', 'ux.clear_local');
     clearBtn.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9990;font-size:12px;' +
       'padding:6px 10px;border-radius:10px;border:1px solid var(--border,#ddd);' +
@@ -335,7 +335,7 @@
     clearBtn.appendChild(label);
     clearBtn.addEventListener('click', function () {
       var n = clearPageData();
-      toast(n ? ('已清空本页本地数据（' + n + ' 项）') : '本页没有可清空的本地数据', n ? 'success' : 'info');
+      toast(n ? (isEn() ? ('Cleared ' + n + ' item(s) of data saved for this page') : ('已清空本页本地数据（' + n + ' 项）')) : (isEn() ? 'No local data to clear on this page' : '本页没有可清空的本地数据'), n ? 'success' : 'info');
       if (clearBtn) { clearBtn.remove(); clearBtn = null; }
     });
     try { document.body.appendChild(clearBtn); } catch (e) {}

@@ -1,6 +1,14 @@
 (function(){
   'use strict';
 
+  function isEn(){
+    try {
+      if (/[?&]lang=en-US/i.test(location.search || '')) return true;
+      if (window.I18n && typeof window.I18n.get === 'function' && /^en/i.test(String(window.I18n.get() || ''))) return true;
+      return /^en/i.test((document.documentElement && document.documentElement.lang) || '');
+    } catch (e) { return false; }
+  }
+
   if (window.__ToolBoxToolRuntime) return;
   window.__ToolBoxToolRuntime = true;
 
@@ -132,19 +140,19 @@
       var copyBtn = document.createElement('button');
       copyBtn.type = 'button';
       copyBtn.className = 'btn';
-      copyBtn.textContent = '📋 复制结果';
+      copyBtn.textContent = isEn() ? '📋 Copy result' : '📋 复制结果';
       copyBtn.addEventListener('click', function () {
         var T = liveTB();
-        if (T && typeof T.copyFromElement === 'function') T.copyFromElement(el.id, '结果已复制');
+        if (T && typeof T.copyFromElement === 'function') T.copyFromElement(el.id, isEn() ? 'Result copied' : '结果已复制');
       });
       var expBtn = document.createElement('button');
       expBtn.type = 'button';
       expBtn.className = 'btn';
-      expBtn.textContent = '⬇️ 导出 TXT';
+      expBtn.textContent = isEn() ? '⬇️ Export TXT' : '⬇️ 导出 TXT';
       expBtn.addEventListener('click', function () {
         var t = (el.innerText || el.textContent || '').trim();
         var T = liveTB();
-        if (!t) { if (T && T.toast) T.toast('暂无结果可导出'); return; }
+        if (!t) { if (T && T.toast) T.toast(isEn() ? 'No result available to export' : '暂无结果可导出'); return; }
         if (T && typeof T.downloadText === 'function') T.downloadText(fname, t);
       });
       bar.appendChild(copyBtn);
@@ -196,7 +204,7 @@
             continue;
           }
           n.classList.add('tb-invalid');
-          n.setAttribute('title', '请填写此字段后再计算');
+          n.setAttribute('title', isEn() ? 'Fill in this field before calculating' : '请填写此字段后再计算');
         }
       });
       document.addEventListener('focusout', function (e) {
