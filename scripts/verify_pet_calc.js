@@ -583,7 +583,8 @@ const CASES = [
   ],
   "ref": "第199批：英文态无完整计划恢复失败与存储不可用保存失败提示须为英文。"
 }
-];
+,
+{"slug": "pet/reminder-vaccine-deworming", "clicks": ["var T=[];var oT=ToolBox.showToast;ToolBox.showToast=function(m){T.push(String(m));};var saved=localStorage.setItem;var oc=window.confirm;window.confirm=function(){return true;};try{document.documentElement.lang='en';retrySave();localStorage.setItem=function(){throw new Error('quota');};retrySave();localStorage.setItem=saved;document.getElementById('petName').value='A';document.getElementById('petSpecies').value='dog';document.getElementById('petBirth').value='2999-01-01';document.getElementById('petWeight').value='5';addPet();document.getElementById('petBirth').value='2020-01-01';addPet();var q=String.fromCharCode(39);var hh=document.getElementById('petList').innerHTML;var k=hh.indexOf('markDone('+q);if(k>=0){var rest=hh.slice(k+10);var id=rest.slice(0,rest.indexOf(q));markDone(id,'vaccine','booster');}}catch(e){T.push('ERR:'+e.message);}finally{ToolBox.showToast=oT;localStorage.setItem=saved;window.confirm=oc;}var ok=(T[0]==='Saved to this browser')&&(T[1]==='Still not saved; export a backup first')&&(T[2]==='Birth date cannot be later than today')&&(T[3]==='Pet added: A')&&(String(T[4]||'').indexOf('Recorded: ')===0);document.getElementById('__tbProbe').textContent='RV '+(ok?'OK':'BAD '+JSON.stringify(T));"], "expect": ["RV OK"], "ref": "第204批：英文态疫苗驱虫提醒页保存重试成功与失败、未来出生日期、添加宠物、记录完成提示英文；__rvT。"}];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;

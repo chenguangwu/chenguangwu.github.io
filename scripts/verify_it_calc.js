@@ -24586,7 +24586,8 @@ const CASES = [
   ],
   "ref": "第203批：英文态文本替换预览匹配数量提示须为英文。"
 }
-];
+,
+{"slug": "it/env-generator", "clicks": ["var T=[];var oT=ToolBox.showToast;ToolBox.showToast=function(m){T.push(String(m));};var oC=ToolBox.copyText;var C=[];ToolBox.copyText=function(v,m){C.push(String(m));};var oD=ToolBox.downloadText;ToolBox.downloadText=function(){};try{document.documentElement.lang='en';window.applyTemplate('database');document.getElementById('keyInput').value='FOO';document.getElementById('valInput').value='1';document.getElementById('typeInput').value='number';window.addVariable();document.getElementById('keyInput').value='FOO';window.addVariable();copyVal(0);document.getElementById('previewCode').dataset.raw='FOO=1';window.downloadResult();}catch(e){T.push('ERR:'+e.message);}finally{ToolBox.showToast=oT;ToolBox.copyText=oC;ToolBox.downloadText=oD;}var ok=(T[0]==='Added 6 variable(s)')&&(T[1]==='Variable name FOO already exists')&&(C[0]==='Copied DB_HOST')&&(T[2]==='Downloaded .env');document.getElementById('__tbProbe').textContent='ENV '+(ok?'OK':'BAD '+JSON.stringify(T)+' C='+JSON.stringify(C));"], "expect": ["ENV OK"], "ref": "第204批：英文态环境变量生成器模板添加、重复变量名、复制变量、下载结果提示英文；__envT。"}];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(
   { measureText: () => ({ width: 0 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), canvas: { width: 0, height: 0, clientWidth: 300, clientHeight: 300 } },

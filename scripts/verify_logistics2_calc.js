@@ -372,7 +372,8 @@ const CASES = [
   ],
   "ref": "第203批：英文态装载利用率计划件数、参数非负与无法装载提示须为英文。"
 }
-];
+,
+{"slug": "logistics2/storage-allocation", "clicks": ["var T=[];var oT=ToolBox.showToast;ToolBox.showToast=function(m){T.push(String(m));};try{document.documentElement.lang='en';document.getElementById('skuInput').value='正常,10'+String.fromCharCode(10)+'坏行,120abc';document.getElementById('totalRows').value='10';calc();document.getElementById('skuInput').value='A,10';document.getElementById('totalRows').value='2';calc();document.getElementById('totalRows').value='6000';calc();}catch(e){T.push('ERR:'+e.message);}finally{ToolBox.showToast=oT;}var w=['Invalid SKU rows exist; no recommendation generated','Invalid total slot rows','Total slot rows exceeds the limit'];var h=String(document.getElementById('result').innerHTML);var ok=JSON.stringify(T)===JSON.stringify(w)&&h.indexOf('Total slot rows must be a safe whole number')>=0;document.getElementById('__tbProbe').textContent='SA '+(ok?'OK':'BAD '+JSON.stringify(T)+' H='+h.slice(0,80));"], "expect": ["SA OK"], "ref": "第204批：英文态货位分配页无效 SKU、货位排数无效/超限提示与错误说明英文；__saT。"}];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;

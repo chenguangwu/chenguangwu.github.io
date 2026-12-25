@@ -366,6 +366,9 @@
 </div>
 
 <script>
+function __spEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();}
+function __spT(zh,en){return __spEn()?en:zh;}
+
 const HISTORY_KEY = 'toolbox_study_history';
 const DATA_KEY = 'toolbox_study_data';
 
@@ -452,22 +455,22 @@ function exportBackup(){
     try{ history=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); }catch(e){ history=[]; }
     payload.history=history;
     ToolBox.downloadText('study-planner-backup-'+localDayKey()+'.json',JSON.stringify(payload,null,2),'application/json');
-    ToolBox.showToast('完整备份已导出（含任务、科目、统计与历史）','success');
+    ToolBox.showToast(__spT('完整备份已导出（含任务、科目、统计与历史）','Full backup exported (tasks, subjects, stats and history included)'),'success');
   }catch(e){
-    ToolBox.showToast('导出备份失败：'+e.message,'error');
+    ToolBox.showToast(__spT('导出备份失败：','Backup export failed: ')+e.message,'error');
   }
 }
 
 function importBackup(input){
   var file=input.files&&input.files[0];
   if(!file){return;}
-  if(file.size>5*1024*1024){ToolBox.showToast('备份文件过大（上限 5 MB）','error');input.value='';return;}
+  if(file.size>5*1024*1024){ToolBox.showToast(__spT('备份文件过大（上限 5 MB）','Backup file is too large (5 MB limit)'),'error');input.value='';return;}
   var reader=new FileReader();
   reader.onload=function(){
     var obj;
-    try{ obj=JSON.parse(String(reader.result||'')); }catch(e){ToolBox.showToast('导入失败：文件不是有效的 JSON','error');input.value='';return;}
+    try{ obj=JSON.parse(String(reader.result||'')); }catch(e){ToolBox.showToast(__spT('导入失败：文件不是有效的 JSON','Import failed: file is not valid JSON'),'error');input.value='';return;}
     var d=obj&&obj.data?obj.data:obj;
-    if(!d||!Array.isArray(d.tasks)||!Array.isArray(d.subjects)){ToolBox.showToast('导入失败：备份缺少 tasks 或 subjects 数组','error');input.value='';return;}
+    if(!d||!Array.isArray(d.tasks)||!Array.isArray(d.subjects)){ToolBox.showToast(__spT('导入失败：备份缺少 tasks 或 subjects 数组','Import failed: backup is missing tasks or subjects arrays'),'error');input.value='';return;}
     var subjIds={},tasks=[],subjects=[],bad=0;
     d.subjects.forEach(function(s){
       if(!s||!Number.isFinite(Number(s.id))||typeof s.name!=='string'||!s.name.trim()){bad++;return;}
@@ -479,11 +482,11 @@ function importBackup(input){
       var sid=Number(t.subjectId);if(sid&&!subjIds[sid])sid=0;
       tasks.push({id:Number(t.id),name:t.name.trim(),subjectId:sid,priority:Number.isInteger(t.priority)?Math.max(1,Math.min(3,t.priority)):2,minutes:Number.isFinite(Number(t.minutes))?Math.max(0,Math.round(Number(t.minutes))):0,done:!!t.done,completedDay:t.completedDay||null,completedWeek:t.completedWeek||null,completedMinutes:Number.isFinite(Number(t.completedMinutes))?Number(t.completedMinutes):0,completedSubject:t.completedSubject||null});
     });
-    if(!subjects.length&&!tasks.length){ToolBox.showToast('导入失败：备份中没有有效的科目或任务'+(bad?'（'+bad+' 条字段不完整）':''),'error');input.value='';return;}
+    if(!subjects.length&&!tasks.length){ToolBox.showToast(__spT('导入失败：备份中没有有效的科目或任务'+(bad?'（'+bad+' 条字段不完整）':''),'Import failed: no valid subjects or tasks in backup'+(bad?' ('+bad+' incomplete record(s))':'')),'error');input.value='';return;}
     var baseStats=(d.stats&&typeof d.stats==='object')?d.stats:data.stats;
     var importedStats={todayMinutes:Number.isFinite(Number(baseStats.todayMinutes))?Math.max(0,Number(baseStats.todayMinutes)):0,todayKey:baseStats.todayKey||localDayKey(),tasksDone:Number.isFinite(Number(baseStats.tasksDone))?Math.max(0,Number(baseStats.tasksDone)):0,weekHours:Number.isFinite(Number(baseStats.weekHours))?Math.max(0,Number(baseStats.weekHours)):0,weekKey:baseStats.weekKey||localWeekKey(),totalHours:Number.isFinite(Number(baseStats.totalHours))?Math.max(0,Number(baseStats.totalHours)):0};
     var importedMinutes={};if(d.subjectMinutes&&typeof d.subjectMinutes==='object'){Object.keys(d.subjectMinutes).forEach(function(k){var v=Number(d.subjectMinutes[k]);if(Number.isFinite(v)&&v>=0)importedMinutes[k]=v;});}
-    var overwrite=confirm('将导入 '+subjects.length+' 个科目、'+tasks.length+' 个任务'+(bad?'（跳过 '+bad+' 条无效记录）':'')+'。\n\n点击「确定」覆盖当前计划与统计；点击「取消」合并科目/任务（统计保留当前，历史合并）。');
+    var overwrite=confirm(__spT('将导入 '+subjects.length+' 个科目、'+tasks.length+' 个任务'+(bad?'（跳过 '+bad+' 条无效记录）':'')+'。\n\n点击「确定」覆盖当前计划与统计；点击「取消」合并科目/任务（统计保留当前，历史合并）。','Import '+subjects.length+' subject(s) and '+tasks.length+' task(s)'+(bad?' (skipping '+bad+' invalid record(s))':'')+'.\n\nOK overwrites the current plan and stats; Cancel merges subjects/tasks (stats stay current, history merges).'));
     var before={data:JSON.stringify(data),history:localStorage.getItem(HISTORY_KEY)};
     if(overwrite){
       data.subjects=subjects;data.tasks=tasks;data.stats=importedStats;data.subjectMinutes=importedMinutes;
@@ -505,13 +508,13 @@ function importBackup(input){
       data=JSON.parse(before.data);
       try{ localStorage.setItem(DATA_KEY,before.data); }catch(_e){}
       try{ if(before.history===null)localStorage.removeItem(HISTORY_KEY);else localStorage.setItem(HISTORY_KEY,before.history); }catch(_e){}
-      ToolBox.showToast('保存失败，导入已回滚：'+e.message,'error');input.value='';return;
+      ToolBox.showToast(__spT('保存失败，导入已回滚：','Save failed; import rolled back: ')+e.message,'error');input.value='';return;
     }
     renderSubjects();renderSubjectOptions();renderTasks();renderStats();planWeek();renderHistory();
-    ToolBox.showToast('备份已导入'+(overwrite?'（覆盖）':'（合并）'),'success');
+    ToolBox.showToast(__spT('备份已导入'+(overwrite?'（覆盖）':'（合并）'),'Backup imported'+(overwrite?' (overwrite)':' (merge)')),'success');
     input.value='';
   };
-  reader.onerror=function(){ToolBox.showToast('读取备份失败，请重试','error');input.value='';};
+  reader.onerror=function(){ToolBox.showToast(__spT('读取备份失败，请重试','Failed to read backup; please try again'),'error');input.value='';};
   reader.readAsText(file,'utf-8');
 }
 
@@ -619,7 +622,7 @@ function renderSubjectOptions(){
 }
 
 function addTask(nameArg, minutesArg, priorityArg, subjectArg){
-  if(!data.subjects.length){ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Add a subject first':'请先添加科目','error');return;}
+  if(!data.subjects.length){ToolBox.showToast(__spT('请先添加科目','Add a subject first'),'error');return;}
   const name = nameArg!==undefined?nameArg:(typeof prompt==='function'?prompt('请输入任务名称：'):null);
   if(!name) return;
   let minutes;
@@ -628,13 +631,13 @@ function addTask(nameArg, minutesArg, priorityArg, subjectArg){
   }else if(typeof prompt==='function'){
     const raw=prompt('预计需要多少分钟？', '30');
     if(raw===null) return;
-    if(String(raw).trim()===''){ ToolBox.showToast('预计时长不能为空，未创建任务','warn'); return; }
+    if(String(raw).trim()===''){ ToolBox.showToast(__spT('预计时长不能为空，未创建任务','Estimated duration cannot be empty; task not created'),'warn'); return; }
     minutes=Number(String(raw).trim());
   }else{ minutes=NaN; }
-  if(!Number.isInteger(minutes)||minutes<=0){ ToolBox.showToast('分钟数须为正整数（不接受 0、负数或小数），未创建任务', 'error'); return; }
+  if(!Number.isInteger(minutes)||minutes<=0){ ToolBox.showToast(__spT('分钟数须为正整数（不接受 0、负数或小数），未创建任务','Minutes must be a positive whole number (0, negative, and decimal values are rejected); task not created'), 'error'); return; }
   const priRaw = priorityArg!==undefined?String(priorityArg):(typeof prompt==='function'?prompt('优先级？1=高 2=中 3=低', '2'):'2');
   if(priRaw===null) return;
-  if(String(priRaw).trim()===''){ ToolBox.showToast('优先级不能为空，未创建任务','warn'); return; }
+  if(String(priRaw).trim()===''){ ToolBox.showToast(__spT('优先级不能为空，未创建任务','Priority cannot be empty; task not created'),'warn'); return; }
   const priority = (priRaw==='1'||priRaw==='3') ? parseInt(priRaw) : 2;
   const sel = document.getElementById('taskSubject');
   var subjectId = subjectArg!==undefined?Number(subjectArg):(sel?Number(sel.value):data.subjects[0].id);
@@ -694,13 +697,13 @@ function addSubject(){
   const nameRaw = prompt('请输入科目名称：');
   if(nameRaw===null) return;
   const name = nameRaw.trim();
-  if(!name){ ToolBox.showToast('科目名称不能为空','error'); return; }
+  if(!name){ ToolBox.showToast(__spT('科目名称不能为空','Subject name cannot be empty'),'error'); return; }
   const diffRaw = prompt('难度系数(1-5)：', '3');
   if(diffRaw===null) return;
   const diffText = String(diffRaw).trim();
-  if(diffText===''){ ToolBox.showToast('难度系数不能为空（1–5 整数）','error'); return; }
+  if(diffText===''){ ToolBox.showToast(__spT('难度系数不能为空（1–5 整数）','Difficulty cannot be empty (whole number 1–5)'),'error'); return; }
   const diff = Number(diffText);
-  if(!Number.isInteger(diff) || diff<1 || diff>5){ ToolBox.showToast('难度系数须为 1–5 的整数','error'); return; }
+  if(!Number.isInteger(diff) || diff<1 || diff>5){ ToolBox.showToast(__spT('难度系数须为 1–5 的整数','Difficulty must be a whole number from 1 to 5'),'error'); return; }
   data.subjects.push({
     id: Date.now(),
     name: name,
@@ -723,7 +726,7 @@ function editSubject(i, nameArg, progressArg){
   if(raw===null) return;
   var progress = Number(raw);
   if(!Number.isFinite(progress)||progress<0||progress>100){
-    ToolBox.showToast('进度须在 0–100','error');
+    ToolBox.showToast(__spT('进度须在 0–100','Progress must be between 0 and 100'),'error');
     return;
   }
   s.name = name;
