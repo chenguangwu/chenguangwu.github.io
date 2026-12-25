@@ -226,8 +226,42 @@ const CASES = [
 ,
 { slug:"pr/risk-assessment", inputs:{riskName:"NaN",riskProb:"4",riskImpact:"5"}, clicks:["addRisk()"], expect:["NaN","平均风险值： 20.0"], ref:"风险名合法为 NaN 时不得命中整段 HTML 的 NaN 守卫；只校验概率/影响数值，名称原样转义展示。" },
 { slug:"pr/risk-assessment", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pr/risk-assessment.html','utf8');var ok=h.indexOf('else{addRisk();}')<0&&h.indexOf('该历史记录不含风险清单快照')>=0;document.getElementById('__tbProbe').textContent='PRHISTRG '+(ok?'OK':'BAD');"], expect:["PRHISTRG OK"], ref:"旧历史无 __risks 快照时不得调用 addRisk() 产生添加副作用，应提示无法回放。" },
-{ slug:"pr/risk-assessment", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pr/risk-assessment.html','utf8');var ok=h.indexOf('预设只填表单，不自动添加')>=0&&h.indexOf('},function(){ addRisk(); })')<0;document.getElementById('__tbProbe').textContent='PRPRESET '+(ok?'OK':'BAD');"], expect:["PRPRESET OK"], ref:"预设只填表单不自动添加风险，并清空责任人/措施/日期，避免沿用旧值。" }
-
+{ slug:"pr/risk-assessment", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pr/risk-assessment.html','utf8');var ok=h.indexOf('预设只填表单，不自动添加')>=0&&h.indexOf('},function(){ addRisk(); })')<0;document.getElementById('__tbProbe').textContent='PRPRESET '+(ok?'OK':'BAD');"], expect:["PRPRESET OK"], ref:"预设只填表单不自动添加风险，并清空责任人/措施/日期，避免沿用旧值。" },
+  {
+    slug: "pr/assessor-56",
+    inputs: { a1: "4" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ok=got.indexOf('Event campaign weighted score: ')===0&&got.indexOf('/')>0&&got.indexOf('%, ')>0&&(got.indexOf('Excellent)')>0||got.indexOf('Good)')>0||got.indexOf('Pass)')>0||got.indexOf('Fail)')>0)&&!hasCjk(got);document.getElementById('__tbProbe').textContent='PR56EN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"],
+    expect: ["PR56EN OK"],
+    ref: "英文态活动全案评分复制须输出英文标题、英文评级与加权数值，不得复制中文模板；沿用 a1=4 非默认输入。"
+  },
+  {
+    slug: "pr/assessor-57",
+    inputs: { a1: "4" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ok=got.indexOf('CSR project weighted score: ')===0&&got.indexOf('/')>0&&got.indexOf('%, ')>0&&(got.indexOf('Excellent)')>0||got.indexOf('Good)')>0||got.indexOf('Pass)')>0||got.indexOf('Fail)')>0)&&!hasCjk(got);document.getElementById('__tbProbe').textContent='PR57EN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"],
+    expect: ["PR57EN OK"],
+    ref: "英文态 CSR 项目评分复制须输出英文标题/评级与加权数值；沿用 a1=4 非默认输入。"
+  },
+  {
+    slug: "pr/assessor-58",
+    inputs: { k1: "15", k6: "5", k7: "100" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ok=got.indexOf('KOL evaluation: ')===0&&got.indexOf(NL+'Followers: 15 x10k CPM (estimated impressions): 50.00 CNY')>0&&got.indexOf(NL+'Cost per existing follower: 0.33 CNY/follower')>0&&got.indexOf('New follower acquisition cost: new follower count not provided')>0&&!hasCjk(got);document.getElementById('__tbProbe').textContent='PR58EN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"],
+    expect: ["PR58EN OK"],
+    ref: "英文态 KOL 评估复制须输出英文评级/CPM/单粉丝摊销与未填新增粉丝提示；15 万粉、5 万元、100 万曝光下 CPM=50.00、CPE=0.33。"
+  },
+  {
+    slug: "pr/assessor-59",
+    inputs: { p1: "75", p2: "10", p3: "100" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ok=got.indexOf('PR performance evaluation')===0&&got.indexOf(NL+'Coverage: 75 reports, 10 core media reports, 100 x10k impressions; coverage status: Reported coverage present')>0&&!hasCjk(got);document.getElementById('__tbProbe').textContent='PR59EN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"],
+    expect: ["PR59EN OK"],
+    ref: "英文态公关效果评估复制须输出英文覆盖状态与报道/核心媒体/曝光数值；75/10/100 为既有非默认用例。"
+  },
+  {
+    slug: "pr/assessor-manager-2",
+    inputs: { r1: "4" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ok=got.indexOf('Reputation evaluation: ' )===0&&got.indexOf('(Excellent reputation)')>0&&got.indexOf(NL+'Brand awareness: 4/5')>0&&got.indexOf(NL+'Public trust: ')>0&&got.indexOf(NL+'Online reputation: ')>0&&!hasCjk(got);document.getElementById('__tbProbe').textContent='PRM2EN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"],
+    expect: ["PRM2EN OK"],
+    ref: "英文态声誉评估复制须输出英文评级、五个英文维度名与分值；r1=4 非默认输入下总分为 24/25，对应 Excellent reputation。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);
