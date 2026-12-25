@@ -100,3 +100,10 @@
 未修改，保留在 `plan/复核失败/clinical-nursing/`。
 原因：原卡为复核失败记录，未给出可安全机械落地的单一源码修复，口径待核。
 本轮仅跑基线：`node scripts/verify_clinical-nursing_calc.js` 354/354 通过（既有用例，不代表本卡残留项已修）。
+
+---
+
+## 第153–154批复核记录（2026-12-25，主 Agent 单线）
+
+- 同页复核确认释义/范围提示与阻断一致，首屏简介完整；OXYHINT 探针覆盖。
+- `node scripts/verify_clinical-nursing_calc.js` 363/363 全绿，内联 JS 语法检查与 `_build.py` 通过。

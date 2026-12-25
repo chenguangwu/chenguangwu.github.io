@@ -81,3 +81,10 @@
 未修改，保留在 `plan/复核失败/clinical-nursing/`。
 原因：原卡最新失败项（首屏简介缺工具说明等）本轮未修，留待专项。
 本轮仅跑基线：`node scripts/verify_clinical-nursing_calc.js` 354/354 通过（既有用例，不代表本卡残留项已修）。
+
+---
+
+## 第153–154批复核记录（2026-12-25，主 Agent 单线）
+
+- syncModeUI 解释已与 >6 L/min 阻断一致（0–6 可估算、6–15 仅警告），首屏简介已含双向换算与鼻导管/面罩限制；新增 OXYHINT 探针。
+- `node scripts/verify_clinical-nursing_calc.js` 363/363 全绿，内联 JS 语法检查与 `_build.py` 通过。

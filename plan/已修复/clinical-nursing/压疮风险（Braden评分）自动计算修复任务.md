@@ -107,3 +107,10 @@
 未修改，保留在 `plan/复核失败/clinical-nursing/`。
 原因：原卡最新静态复核失败项本轮未修（含英文记录/重算相关），留待专项。
 本轮仅跑基线：`node scripts/verify_clinical-nursing_calc.js` 354/354 通过（既有用例，不代表本卡残留项已修）。
+
+---
+
+## 第153–154批复核记录（2026-12-25，主 Agent 单线）
+
+- Braden 与 Morse 旧记录结果解析正则现同时匹配「风险等级 / Risk level」并忽略大小写，缺结构化等级时能提取英文档名；新增 BRADENEN 探针。
+- `node scripts/verify_clinical-nursing_calc.js` 363/363 全绿，内联 JS 语法检查与 `_build.py` 通过。
