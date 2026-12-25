@@ -151,7 +151,8 @@ const CASES = [
   "clicks": ["for(var i=1;i<=10;i++)document.getElementById('h'+i).value='2';calc();document.getElementById('checkNote').value='备注同步探针 77';document.getElementById('checkNote').dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('checkOwner').value='责任人探针 88';document.getElementById('checkOwner').dispatchEvent(new Event('input',{bubbles:true}));"],
   "expect": ["备注同步探针 77", "责任人探针 88"],
   "ref": "备注/责任人编辑同步：评估后修改备注或责任人，界面结果必须即时更新，不得保留上一次评估的旧文案。"
-}
+},
+{"slug":"project/manager-cost","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};resetAll();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Reset all data?';document.getElementById('__tbProbe').textContent='PMC '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["PMC OK"],"ref":"第220批：英文态项目挣值重置数据确认英文；__pmcT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);

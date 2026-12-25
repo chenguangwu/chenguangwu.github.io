@@ -252,7 +252,8 @@ const CASES = [
     "clicks": ["localStorage.setItem('toolbox_emergency_contacts',JSON.stringify([{name:'禁毒热线',phone:'12348',note:'禁毒举报'},{name:'禁毒热线',number:'12348',desc:'旧结构禁毒'},{name:'物业',phone:'12345',note:'报修'}]));window.confirm=function(){return true;};deleteCustom('__none__');var kept=JSON.parse(localStorage.getItem('toolbox_emergency_contacts')||'[]');var ok=kept.length===1&&kept[0].name==='物业'&&JSON.stringify(kept).indexOf('禁毒')<0;document.getElementById('__tbProbe').textContent='TB251EC '+(ok?'OK':'BAD kept='+JSON.stringify(kept));"],
     "expect": ["TB251EC OK"],
     "ref": "第251批：旧缓存 12348 误标禁毒的两种字段结构（number/desc 与页面实际写入的 phone/note）都必须被过滤，无关自定义联系人（12345 物业）必须保留；删除任一条目触发 getCustom→saveCustom 回写后本地存储不再含错误条目。"
-  }
+  },
+{"slug":"security/smoke-alarm-test","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};window.clearHistory();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Clear all self-test records?'&&__smkT('确认清空所有自检记录？','Clear all self-test records?')==='Clear all self-test records?';document.getElementById('__tbProbe').textContent='SMK '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["SMK OK"],"ref":"第220批：英文态烟雾报警自检清空记录确认英文；__smkT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
