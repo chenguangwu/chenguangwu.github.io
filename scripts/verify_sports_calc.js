@@ -621,7 +621,19 @@ const CASES = [
     "SPR34EN OK"
   ],
   "ref": "英文态排球技术评分复制须输出英文标题/项目名/综合评分说明与免责下标，不得把中文串发给英文用户；25/20、20/14、16/10、10/6 加权综合 70 良好。"
-}
+},
+  {
+    "slug": "sports/sports-stats",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};document.getElementById('aMinutes').value='0';addRecord();var ok=__t[0]==='Enter a valid workout duration (a finite value greater than 0)';document.getElementById('__tbProbe').textContent='SSEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "SSEN OK"
+    ],
+    "ref": "第195批：英文态运动记录无效时长校验 toast 须为英文，且不写入记录；默认中文态不执行该 click。"
+  }
+
 ];
 
 // ---------------------------------------------------------------- main

@@ -332,11 +332,11 @@ function addHistory(text) {
     hist.unshift({ time: new Date().toLocaleString('zh-CN', { hour12: false }), text });
     if (hist.length > 20) hist.pop();
     if(!saveHistory(hist) && typeof ToolBox!=='undefined' && ToolBox.showToast){
-      ToolBox.showToast('⚠ 历史记录未保存（存储被禁用或空间不足），计时与提醒不受影响','warn');
+      ToolBox.showToast(__examT('⚠ 历史记录未保存（存储被禁用或空间不足），计时与提醒不受影响','⚠ History not saved (storage disabled or full); timer and alerts still work'),'warn');
     }
     renderHistory();
   } catch(e) {
-    if(typeof ToolBox!=='undefined' && ToolBox.showToast) ToolBox.showToast('⚠ 历史记录未保存，计时与提醒不受影响','warn');
+    if(typeof ToolBox!=='undefined' && ToolBox.showToast) ToolBox.showToast(__examT('⚠ 历史记录未保存，计时与提醒不受影响','⚠ History not saved; timer and alerts still work'),'warn');
   }
 }
 function renderHistory() {
@@ -356,7 +356,7 @@ function applyExamPreset(kind){
   var p = EXAM_PRESETS[kind];
   if(!p) return;
   if(countDown.running || (countDown.started && countDown.remaining > 0)){
-    ToolBox.showToast('计时进行中，预设不会覆盖当前计时；如需应用请先点「重置」','warn');
+    ToolBox.showToast(__examT('计时进行中，预设不会覆盖当前计时；如需应用请先点「重置」','Timer is running; the preset will not overwrite it. Click Reset first to apply.'),'warn');
     return;
   }
   document.getElementById('set-hours').value = p.h;
@@ -393,6 +393,8 @@ function __examHMS(sec){
   var h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
   return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
 }
+function __examT(zh,en){try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return en;}catch(e){}return __examIsEn()?en:zh;}
+function __examEn2(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();}
 function __examIsEn(){ return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})(); }
 var EXAM_NODES = [
   {p:0,   zh:'开始（0%）',   tip:'审题、浏览全卷，先易后难'},
@@ -467,7 +469,7 @@ function soundEnabled() {
 }
 function testAlertSound(){
   playBeep(true);
-  ToolBox.showToast('已播放试听提示音；正式提醒仍受「提示音」开关控制','info');
+  ToolBox.showToast(__examT('已播放试听提示音；正式提醒仍受「提示音」开关控制','Test tone played; actual alerts still follow the Sound switch'),'info');
 }
 function playBeep(force) {
   if (!force && !soundEnabled()) return;
@@ -506,7 +508,7 @@ function fireAlerts() {
   if (countDown.remaining === 0) {
     if (!countDown.alerted.__end) {
       countDown.alerted.__end = true;
-      ToolBox.showToast('⏰ 考试时间到，已停止计时', 'warning');
+      ToolBox.showToast(__examT('⏰ 考试时间到，已停止计时','⏰ Exam time is up; timer stopped'), 'warning');
       addHistory('时间到');
       playBeep();
     }
@@ -517,7 +519,7 @@ function fireAlerts() {
   const latest = Math.max.apply(null, due);
   const msg = (due.length > 1 ? '⏰ 已跨过 ' + due.length + ' 个提醒节点（最新 ' + Math.round(latest / countDown.total * 100) + '%）'
                               : '⏰ 已用 ' + Math.floor(latest / 60) + ' 分钟，剩余 ' + Math.floor((countDown.total - latest) / 60) + ' 分钟');
-  ToolBox.showToast(msg + '；当前剩余 ' + Math.floor(countDown.remaining / 60) + ' 分钟', 'warning');
+  ToolBox.showToast(__examT(msg + '；当前剩余 ' + Math.floor(countDown.remaining / 60) + ' 分钟', '⏰ Checkpoint reached; ' + Math.floor(countDown.remaining / 60) + ' min remaining'), 'warning');
   addHistory('提醒(合并): ' + msg + '；当前剩余 ' + Math.floor(countDown.remaining / 60) + ' 分钟');
   playBeep();
 }
@@ -545,7 +547,7 @@ function start() {
   if (countDown.running) return;
   if (countDown.remaining === 0 && !reset()) return;
   if (!(countDown.total > 0)) {
-    ToolBox.showToast('⚠ 请先设置大于 0 的倒计时时长','danger');
+    ToolBox.showToast(__examT('⚠ 请先设置大于 0 的倒计时时长','⚠ Set a countdown duration greater than 0 first'),'danger');
     updateDisplay();
     return;
   }
@@ -585,7 +587,7 @@ function reset() {
   if(h===null||m===null||s===null){
     countDown.total=0;countDown.remaining=0;countDown.started=false;countDown.alerted={};
     updateDisplay();
-    ToolBox.showToast('⚠ 时长须为范围内的整数（时 0–23、分/秒 0–59）','danger');
+    ToolBox.showToast(__examT('⚠ 时长须为范围内的整数（时 0–23、分/秒 0–59）','⚠ Duration must be an integer within range (hours 0–23, minutes/seconds 0–59)'),'danger');
     return false;
   }
   countDown.h=h;countDown.m=m;countDown.s=s;
@@ -637,7 +639,7 @@ function resetCountup() {
 ['set-hours', 'set-minutes', 'set-seconds'].forEach(id => {
   document.getElementById(id).addEventListener('change', function(){
     if(countDown.running || (countDown.started && countDown.remaining > 0)){
-      ToolBox.showToast('计时进行中或已暂停，修改不会覆盖当前进度；如需应用请先点「重置」','warn');
+      ToolBox.showToast(__examT('计时进行中或已暂停，修改不会覆盖当前进度；如需应用请先点「重置」','Timer is running or paused; changes will not overwrite progress. Click Reset first to apply.'),'warn');
       return;
     }
     reset();

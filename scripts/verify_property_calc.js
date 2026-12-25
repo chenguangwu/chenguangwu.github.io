@@ -401,6 +401,18 @@ const CASES = [
 { slug:"property/response-1", clicks:["document.getElementById('v2').value='95';document.getElementById('v3').value='120';document.getElementById('mode').value='work';document.getElementById('v4').value='1';document.getElementById('v5').value='23';resetAll();var ok=document.getElementById('v2').value==='30'&&document.getElementById('v3').value==='60'&&document.getElementById('mode').value==='natural'&&document.getElementById('v4').value==='9'&&document.getElementById('v5').value==='18'&&document.getElementById('workRow').style.display==='none';document.getElementById('__tbProbe').textContent='RESETRSP '+(ok?'OK':'BAD');"], expect:["RESETRSP OK"], ref:"重置必须恢复默认阈值 30/60、自然口径、工作时段 9/18 并隐藏工作行；不得遗留旧阈值或工作时段。" },
 { slug:"property/rater-performance", clicks:["document.getElementById('gradeA').value='95';document.getElementById('gradeB').value='99';resetAll();var ok=document.getElementById('gradeA').value==='90'&&document.getElementById('gradeB').value==='80'&&document.getElementById('gradeC').value==='70'&&document.getElementById('gradeD').value==='60'&&!document.getElementById('gradeA').classList.contains('input-error')&&!document.getElementById('gradeB').classList.contains('input-error');document.getElementById('__tbProbe').textContent='RATRESET '+(ok?'OK':'BAD');"], expect:["RATRESET OK"], ref:"重置必须一并恢复 A/B/C/D 阈值 90/80/70/60 并清除错误标记；不得遗留旧阈值或非法顺序状态。" },
 { slug:"property/analysis-40", inputs:{data:"亏损项,-20,-10,high\n反超项,-5,-10,high"}, clicks:["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/property/analysis-40.html','utf8');var ok=h.indexOf('better=dir==='+'high'+'?selfv>bench:selfv<bench')>=0&&h.indexOf('!x.neg')>=0&&h.indexOf('bench<0')>=0;document.getElementById('__tbProbe').textContent='NEGBENCH '+(ok?'OK':'BAD');"], expect:["NEGBENCH OK","亏损项","反超项","负基准","—（无落后项）"], ref:"负标杆 high：自身 -20 低于 -10 为落后、-5 高于 -10 为领先，方向按指标直判不被负分母符号反转；负基准行仅显示绝对差且不计入加权评分与 Top3（!x.neg 守卫）。行绑定由真机探针复核。" },
+  {
+    "slug": "property/cycle-elevator",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};document.getElementById('elBldg').value='A栋';document.getElementById('elId').value='E1';addElevator();var ok=__t[0]==='Elevator added: E1';document.getElementById('__tbProbe').textContent='CEEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "CEEN OK"
+    ],
+    "ref": "第195批：英文态添加电梯成功 toast 须为英文且包含电梯编号；默认中文态不执行该 click。"
+  }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

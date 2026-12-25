@@ -3658,7 +3658,19 @@ const CASES = [
       "RMEN OK"
     ],
     "ref": "第194批：英文态错题本保存失败 toast 须为英文文案，不向英文用户弹中文；默认中文态不执行该 click。"
+  },
+  {
+    "slug": "edu/exam-timer",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};document.getElementById('set-hours').value='0';document.getElementById('set-minutes').value='1';document.getElementById('set-seconds').value='0';start();applyExamPreset('cet');reset();var ok=__t.some(function(m){return m==='Timer is running; the preset will not overwrite it. Click Reset first to apply.';});document.getElementById('__tbProbe').textContent='EXAMEN '+(ok?'OK':'BAD '+JSON.stringify(__t.slice(0,3)));"
+    ],
+    "expect": [
+      "EXAMEN OK"
+    ],
+    "ref": "第195批：英文态计时进行中应用预设，toast 须为英文且不覆盖当前计时；默认态不执行该 click。"
   }
+
 ];
 
 async function main() {

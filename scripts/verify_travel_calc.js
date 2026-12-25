@@ -1180,7 +1180,19 @@ const CASES = [
     "expect": ["TRV10LANG OK"],
     "ref": "中文推荐文案修正为「早上」，不再夹杂英文 morning；英文推荐内容由独立 CITIES_EN 维护。"
   },
-  { slug:"travel/zhangpengfangfengxishu", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/zhangpengfangfengxishu.html','utf8');var st=localStorage.getItem(historyKey());try{localStorage.removeItem(historyKey());}catch(e){}calc();renderHistory();var hb=document.getElementById('historyBox');var htxt=hb?hb.innerHTML:'';var ok=htxt.indexOf('经验粗估，非安全上限')>=0&&h.indexOf('抗风极强')<0&&h.indexOf('抗风良好')<0&&h.indexOf('经验粗估，非安全上限')>=0; if(!ok)htxt='A'+htxt+' B'+h.indexOf('抗风极强')+' C'+h.indexOf('抗风良好')+' D'+h.indexOf('经验粗估，非安全上限');try{localStorage.removeItem(historyKey());}catch(e){}document.getElementById('__tbProbe').textContent='TENTHIST '+(ok?'OK':'BAD '+htxt);"], expect:["TENTHIST OK"], ref:"帐篷防风历史摘要必须带经验粗估非安全上限说明，参考标尺标签改为中性经验等级，不得残留抗风极强/良好等安全保证标签。" }
+  { slug:"travel/zhangpengfangfengxishu", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/zhangpengfangfengxishu.html','utf8');var st=localStorage.getItem(historyKey());try{localStorage.removeItem(historyKey());}catch(e){}calc();renderHistory();var hb=document.getElementById('historyBox');var htxt=hb?hb.innerHTML:'';var ok=htxt.indexOf('经验粗估，非安全上限')>=0&&h.indexOf('抗风极强')<0&&h.indexOf('抗风良好')<0&&h.indexOf('经验粗估，非安全上限')>=0; if(!ok)htxt='A'+htxt+' B'+h.indexOf('抗风极强')+' C'+h.indexOf('抗风良好')+' D'+h.indexOf('经验粗估，非安全上限');try{localStorage.removeItem(historyKey());}catch(e){}document.getElementById('__tbProbe').textContent='TENTHIST '+(ok?'OK':'BAD '+htxt);"], expect:["TENTHIST OK"], ref:"帐篷防风历史摘要必须带经验粗估非安全上限说明，参考标尺标签改为中性经验等级，不得残留抗风极强/良好等安全保证标签。" },
+  {
+    "slug": "travel/luggage-size-checker",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};document.getElementById('l').value='55';document.getElementById('w').value='40';document.getElementById('h').value='20';document.getElementById('wt').value='7';saveProfile();var ok=__t[0]==='Luggage dimensions saved';document.getElementById('__tbProbe').textContent='LUGEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "LUGEN OK"
+    ],
+    "ref": "第195批：英文态保存行李箱尺寸 toast 须为英文；默认中文态不执行该 click。"
+  }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
