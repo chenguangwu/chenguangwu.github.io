@@ -2336,7 +2336,11 @@ const CASES = [
     "HONEYEN OK"
   ],
   "ref": "第201批：英文态摇蜜产量校验、记录成功与未来日期拦截提示须为英文。"
-}
+},
+{"slug":"agriculture/calc-15","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/agriculture/calc-15.html','utf8');var ok=(__calcEn())&&src.indexOf('No valid result yet;')>0;document.getElementById('__tbProbe').textContent='AG15 '+(ok?'OK':'BAD');"],"expect":["AG15 OK"],"ref":"第225批：英文态农业工具无有效结果/导出失败提示英文。"},
+{"slug":"agriculture/calc-36","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/agriculture/calc-36.html','utf8');var ok=(__ag36T('导出失败，请重试','Export failed; try again')==='Export failed; try again')&&src.indexOf('No valid result yet;')>0;document.getElementById('__tbProbe').textContent='AG36 '+(ok?'OK':'BAD');"],"expect":["AG36 OK"],"ref":"第225批：英文态农业工具无有效结果/导出失败提示英文。"},
+{"slug":"agriculture/calc-7","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/agriculture/calc-7.html','utf8');var ok=(__ag7T('当前没有有效计算结果，请先修正输入后再复制','No valid result yet; fix the inputs before copying')==='No valid result yet; fix the inputs before copying')&&src.indexOf('No valid result yet;')>0;document.getElementById('__tbProbe').textContent='AG7 '+(ok?'OK':'BAD');"],"expect":["AG7 OK"],"ref":"第225批：英文态农业工具无有效结果/导出失败提示英文。"},
+{"slug":"agriculture/estimate-area-density","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/agriculture/estimate-area-density.html','utf8');var ok=(__eadT('导出失败，请重试','Export failed; try again')==='Export failed; try again')&&src.indexOf('No valid result yet;')>0;document.getElementById('__tbProbe').textContent='EAD '+(ok?'OK':'BAD');"],"expect":["EAD OK"],"ref":"第225批：英文态农业工具无有效结果/导出失败提示英文。"}
 ];;
 
 // ---------------------------------------------------------------- main
