@@ -11381,6 +11381,18 @@ const CASES = [
     ref: "IT-N100：算力为负数时旧实现 parseFloat||1 放行、sec=avg/speed 得负时间并显示「< 1 秒」却判不安全；现明确提示「算力须为正数」并停止。默认算力 1e12 合法、不出现该提示。",
   },
   {
+    slug: "it/emoji-meaning",
+    clicks: ["var b=document.getElementById('detailBox');var src=globalThis.__tbFs.readFileSync('./tools/it/emoji-meaning.html','utf8');var okStatic=src.indexOf('role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"detailTitle\" aria-hidden=\"true\" tabindex=\"-1\"')>=0;showDetail(0);var okOpen=b.getAttribute('aria-hidden')==='false'&&b.classList.contains('show');closeDetail();var okClose=b.getAttribute('aria-hidden')==='true'&&!b.classList.contains('show');document.getElementById('__tbProbe').textContent='EMJDLG '+((okStatic&&okOpen&&okClose)?'OK':'BAD static='+okStatic+' open='+okOpen+' close='+okClose);"],
+    expect: ["EMJDLG OK"],
+    ref: "复核失败：详情弹层缺对话框语义与焦点管理。现在 detailBox 为 role=dialog/aria-modal/aria-labelledby，打开/关闭切换 aria-hidden 与 show，打开聚焦关闭按钮、关闭归还焦点并支持 Esc/Tab 圈定；探针验证开关属性。",
+  },
+  {
+    slug: "it/emoji-meaning",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/emoji-meaning.html','utf8');var ok=h.indexOf('点击卡片复制')<0&&h.indexOf('click a card to copy')<0&&h.indexOf('<button type=')>=0&&h.indexOf('emoji-card')>=0&&h.indexOf('category-tab')>=0&&h.indexOf('未逐条标注 CLDR 版本')>=0&&h.indexOf('官方名称与关键词来自 Unicode CLDR 注释数据')<0;document.getElementById('__tbProbe').textContent='EMJTXT '+(ok?'OK':'BAD');"],
+    expect: ["EMJTXT OK"],
+    ref: "复核失败：正文/英文简介仍称点击卡片复制、卡片是 div、CLDR 来源断言过强。现操作说明统一为打开详情后复制，分类/卡片改原生 button，名称来源改为内置整理且未逐条标注 CLDR 版本；源码守卫防回退。",
+  },
+  {
     "slug": "it/emoji-meaning",
     "inputs": { "searchInput": "火箭" },
     "clicks": ["renderCategories()"],

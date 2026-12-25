@@ -72,3 +72,11 @@
 原因：原卡残留问题仍属未闭环项，本轮核对当前源码后未能机械确认可安全落地（或需真机/专业规范核验）。
 原卡末尾残留摘要：**结论（二次复核 2026-12-03）**：本卡 it 子项经核现源码，剩余条目属专业阈值/算法递推口径、隐私快照重构、英文运行时残留、异步时序、词法/标准规范、文案与资料来源，不在可安全机械落地的范围；既有空态/失效守卫已确认，未改源码，原「待专业裁断」文本保留备查。
 本轮仅跑基线：`node scripts/verify_it_calc.js it/emoji-meaning` 通过（既有用例全绿，不代表残留项已修）。
+
+## 主Agent复核修正（2026-12-25，第101批）
+
+- **文案对齐**：中文/英文简介与描述（`_en_override`、`_en_desc`、`slug-en`、`it.json`、`it-body.json`、`_common.json`）统一改为“点击卡片打开详情，在详情中复制 Emoji 或编码”；移除“点击卡片复制 / click a card to copy”旧说法。
+- **可访问性**：分类页签与表情卡片改原生 `<button type="button">`，移除仅 onclick 的 div 与重复 keydown 派发；详情弹层补齐 `role="dialog"` / `aria-modal="true"` / `aria-labelledby="detailTitle"` / `aria-hidden`，打开时聚焦关闭按钮、关闭时归还焦点，支持 Esc 关闭与 Tab 焦点圈定。
+- **数据来源表述**：降级 CLDR/标准名称断言为“页面内置整理参考，中文多为常见俗称、英文参考常见短名，未逐条标注 CLDR 版本，权威名称与字符序列以 Unicode 官方发布为准”；同步 `content_deepdive.json` FAQ 与英文第三层映射。
+- **回归守卫**：`scripts/verify_it_calc.js` 新增 EMJDLG（弹层静态 ARIA 属性 + 开关 `aria-hidden`/`show` 切换）与 EMJTXT（文案/button/CLDR 降级源码守卫）；定向 `node scripts/verify_it_calc.js it/emoji-meaning` 9/9，`check_inline_js_syntax.js` 通过，`_build.py` 后 `node scripts/_en_i18n_probe.mjs --check it/emoji-meaning` 0 残留。
+- **未覆盖范围**：未做真机键盘/读屏/移动端交互实测；既有去重（🤨/🦴）、FE0F 码点、复制失败提示等沿用前次修复与既有探针验证。
