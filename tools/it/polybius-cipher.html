@@ -467,6 +467,26 @@ function __polybius_cipherSnap(){
     }
     return out;
 }
+function __polybius_cipherPrivPurge(){
+  try{
+    var k='tbk_hist_'+(location.pathname||'p');
+    var raw=localStorage.getItem(k); if(!raw) return false;
+    var arr=JSON.parse(raw); if(!Array.isArray(arr)) return false;
+    var changed=false;
+    for(var i=0;i<arr.length;i++){
+      var d=arr[i]&&arr[i].d; if(!d||typeof d!=='object') continue;
+      if(Object.prototype.hasOwnProperty.call(d,'output')){ delete d.output; changed=true; }
+      for(var j=0;j<2;j++){
+        var f=j?'Result':'结果';
+        if(typeof d[f]==='string'&&d[f].indexOf('未存原文')<0&&d[f].indexOf('not stored')<0&&d[f].indexOf('已清理')<0&&d[f].indexOf('Removed')<0){
+          d[f]=j?'Removed (sensitive result was not retained)':'已清理（原结果含敏感内容，未保留）'; changed=true;
+        }
+      }
+    }
+    if(changed) localStorage.setItem(k,JSON.stringify(arr));
+    return changed;
+  }catch(e){return false;}
+}
 function __polybius_cipherResText(){
     var r=document.getElementById('output');
     if(!r) return '';
@@ -526,6 +546,7 @@ function __polybius_cipherRender(keys,rk,en){
     }catch(e3){}
 }
 function __polybius_cipherExtras(){
+    try{ __polybius_cipherPrivPurge(); }catch(e){}
     if (typeof TBKit === 'undefined') return;
     if (__polybius_cipher_skip) return;
     var snap=__polybius_cipherSnap();
@@ -576,7 +597,7 @@ var __polybius_cipher_f0=(typeof enc==='function')?enc:null;
 if(__polybius_cipher_f0){
     enc=function(){ var __r=__polybius_cipher_f0.apply(null,arguments); try{ __polybius_cipherExtras(); }catch(e){} return __r; };
 }
-function __polybius_cipherBoot(){ try{ __polybius_cipherPresets(); }catch(e){} }
+function __polybius_cipherBoot(){ try{ __polybius_cipherPrivPurge(); __polybius_cipherPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __polybius_cipherBoot();
 else document.addEventListener('DOMContentLoaded', __polybius_cipherBoot);
 </script>

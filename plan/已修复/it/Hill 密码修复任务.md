@@ -74,3 +74,11 @@ Playfair 清空后旧步骤与说明已由 `plan/it/Playfair密码-清空后仍�
 原因：原卡残留问题仍属未闭环项，本轮核对当前源码后未能机械确认可安全落地（或需真机/专业规范核验）。
 原卡末尾残留摘要：**结论（二次复核 2026-12-03）**：本卡 it 子项经核现源码，剩余条目属专业阈值/算法递推口径、隐私快照重构、英文运行时残留、异步时序、词法/标准规范、文案与资料来源，不在可安全机械落地的范围；既有空态/失效守卫已确认，未改源码，原「待专业裁断」文本保留备查。
 本轮仅跑基线：`node scripts/verify_it_calc.js it/hill-cipher` 通过（既有用例全绿，不代表残留项已修）。
+
+## 主Agent复核修正（2026-12-25，第106批）
+
+- **旧历史敏感字段清理（本轮补齐残留）**：`tools/it/hill-cipher.html`、`polybius-cipher.html`、`playfair-cipher.html` 各新增幂等 `__*_cipherPrivPurge()`：读取 `tbk_hist_<pathname>`，删除记录中的 `output` 字段，并把旧 `结果`/`Result` 明文摘要替换为「已清理（原结果含敏感内容，未保留）」/「Removed (sensitive result was not retained)」；密钥/输入长度摘要保持不变。三者均在 boot 与每次 extras 写入前执行，替换 Playfair 原先只在 extras 运行、只清理 `结果` 且依赖一次性的 `__tbPrivPurged` 逻辑。
+- **源码复核确认已修复项**：Hill/Polybius/Playfair `__*_cipherSnap()` 均跳过 `output`，私有字段仅写长度；Hill/Polybius extras 不写 `结果`；Polybius `renderGrid()` 保留警告节点且空输入编码清空旧输出；ROT 预设与历史恢复调用 `toggleShift()` 同步移位控件；Hill `clearAll()` 调用 `setHillNote('')`。
+- **新增回归探针**：`scripts/verify_it_calc.js` 末尾新增 `HILLPURGE`/`POLYPURGE`/`PFPURGE` 三条用例，注入含 `output`/`结果`/`Result` 明文的历史后调用 purge，断言敏感串清零、摘要保留且二次调用幂等返回 false。
+- **验证**：`hill-cipher` 11/11、`polybius-cipher` 11/11、`playfair-cipher` 15/15、`rot-cipher` 8/8；`check_inline_js_syntax.js` 通过；`python _build.py` 成功且关键函数存活；四页英文探针均为 0 残留。
+- **未覆盖范围**：旧历史清理仅在 harness 桩中验证函数行为，未在真实浏览器逐页打开旧 localStorage 数据；大整数 Hill 问题沿用既有已修复批次，不重复声称。

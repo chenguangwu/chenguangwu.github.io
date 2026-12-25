@@ -845,6 +845,26 @@ function __playfair_cipherSnap(){
     }
     return out;
 }
+function __playfair_cipherPrivPurge(){
+  try{
+    var k='tbk_hist_'+(location.pathname||'p');
+    var raw=localStorage.getItem(k); if(!raw) return false;
+    var arr=JSON.parse(raw); if(!Array.isArray(arr)) return false;
+    var changed=false;
+    for(var i=0;i<arr.length;i++){
+      var d=arr[i]&&arr[i].d; if(!d||typeof d!=='object') continue;
+      if(Object.prototype.hasOwnProperty.call(d,'output')){ delete d.output; changed=true; }
+      for(var j=0;j<2;j++){
+        var f=j?'Result':'结果';
+        if(typeof d[f]==='string'&&d[f].indexOf('未存原文')<0&&d[f].indexOf('not stored')<0&&d[f].indexOf('已清理')<0&&d[f].indexOf('Removed')<0){
+          d[f]=j?'Removed (sensitive result was not retained)':'已清理（原结果含敏感内容，未保留）'; changed=true;
+        }
+      }
+    }
+    if(changed) localStorage.setItem(k,JSON.stringify(arr));
+    return changed;
+  }catch(e){return false;}
+}
 function __playfair_cipherResText(){
     var r=document.getElementById('output');
     if(!r) return '';
@@ -912,21 +932,7 @@ function __playfair_cipherRender(keys,rk,en){
     }catch(e3){}
 }
 function __playfair_cipherExtras(){
-    if(!window.__tbPrivPurged){
-        window.__tbPrivPurged=true;
-        try{
-            var __k='tbk_hist_'+location.pathname, __a=JSON.parse(localStorage.getItem(__k)||'[]');
-            if(Array.isArray(__a)){
-                for(var __i=0;__i<__a.length;__i++){
-                    var __d=__a[__i]&&__a[__i].d;
-                    if(!__d) continue;
-                    if(typeof __d['结果']==='string'&&__d['结果'].indexOf('未存原文')<0) __d['结果']='已清理（原结果含敏感内容，未保留）';
-                    if(typeof __d['Result']==='string'&&__d['Result'].indexOf('not stored')<0) __d['Result']='Removed (sensitive result was not retained)';
-                }
-                localStorage.setItem(__k,JSON.stringify(__a));
-            }
-        }catch(e){}
-    }
+    try{ __playfair_cipherPrivPurge(); }catch(e){}
     if (typeof TBKit === 'undefined') return;
     if (__playfair_cipher_skip) return;
     var snap=__playfair_cipherSnap();
@@ -982,7 +988,7 @@ var __playfair_cipher_m0=(typeof process==='function')?process:null;
 if(__playfair_cipher_m0){
     process=function(){ var __r=__playfair_cipher_m0.apply(null,arguments); var __x=function(){ try{ __playfair_cipherExtras(); }catch(e){} }; if(__r&&typeof __r.then==='function'){ __r.then(__x,__x); } else { __x(); } return __r; };
 }
-function __playfair_cipherBoot(){ try{ __playfair_cipherPresets(); }catch(e){} }
+function __playfair_cipherBoot(){ try{ __playfair_cipherPrivPurge(); __playfair_cipherPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __playfair_cipherBoot();
 else document.addEventListener('DOMContentLoaded', __playfair_cipherBoot);
 </script>
