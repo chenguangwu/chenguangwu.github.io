@@ -769,13 +769,14 @@ function exportBatchCSV(){
 }
 
 function copyBatchResult(){
+  var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   var dir = document.getElementById('batchDir').value;
   var rate = __vatParse(document.getElementById('batchRate').value);
   var scan = __vatBatchScan();
   if(!__vatRateOK(rate)){ ToolBox.showToast(__vatRateMsg(), 'warning'); return; }
   if(!scan.lines.length){ ToolBox.showToast(i18nText('toast.msg487'), 'warning'); return; }
-  var text = '增值税批量计算（税率' + rate + '%）\n';
-  text += '原行号\t输入金额\t不含税价\t增值税额（按输入税率）\t含税价\n';
+  var text = en ? ('VAT batch calculation (rate ' + rate + '%)\n') : ('增值税批量计算（税率' + rate + '%）\n');
+  text += en ? 'Line\tInput amount\tExcluding tax\tVAT amount (input rate)\tIncluding tax\n' : '原行号\t输入金额\t不含税价\t增值税额（按输入税率）\t含税价\n';
   var sumEx = 0, sumTax = 0, sumIncl = 0;
   scan.lines.forEach(function(item){
     var amt = item.amt, incl, ex, tax;
@@ -785,10 +786,13 @@ function copyBatchResult(){
     sumEx += exR; sumTax += taxR; sumIncl += inclR;
     text += item.lineNo + '\t' + amt + '\t' + exR.toFixed(2) + '\t' + taxR.toFixed(2) + '\t' + inclR.toFixed(2) + '\n';
   });
-  text += '合计（逐行舍入后相加）\t\t' + sumEx.toFixed(2) + '\t' + sumTax.toFixed(2) + '\t' + sumIncl.toFixed(2) + '\n';
+  text += en ? ('Total (sum of per-line rounded values)\t\t' + sumEx.toFixed(2) + '\t' + sumTax.toFixed(2) + '\t' + sumIncl.toFixed(2) + '\n') : ('合计（逐行舍入后相加）\t\t' + sumEx.toFixed(2) + '\t' + sumTax.toFixed(2) + '\t' + sumIncl.toFixed(2) + '\n');
   if(scan.errors.length){
-    text += '已忽略 ' + scan.errors.length + ' 行，合计不含这些行：\n';
-    scan.errors.forEach(function(e){ text += '原行号 ' + e.lineNo + '\t' + e.input + '\t' + e.reason + '\n'; });
+    text += en ? ('Ignored ' + scan.errors.length + ' line(s); totals exclude them:\n') : ('已忽略 ' + scan.errors.length + ' 行，合计不含这些行：\n');
+    scan.errors.forEach(function(e){
+      var reason = en ? (e.reason === '非数字' ? 'not a number' : (e.reason === '负数' ? 'negative' : e.reason)) : e.reason;
+      text += (en ? 'Line ' : '原行号 ') + e.lineNo + '\t' + e.input + '\t' + reason + '\n';
+    });
   }
   ToolBox.copyText(text, i18nText());
 }

@@ -231,7 +231,14 @@ const CASES = [
   "clicks": ["MODULES.forEach(function(m,mi){m.items.forEach(function(it,ii){document.getElementById('m'+mi+'_'+ii).value='';});});document.getElementById('m0_0').value='2';calc();var res=String(document.getElementById('res').innerHTML);var ok1=res.indexOf('已核查 1/4 项')>=0&&res.indexOf('>100%<')>=0&&res.indexOf('2/2')>=0&&res.indexOf('0/8')<0;globalThis.TBKit=globalThis.TBKit||{};TBKit.util=TBKit.util||{};TBKit.util.exportTable=function(){};var trs=[];var oq=document.querySelector;document.querySelector=function(sel){if(sel==='#secHidden tbody')return {innerHTML:'',appendChild:function(x){trs.push(x);}};return oq.call(document,sel);};__secExport();var t=trs.map(function(tr){return (tr&&tr.children?Array.prototype.map.call(tr.children,function(td){return td.textContent||'';}).join('|'):String(tr&&tr.textContent||''));}).join('||');var ok2=t.indexOf('模块小计（已核查 1/4 项）')>=0&&t.indexOf('2/2')>=0&&t.indexOf('25%')<0;document.getElementById('__tbProbe').textContent='ADMINMOD '+((ok1?'UI_OK ':'UI_BAD ')+(ok2?'CSV_OK':'CSV_BAD'));"],
   "expect": ["ADMINMOD UI_OK CSV_OK"],
   "ref": "待核查项按已核查口径剔除：模块仅首项已落实（2 分）其余 3 项待核查时，模块达成率 100%、得分 2/2 并标注已核查 1/4 项，不再显示 25% 或 2/8；导出模块小计同样为 2/2 并标注已核查 1/4 项。"
-}
+},
+  {
+    slug: "admin/free-slot-finder",
+    inputs: {},
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';participants=[{name:'A',busy:'09:30-10:30,14:00-15:00'},{name:'B',busy:'10:00-11:00'},{name:'C',busy:'13:00-14:00'}];document.getElementById('workStart').value='09:00';document.getElementById('workEnd').value='18:00';document.getElementById('duration').value='30';document.getElementById('buffer').value='10';document.getElementById('meetingDate').value='2026-11-28';findSlots();var got='',msg='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);msg=String(m||'');};copySlots();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ok=got.indexOf('Common free slots (2026-11-28, UTC+8, meeting 30 min, buffer 10 min):')===0&&got.indexOf(NL+'1. 11:10-12:50 (100 min)'+NL)>=0&&got.indexOf(NL+'2. 15:10-18:00 (170 min)'+NL)>=0&&msg==='Common free slots copied'&&!hasCjk(got+msg);document.getElementById('__tbProbe').textContent='SLOTEN '+(ok?'OK':'BAD '+JSON.stringify({got:got,msg:msg}));"],
+    expect: ["SLOTEN OK"],
+    ref: "英文态复制共同空闲候选：标题/行格式/复制提示必须为英文，且含两条候选 11:10-12:50 与 15:10-18:00；旧实现只输出中文模板。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

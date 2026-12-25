@@ -686,8 +686,14 @@ const CASES = [
 ,{ slug:"geology/dizhishujutongji", inputs:{data:"12.5,13.2,11.8"}, clicks:["calc();document.getElementById('data').value='12.5,abc,13.2';calc();document.getElementById('__tbProbe').textContent='DZSTALE '+(lastResult===''?'OK':'BAD');"], expect:["DZSTALE OK"], ref:"数据含非法字符时必须报错并清空 lastResult，避免复制按钮继续复制上一组统计结果。" }
 
 ,{ slug:"geology/diqiuwulishujujisuan", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/geology/diqiuwulishujujisuan.html','utf8');var ok=h.indexOf('双程传播距离 d (m)')>=0&&h.indexOf('反射深度 H = v × t / 2 = d / 2')>=0&&h.indexOf('结果不能独立反演深度')>=0&&h.indexOf('仅在垂直入射与水平界面假设下成立')>=0&&h.indexOf('假设垂直入射、水平反射界面；d 为双程传播距离')>=0;document.getElementById('__tbProbe').textContent='GEOPSH '+((ok)?'OK':'BAD');"], expect:["GEOPSH OK"], ref:"物探数据计算：明确 d 为双程传播距离、t 为双程走时，v=d/t、H=d/2 仅在垂直入射/水平界面假设下成立，并说明结果不能独立反演深度。"}
-,{ slug:"geology/diqiuwuliyingyong", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/geology/diqiuwuliyingyong.html','utf8');var ok=h.indexOf('不代表保证可达深度')>=0&&h.indexOf('不构成精度保证')>=0&&h.indexOf('适用于简单孤立磁源')>=0&&h.indexOf('要求反射界面清晰且速度模型合理')>=0;document.getElementById('__tbProbe').textContent='GEOAPP '+((ok)?'OK':'BAD');"], expect:["GEOAPP OK"], ref:"物探应用：注意事项明确电法 AB/2/各垂直分辨率均为经验或理想估计，受装置/目标/地电条件影响，Peters 半宽法与 Widess λ/4 各自的适用前提，不构成精度保证。"}
-
+,{ slug:"geology/diqiuwuliyingyong", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/geology/diqiuwuliyingyong.html','utf8');var ok=h.indexOf('不代表保证可达深度')>=0&&h.indexOf('不构成精度保证')>=0&&h.indexOf('适用于简单孤立磁源')>=0&&h.indexOf('要求反射界面清晰且速度模型合理')>=0;document.getElementById('__tbProbe').textContent='GEOAPP '+((ok)?'OK':'BAD');"], expect:["GEOAPP OK"], ref:"物探应用：注意事项明确电法 AB/2/各垂直分辨率均为经验或理想估计，受装置/目标/地电条件影响，Peters 半宽法与 Widess λ/4 各自的适用前提，不构成精度保证。"},
+  {
+    slug: "geology/dizhibianlujilubiao",
+    inputs: {},
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';layers=[{hole:'ZK205',run:'5',dFrom:20,dTo:25.5,thick:5.5,litho:'Limestone',color:'Gray',struct:'Fine-grained',desc:'Intact'}];var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyRes();ToolBox.copyText=oc;var NL=String.fromCharCode(10),TAB=String.fromCharCode(9);var ex=['Geological log table (grouped by hole)','','Hole No.: ZK205','Hole No.'+TAB+'Run'+TAB+'From (m)'+TAB+'To (m)'+TAB+'Thickness (m)'+TAB+'Lithology'+TAB+'Color'+TAB+'Structure'+TAB+'Description','ZK205'+TAB+'5'+TAB+'20.00'+TAB+'25.50'+TAB+'5.50'+TAB+'Limestone'+TAB+'Gray'+TAB+'Fine-grained'+TAB+'Intact',''].join(NL);document.getElementById('__tbProbe').textContent='GEOCOPYEN '+(got===ex?'OK':'BAD '+JSON.stringify({got:got}));"],
+    expect: ["GEOCOPYEN OK"],
+    ref: "英文态地质编录表复制：标题、孔号标签与九列表头必须为英文；全英文岩性记录下不得残留中文模板。"
+  }
 ]
 
 

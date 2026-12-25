@@ -24520,6 +24520,13 @@ const CASES = [
     clicks: ["(function(){var orig=Intl.Segmenter;var out='';try{Intl.Segmenter=undefined;document.getElementById('input').value='a'+String.fromCharCode(0x301)+'b';document.getElementById('mode').value='rev';obfuscate();out=document.getElementById('output').value;}catch(e){}finally{Intl.Segmenter=orig;}var kc=__segFallback('1'+String.fromCharCode(0xFE0F)+String.fromCharCode(0x20E3)+'x');var fam=__segFallback(String.fromCharCode(0x1F468,0x200D,0x1F469,0x200D,0x1F467));var ok=out===('b'+'a'+String.fromCharCode(0x301))&&kc.length===2&&kc[0].length===3&&fam.length===1;document.getElementById('__tbProbe').textContent='OBREV2 '+(ok?'OK':'BAD '+JSON.stringify({out:out,kc:kc.length,fam:fam.length}));})()"],
     expect: ["OBREV2 OK"],
     ref: "复核失败：Intl.Segmenter 不可用/异常时必须用字符簇回退正确反转，a+组合重音+b 反转为 b+a+重音；回退同时把键帽 1️⃣ 与 ZWJ 家庭表情视为单独字符簇。旧实现回退按码点拆散组合符/键帽 ⇒ BAD。"
+  },
+  {
+    slug: "it/calc-4",
+    inputs: { baseSize: "16", rootSize: "18", pxInput: "18" },
+    clicks: ["document.documentElement.lang='en-US';var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyCssResult();ToolBox.copyText=oc;var ex='18px = 1.125em = 1rem = 13.5pt = 112.5% (base 16px, root 18px)';document.getElementById('__tbProbe').textContent='CSSEN '+(got===ex?'OK':'BAD '+JSON.stringify({got:got,ex:ex}));"],
+    expect: ["CSSEN OK"],
+    ref: "英文态字号换算复制：结果末尾基准/根字号说明必须为英文括号 (base 16px, root 18px)，不得残留中文全角括号；18px 按独立 html 根字号 18 得 1rem。"
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
