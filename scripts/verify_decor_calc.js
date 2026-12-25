@@ -343,6 +343,7 @@ const CASES = [
 "expect":["PAINTCOPY OK"],
 "ref":"英文态复制调色配方须输出英文色名/配方标题/颜料英文名/克数与占比，不复制中文模板；数值沿用既有乳胶漆 8kg、奶油白配方铁黄 48.0g（60%）用例。"
 },
+{"slug":"decor/scheduler","clicks":["var C=[],T=[];var oc=window.confirm,n=0;window.confirm=function(m){C.push(String(m));return n++===0;};var oT=ToolBox.showToast;ToolBox.showToast=function(m){T.push(String(m));};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};state.phases=[{id:'p1',name:'A',dur:1,pred:'',status:'',notes:''}];loadTemplate();delPhase(state.phases[0].id);}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;ToolBox.showToast=oT;}var ok=C[0]==='Loading the template will overwrite the current phases. Continue?'&&C[1]==='Delete this phase?'&&T.indexOf('Home renovation template loaded.')>=0;document.getElementById('__tbProbe').textContent='SCH '+(ok?'OK':'BAD '+JSON.stringify(C)+' T='+JSON.stringify(T));"],"expect":["SCH OK"],"ref":"第210批：英文态装修排程载入模板覆盖确认/成功提示与删除工序确认英文；__schT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);

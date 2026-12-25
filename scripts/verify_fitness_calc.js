@@ -908,7 +908,8 @@ const CASES = [
       "FITEN OK"
     ],
     "ref": "第195批：英文态记录饮水 toast 须为英文且带 +250 ml；默认中文态不执行该 click。"
-  }
+  },
+{"slug":"fitness/cycle-5","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};data.plans=[{id:'p1',name:'A',trainer:'',perWeek:1,color:'#000'}];data.slots=[{id:'s1',planId:'p1',day:0,time:'19:00'}];data.done=[{slotId:'s1',date:'2026-01-01'}];delPlan('p1');delSlot('s1');clearDone();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Delete this course and all its scheduled sessions?'&&C[1]==='Delete this time slot?'&&C[2]==='Clear all check-in records?';document.getElementById('__tbProbe').textContent='FC5 '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["FC5 OK"],"ref":"第210批：英文态健身课表删除课程/时段与清空打卡确认英文；__fc5T。"}
 ];
 
 async function main() {
