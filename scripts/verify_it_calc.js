@@ -26889,6 +26889,20 @@ Array.prototype.push.apply(CASES, [
     "ref": "历史隐私：原始 XML 输入可能含敏感配置，不得写入 localStorage 历史；__xml_to_yamlSnap 跳过 source，旧实现会保存完整 XML ⇒ 含 abc123。完整结果走显式导出完整 YAML。"
   }
 
+  ,{
+    "slug": "it/text-truncate",
+    "inputs": {"input": "secret-token-abc123", "limit": "5", "mode": "chars"},
+    "clicks": ["var s=__text_truncateSnap();var ok=!Object.prototype.hasOwnProperty.call(s,'input')&&!JSON.stringify(s).includes('secret-token');document.getElementById('__tbProbe').textContent='TRUNCPRIV '+(ok?'OK':'BAD '+JSON.stringify(s));"],
+    "expect": ["TRUNCPRIV OK"],
+    "ref": "历史隐私：原始输入和截断正文不得进入 localStorage 历史；__text_truncateSnap 跳过 input，旧实现保存完整输入 ⇒ 含 secret-token。"
+  }
+  ,{
+    "slug": "it/triangle-calculator",
+    "inputs": {"a": "1e100", "b": "1e100", "c": "1e50"},
+    "clicks": ["calcTool();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('不能构成')<0&&t.indexOf('5.000e149')>=0&&t.indexOf('锐角三角形')>=0;document.getElementById('__tbProbe').textContent='TRIEXTREME '+(ok?'OK':'BAD '+t.slice(0,260));"],
+    "expect": ["TRIEXTREME OK"],
+    "ref": "极端有效边长：1e100,1e100,1e50 归一化后短边相加会被舍入成 1 而误判退化；改为最短边与最长边减次长边之差比较后合法，Kahan 海伦与对数面积应得 5.000e149，类型按边长平方关系判锐角（旧实现类型仅按角度近似并依赖会误判的校验）。"
+  }
 ]);
 
 module.exports = { runCase, CASES, inlineScripts, makeEl, collectStrings, extractCases };

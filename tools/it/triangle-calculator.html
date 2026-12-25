@@ -95,7 +95,7 @@
       "name": "三条边需要满足什么条件，面积和角度怎么算？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "三条边都必须是有限的正数，空值、小数以外的字符、零和负数都会被拦截；随后检查任意两边之和是否大于第三边，等号也不构成真正的三边图形。为避免超大边长的平方溢出，程序先把三边同时除以最长边，在归一化后的数值上应用海伦公式求面积，再按比例还原周长、半周长与面积；角度则由余弦定理反推，每条边对应的角位于该边对面，结果统一保留两位小数。类型按最大角是否为直角或是否小于九十度区分直角、锐角或钝角类型。"
+        "text": "三条边都必须是有限的正数，空值、小数以外的字符、零和负数都会被拦截；随后用排序后的最短边与最长边减次长边之差比较严格判定三角形不等式，避免极端悬殊边长相加时被舍入误判，等号也不构成真正的三边图形。为避免超大边长平方溢出及极端悬殊边长下相消，程序先把三边同时除以最长边，在归一化后的数值上使用 Kahan 排序形式的海伦公式与半角 atan2 公式求面积和角度，再按对数尺度还原周长、半周长与面积；每条边对应的角位于该边对面，结果统一保留两位小数。类型按最长边平方与另两边平方和的关系（相对 1e-12 容差）近似判定直角、锐角或钝角。"
       }
     },
     {
@@ -103,7 +103,7 @@
       "name": "结果精度和极端数值显示有什么注意点，工具能处理哪些输入？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "普通范围内周长、半周长和面积保留三位小数，小于 0.001 的非零结果改用四位有效位，特别大或超出普通浮点范围的数值改写成带指数的科学计数法，避免显示成空白或零。输入框接受普通小数与指数写法，只要换算后是有限正数即可，因此极大边长也能给出类型和角度，但页面底部会提醒结果由于范围限制采用科学计数法。工具只根据三条已知边做计算，不直接接受两边夹角的输入方式，也不会修改原始输入；全部计算在浏览器本地完成，清空或改值后需要重新点击计算确认最新结果。"
+        "text": "普通范围内周长、半周长和面积保留三位小数，小于 0.001 的非零结果改用四位有效位，特别大或超出普通浮点范围的数值改写成带指数的科学计数法，避免显示成空白或零；极小面积按对数尺度计算，不会因为中间乘积下溢就误显示为 0。输入框接受普通小数与指数写法，只要换算后是有限正数即可，因此极大边长也能给出类型和角度；极端悬殊或接近退化时页面会提示双精度角度与类型只有有限精度（极小角可能显示为 0.00°），高精度场景需用任意精度工具复核。工具只根据三条已知边做计算，不直接接受两边夹角的输入方式，也不会修改原始输入；全部计算在浏览器本地完成，清空或改值后需要重新点击计算确认最新结果。"
       }
     }
   ]
@@ -138,9 +138,9 @@
     <h2 data-zh="📐 三角形计算器">📐 Triangle Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="只要知道三条边长，就能用海伦公式求出面积，再用余弦定理求出每个内角。本工具还会判断是否为合法三角形，以及直角/锐角/钝角类型。">Triangle Calculator - Compute perimeter, area (Heron) and angles from three sides, with type detection. Free, browser-only.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">三角形求解（SSS 已知三边）<br>构成条件：任意两边之和 &gt; 第三边（a+b&gt;c、a+c&gt;b、b+c&gt;a）<br>海伦公式：半周长 s = (a+b+c)/2，面积 = √[s(s−a)(s−b)(s−c)]<br>余弦定理求内角：cos A = (b²+c²−a²) ÷ (2bc)，A = arccos(…)×180/π<br>类型判定：任一内角 ≈ 90°（1e-6° 浮点容差）为直角三角形｜全 &lt;90° 锐角｜否则钝角<br>三内角之和恒为 180°</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">三角形求解（SSS 已知三边）<br>构成条件：任意两边之和 &gt; 第三边（a+b&gt;c、a+c&gt;b、b+c&gt;a）<br>海伦公式：半周长 s = (a+b+c)/2，面积 = √[s(s−a)(s−b)(s−c)]<br>余弦定理求内角：cos A = (b²+c²−a²) ÷ (2bc)，A = arccos(…)×180/π<br>类型判定：最长边平方与另两边平方和比较（相对 1e-12 浮点容差）判直角｜最大角 &lt;90° 锐角｜否则钝角<br>三内角之和恒为 180°</div>
   <div class="formula-desc">按三角形已知条件求解边长、角度、面积与周长。</div>
-  <div class="formula-desc" data-zh="大数处理：先按最长边归一化，再算海伦公式与余弦定理，避免 1e160 级边长的平方/乘积溢出；周长或面积超出 Number 范围时用科学计数法显示，角度与类型仍按归一化边长判定。">Large-number handling: normalize by the longest side before Heron and cosine calculations, avoiding overflow from squaring 1e160-scale sides. If perimeter or area exceeds the Number range, it is shown in scientific notation while angles and type still use normalized sides.</div>
+  <div class="formula-desc" data-zh="数值处理：先按最长边归一化，用 Kahan 排序形式的海伦公式与半角 atan2 稳定求面积和角度，避免极端悬殊边长下平方相消或乘积下溢；周长或面积超出 Number 范围时按对数尺度用科学计数法显示。类型按最长边与另两边平方关系近似判定；极端悬殊或接近退化时，极小角可能显示为 0.00°，高精度场景请用任意精度工具复核。">Numeric handling: normalize by the longest side, then use Kahan-sorted Heron and half-angle atan2 formulas for stable area and angles without catastrophic cancellation or product underflow from extremely unequal sides. Out-of-range perimeter or area is shown in scientific notation from its logarithm. Type is approximated from the squared longest side versus the other two sides; for extremely unequal or near-degenerate sides tiny angles may display as 0.00°, so use an arbitrary-precision tool when high precision is needed.</div>
   <ul class="formula-list">
     <li><b>内角和</b>：三角形三个内角之和恒为 180°。</li>
     <li><b>勾股定理</b>：直角三角形满足 <code>a² + b² = c²</code>，c 为斜边。</li>
@@ -288,23 +288,41 @@ function calcTool(){
   var x=a/m,y=b/m,z=c/m;
   var sv=[x,y,z].sort(function(u,v){return v-u;});
   var sx=sv[0],sy=sv[1],sz=sv[2];
-  if(x+y<=z||x+z<=y||y+z<=x){
+  // 用 sz > sx-sy 代替两边相加再比较，避免 1e100,1e100,1e50 这类合法极悬殊边长被舍入误判。
+  if(!(sz > sx - sy)){
     html+='<p style="color:#B91C1C;">'+__triT('这三条边不能构成三角形（两边之和需大于第三边）。','These sides cannot form a triangle (the sum of any two must exceed the third).')+'</p>';
     var __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));return;
   }
-  var sum=x+y+z, s=sum/2;
-  var areaScaled=0.25*Math.sqrt(Math.max(0,(sx+(sy+sz))*(sz-(sx-sy))*(sz+(sx-sy))*(sx+(sy-sz))));
-  var areaLog=isFinite(areaScaled)&&areaScaled>0 ? (2*Math.log10(m)+Math.log10(areaScaled)) : -Infinity;
+  var sum=x+y+z;
+  // Kahan 排序形式：a>=b>=c，16K²=(a+(b+c))(c-(a-b))(c+(a-b))(a+(b-c))，避免海伦四项相消。
+  var f1=sx+(sy+sz);
+  var f2=sz-(sx-sy);
+  var f3=sz+(sx-sy);
+  var f4=sx+(sy-sz);
+  var areaLogScaled=(f1>0&&f2>0&&f3>0&&f4>0)?(0.5*(Math.log10(f1)+Math.log10(f2)+Math.log10(f3)+Math.log10(f4))-Math.log10(4)):-Infinity;
+  var areaScaled=isFinite(areaLogScaled)?Math.pow(10,areaLogScaled):0;
+  var areaLog=isFinite(areaLogScaled)?(2*Math.log10(m)+areaLogScaled):-Infinity;
   var perimeterLog=Math.log10(m)+Math.log10(sum);
   var area=areaScaled*m*m;
   var p=m*sum;
-  function ang(px,py,pz){var r=(py*py+pz*pz-px*px)/(2*py*pz);r=Math.max(-1,Math.min(1,r));return Math.acos(r)*180/Math.PI;}
-  var A=ang(x,y,z),B=ang(y,x,z),C=ang(z,x,y);
+  // 半角 atan2 形式：tan(A/2)=sqrt((s-b)(s-c)/(s(s-a)))。按排序后的边长先算 s-min/mid/max，
+  // 用 sz-(sx-sy) 这类差值形式保留极端悬殊短边，避免小数被大数吞掉。
+  var dSx=(sz-(sx-sy))/2;
+  var dSy=((sx-sy)+sz)/2;
+  var dSz=(sx+(sy-sz))/2;
+  var sHalf=dSx+dSy+dSz;
+  function dFor(v){return v===sx?dSx:(v===sy?dSy:dSz);}
+  var dX=dFor(x), dY=dFor(y), dZ=dFor(z);
+  function ang(dOpp,dA,dB){var sn=Math.sqrt(Math.max(0,dA*dB));var cs=Math.sqrt(Math.max(0,sHalf*dOpp));return 2*Math.atan2(sn,cs)*180/Math.PI;}
+  var A=ang(dX,dY,dZ),B=ang(dY,dX,dZ),C=ang(dZ,dX,dY);
   if(![A,B,C].every(isFinite)){
     html+='<p style="color:#B91C1C;">'+__triT('结果超出可表示的数值范围，无法给出可靠角度。','The result exceeds the representable range; reliable angles cannot be computed.')+'</p>';
     var __g4=html;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));return;
   }
-  var type=(Math.abs(A-90)<1e-6||Math.abs(B-90)<1e-6||Math.abs(C-90)<1e-6)?'直角三角形':((A<90&&B<90&&C<90)?'锐角三角形':'钝角三角形');
+  // 最大边平方与另两边平方和比较，只用最大值和差值避免平方相消；相对 1e-12 容差视为直角。
+  var rootL=Math.sqrt(Math.max(0,(sx-sy)*(sx+sy)));
+  var tolType=Math.max(rootL,sz)*1e-12;
+  var type=(rootL>sz+tolType)?'钝角三角形':((sz>rootL+tolType)?'锐角三角形':'直角三角形');
   if(__triEn()) type=type.replace('直角三角形','Right triangle').replace('锐角三角形','Acute triangle').replace('钝角三角形','Obtuse triangle');
   html+='<div class="data-grid">';
   html+='<div class="data-card"><div class="num">'+__triSci(p,perimeterLog)+'</div><div class="label">'+__triT('周长','Perimeter')+'</div></div>';
@@ -313,7 +331,8 @@ function calcTool(){
   html+='<div class="data-card"><div class="num">'+type+'</div><div class="label">'+__triT('类型','Type')+'</div></div>';
   html+='</div>';
   html+='<p style="margin-top:12px;"><b>'+__triT('三个内角：','Angles:')+'</b>∠A='+A.toFixed(2)+'°　∠B='+B.toFixed(2)+'°　∠C='+C.toFixed(2)+'°（'+__triT('合计','sum')+' '+(A+B+C).toFixed(2)+'°）</p>';
-  if(!isFinite(area)||!isFinite(p)) html+='<p style="font-size:12px;color:var(--text-muted);">'+__triT('周长或面积超出 Number 可表示范围，按归一化结果用科学计数法显示；角度与类型仍由归一化边长计算。','Perimeter or area exceeds the Number range and is shown in scientific notation from the normalized result; angles and type still use normalized sides.')+'</p>';
+  if(!isFinite(area)||!isFinite(p)||(area===0&&isFinite(areaLog))) html+='<p style="font-size:12px;color:var(--text-muted);">'+__triT('周长或面积超出 Number 普通可表示范围（或极小而浮点下溢），按归一化结果的对数尺度用科学计数法显示；角度与类型仍由归一化边长计算。','Perimeter or area is outside the ordinary Number range (or underflows for an extremely small value) and is shown in scientific notation from the logarithm of the normalized result; angles and type still use normalized sides.')+'</p>';
+  if(sz<=sx*1e-9||(sz-(sx-sy))<=sx*1e-12) html+='<p style="font-size:12px;color:var(--text-muted);">'+__triT('极端悬殊或接近退化的边长下，双精度角度与类型仅有有限精度（极小角可能显示为 0.00°）；高精度场景请使用任意精度工具复核。','For extremely unequal or near-degenerate sides, double-precision angles and type have limited accuracy (tiny angles may display as 0.00°); use an arbitrary-precision tool when high precision is needed.')+'</p>';
   __triLast={perimeter:__triSci(p,perimeterLog), semi:__triSci(p/2,perimeterLog-Math.log10(2)), area:__triSci(area,areaLog), type:type, A:A.toFixed(2), B:B.toFixed(2), C:C.toFixed(2)};
   var __g4=html;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
@@ -489,8 +508,8 @@ else document.addEventListener('DOMContentLoaded', __triangle_calculatorBoot);
 <dl class="dd-faq">
 <dt>余弦定理公式？</dt><dd>c²=a²+b²−2ab·cosC.</dd>
 <dt>为什么提示无法构成三角形？</dt><dd>因为不满足三角形不等式：任意两边之和必须大于第三边（两边之差小于第三边）。此外角度输入需注意单位（度与弧度），两角之和不能超过 180°。若输入的三边中两边之和等于或小于第三边，几何上就无法闭合。</dd>
-<dt>三条边需要满足什么条件，面积和角度怎么算？</dt><dd>三条边都必须是有限的正数，空值、小数以外的字符、零和负数都会被拦截；随后检查任意两边之和是否大于第三边，等号也不构成真正的三边图形。为避免超大边长的平方溢出，程序先把三边同时除以最长边，在归一化后的数值上应用海伦公式求面积，再按比例还原周长、半周长与面积；角度则由余弦定理反推，每条边对应的角位于该边对面，结果统一保留两位小数。类型按最大角是否为直角或是否小于九十度区分直角、锐角或钝角类型。</dd>
-<dt>结果精度和极端数值显示有什么注意点，工具能处理哪些输入？</dt><dd>普通范围内周长、半周长和面积保留三位小数，小于 0.001 的非零结果改用四位有效位，特别大或超出普通浮点范围的数值改写成带指数的科学计数法，避免显示成空白或零。输入框接受普通小数与指数写法，只要换算后是有限正数即可，因此极大边长也能给出类型和角度，但页面底部会提醒结果由于范围限制采用科学计数法。工具只根据三条已知边做计算，不直接接受两边夹角的输入方式，也不会修改原始输入；全部计算在浏览器本地完成，清空或改值后需要重新点击计算确认最新结果。</dd>
+<dt>三条边需要满足什么条件，面积和角度怎么算？</dt><dd>三条边都必须是有限的正数，空值、小数以外的字符、零和负数都会被拦截；随后用排序后的最短边与最长边减次长边之差比较严格判定三角形不等式，避免极端悬殊边长相加时被舍入误判，等号也不构成真正的三边图形。为避免超大边长平方溢出及极端悬殊边长下相消，程序先把三边同时除以最长边，在归一化后的数值上使用 Kahan 排序形式的海伦公式与半角 atan2 公式求面积和角度，再按对数尺度还原周长、半周长与面积；每条边对应的角位于该边对面，结果统一保留两位小数。类型按最长边平方与另两边平方和的关系（相对 1e-12 容差）近似判定直角、锐角或钝角。</dd>
+<dt>结果精度和极端数值显示有什么注意点，工具能处理哪些输入？</dt><dd>普通范围内周长、半周长和面积保留三位小数，小于 0.001 的非零结果改用四位有效位，特别大或超出普通浮点范围的数值改写成带指数的科学计数法，避免显示成空白或零；极小面积按对数尺度计算，不会因为中间乘积下溢就误显示为 0。输入框接受普通小数与指数写法，只要换算后是有限正数即可，因此极大边长也能给出类型和角度；极端悬殊或接近退化时页面会提示双精度角度与类型只有有限精度（极小角可能显示为 0.00°），高精度场景需用任意精度工具复核。工具只根据三条已知边做计算，不直接接受两边夹角的输入方式，也不会修改原始输入；全部计算在浏览器本地完成，清空或改值后需要重新点击计算确认最新结果。</dd>
 </dl>
 </div>
 </section>
