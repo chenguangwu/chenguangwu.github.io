@@ -131,3 +131,10 @@
 - 已核对源码位置：`tools/rheumatology/mrss.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_rheumatology_calc.js` 136/136 全绿（无回归）。
 - 未覆盖/待裁断：评分部位与临床解释待专科核验；未运行页面。
+
+---
+
+## 第132批复核记录（2026-12-25，主 Agent 单线）
+
+- 开放静态复核失败项已核对当前源码并修复：DAS28 高活动度速查表改为由专科复评、T2T 目标与分类边界差异已注明；mRSS 默认预设 s16 已与 HTML 初始值统一为 3。
+- 新增 DAS28TX / MRSSDEF 探针，`node scripts/verify_rheumatology_calc.js` 138/138 通过；内联 JS 语法检查与 `_build.py` 通过，改动存活。

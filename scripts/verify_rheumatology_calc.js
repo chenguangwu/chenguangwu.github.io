@@ -653,7 +653,9 @@ const CASES = [
     "clicks": ["document.getElementById('noneConfirmed').checked=true;document.getElementById('d1').value='1';calc();"],
     "expect": ["确认与阳性域冲突"],
     "ref": "第861批：勾选全无活动但同时选择阳性域时必须拦截，不得把未评估域当无活动输出分级。"
-  }
+  },
+{"slug":"rheumatology/das28","clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/das28.html','utf8');var ok=h.indexOf('强化治疗，评估靶向治疗')<0&&h.indexOf('强化治疗或靶向治疗评估由专科结合病情与风险评估决定')>=0&&h.indexOf('该治疗目标与本页分类边界（低活动 ≤3.2）口径不同')>=0&&h.indexOf('2.6–3.2（含 3.2）')>=0;document.getElementById('__tbProbe').textContent='DAS28TX '+(ok?'OK':'BAD');"],"expect":["DAS28TX OK"],"ref":"复核失败：DAS28 高活动度不再直接写强化/靶向治疗，统一交专科复评；T2T 目标 <3.2 与分类 ≤3.2 差异已注明。"},
+{"slug":"rheumatology/mrss","clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/mrss.html','utf8');var a=h.indexOf(\"'s15':'2', 's16':'3', 's17':'3'\")>=0;var sel=[];for(var i=1;i<=17;i++){var re=new RegExp('id=\"s'+i+'\"[^>]*>[\\\\s\\\\S]*?value=\"(\\\\d)\" selected');var m=re.exec(h);sel.push(m?m[1]:'?');}var exp=['2','2','2','3','2','2','3','0','0','2','2','3','3','2','2','3','3'];var b=sel.join(',')===exp.join(',');document.getElementById('__tbProbe').textContent='MRSSDEF '+((a&&b)?'OK':'BAD '+sel.join(','));"],"expect":["MRSSDEF OK"],"ref":"复核失败：mRSS 默认预设 s16 与 HTML 初始选中值统一为 3，切回默认参数可恢复初始示例。"}
 ]
 
 
