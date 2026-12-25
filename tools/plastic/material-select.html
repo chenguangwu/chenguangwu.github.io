@@ -340,6 +340,7 @@ function filterData() {
     var matchClimate=climate===''||(climate==='优秀'?row[4]==='优秀':(row[4]==='优秀'||row[4]==='良好'));
     return matchKw && matchFilter && matchTemp && matchStrength && matchClimate;
   });
+  window.__materialLastFiltered=filtered;
   const __h0=renderTable(filtered);if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('tableArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('tableArea').innerHTML=__h0;
   if (filtered.length === 0) {
     document.getElementById('tableArea').innerHTML='<p style="text-align:center;color:var(--text-muted);padding:20px;">未找到匹配的材料；请放宽温度/强度/耐候条件，或换用材料英文名。表中参数为参考范围，具体牌号须查数据表。</p>';
@@ -520,16 +521,23 @@ function __material_selectExtras(){
     __material_selectRender(keys,rk,en);
 }
 function __material_selectExport(){
-    if (typeof TBKit === 'undefined') return;
+    var rows=window.__materialLastFiltered;
+    if(!rows||!rows.length){
+        try{ ToolBox.showToast('当前筛选无匹配材料，没有可导出的明细','error'); }catch(e){}
+        return;
+    }
+    function esc(v){ v=String(v==null?'':v); return /[",\r\n]/.test(v)?('"'+v.replace(/"/g,'""')+'"'):v; }
+    var lines=[headers.map(esc).join(',')];
+    rows.forEach(function(row){ lines.push(row.map(esc).join(',')); });
+    var csv=lines.join('\r\n');
     try{
-        var box=document.querySelector('#material_selectTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__material_selectSnap(); var keys=Object.keys(snap);
-            var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-            __material_selectRender(keys,en?'Result':'结果',en);
+        if(typeof ToolBox!=='undefined'&&typeof ToolBox.downloadText==='function'){
+            ToolBox.downloadText('material-select.csv',csv,'text/csv;charset=utf-8');
+        } else {
+            var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+            var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='material-select.csv'; a.click();
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#material_selectTable','material-select.csv'); } catch(e){}
 }
 function __material_selectPresets(){
     if (typeof TBKit === 'undefined') return;
