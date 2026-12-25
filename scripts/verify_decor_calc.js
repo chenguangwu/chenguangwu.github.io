@@ -335,6 +335,8 @@ const CASES = [
   "expect": ["SCHED2 OK"],
   "ref": "③ 工期单位为天：aria-label 为「阶段时长（天）」，不残留「分钟」；工期留空保留空串（CPM 按 0 计），不强制把输入框回填成 0；0 为合法输入（当天工序）。"
 }
+,{ slug:"decor/skirting-length", inputs:{roomLen:"8",roomWid:"4",doors:"1",doorWid:"0.9",windows:"0",winWid:"1.5",wasteSk:"5",wasteCo:"8",skLen:"2.4",coLen:"2.4"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SKCOPY '+((got.indexOf('Skirting:')>=0&&got.indexOf('Crown molding:')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,160));"], expect:["SKCOPY OK"], ref:"英文态复制踢脚线/石膏线结果须用英文标签，不复制中文模板。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

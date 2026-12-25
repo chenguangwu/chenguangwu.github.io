@@ -329,6 +329,8 @@ const CASES = [
   "expect": ["SALESGUARD OK"],
   "ref": "销售目标分解卡面五项在源码在位：switchMode 重建模式控件、空/负权重显式拦截、最大余数法文案（无尾差归入最大项旧文案）、__tbExtras 图表扩展；30 条既有行为用例全绿。"
 }
+,{ slug:"sales/moving-average", inputs:{window:"6",periods:"3",data:"120\n135\n128\n142\n150\n165\n170"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='MACOPY '+((got.indexOf('Sales trend forecast')>=0&&got.indexOf('Next period forecast:')>=0&&got.indexOf('Method:')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,200));"], expect:["MACOPY OK"], ref:"英文态复制销售趋势预测须输出英文标题/方法/预测标签与逗号分隔，不复制中文模板。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
