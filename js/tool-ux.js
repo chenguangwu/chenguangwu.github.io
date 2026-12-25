@@ -19,6 +19,14 @@
     try { return PERSIST_PREFIX + (location.pathname || 'page'); } catch (e) { return PERSIST_PREFIX + 'page'; }
   })();
 
+  function isEn() {
+    try {
+      if (/[?&]lang=en-US/i.test(location.search || '')) return true;
+      if (window.I18n && typeof window.I18n.get === 'function' && /^en/i.test(String(window.I18n.get() || ''))) return true;
+      return /^en/i.test((document.documentElement && document.documentElement.lang) || '');
+    } catch (e) { return false; }
+  }
+
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
@@ -179,9 +187,9 @@
     copyBtn.textContent = '📋 复制结果';
     copyBtn.addEventListener('click', function () {
       var txt = getResultText(res);
-      if (!txt) { toast('暂无结果', 'info'); return; }
+      if (!txt) { toast(isEn() ? 'No result available' : '暂无结果', 'info'); return; }
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(function () { toast('已复制结果'); }, function () { fallbackCopy(txt); });
+        navigator.clipboard.writeText(txt).then(function () { toast(isEn() ? 'Result copied' : '已复制结果'); }, function () { fallbackCopy(txt); });
       } else { fallbackCopy(txt); }
     });
 
@@ -191,8 +199,8 @@
     dlBtn.textContent = '💾 下载结果';
     dlBtn.addEventListener('click', function () {
       var txt = getResultText(res);
-      if (!txt) { toast('暂无结果', 'info'); return; }
-      if (downloadText(txt, fmtFileName())) toast('已下载结果'); else toast('下载失败', 'error');
+      if (!txt) { toast(isEn() ? 'No result available' : '暂无结果', 'info'); return; }
+      if (downloadText(txt, fmtFileName())) toast(isEn() ? 'Result downloaded' : '已下载结果'); else toast(isEn() ? 'Download failed' : '下载失败', 'error');
     });
 
     bar.appendChild(copyBtn);
@@ -208,8 +216,8 @@
       var ta = document.createElement('textarea');
       ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
       document.body.appendChild(ta); ta.select();
-      document.execCommand('copy'); ta.remove(); toast('已复制结果');
-    } catch (e) { toast('复制失败，请手动选择', 'error'); }
+      document.execCommand('copy'); ta.remove(); toast(isEn() ? 'Result copied' : '已复制结果');
+    } catch (e) { toast(isEn() ? 'Copy failed — please select the text manually' : '复制失败，请手动选择', 'error'); }
   }
 
   /* ---------- 2) 输入校验友好提示 ---------- */

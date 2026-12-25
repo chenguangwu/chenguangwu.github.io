@@ -1434,7 +1434,7 @@
       document.body.appendChild(a); a.click();
       setTimeout(function () { a.parentNode.removeChild(a); URL.revokeObjectURL(url); }, 200);
       return true;
-    } catch (e) { toast('下载失败', 'error'); return false; }
+    } catch (e) { toast(isEn() ? 'Download failed' : '下载失败', 'error'); return false; }
   }
 
   function safeName(name, fallback) {
@@ -1477,7 +1477,7 @@
   exp.copy = function (text) {
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(function () { toast('已复制'); }, function () { fallbackCopy(text); });
+        navigator.clipboard.writeText(text).then(function () { toast(isEn() ? 'Copied' : '已复制'); }, function () { fallbackCopy(text); });
         return;
       }
     } catch (e) {}
@@ -1492,8 +1492,8 @@
       document.body.appendChild(ta); ta.select();
       document.execCommand('copy');
       ta.parentNode.removeChild(ta);
-      toast('已复制');
-    } catch (e) { toast('复制失败，请手动选择', 'error'); }
+      toast(isEn() ? 'Copied' : '已复制');
+    } catch (e) { toast(isEn() ? 'Copy failed — please select the text manually' : '复制失败，请手动选择', 'error'); }
   }
 
   /* ============================ 分享 / 回填 ============================ */

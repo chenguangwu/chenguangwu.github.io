@@ -870,7 +870,7 @@ function submitIdiom() {
     const last = idiomChain[idiomChain.length - 1].text;
     const expected = last.charAt(last.length - 1);
     if (val.charAt(0) !== expected) {
-      ToolBox.showToast(`接龙失败！应以「${expected}」开头`, 'error');
+      ToolBox.showToast(__en ? `Chain failed! The next idiom must start with "${expected}".` : `接龙失败！应以「${expected}」开头`, 'error');
       input.classList.add('shake');
       setTimeout(() => input.classList.remove('shake'), 500);
       return;

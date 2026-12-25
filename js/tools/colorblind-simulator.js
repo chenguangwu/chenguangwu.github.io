@@ -707,7 +707,7 @@
 
     var srcUrl;
     try { srcUrl = S3.srcCanvas.toDataURL('image/png'); }
-    catch (e) { toast('导出失败：' + ((e && (e.name || e.message)) || '未知错误')); return false; }
+    catch (e) { toast(B('导出失败：' + ((e && (e.name || e.message)) || '未知错误'), 'Export failed: ' + ((e && (e.name || e.message)) || 'unknown error'))); return false; }
     $('c3OrigImg').src = srcUrl;
 
     function drawSim(key) {
@@ -727,7 +727,7 @@
       var k = $('c3Pick').value;
       var c = drawSim(k), url;
       try { url = c.toDataURL('image/png'); }
-      catch (e) { toast('导出失败：' + ((e && (e.name || e.message)) || '未知错误')); failed = true; return; }
+      catch (e) { toast(B('导出失败：' + ((e && (e.name || e.message)) || '未知错误'), 'Export failed: ' + ((e && (e.name || e.message)) || 'unknown error'))); failed = true; return; }
       $('c3SimImg').src = url;
       $('c3CmpRight').textContent = tn(TYPE_MAP[k]);
       buildCompare(k);
@@ -740,7 +740,7 @@
     TYPES.forEach(function (t) {
       var c = drawSim(t.key), src;
       try { src = c.toDataURL('image/png'); }
-      catch (e) { toast('导出失败：' + ((e && (e.name || e.message)) || '未知错误')); src = ''; failed = true; }
+      catch (e) { toast(B('导出失败：' + ((e && (e.name || e.message)) || '未知错误'), 'Export failed: ' + ((e && (e.name || e.message)) || 'unknown error'))); src = ''; failed = true; }
       gh += '<div class="cbs-swatch"><div style="position:relative">' +
         '<img src="' + src + '" alt="' + esc(tn(t)) + '" style="display:block;width:100%;height:auto">' +
         (S3.label ? '<span class="cbs-tag l">' + esc(tn(t)) + '</span>' : '') +

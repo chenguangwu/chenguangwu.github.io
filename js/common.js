@@ -3433,7 +3433,7 @@ function injectUnifiedChrome(){
       pl.addEventListener('click', function(e){
         e.preventDefault();
         if (window.ToolBox && window.ToolBox.Privacy) window.ToolBox.Privacy.open();
-        else if (typeof window.alert === 'function') alert('隐私模块加载中，请稍候重试');
+        else if (typeof window.alert === 'function') alert(isEnglishMode() ? 'The privacy module is still loading. Please try again shortly.' : '隐私模块加载中，请稍候重试');
       });
     }
 

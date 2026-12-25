@@ -145,7 +145,7 @@
     document.getElementById('tb-priv-export').onclick = function () { exportData(); };
     document.getElementById('tb-priv-clear').onclick = function () {
       var removed = clear();
-      alert('已清空 ' + removed.length + ' 项本地数据');
+      alert((function(){try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'')||/[?&]lang=en-US/i.test(location.search||'');}catch(e){return false;}})() ? 'Cleared ' + removed.length + ' item(s) of local data' : '已清空 ' + removed.length + ' 项本地数据');
       close();
       if (global.ToolBox && global.ToolBox.refreshNav) global.ToolBox.refreshNav();
     };
