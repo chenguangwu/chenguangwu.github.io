@@ -237,6 +237,15 @@ const CASES = [
   "expect": ["VALCOPY OK"],
   "ref": "英文态复制创业估值须输出英文标题/各方法估值/摘要区间（CNY 10k 单位）与生成时间，不依赖中文 res_summary 文本；数值沿用既有 Berkus 五项 400+350+300+250+200=1,500 万用例。"
 },
+{
+  "slug": "startup/calc-1",
+  "inputs": { "reg": "4500", "office": "20000", "equipment": "30000", "inventory": "20000",
+    "brand": "15000", "otherOne": "5000", "salary": "30000", "rent": "5000",
+    "marketing": "5000", "ops": "3000", "months": "12", "reserve": "3" },
+  "clicks": ["document.documentElement.lang='en-US';try{globalThis.TBKit={util:{isEn:function(){return true;}}};}catch(e){}calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyRes();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STARTCOPY '+((got.indexOf('Startup costs (income not included)')>=0&&got.indexOf('Recommended startup capital: 739,500.00 CNY')>=0&&got.indexOf('Remaining operating funds after upfront payments: 645,000.00 CNY')>=0&&got.indexOf('Runway: 15.0 months')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,230));"],
+  "expect": ["STARTCOPY OK"],
+  "ref": "英文态复制创业成本须输出英文标题/建议启动资金/一次性投入/剩余运营资金/月运营成本/跑道月数与口径说明（CNY 单位），不复制中文模板；数值沿用既有 739,500 / 645,000 / 15.0 用例。"
+},
 
 ];
 function equityFundingStaticChecks() {

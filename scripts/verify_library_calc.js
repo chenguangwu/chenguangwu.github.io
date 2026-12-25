@@ -389,7 +389,14 @@ const CASES = [
     "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/library/generator-label.html','utf8');var ok=h.indexOf('MAX_CANVAS_H=8000')>=0&&h.indexOf('toDataURL')>=0&&h.indexOf('单张 PNG 高度')>=0&&h.indexOf('maxLabels')>=0;document.getElementById('__tbProbe').textContent='LABELPNG '+(ok?'OK':'BAD');"],
     "expect": ["LABELPNG OK"],
     "ref": "第33批：档案盒标签 PNG 导出设 8000px 画布高度上限并检测空 PNG 输出。"
-  }
+  },
+{
+"slug":"library/archive-label",
+"inputs":{"fonds":"F4","catalog":"01","boxNo":"0001","title":"General records","year":"2024","retention":"30 years","org":"Office","range":"1-50","unit":"Archive Office"},
+"clicks":["document.documentElement.lang='en-US';try{globalThis.TBKit={util:{isEn:function(){return true;}}};}catch(e){}var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyLabel();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='ARLCOPY '+((got.indexOf('Fonds number: F4-01-0001')>=0&&got.indexOf('Title: General records')>=0&&got.indexOf('Retention period: 30 years')>=0&&got.indexOf('Archival unit: Archive Office')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,200));"],
+"expect":["ARLCOPY OK"],
+"ref":"英文态复制档案盒标签须输出英文档号/题名/年度/保管期限/机构问题/起止件号/立档单位标签，不复制中文模板；输入 F4-01-0001 与 30 years 为非默认值。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -204,6 +204,20 @@ const CASES = [
 "expect":["GRAVECOPY OK"],
 "ref":"英文态复制碑文须以 Born/Died 英文格式输出生卒年而非中文「生于/卒于」，用户输入英文碑文原样复制；输入 1945/2023 为非默认年份。"
 },
+{
+"slug":"funeral/ceremony-timeline",
+"inputs":{"startTime":"09:00","scale":"medium"},
+"clicks":["document.documentElement.lang='en-US';try{globalThis.TBKit={util:{isEn:function(){return true;}}};}catch(e){}steps=[{day:1,time:'09:00',name:'Opening',dur:30,desc:'Welcome'}];render();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyTimeline();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='CERECOPY '+((got.indexOf('Memorial service timeline:')>=0&&got.indexOf('09:00 Opening (30 min) - Welcome')>=0&&got.indexOf('Total steps 30 min; actual span 30 min (including gaps).')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,200));"],
+"expect":["CERECOPY OK"],
+"ref":"英文态复制追悼会时间轴须输出英文标题/环节时间与分钟标签/合计与实际跨度说明，不复制中文模板；自定义环节 09:00 Opening 30 分钟为非默认数据。"
+},
+{
+"slug":"funeral/funeral-budget-planner",
+"inputs":{},
+"clicks":["document.documentElement.lang='en-US';try{globalThis.TBKit={util:{isEn:function(){return true;}}};}catch(e){}lastBudget={items:[{cat:'Venue',name:'Hall',amt:1200}],total:1200,reserve:120,grand:1320};var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyBudget();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FBCOPY '+((got.indexOf('Funeral budget details (CNY, two decimals):')>=0&&got.indexOf('Venue - Hall: ¥1,200.00')>=0&&got.indexOf('Budget total: ¥1,200.00')>=0&&got.indexOf('Contingency reserve (10%, rounded to cents): ¥120.00')>=0&&got.indexOf('Grand total with reserve: ¥1,320.00')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,220));"],
+"expect":["FBCOPY OK"],
+"ref":"英文态复制丧葬预算明细须输出英文标题/明细/预算总计/机动费用/含机动总预算，不复制中文模板；注入 1,200 元明细与 10% 机动费用 120 → 总 1,320 为非默认数据。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);
