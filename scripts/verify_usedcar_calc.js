@@ -301,8 +301,8 @@ const CASES = [
   "ref": "周期覆盖：40000km 时机油应于 40000km 保养，最近记录 10000km 已逾期 ⇒ 单次旧记录不再永久覆盖本周期，结果区列出逾期项；默认无记录不显示该提示。"
 },
 
-  { slug: "usedcar/recorder-maintenance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/usedcar/recorder-maintenance.html','utf8');var ok=h.indexOf('覆盖的到期保养周期')>=0&&h.indexOf('4S 店记录权重 1.0')<0&&h.indexOf('+10%')>=0;document.getElementById('__tbProbe').textContent='MCEX '+(ok?'OK':'BAD');"], expect: ["MCEX OK"], ref: "复核失败：示例仍称店型 1.0/0.85 权重与固定 2.5% 档位；改为周期覆盖与用户情景系数算例。" }
-
+  { slug: "usedcar/recorder-maintenance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/usedcar/recorder-maintenance.html','utf8');var ok=h.indexOf('覆盖的到期保养周期')>=0&&h.indexOf('4S 店记录权重 1.0')<0&&h.indexOf('+10%')>=0;document.getElementById('__tbProbe').textContent='MCEX '+(ok?'OK':'BAD');"], expect: ["MCEX OK"], ref: "复核失败：示例仍称店型 1.0/0.85 权重与固定 2.5% 档位；改为周期覆盖与用户情景系数算例。" },
+{"slug":"usedcar/recorder-maintenance","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};records=[{id:1,km:1000,date:'2025-01-01',cost:100,type:'oil',note:''}];delRecord(1);clearAll();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Delete this maintenance record?'&&C[1]==='Clear all maintenance records? This action cannot be undone!';document.getElementById('__tbProbe').textContent='UCM '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["UCM OK"],"ref":"第212批：英文态保养记录删除与清空确认英文；T 助手。"}
 ];
 
 async function main() {

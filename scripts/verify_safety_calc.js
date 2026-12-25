@@ -287,8 +287,9 @@ const CASES = [
       "HZEN OK"
     ],
     "ref": "第197批：英文态隐患排查无可恢复备份提示须为英文；默认中文态不执行该 click。"
-  }
-
+  },
+{"slug":"safety/hazard-checklist","clicks":["var C=[],P=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};var op=window.prompt;window.prompt=function(m){P.push(String(m));return null;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};save([{id:'1',item:'A',risk:'中',resp:'',status:'待排查',note:'',date:'2026-01-01'}]);localStorage.setItem('toolbox_hazard_list_backup',JSON.stringify([{id:'2',item:'B',risk:'中',resp:'',status:'待排查',note:'',date:'2026-01-01'}]));restoreBackup();clearAll();addItem();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;window.prompt=op;}var ok=C[0]==='Restoring the previous checklist backup will overwrite the current 1 item(s). Continue?'&&C[1]==='Clear all checklist items?'&&P[0]==='Enter checklist item:';document.getElementById('__tbProbe').textContent='HZC '+(ok?'OK':'BAD '+JSON.stringify(C)+' P='+JSON.stringify(P));"],"expect":["HZC OK"],"ref":"第212批：英文态隐患排查恢复备份覆盖确认、清空确认与新增排查项提示英文；__hzT。"},
+{"slug":"safety/reminder-cycle-protection","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};items=[{id:1,name:'A',type:'helmet',person:'P',mfg:'2026-01-01',expiry:'2027-01-01'}];delItem(1);clearAll();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Delete this supply record?'&&C[1]==='Clear all PPE records? This action cannot be undone!';document.getElementById('__tbProbe').textContent='RCP '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["RCP OK"],"ref":"第212批：英文态防护用品删除记录与清空确认英文；__rcp2T。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
