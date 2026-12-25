@@ -609,7 +609,8 @@ const CASES = [
     "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/textile/hardness-5.html','utf8');var ok=h.indexOf('不构成升温指令')>=0&&h.indexOf('建议升温至')<0&&h.indexOf('不构成黏合效果、工艺或手感结论')>=0&&h.indexOf('手感硬度仅由克重×固定系数估算，非实测手感')>=0&&h.indexOf('分段经验规则在窗口边界可能存在评分跳变')>=0&&h.indexOf('经验参考分档（非黏合质量判定）')>=0;document.getElementById('__tbProbe').textContent='H5BOUND '+(ok?'OK':'BAD');"],
     "expect": ["H5BOUND OK"],
     "ref": "第27批：按产品缩减口径，工艺窗口仅作参数比较、不输出升温/调压等操作指令；页面显式披露分段经验规则边界跳变、手感为克重估算非实测，且不构成黏合质量判定。"
-  }
+  },
+{"slug":"textile/pattern-calculator","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var ok1=typeof __msg243T==='function'&&__msg243T('请先计算排料','Calculate the layout first')==='Calculate the layout first';document.documentElement.lang='zh-CN';if(TBKit)TBKit.util.isEn=function(){return false;};var ok2=typeof __msg243T==='function'&&__msg243T('请先计算排料','Calculate the layout first')==='请先计算排料';document.getElementById('__tbProbe').textContent='TX243 '+(ok1&&ok2?'OK':'BAD');"],"expect":["TX243 OK"],"ref":"第243批：纺织工具英文/中文提示分支切换。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
