@@ -46,3 +46,7 @@ SQL 示例还使用特定方言的 AUTO_INCREMENT、INTERVAL 等（506–511、5
 原因：原卡残留问题仍属未闭环项，本轮核对当前源码后未能机械确认可安全落地（或需真机/专业规范核验）。
 原卡末尾残留摘要：**结论（二次复核 2026-12-03）**：本卡 it 子项经核现源码，剩余条目属专业阈值/算法递推口径、隐私快照重构、英文运行时残留、异步时序、词法/标准规范、文案与资料来源，不在可安全机械落地的范围；既有空态/失效守卫已确认，未改源码，原「待专业裁断」文本保留备查。
 本轮仅跑基线：`node scripts/verify_it_calc.js it/sql-cheatsheet` 通过（既有用例全绿，不代表残留项已修）。
+
+## 主Agent复核修正（2026-12-25）
+
+复核失败逐项修复：① TRUNCATE 文案改为「事务与自增行为随数据库而异」，参数注明 PostgreSQL 可在事务中回滚、重置序列需 RESTART IDENTITY，MySQL 隐式提交，以版本文档为准；示例注释改为对应说明，不再绝对宣称不可回滚。② 补齐宣传的窗口函数条目：新增「窗口函数」分类与 ROW_NUMBER、RANK / DENSE_RANK、LAG / LEAD 三条可查命令及示例、参数说明。③ INTERSECT/EXCEPT 参数更新为 MySQL 8.0.31+ 支持（EXCEPT 另注 Oracle 用 MINUS），FULL OUTER JOIN 仍标 MySQL 不支持。④ 分类筛选由 div 改为原生 `<button type="button">`，加 aria-pressed 与 focus-visible 焦点样式，支持键盘操作。⑤ 新增 SQL_PARAM_EN 参数英文映射与 sqlParams()，英文态渲染与搜索均使用英文参数；清理示例里的中文注释/字面量（第3页→page 3、返回 2 行、未成年/老年/成年、匿名等）。⑥ 新增 sqlFiltered() 统一列表/统计/图表/明细表口径，筛选变化时重算图表与明细表（标题注明当前筛选）。⑦ 复制补齐剪贴板不可用/拒绝/异常失败提示。同步更新公式说明、验证期望（全量 48→51 条）与英文映射。验证：`verify_it_calc.js it/sql-cheatsheet` 9/9（新增 SQLA11Y 原生按钮、SQLSTAT 筛选联动、SQLCMD 窗口函数/TRUNCATE/INTERSECT、SQLENTR 英文参数与注释探针）、`check_inline_js_syntax.js` 通过、英文探针 0 残留、`_build.py` 重建后关键串存活。未覆盖：未逐库实测各版本 SQL 语义，数据库版本/行为以官方文档为准。

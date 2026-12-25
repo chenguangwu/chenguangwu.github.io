@@ -16356,9 +16356,9 @@ const CASES = [
       "searchInput": "abc123测试"
     },
     "expect": [
-      "公用表 函数\n共 0 项"
+      "函数 窗口函数\n共 0 项"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"searchInput\":\"abc123测试\"}，输出区含「公用表 函数\n共 0 项」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"searchInput\":\"abc123测试\"}，输出区含「函数 窗口函数\n共 0 项」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "it/sql-escape",
@@ -18509,9 +18509,9 @@ const CASES = [
   },
   {
     slug: "it/sql-cheatsheet",
-    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};renderCommands();var st=document.getElementById('stats').textContent||'';var li=document.getElementById('cmdList').innerHTML||'';var ph=document.getElementById('searchInput').placeholder||'';document.getElementById('__tbProbe').textContent='SQEN '+(/^48 commands$/.test(st)?'S':'N')+(li.indexOf('Create table')>=0&&li.indexOf('建表')<0?'D':'N')+(/Search commands/.test(ph)?'P':'N');"],
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};renderCommands();var st=document.getElementById('stats').textContent||'';var li=document.getElementById('cmdList').innerHTML||'';var ph=document.getElementById('searchInput').placeholder||'';document.getElementById('__tbProbe').textContent='SQEN '+(/^51 commands$/.test(st)?'S':'N')+(li.indexOf('Create table')>=0&&li.indexOf('建表')<0?'D':'N')+(/Search commands/.test(ph)?'P':'N');"],
     expect: ["SQEN SDP"],
-    ref: "IT-N136：英文态动态列表必须整体英文化：计数 48 commands、CREATE TABLE 描述 Create table、搜索框占位英文。旧实现列表硬编码中文（共 48 项/建表/中文占位）⇒ SQEN NNN。",
+    ref: "IT-N136：英文态动态列表必须整体英文化：计数 51 commands、CREATE TABLE 描述 Create table、搜索框占位英文。旧实现列表硬编码中文（共 48 项/建表/中文占位），新增窗口函数后全量 51 条⇒ SQEN NNN。",
   },
   {
     slug: "it/sql-cheatsheet",
@@ -18521,9 +18521,9 @@ const CASES = [
   },
   {
     slug: "it/sql-cheatsheet",
-    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};searchQuery='zzzz-no-hit';renderCommands();var li=document.getElementById('cmdList').innerHTML||'';var has=/Clear filters/.test(li)&&/No commands match/.test(li);clearSqlFilters();var st=document.getElementById('stats').textContent||'';var back=/^48 commands$/.test(st)&&searchQuery===''&&currentCategory==='全部';document.getElementById('__tbProbe').textContent='SQCLR '+(has?'H':'N')+(back?'R':'N');"],
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};searchQuery='zzzz-no-hit';renderCommands();var li=document.getElementById('cmdList').innerHTML||'';var has=/Clear filters/.test(li)&&/No commands match/.test(li);clearSqlFilters();var st=document.getElementById('stats').textContent||'';var back=/^51 commands$/.test(st)&&searchQuery===''&&currentCategory==='全部';document.getElementById('__tbProbe').textContent='SQCLR '+(has?'H':'N')+(back?'R':'N');"],
     expect: ["SQCLR HR"],
-    ref: "IT-N136：无结果时须有本地化提示与「清除筛选」入口，点击后恢复全部 48 条并清空关键字。旧实现只显示「共 0 项」且无出口。",
+    ref: "IT-N136：无结果时须有本地化提示与「清除筛选」入口，点击后恢复全部 51 条并清空关键字。旧实现只显示「共 0 项」且无出口。",
   },
   {
     slug: "it/svg-placeholder-generator",
@@ -24361,6 +24361,34 @@ const CASES = [
     clicks: ["(function(){['ca_google','ca_lets','ca_digicert','ca_comodo'].forEach(function(id){document.getElementById(id).checked=false;});document.getElementById('ca_google').checked=true;document.getElementById('ca_lets').checked=true;document.getElementById('domain').value='shop.example.com';document.getElementById('flag').value='128';document.getElementById('opt_iodef').checked=true;document.getElementById('iodefEmail').value='security@example.com';gen();var csv=__caa_record_generatorExport();var L=csv.trim().split(String.fromCharCode(10)).map(function(x){return x.split(String.fromCharCode(13)).join('');});var ok=L.length===4&&L[0].indexOf('当前 CAA 记录')>=0&&L[1].indexOf('pki.goog')>=0&&L[2].indexOf('letsencrypt.org')>=0&&L[3].indexOf('mailto:security@example.com')>=0;document.getElementById('__tbProbe').textContent='CAAEXP '+(ok?'OK':'BAD '+JSON.stringify({n:L.length}));})()"],
     expect: ["CAAEXP OK"],
     ref: "复核失败：CSV 导出必须是当前完整记录（表头 + 当前 3 条完整 CAA 行），不能是最近 10 条历史摘要或只写条数；旧实现导出历史表且结果列仅“已生成 N 条” ⇒ BAD。"
+  },
+  {
+    slug: "it/sql-cheatsheet",
+    inputs: { searchInput: "zzz" },
+    clicks: ["(function(){var btns=document.querySelectorAll('#categoryTabs .category-tab');var ok=btns.length>0&&btns[0].tagName==='BUTTON'&&(btns[0].getAttribute('type')||'')==='button'&&btns[0].getAttribute('aria-pressed')!==null;var rows=[];for(var i=0;i<btns.length;i++){if(btns[i].tagName!=='BUTTON')ok=false;}document.getElementById('__tbProbe').textContent='SQLA11Y '+(ok?'OK':'BAD');})()"],
+    expect: ["SQLA11Y OK"],
+    ref: "复核失败：分类筛选必须使用原生 button 语义、type=button 与 aria-pressed，支持键盘聚焦/触发；旧实现为仅绑 click 的 div 不可键盘操作 ⇒ BAD。"
+  },
+  {
+    slug: "it/sql-cheatsheet",
+    inputs: {},
+    clicks: ["(function(){var bar=null;globalThis.TBKit={util:{isEn:function(){return false;}},chart:{bar:function(sel,cfg){bar=cfg;}}};searchQuery='分页';renderCommands();if(typeof globalThis.__sqlRefreshStats==='function')globalThis.__sqlRefreshStats();var tb=String(document.getElementById('sqTbody').innerHTML||'');var ok=tb.indexOf('分页')>=0&&tb.indexOf('连接')<0&&!!bar&&bar.labels.length===1&&bar.labels[0]==='分页';document.getElementById('__tbProbe').textContent='SQLSTAT '+((ok&&tb.indexOf('当前筛选')<0)?'OK':'BAD '+JSON.stringify({tb:tb.slice(0,120),labels:bar&&bar.labels}));})()"],
+    expect: ["SQLSTAT OK"],
+    ref: "复核失败：筛选后图表与明细表必须随当前搜索结果重算（搜「分页」只含分页分类），不能继续聚合全量分类；旧实现 sqAgg 固定遍历完整 COMMANDS ⇒ BAD。"
+  },
+  {
+    slug: "it/sql-cheatsheet",
+    inputs: {},
+    clicks: ["(function(){function f(n){return COMMANDS.filter(function(c){return c.cmd===n;})[0];}var w=f('ROW_NUMBER'),r=f('RANK / DENSE_RANK'),l=f('LAG / LEAD'),t=f('TRUNCATE'),i=f('INTERSECT');var ok=!!w&&!!r&&!!l&&w.cat==='窗口函数'&&r.cat==='窗口函数'&&l.cat==='窗口函数'&&!!t&&t.desc.indexOf('随数据库而异')>=0&&t.params.indexOf('RESTART IDENTITY')>=0&&!!i&&i.params.indexOf('8.0.31')>=0;document.getElementById('__tbProbe').textContent='SQLCMD '+(ok?'OK':'BAD');})()"],
+    expect: ["SQLCMD OK"],
+    ref: "复核失败：需补齐宣传的窗口函数条目（ROW_NUMBER、RANK/DENSE_RANK、LAG/LEAD），TRUNCATE 标明事务/自增行为随数据库而异，INTERSECT 标明 MySQL 8.0.31+ 支持；旧数据缺窗口函数、TRUNCATE 绝对称不可回滚、INTERSECT 写 MySQL 不支持 ⇒ BAD。"
+  },
+  {
+    slug: "it/sql-cheatsheet",
+    inputs: { searchInput: "subqueries" },
+    clicks: ["(function(){globalThis.TBKit={util:{isEn:function(){return true;}}};searchQuery='subqueries';renderCommands();var h=String(document.getElementById('cmdList').innerHTML||'');var ok=h.indexOf('Supports subqueries')>=0&&h.indexOf('支持子查询')<0&&h.indexOf('第3页')<0;document.getElementById('__tbProbe').textContent='SQLENTR '+(ok?'OK':'BAD');})()"],
+    expect: ["SQLENTR OK"],
+    ref: "复核失败：英文态须翻译参数并按英文关键词可搜（subqueries 命中 Supports subqueries），代码注释/示例不再混入中文；旧实现直接输出中文 params 与注释 ⇒ BAD。"
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
