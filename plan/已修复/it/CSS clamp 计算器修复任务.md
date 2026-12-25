@@ -58,3 +58,11 @@
 原因：原卡残留问题仍属未闭环项，本轮核对当前源码后未能机械确认可安全落地（或需真机/专业规范核验）。
 原卡末尾残留摘要：处置说明：本批未改源码；`node scripts/verify_it_calc.js` 基线 2884/2922 保持。
 本轮仅跑基线：`node scripts/verify_it_calc.js it/clamp-calculator` 通过（既有用例全绿，不代表残留项已修）。
+
+## 主Agent复核修正（2026-12-25，第97批）
+
+- **逐字编辑不再立即夹取**：`setPreviewVw(v, commit)` 在输入过程中允许空值与越界中间态（如逐字输入 1→12→128），仅空值/非数字时清空预览数字与字号，失焦（`onblur`）或提交时再夹到 `[vwMin, vwMax]` 并回写；`oninput` 传 `false`、`onblur` 传 `true`。
+- **新增当前表达式完整导出**：「导出当前表达式 TXT」调用 `__clamp_calculatorExportResult()`，通过 `ToolBox.downloadText('clamp-expression.txt', ...)` 导出完整 clamp 表达式、最小/首选/最大字号、视口范围与中点、inner 与精度、最大偏差；失败/无有效表达式给出中英文提示。原「导出明细 CSV」保留并更名「导出历史明细 CSV」，避免与当前完整结果混淆。
+- **英文映射同步**：`i18n/tools/en/it/clamp-calculator.json` 补齐新增按钮、提示与预览说明英文键；`_build.py` 重建后英文探针 0 残留。
+- **验证**：`node scripts/verify_it_calc.js it/clamp-calculator` **15/15 通过**，新增 CLMID（空值/越界中间态与失焦夹取回写）与 CLEXP（当前表达式 TXT 导出内容字段）回归探针；`node scripts/check_inline_js_syntax.js` 通过；`_build.py` 重建后关键函数/文案存活；`node scripts/_en_i18n_probe.mjs --check it/clamp-calculator` 0 残留。
+- **仍未覆盖（非阻塞）**：rem/vw 混排与 WCAG 缩放合规、真实浏览器视口联动仍属标准/真机核验项，本次不做合规断言。

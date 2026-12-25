@@ -2061,6 +2061,18 @@ const CASES = [
     ref: "复核失败：反转义未入历史且回填固定 esc()。现在 wrapper 把 __c_string_escape_op 设为 unesc，快照记录 __op，回放按 __op 调用 unesc()；探针验证快照方向并回放反转义得到 Z。",
   },
   {
+    slug: "it/clamp-calculator",
+    clicks: ["var pv=document.getElementById('previewVw');pv.value='';setPreviewVw('',false);var mid=(pv.value===''&&document.getElementById('vwNow').textContent==='');pv.value='1';setPreviewVw('1',false);var mid2=(pv.value==='1');setPreviewVw('1',true);var clamped=(pv.value===String(window.__clampConfig.vwMin));document.getElementById('__tbProbe').textContent='CLMID '+((mid&&mid2&&clamped)?'OK':'BAD '+mid+'/'+mid2+'/'+pv.value);"],
+    expect: ["CLMID OK"],
+    ref: "复核失败：预览视口逐字输入时立即夹取并回写。现在输入中保留空值/越界中间态（如 1），失焦提交时再夹到最小视口 320。",
+  },
+  {
+    slug: "it/clamp-calculator",
+    clicks: ["var cap='',name='';window.ToolBox=window.ToolBox||{};ToolBox.downloadText=function(n,t){name=n;cap=t;};ToolBox.showToast=function(){};calc();__clamp_calculatorExportResult();var ok=(name==='clamp-expression.txt'&&cap.indexOf('clamp(')>=0&&(cap.indexOf('输入参数:')>=0||cap.indexOf('Inputs:')>=0)&&cap.indexOf('Viewport:')>=0);document.getElementById('__tbProbe').textContent='CLEXP '+(ok?'OK':'BAD '+name+'|'+cap.slice(0,80));"],
+    expect: ["CLEXP OK"],
+    ref: "复核失败：历史 CSV 只有折叠摘要。新增导出当前表达式 TXT，完整写入 clamp 表达式与输入参数/视口/精度/偏差；探针用 ToolBox 桩验证导出文件名与内容字段。",
+  },
+  {
     slug: "it/timestamp-converter",
     inputs: { timestampSec: "0" },
     expect: ["1970"],

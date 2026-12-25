@@ -173,13 +173,13 @@
       <input type="range" id="slider" min="320" max="1920" value="800" style="width:100%;margin-top:10px;" oninput="slide()" aria-label="数值滑块">
       <div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted,#6B7280);">
         <label for="previewVw">预览视口</label>
-        <input type="number" id="previewVw" value="800" min="200" max="4000" step="1" style="width:100px;" oninput="setPreviewVw(this.value)">
+        <input type="number" id="previewVw" value="800" min="200" max="4000" step="1" style="width:100px;" oninput="setPreviewVw(this.value,false)" onblur="setPreviewVw(this.value,true)">
         <span>px</span>
         <span>当前视口：<span id="vwNow">800</span>px</span>
       </div>
     </div>
     <div class="toolbar">
-      <div id="clamp_calculatorPresets"></div><button class="btn primary" onclick="calc()">生成</button><button class="btn" type="button" onclick="__clamp_calculatorExport()">导出明细 CSV</button>
+      <div id="clamp_calculatorPresets"></div><button class="btn primary" onclick="calc()">生成</button><button class="btn" type="button" onclick="__clamp_calculatorExportResult()">导出当前表达式 TXT</button><button class="btn" type="button" onclick="__clamp_calculatorExport()">导出历史明细 CSV</button>
       <button class="btn" onclick="copyClamp()">复制 clamp()</button>
     </div>
   </div>
@@ -422,16 +422,38 @@ function updateSliderRange(cfg){
   slider.value=String(cur);
   if(pv) pv.value=String(cur);
 }
-function setPreviewVw(v){
-  var cfg=window.__clampConfig;
-  if(!cfg||cfg.err) return;
-  var n=Number(v);
-  if(!isFinite(n)) return;
-  n=Math.min(cfg.vwMax,Math.max(cfg.vwMin,n));
+function setPreviewVw(v,commit){
+  var pv=document.getElementById('previewVw');
+  var raw=String(v==null?'':v);
+  var cfg=window.__clampConfig||clampConfig();
+  var preview=document.getElementById('preview');
+  var vwNow=document.getElementById('vwNow');
+  if(raw.trim()===''||!isFinite(Number(raw))){
+    if(commit){ if(pv){pv.value='';} }
+    if(vwNow) vwNow.textContent='';
+    if(preview){preview.style.fontSize='';preview.textContent=clampText('previewSize');}
+    return;
+  }
+  var n=Number(raw);
+  if(!cfg||cfg.err){
+    if(commit&&pv) pv.value=raw;
+    if(preview){preview.style.fontSize='';preview.textContent=clampText('previewSize');}
+    return;
+  }
+  if(n<cfg.vwMin||n>cfg.vwMax){
+    // 输入中允许暂留越界中间态（如逐字输入 1→12→128），失焦/提交时才夹取并回写。
+    if(!commit){ if(pv) pv.value=raw; return; }
+    n=Math.min(cfg.vwMax,Math.max(cfg.vwMin,n));
+  }
+  if(pv) pv.value=String(n);
   var slider=document.getElementById('slider');
   if(slider) slider.value=String(n);
-  var pv=document.getElementById('previewVw'); if(pv) pv.value=String(n);
-  slide();
+  if(vwNow) vwNow.textContent=String(n);
+  if(preview){
+    var size=fmtBound(cfg.evaluate(n));
+    preview.style.fontSize=size+'px';
+    preview.textContent=clampText('previewSize')+'('+size+'px)';
+  }
 }
 function slide(){
   var el=document.getElementById('slider');
@@ -559,6 +581,27 @@ function __clamp_calculatorExtras(){
     rec.__tbScore=__clamp_calculatorScore(res);
     TBKit.history.record(rec);
     __clamp_calculatorRender(keys,rk,en);
+}
+function __clamp_calculatorExportResult(){
+    var cfg=window.__clampConfig;
+    var expr=window._clamp||'';
+    var en=((typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))||/[?&]lang=en-US/.test(location.search||''));
+    if(!expr||!cfg||cfg.err){ if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Generate a valid clamp() expression first.':'请先生成有效的 clamp() 表达式。','warning'); return; }
+    var lines=[
+      expr,
+      '',
+      (en?'Inputs':'输入参数')+': min='+cfg.min+'px, preferred='+cfg.pref+'px, max='+cfg.max+'px',
+      'Viewport: '+cfg.vwMin+'px - '+cfg.vwMax+'px (mid '+cfg.mid+'px)',
+      'Inner: '+cfg.inner+' (precision '+cfg.precision+')',
+      'Max deviation: '+cfg.maxDev+'px'
+    ];
+    try{
+      if(!window.ToolBox||typeof ToolBox.downloadText!=='function') throw new Error('download unavailable');
+      ToolBox.downloadText('clamp-expression.txt',lines.join('\n'));
+      if(ToolBox.showToast) ToolBox.showToast(en?'Current expression and inputs exported.':'当前表达式与输入参数已导出。','success');
+    }catch(e){
+      if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Export failed.':'导出失败，请重试。','error');
+    }
 }
 function __clamp_calculatorExport(){
     if (typeof TBKit === 'undefined') return;
