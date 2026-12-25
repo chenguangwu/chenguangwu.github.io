@@ -26,3 +26,10 @@
 - 已核对源码位置：`tools/health/body-fat-calculator.html`（见卡内历次源码定位）。
 - 基线 verify：`node scripts/verify_health_calc.js` 132/132 全绿（无回归）。
 - 未覆盖/待裁断：缺失/非法字段回放校验与不同方法/性别场景未覆盖；未浏览器实测。
+
+
+---
+
+## 2026-12-25 复核修复记录（第128批）
+
+- 复核现源码：历史回放前校验 `__tbGender` 与 `__tbMethod`，缺失/非法时中文/英文 toast 提示「缺少有效性别或方法，无法可靠回放」并 return，不再按当前状态回填重算；新增 `BFLST` 探针（stub TBKit.history.mount 传入非法性别记录，断言未调用 setGender 且出现提示）。`verify_health_calc.js` 135/135、英文探针 0 残留、build 通过。未做真实浏览器/移动端实测。
