@@ -248,7 +248,9 @@ const CASES = [
     "AD188EN OK"
   ],
   "ref": "英文态广告尺寸复制须输出英文前缀 Ad size，不得把中文『广告尺寸』发给英文用户；600x1600mm @96DPI 换算 2268x6047px。"
-}
+},
+{"slug":"advertising/generator-time","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/advertising/generator-time.html','utf8');var ok=typeof __genT==='function'&&__genT('旧历史记录缺少完整分镜结果，已重新生成；原结果无法找回。','The old history record lacked the full storyboard result and was regenerated; the original result cannot be recovered.')==='The old history record lacked the full storyboard result and was regenerated; the original result cannot be recovered.'&&src.indexOf('__genT(')>0;document.getElementById('__tbProbe').textContent='GEN '+(ok?'OK':'BAD');"],"expect":["GEN OK"],"ref":"第224批：英文态广告分镜旧记录缺结果提示英文；__genT。"},
+{"slug":"advertising/reach-frequency","clicks":["var T=[];var os=ToolBox.showToast;ToolBox.showToast=function(m,k){T.push(String(m));};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};lastBasicResult=null;copyBasic();}catch(e){T.push('ERR:'+e.message);}finally{ToolBox.showToast=os;}var ok=T[0]==='Complete a valid reach calculation before copying';document.getElementById('__tbProbe').textContent='RCH '+(ok?'OK':'BAD '+JSON.stringify(T));"],"expect":["RCH OK"],"ref":"第224批：英文态到达率复制前空态提示英文；__rchT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -325,7 +325,8 @@ const CASES = [
   clicks:["selectSpec('large');simulate();"],
   expect:["大段(2.5cm)","78 ℃ 针柄处演示参考温度（非皮温实测）"],
   ref:"模型复算：大段基准 95 × 耐受好 1.10 × 针长衰减 1.5/2=0.75 ⇒ 78.375→78，下限环境+10=40 不生效；锚规格名与新标签峰值。默认中段/一般/1.5寸/25℃ 为 85，故 78 与大段名不命中默认态。"
-}
+},
+{"slug":"acupuncture/deqi-sensation","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/acupuncture/deqi-sensation.html','utf8');var ok=typeof __acuT==='function'&&__acuT('该旧记录未保存感觉选择，已保留当前选择，请核对后再评分。','This old record did not save the sensation selection; the current selection was kept. Review it before scoring.')==='This old record did not save the sensation selection; the current selection was kept. Review it before scoring.'&&src.indexOf('__acuT(')>0;document.getElementById('__tbProbe').textContent='ACU '+(ok?'OK':'BAD');"],"expect":["ACU OK"],"ref":"第224批：英文态得气感旧记录缺感觉选项提示英文；__acuT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
