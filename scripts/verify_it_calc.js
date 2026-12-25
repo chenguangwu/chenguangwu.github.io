@@ -13323,9 +13323,10 @@ const CASES = [
       "encoderInput": "1\n2\n3"
     },
     "expect": [
-      "何 字母变体\n共 0 个实体\n1 2 3"
+      "共 0 个实体",
+      "1 2 3"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"searchInput\":\"abc123测试\",\"encoderInput\":\"1\\n2\\n3\"}，输出区含「何 字母变体\n共 0 个实体\n1 2 3」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "B类零用例适配：实体卡片改为原生 button + 文本节点渲染后，分类栏不再输出旧嵌套 div 文本；搜索无结果仍显示「共 0 个实体」，编码结果仍为 1 2 3，默认态统计为 169 个实体、不命中。"
   },
   {
     "slug": "it/html-escape",
@@ -26779,6 +26780,47 @@ Array.prototype.push.apply(CASES, [
     "clicks": ["gen();var r=__uuid_v7_generatorCurrentCsv();var lines=r?r.csv.split(String.fromCharCode(10)):[];var codes=document.querySelectorAll('#results code').length;var ok=r&&r.name==='uuid-v7-generator.csv'&&r.count===25&&lines.length===26&&lines[0]==='index,uuid'&&codes===25;document.getElementById('__tbProbe').textContent='V7FULL '+(ok?'OK':'BAD');"],
     "expect": ["V7FULL OK"],
     "ref": "UUIDv7 当前结果导出必须包含全部 ID（25 个生成 26 行 CSV，不再截断为 2000 字符历史摘要）；历史摘要改由独立按钮导出。"
+  }
+  ,{
+    "slug": "it/html-entities",
+    "inputs": {"encoderInput": "&copy; &amp; &squf; &cir; &nbsp; &#9642;"},
+    "clicks": ["decodeText();var o=document.getElementById('encoderOutput').textContent;document.getElementById('__tbProbe').textContent='HEDEC='+Array.from(o).map(function(ch){return ch.charCodeAt(0);}).join(',');"],
+    "expect": ["HEDEC=169,32,38,32,9642,32,9675,32,160,32,9642"],
+    "ref": "实体表标准化回归：修复 ■/▫/&cir;/&bull; 等码点与名称错配后，&squf; 必须解为 ▪(U+25AA)，&cir; 为 ○(U+25CB)，&nbsp; 为 U+00A0，&#9642; 为 ▪；旧表会解出错误符号。默认示例为空，不命中。"
+  },{
+    "slug": "it/html-entities",
+    "clicks": ["var g=document.getElementById('entityGrid');function find(n){for(var i=0;i<g.children.length;i++){var c=g.children[i];if(c.dataset&&c.dataset.name===n)return c;}return null;}var c1=find('&copy;'),c2=find('&squf;');function info(c){return c&&c.children&&c.children[1];}var i1=info(c1),i2=info(c2);var a1=i1&&i1.children[0]&&i1.children[0].textContent,a2=i1&&i1.children[1]&&i1.children[1].textContent,a3=i2&&i2.children[0]&&i2.children[0].textContent,a4=i2&&i2.children[1]&&i2.children[1].textContent,ay1=c1&&c1.children[0]&&c1.children[0].textContent;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/html-entities.html','utf8');var ok=!!c1&&ay1==='©'&&a1==='&copy; - 版权'&&a2==='&#169; | &#xA9;'&&a3==='&squf; - 小黑色方块'&&a4==='&#9642; | &#x25AA;'&&src.indexOf(\"document.createElement('button')\")>=0&&src.indexOf('onclick=\"copyEntity')<0;document.getElementById('__tbProbe').textContent='HECARD '+(ok?'OK':'BAD '+JSON.stringify([ay1,a1,a2,a3,a4]));"],
+    "expect": ["HECARD OK"],
+    "ref": "卡片渲染回归：符号/实体名必须用文本节点呈现（&copy; 不被解析成 ©、< 不进入 innerHTML 标签），卡片是原生 button；标准表里 &copy; 十进制应为 &#169;、&squf; 应为 &#9642; | &#x25AA;，旧 ■ 条目 &#9642; 与 &#x25A0; 不一致。"
+  },{
+    "slug": "it/html-entities",
+    "inputs": {"encoderInput": "A&B"},
+    "clicks": ["var cap=null;globalThis.ToolBox=globalThis.ToolBox||{};ToolBox.downloadText=function(n,c){cap={n:n,c:c};};ToolBox.showToast=function(){};encodeAll();__html_entitiesExportCurrent();document.getElementById('__tbProbe').textContent='HEEXP '+(cap&&cap.n==='html-entities-result.txt'&&cap.c==='&#65;&#38;&#66;'?'OK':'BAD '+JSON.stringify(cap));"],
+    "expect": ["HEEXP OK"],
+    "ref": "当前完整结果导出回归：全字符编码 A&B 产生 &#65;&#38;&#66;，导出按钮必须写出当前完整结果 TXT（filename=html-entities-result.txt），不再只能导出最近历史摘要。默认输入为空，不命中。"
+  },{
+    "slug": "it/html-entities",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/html-entities.html','utf8');var ok=h.indexOf('__html_entities_lastOp')>=0&&h.indexOf(\"__html_entities_lastOp='all'\")>=0&&h.indexOf(\"__html_entities_lastOp='decode'\")>=0&&h.indexOf('rec.__tbOp=__html_entities_lastOp')>=0&&h.indexOf(\"if(rec.__tbOp==='all') encodeAll();\")>=0&&h.indexOf('导出当前结果 TXT')>=0&&h.indexOf('导出历史摘要 CSV')>=0;document.getElementById('__tbProbe').textContent='HEHIST '+(ok?'OK':'BAD');"],
+    "expect": ["HEHIST OK"],
+    "ref": "历史与导出回归：普通编码/全字符编码/解码都记录操作类型 __tbOp，历史回填按同一操作恢复；当前完整结果与历史摘要导出按钮分开标注。旧实现只包装普通编码且回填固定 encodeText。"
+  },{
+    "slug": "it/unit-converter-advanced",
+    "inputs": {"cat": "temp", "val": "-300", "from": "C"},
+    "clicks": ["calcTool();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='UCABS '+(h.indexOf('低于绝对零度')>=0&&h.indexOf('-508')>=0&&h.indexOf('-26.85')>=0?'OK':'BAD '+h.slice(0,300));"],
+    "expect": ["UCABS OK"],
+    "ref": "绝对零度提示回归：-300°C 换算为 -508°F、-26.85K，低于 0K 时必须明确提示低于绝对零度、不代表有效物理温度；默认 1km 不命中。"
+  },{
+    "slug": "it/unit-converter-advanced",
+    "inputs": {"cat": "length", "val": "100", "from": "m"},
+    "clicks": ["var cap=null;globalThis.ToolBox=globalThis.ToolBox||{};ToolBox.downloadText=function(n,c){cap={n:n,c:c};};calcTool();__unit_converter_advancedExportCurrent();var lines=cap?cap.c.split(String.fromCharCode(13)+String.fromCharCode(10)):[];var ok=!!cap&&cap.n==='unit-converter-advanced-result.csv'&&lines.length===12&&cap.c.indexOf('length,100,m,km,0.1')>=0&&cap.c.indexOf('length,100,m,cm,10000')>=0&&lines[0].indexOf('目标单位')>=0;document.getElementById('__tbProbe').textContent='UCEXP '+(ok?'OK':'BAD '+JSON.stringify(cap));"],
+    "expect": ["UCEXP OK"],
+    "ref": "当前完整结果导出回归：100m 长度换算有 10 个目标单位，CSV 必须含表头+汇总+10 行（12 行）及 km/cm 数值，文件名 unit-converter-advanced-result.csv；旧实现只能导出最近 10 条历史摘要。"
+  },{
+    "slug": "it/unit-converter-advanced",
+    "inputs": {"cat": "length", "val": "1", "from": "m"},
+    "clicks": ["calcTool();var h=String(document.getElementById('result').innerHTML);var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/unit-converter-advanced.html','utf8');var ok=h.indexOf('最多 6 位小数')>=0&&h.indexOf('请按输入有效数字自行修约')>=0&&src.indexOf('document.getElementById(\\'result\\').innerHTML=escH(html)')<0;document.getElementById('__tbProbe').textContent='UCNOTE '+(ok?'OK':'BAD');"],
+    "expect": ["UCNOTE OK"],
+    "ref": "精度文案与溢出分支回归：结果区必须声明格式化值为近似并要求按输入有效数字修约；非温度中间溢出分支直接输出错误提示，不再把 HTML 用 escH 转义成字面标签。默认 1 km 计算也显示精度说明。"
   }
 ]);
 

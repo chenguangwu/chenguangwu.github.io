@@ -103,7 +103,7 @@
       "name": "温度换算、空值、非法单位和溢出分别如何提示？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "温度类别接受 C、F、K，也接受摄氏度符号、华氏度符号和字母形态变体，先统一转换到摄氏度再输出其余两种刻度，所以输入 -40 C 会得到 -40 F 和 233.15 K。数值为空、只有空格或不是有限数时结果区显示请输入有效数值，不会按 0 继续算；来源单位留空或不在该类别列表中会提示类别不支持该单位并给出可用列表。中间基准值溢出成无穷大时提示数值超出可计算范围，结果卡片不保留。页面不保存历史，所有换算都在本地即时完成。"
+        "text": "温度类别接受 C、F、K，也接受摄氏度符号、华氏度符号和字母形态变体，先统一转换到摄氏度再输出其余两种刻度，所以输入 -40 C 会得到 -40 F 和 233.15 K。数值为空、只有空格或不是有限数时结果区显示请输入有效数值，不会按 0 继续算；来源单位留空或不在该类别列表中会提示类别不支持该单位并给出可用列表。中间基准值溢出成无穷大时提示数值超出可计算范围，结果卡片不保留；输入低于绝对零度（0 K / -273.15 °C）时仍给出公式结果并明确提示其不代表有效物理温度。页面只在本地浏览器保存最近历史，可导出当前完整结果 CSV 与历史摘要 CSV，数据不上传。"
       }
     }
   ]
@@ -163,7 +163,7 @@
       </div>
     </div>
     <div class="toolbar">
-      <div id="unit_converter_advancedPresets"></div><button class="btn primary" onclick="calcTool()">计算</button><button class="btn" type="button" onclick="__unit_converter_advancedExport()">导出明细 CSV</button>
+      <div id="unit_converter_advancedPresets"></div><button class="btn primary" onclick="calcTool()">计算</button><button class="btn" type="button" onclick="__unit_converter_advancedExportCurrent()">导出当前完整结果 CSV</button><button class="btn" type="button" onclick="__unit_converter_advancedExport()">导出历史摘要 CSV</button>
       <button class="btn" onclick="resetForm()">重置</button>
     </div>
     <div class="result-box" id="result"></div> <div id="unit_converter_advancedTable"></div> <div id="unit_converter_advancedDiff"></div> <div id="unit_converter_advancedChart"></div> <div id="unit_converter_advancedHist"></div>
@@ -187,7 +187,7 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="有效数字">Significant figures</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="换算不提升精度，结果位数不应超过输入精度">conversion cannot add precision beyond the input</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="展示值最多保留 6 位小数（或 6 位有效数字科学计数），仅为近似；换算不提升精度，请按输入有效数字自行修约">Displayed values use at most 6 decimal places (or 6 significant digits in scientific notation) and are approximations; conversion cannot add precision beyond the input</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ISO 80000-1">ISO 80000-1</td>
         </tr>
         <tr>
@@ -287,6 +287,8 @@ var valEl=document.getElementById('val'), rawVal=String(valEl.value==null?'':val
 var v=Number(rawVal), from=document.getElementById('from').value.trim();
 var isEn=/(?:^|[?&])lang=en/i.test(location.search);
 var html='<div class="result-title">'+(isEn?'Conversion result':'换算结果')+'</div>';
+var __ucRows=[]; window.__ucLast=null;
+var __fmtNote='<p style="color:var(--text-light);font-size:12px;margin-top:8px;">'+(isEn?'Values are formatted to at most 6 decimal places (or 6 significant digits in scientific notation) and are numeric approximations. Conversion does not add precision — round the result to the significant figures of your input.':'结果按最多 6 位小数（或科学计数法 6 位有效数字）格式化展示，仅为数值近似；换算不会提升精度，请按输入有效数字自行修约。')+'</p>';
 // IT-N194：空值/非法输入不再静默按 0 换算（动态串与 result-title 共用 isEn，EN 态零 CJK）
 if(rawVal===''||!isFinite(v)){
   html+='<p style="color:#B91C1C;">'+(isEn?'⚠️ Please enter a valid number.':'⚠️ 请输入有效数值。')+'</p>';
@@ -295,22 +297,30 @@ if(rawVal===''||!isFinite(v)){
 if(cat==='temp'){
   var fromN=normTempUnit(from);
   if(!fromN){html+='<p style="color:#B91C1C;">'+(isEn?'⚠️ Use C/F/K (℃ / °C / ℉ / °F and lowercase are also accepted).':'⚠️ 温度单位请用 C/F/K（也支持 ℃ / °C / ℉ / °F，不区分大小写）。')+'</p>';const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));return;}
+  var __kelvin=fromN==='K'?v:(fromN==='C'?v+273.15:(v-32)*5/9+273.15);
   html+='<div class="data-grid">';
   var __tempBad=false;
-  ['C','F','K'].forEach(function(t){if(t===fromN)return;var __tv=tempTo(v,fromN,t);if(!isFinite(__tv))__tempBad=true;html+='<div class="data-card"><div class="num" style="font-size:14px;">'+ucFmtNum(__tv)+'</div><div class="label">'+t+'</div></div>';});
+  ['C','F','K'].forEach(function(t){if(t===fromN)return;var __tv=tempTo(v,fromN,t);var __txt=ucFmtNum(__tv);if(!isFinite(__tv))__tempBad=true;__ucRows.push({label:t,value:__txt});html+='<div class="data-card"><div class="num" style="font-size:14px;">'+__txt+'</div><div class="label">'+t+'</div></div>';});
   html+='</div>';
+  if(__kelvin<0){ html+='<p style="color:#B45309;">'+(isEn?'⚠️ Input is below absolute zero (0 K / -273.15 °C); the values below are only linear formula results and do not represent a physically valid temperature.':'⚠️ 输入低于绝对零度（0 K / -273.15 °C），以下仅为线性公式的数学换算结果，不代表有效物理温度。')+'</p>'; }
   if(__tempBad){ html+='<p style="color:#B91C1C;">'+(isEn?'⚠️ The value is outside the representable range; an intermediate overflow occurred.':'⚠️ 数值超出可计算范围，中间值溢出，结果不可表示。')+'</p>'; }
+  html+=__fmtNote;
+  window.__ucLast={cat:cat,val:rawVal,from:from,rows:__ucRows,isEn:isEn};
 }else{
   var tab=U[cat];
   if(!tab||!Object.prototype.hasOwnProperty.call(tab,from)){var avail=(tab?Object.keys(tab).join(','):'');html+='<p style="color:#B91C1C;">'+(isEn?'⚠️ Category '+escTxt(cat)+' does not support unit '+escTxt(from)+'. Available: '+avail:'⚠️ 类别 '+escTxt(cat)+' 不支持单位 '+escTxt(from)+'。可选项：'+avail)+'</p>';const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));return;}
   var base=v*tab[from];
   if(!isFinite(base)){
     html+='<p style="color:#B91C1C;">'+(isEn?'⚠️ The value is outside the representable range; an intermediate overflow occurred.':'⚠️ 数值超出可计算范围，中间值溢出，结果不可表示。')+'</p>';
-    document.getElementById('result').innerHTML=escH(html); return;
+    document.getElementById('result').innerHTML=html; return;
   }
   html+='<div class="data-grid">';
-  for(var k in tab){if(k===from)continue;var nv=base/tab[k];html+='<div class="data-card"><div class="num" style="font-size:14px;">'+ucFmtNum(nv)+'</div><div class="label">'+k+'</div></div>';}
+  var __targetBad=false;
+  for(var k in tab){if(k===from)continue;var nv=base/tab[k];var __txt=ucFmtNum(nv);if(!isFinite(nv))__targetBad=true;__ucRows.push({label:k,value:__txt});html+='<div class="data-card"><div class="num" style="font-size:14px;">'+__txt+'</div><div class="label">'+k+'</div></div>';}
   html+='</div>';
+  if(__targetBad){ html+='<p style="color:#B91C1C;">'+(isEn?'⚠️ One or more target values are outside the representable range and are shown as —.':'⚠️ 部分目标单位结果超出可表示范围，已显示为 —。')+'</p>'; }
+  html+=__fmtNote;
+  window.__ucLast={cat:cat,val:rawVal,from:from,rows:__ucRows,isEn:isEn};
 }
 const __g4=html;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));}
 function resetForm(){document.getElementById('cat').selectedIndex=0;
@@ -418,6 +428,30 @@ function __unit_converter_advancedExtras(){
     TBKit.history.record(rec);
     __unit_converter_advancedRender(keys,rk,en);
 }
+function __uc_csvCell(v){var s=String(v==null?'':v);return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function __unit_converter_advancedCurrentCsv(){
+    var st=window.__ucLast;
+    if(!st||!st.rows||!st.rows.length) return '';
+    var en=!!st.isEn;
+    var rows=[[en?'Category':'类别',en?'Input':'输入值',en?'Source unit':'原单位',en?'Target unit':'目标单位',en?'Result':'换算结果']];
+    rows.push([st.cat,st.val,st.from,st.from,st.val]);
+    st.rows.forEach(function(r){rows.push([st.cat,st.val,st.from,r.label,r.value]);});
+    return rows.map(function(r){return r.map(__uc_csvCell).join(',');}).join('\r\n');
+}
+function __unit_converter_advancedExportCurrent(){
+    var csv=__unit_converter_advancedCurrentCsv();
+    if(!csv){ try{ if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast('暂无可导出的完整结果'); }catch(e0){} return; }
+    try{
+        if(typeof ToolBox!=='undefined'&&ToolBox&&typeof ToolBox.downloadText==='function'){
+            ToolBox.downloadText('unit-converter-advanced-result.csv',csv); return;
+        }
+    }catch(e1){}
+    try{
+        var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+        var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='unit-converter-advanced-result.csv';
+        document.body.appendChild(a);a.click();setTimeout(function(){try{URL.revokeObjectURL(a.href);a.remove();}catch(e2){}},500);
+    }catch(e3){}
+}
 function __unit_converter_advancedExport(){
     if (typeof TBKit === 'undefined') return;
     try{
@@ -478,7 +512,7 @@ else document.addEventListener('DOMContentLoaded', __unit_converter_advancedBoot
 <dt>温度换算为何有 +32？</dt><dd>摄氏与华氏零点不同，需平移而非纯比例。</dd>
 <dt>为什么不能统一用近似系数？</dt><dd>因为误差会累积：1 英寸取 25mm 而非精确的 25.4mm，单件看只差 1.6%，但多段尺寸累加或精密配合时就可能超差。工程换算应使用标准定义的精确系数（英寸 = 25.4 mm、磅 = 0.45359237 kg 均为国际约定），并在最终结果处按<a class="term-link" href="/tools/science/significant-figures.html">有效数字</a>修约。</dd>
 <dt>支持哪些类别，类别内的换算因子如何统一？</dt><dd>页面覆盖长度、重量、温度、面积、体积、时间、速度、数据存储、压强和能量十类。除温度外，每类选一个基准单位并给所有单位一个到基准的倍率，计算时先把输入值乘来源倍率得到基准值，再除以目标倍率；长度以米为基准，重量以千克为基准，时间以秒为基准，数据存储以字节为基准。数据存储特意把 SI 的千进位单位与 IEC 的 1024 进位单位分开列出，比特按 0.125 字节参与换算，避免把 MB 与 MiB 混为一谈。</dd>
-<dt>温度换算、空值、非法单位和溢出分别如何提示？</dt><dd>温度类别接受 C、F、K，也接受摄氏度符号、华氏度符号和字母形态变体，先统一转换到摄氏度再输出其余两种刻度，所以输入 -40 C 会得到 -40 F 和 233.15 K。数值为空、只有空格或不是有限数时结果区显示请输入有效数值，不会按 0 继续算；来源单位留空或不在该类别列表中会提示类别不支持该单位并给出可用列表。中间基准值溢出成无穷大时提示数值超出可计算范围，结果卡片不保留。页面不保存历史，所有换算都在本地即时完成。</dd>
+<dt>温度换算、空值、非法单位和溢出分别如何提示？</dt><dd>温度类别接受 C、F、K，也接受摄氏度符号、华氏度符号和字母形态变体，先统一转换到摄氏度再输出其余两种刻度，所以输入 -40 C 会得到 -40 F 和 233.15 K。数值为空、只有空格或不是有限数时结果区显示请输入有效数值，不会按 0 继续算；来源单位留空或不在该类别列表中会提示类别不支持该单位并给出可用列表。中间基准值溢出成无穷大时提示数值超出可计算范围，结果卡片不保留；输入低于绝对零度（0 K / -273.15 °C）时仍给出公式结果并明确提示其不代表有效物理温度。页面只在本地浏览器保存最近历史，可导出当前完整结果 CSV 与历史摘要 CSV，数据不上传。</dd>
 </dl>
 </div>
 </section>
