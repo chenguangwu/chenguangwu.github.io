@@ -291,8 +291,16 @@
 
   <div class="card">
     <h2>📋 批量时间戳转换</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin:0 0 12px;">每行一个秒或毫秒时间戳，自动识别单位；结果仅在当前浏览器内生成。</p>
+    <p style="font-size:13px;color:var(--text-muted);margin:0 0 12px;">每行一个秒或毫秒时间戳，可选自动识别或明确指定单位；结果仅在当前浏览器内生成。</p>
     <textarea id="batchInput" placeholder="例如：&#10;1704067200&#10;1704067200000" aria-label="批量输入"></textarea>
+    <div class="input-row" style="margin-top:8px;">
+      <label for="batchFormat" style="flex:0 0 auto;">批量单位</label>
+      <select id="batchFormat" style="width:auto;min-width:150px;" aria-label="批量单位">
+        <option value="auto">自动识别</option>
+        <option value="ms">毫秒 (13位)</option>
+        <option value="s">秒 (10位)</option>
+      </select>
+    </div>
     <div class="toolbar" style="margin-top:12px;">
       <button type="button" class="btn primary" onclick="convertBatch()">转换全部</button>
       <button type="button" class="btn" onclick="copyBatchResult()">复制结果</button>
@@ -468,10 +476,32 @@ function parseTimestamp(ts, formatOverride) {
 }
 
 function clearResult() {
-  ['dateResult','msResult','sResult','utcResult'].forEach(function(id){
+  ['dateResult','msResult','sResult','utcResult','isoResult','relativeResult'].forEach(function(id){
     var el=document.getElementById(id); if(el) el.textContent='--';
   });
   lastResultDate = null;
+  var box=document.getElementById('resultBox'); if(box) box.style.display='none';
+}
+function __tsEn(){
+  try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}
+  try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}
+  try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}
+}
+function __localWallIssue(year,month,day,hour,minute){
+  var offsets={};
+  [[0,0],[12,0],[23,59]].forEach(function(pair){
+    try{ offsets[makeLocalDate(year,month,day,pair[0],pair[1]).getTimezoneOffset()]=1; }catch(e){}
+  });
+  var found={};
+  Object.keys(offsets).forEach(function(k){
+    var off=Number(k);
+    var dt=new Date(Date.UTC(year,month-1,day,hour,minute)+off*60000);
+    if(dt.getFullYear()===year&&dt.getMonth()===month-1&&dt.getDate()===day&&dt.getHours()===hour&&dt.getMinutes()===minute) found[dt.getTime()]=1;
+  });
+  var n=Object.keys(found).length;
+  if(n===0) return 'nonexistent';
+  if(n===2) return 'ambiguous';
+  return '';
 }
 
 function makeLocalDate(year, month, day, hour, minute) {
@@ -491,7 +521,7 @@ function makeUtcDate(year, month, day, hour, minute) {
 
 function convertTimestamp() {
   const ts = document.getElementById('timestampInput').value.trim();
-  if (!ts) { ToolBox.showToast(i18nText('toast.msg807'), 'warning'); return; }
+  if (!ts) { clearResult(); ToolBox.showToast(i18nText('toast.msg807'), 'warning'); return; }
   const ms = parseTimestamp(ts);
   const date = new Date(ms);
   if (isNaN(date.getTime())) { clearResult(); ToolBox.showToast(i18nText('toast.msg401'), 'error'); return; }
@@ -501,18 +531,24 @@ function convertTimestamp() {
 function convertDate() {
   const d = document.getElementById('dateInput').value;
   const t = document.getElementById('timeInput').value || '00:00';
-  if (!d) { ToolBox.showToast(i18nText(), 'warning'); return; }
+  if (!d) { clearResult(); ToolBox.showToast(i18nText(), 'warning'); return; }
   const [year, month, day] = d.split('-').map(Number);
   const [hour, minute] = t.split(':').map(Number);
   const zone = selectedZone();
   let date;
-  if (zone === 'local') date = makeLocalDate(year, month, day, hour, minute);
+  let wallIssue = '';
+  if (zone === 'local') { wallIssue = __localWallIssue(year, month, day, hour, minute); date = makeLocalDate(year, month, day, hour, minute); }
   else {
     const offset = zone === 'UTC' ? 0 : Number(zone);
     date = new Date(makeUtcDate(year, month, day, hour, minute).getTime() - offset * 60000);
   }
   if (isNaN(date.getTime())) { clearResult(); ToolBox.showToast(i18nText('toast.msg412'), 'error'); return; }
   showResult(date);
+  if (wallIssue === 'nonexistent') {
+    ToolBox.showToast(__tsEn() ? 'This local time does not exist because of a daylight-saving transition; the system-normalized time is shown.' : '该本地时间因夏令时切换而不存在，已按系统归一化后的时间显示。', 'warning');
+  } else if (wallIssue === 'ambiguous') {
+    ToolBox.showToast(__tsEn() ? 'This local time occurs twice during a daylight-saving fall-back; the browser default interpretation is used.' : '该本地时间在夏令时回拨时出现两次，当前按浏览器默认时区解释。', 'warning');
+  }
 }
 
 function showResult(date) {
@@ -564,17 +600,20 @@ function copyText(text) {
   ToolBox.copyText(text, '已复制：' + text);
 }
 
-function parseTimestampAuto(ts) {
-  // 批量入口固定自动识别单位（13 位按毫秒、10 位按秒），但复用单条的归一化与完整字符串校验。
-  return parseTimestamp(ts, 'auto');
+function parseTimestampAuto(ts, formatOverride) {
+  // 批量入口可沿用自动识别，也可明确指定秒/毫秒以消除纪元附近的歧义。
+  return parseTimestamp(ts, formatOverride || 'auto');
 }
 
 function convertBatch() {
+  const en = __tsEn();
+  const fmtEl = document.getElementById('batchFormat');
+  const fmt = fmtEl ? fmtEl.value : 'auto';
   const lines = document.getElementById('batchInput').value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
   const result = lines.map(value => {
-    const ms = parseTimestampAuto(value);
+    const ms = parseTimestampAuto(value, fmt);
     const date = new Date(ms);
-    return isNaN(date.getTime()) ? `${value} → 无效时间戳` : `${value} → ${formatDate(date)} (${formatZoneLabel()}) | ${date.toISOString()}`;
+    return isNaN(date.getTime()) ? `${value} → ${en ? 'Invalid timestamp' : '无效时间戳'}` : `${value} → ${formatDate(date)} (${formatZoneLabel()}) | ${date.toISOString()}`;
   }).join('\n');
   const output = document.getElementById('batchResult');
   output.textContent = result || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter at least one timestamp first":"请先输入至少一个时间戳");

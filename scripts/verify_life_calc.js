@@ -5754,6 +5754,25 @@ async function main() {
   ],
   "ref": "卡「倒计时-重复时刻和明细图表快照口径未说明」：America/New_York 2027-11-07 01:30 回拨重复时刻识别出两个候选（UTC-4 / UTC-5，相差 1 小时），不存在时刻 2027-03-14 02:30 返回空候选。"
 }
+  ,{
+    "slug": "life/timestamp",
+    "inputs": {"timestampInput": "1735689600"},
+    "clicks": ["convertTimestamp();var had=document.getElementById('isoResult').textContent.indexOf('T')>0;document.getElementById('timestampInput').value='abc';convertTimestamp();var ok=had&&document.getElementById('isoResult').textContent==='--'&&document.getElementById('relativeResult').textContent==='--'&&document.getElementById('resultBox').style.display==='none';document.getElementById('__tbProbe').textContent='TSCLR '+(ok?'OK':'BAD');"],
+    "expect": ["TSCLR OK"],
+    "ref": "时间戳无效输入后必须清空 isoResult/relativeResult 并隐藏结果区（旧实现只清四项时间戳，ISO 与相对时间仍可复制）；先有效后无效验证三态。"
+  },
+  {
+    "slug": "life/timestamp",
+    "clicks": ["document.getElementById('batchInput').value='1700000000';document.getElementById('batchFormat').value='s';convertBatch();var t=document.getElementById('batchResult').textContent;var ok=t.indexOf('2023-11-14T22:13:20.000Z')>=0;document.getElementById('__tbProbe').textContent='TSBATCH '+(ok?'OK':'BAD '+t.slice(0,120));"],
+    "expect": ["TSBATCH OK"],
+    "ref": "批量转换支持明确指定秒/毫秒：1700000000 指定 s 得到 2023-11-14T22:13:20.000Z；自动识别会误当毫秒（1970-01-20），旧批量固定 auto 无单位选择。"
+  },
+  {
+    "slug": "life/timestamp",
+    "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/timestamp.html','utf8');var ok=typeof __localWallIssue==='function'&&src.indexOf('wallIssue = __localWallIssue')>=0&&src.indexOf('does not exist because of a daylight-saving transition')>=0&&src.indexOf('occurs twice during a daylight-saving fall-back')>=0;document.getElementById('__tbProbe').textContent='TSDST '+(ok?'OK':'BAD');"],
+    "expect": ["TSDST OK"],
+    "ref": "本地日期构造须识别夏令时不存在/重复墙钟时间并提示；旧实现直接依赖 Date 归一化，静默偏移或重复解释。"
+  }
 ];
   const __allCases = CASES.concat(__legacyCases);
   const cases = only.length ? __allCases.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases;

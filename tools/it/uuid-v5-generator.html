@@ -423,7 +423,8 @@ function __uuid_v5_generatorRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                setNs();
+                // 恢复命名空间后重新生成结果；generate 包装器在 skip 期间不写历史，避免回填重复记录。
+                generate();
             }catch(e2){}
             __uuid_v5_generator_skip=false;
         });
@@ -485,9 +486,18 @@ function __uuid_v5_generatorPresets(){
   {"label":"URL命名空间","labelEn":"URL namespace","values":{"ns":"6ba7b811-9dad-11d1-80b4-00c04fd430c8","name":"https://example.com/","upper":true}},
   {"label":"自定义命名","labelEn":"Custom name","values":{"ns":"6ba7b810-9dad-11d1-80b4-00c04fd430c8","name":"my-app/user-123","upper":false}}],function(){ generate(); });
 }
-var __uuid_v5_generator_f0=(typeof setNs==='function')?setNs:null;
+var __uuid_v5_generator_f0=(typeof generate==='function')?generate:null;
 if(__uuid_v5_generator_f0){
-    setNs=function(){ var __r=__uuid_v5_generator_f0.apply(null,arguments); try{ __uuid_v5_generatorExtras(); }catch(e){} return __r; };
+    generate=function(){
+        var __skip=__uuid_v5_generator_skip;
+        var __r=__uuid_v5_generator_f0.apply(null,arguments);
+        if(__r&&typeof __r.then==='function'){
+            return __r.then(function(v){ if(!__skip){ try{ __uuid_v5_generatorExtras(); }catch(e){} } return v; });
+        }
+        if(!__skip){ try{ __uuid_v5_generatorExtras(); }catch(e){} }
+        return __r;
+    };
+    generate.__orig=__uuid_v5_generator_f0;
 }
 function __uuid_v5_generatorBoot(){ try{ __uuid_v5_generatorPresets(); }catch(e){} try{ generate(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __uuid_v5_generatorBoot();

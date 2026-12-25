@@ -145,7 +145,7 @@
 </div>
 
     <div class="toolbar">
-      <div id="uuid_v7_generatorPresets"></div><button type="button" class="btn primary" onclick="gen()">生成</button><button class="btn" type="button" onclick="__uuid_v7_generatorExport()">导出明细 CSV</button>
+      <div id="uuid_v7_generatorPresets"></div><button type="button" class="btn primary" onclick="gen()">生成</button><button class="btn" type="button" onclick="__uuid_v7_generatorExport()">导出当前结果 CSV</button><button class="btn" type="button" onclick="__uuid_v7_generatorExportHistory()">导出历史摘要 CSV</button>
       <button type="button" class="btn" onclick="copyAll()">复制全部</button>
       <button type="button" class="btn danger" onclick="clearAll()">清空</button>
       <div style="flex:1;"></div>
@@ -451,7 +451,28 @@ function __uuid_v7_generatorExtras(){
     TBKit.history.record(rec);
     __uuid_v7_generatorRender(keys,rk,en);
 }
+function __uuid_v7_generatorCurrentCsv(){
+    var box=document.getElementById('results');
+    var html=box?(box.innerHTML||''):'';
+    var codes=[], m, re=/<code>([\s\S]*?)<\/code>/g;
+    while((m=re.exec(html))){ var t=m[1].replace(/<[^>]+>/g,'').trim(); if(t) codes.push(t); }
+    if(!codes.length) return null;
+    var lines=['index,uuid'];
+    for(var i=0;i<codes.length;i++) lines.push((i+1)+',"'+codes[i].replace(/"/g,'""')+'"');
+    return {name:'uuid-v7-generator.csv',csv:lines.join('\n'),count:codes.length};
+}
 function __uuid_v7_generatorExport(){
+    var data=__uuid_v7_generatorCurrentCsv();
+    if(data){
+        if(typeof ToolBox!=='undefined'&&typeof ToolBox.downloadText==='function'){ ToolBox.downloadText(data.name,data.csv,'text/csv'); return; }
+        try{
+            var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data.csv],{type:'text/csv;charset=utf-8'})); a.download=data.name; a.click();
+            return;
+        }catch(e){}
+    }
+    __uuid_v7_generatorExportHistory();
+}
+function __uuid_v7_generatorExportHistory(){
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#uuid_v7_generatorTable');
@@ -461,7 +482,7 @@ function __uuid_v7_generatorExport(){
             __uuid_v7_generatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#uuid_v7_generatorTable','uuid-v7-generator.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#uuid_v7_generatorTable','uuid-v7-generator-history.csv'); } catch(e){}
 }
 function __uuid_v7_generatorPresets(){
     if (typeof TBKit === 'undefined') return;

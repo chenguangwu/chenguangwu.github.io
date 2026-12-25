@@ -9535,9 +9535,9 @@ const CASES = [
   {
     slug: "it/uuid-v5-generator",
     inputs: { ns: "6ba7b810-9dad-11d1-80b4-00c04fd430c8", name: "example.com" },
-    clicks: ["var s=String(generate);var g=s.indexOf('const gen=++__v5Gen')>=0;var c=(s.match(/gen!==__v5Gen/g)||[]).length;var l=s.indexOf('lastCopyLines=lines')>=0;document.getElementById('__tbProbe').textContent='V5GEN '+((g&&c>=2&&l)?'OK':'BAD '+g+'/'+c+'/'+l);"],
+    clicks: ["var s=String((generate&&generate.__orig)||generate);var g=s.indexOf('const gen=++__v5Gen')>=0;var c=(s.match(/gen!==__v5Gen/g)||[]).length;var l=s.indexOf('lastCopyLines=lines')>=0;document.getElementById('__tbProbe').textContent='V5GEN '+((g&&c>=2&&l)?'OK':'BAD '+g+'/'+c+'/'+l);"],
     expect: ["V5GEN OK"],
-    ref: "连续生成/改输入时用代次令牌作废旧请求：generate 取 gen、每次 await 后与末尾更新前都比对 gen!==__v5Gen，只有当前代次能写 lastCopyLines 与 output。"
+    ref: "连续生成/改输入时用代次令牌作废旧请求：原始 generate 取 gen、每次 await 后与末尾更新前都比对 gen!==__v5Gen，只有当前代次能写 lastCopyLines 与 output；包装器仅在完成后记录并保留原函数引用供本守卫读取。"
   },
   {
     slug: "it/uuid-v5-generator",
@@ -26766,6 +26766,19 @@ Array.prototype.push.apply(CASES, [
     "clicks": ["process();var b=document.getElementById('copyBtn');var i=String(document.getElementById('xorInfo').textContent);document.getElementById('output').value=(i.indexOf('复制已禁用')>=0&&b&&b.disabled)?'XORPREVIEW OK':'XORPREVIEW FAIL';"],
     "expect": ["XORPREVIEW OK"],
     "ref": "非法 UTF-8 文本落回十六进制预览时必须禁用复制并明确提示仅预览；旧实现仍启用复制，可能把 256 字节截断预览当完整结果。"
+  },
+  {
+    "slug": "it/uuid-v5-generator",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/uuid-v5-generator.html','utf8');var ok=h.indexOf('var __uuid_v5_generator_f0=(typeof generate')>=0&&h.indexOf('var __skip=__uuid_v5_generator_skip')>=0&&h.indexOf('generate();'+String.fromCharCode(10)+'            }catch(e2){}')>=0&&h.indexOf('setNs();'+String.fromCharCode(10)+'            }catch(e2){}')<0;document.getElementById('__tbProbe').textContent='V5RESTORE '+(ok?'OK':'BAD');"],
+    "expect": ["V5RESTORE OK"],
+    "ref": "UUIDv5 历史回填须调用 generate() 重新生成（旧实现无参 setNs() 写 undefined），历史记录包装改为等待异步 generate 完成后写入并在回填 skip 期间跳过，避免异步竞争与重复记录。"
+  },
+  {
+    "slug": "it/uuid-v7-generator",
+    "inputs": {"count": "25"},
+    "clicks": ["gen();var r=__uuid_v7_generatorCurrentCsv();var lines=r?r.csv.split(String.fromCharCode(10)):[];var codes=document.querySelectorAll('#results code').length;var ok=r&&r.name==='uuid-v7-generator.csv'&&r.count===25&&lines.length===26&&lines[0]==='index,uuid'&&codes===25;document.getElementById('__tbProbe').textContent='V7FULL '+(ok?'OK':'BAD');"],
+    "expect": ["V7FULL OK"],
+    "ref": "UUIDv7 当前结果导出必须包含全部 ID（25 个生成 26 行 CSV，不再截断为 2000 字符历史摘要）；历史摘要改由独立按钮导出。"
   }
 ]);
 
