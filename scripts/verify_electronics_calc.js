@@ -595,6 +595,8 @@ const CASES = [
     "expect": ["SMTREF OK"],
     "ref": "第24批：面积比/宽厚比阈值统一标为常见工艺参考线（非 IPC 条款判定），删除 IPC-7525 表格引据与确定化措辞；短边宽厚比与非法输入守卫保持。"
   }
+,{ slug:"electronics/pcb-power", inputs:{power:"8",area:"100",ambient:"25",coverage:"60"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PCBCOPY '+((got.indexOf('PCB temperature-rise estimate: power 8 W, area 100 cm²')>=0&&got.indexOf('temperature rise 26.2°C')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,180));"], expect:["PCBCOPY OK"], ref:"英文态复制 PCB 温升须输出英文标签、数值与教学估算限制，不复制中文模板；数值同既有 26.2°C 用例。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

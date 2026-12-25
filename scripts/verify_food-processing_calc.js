@@ -132,7 +132,7 @@ const CASES = [
 },
 {
   "slug": "food-processing/spray-drying",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food-processing/spray-drying.html','utf8');var i=h.indexOf('function copyResult(){');var seg=i>=0?h.slice(i,i+520):'';var ok=seg.indexOf('固形物与成品含水率之和不能超过 100%，未复制')>=0&&seg.indexOf('成品含水率须在 0–100%，未复制')>=0;document.getElementById('__tbProbe').textContent='SDCP0 '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food-processing/spray-drying.html','utf8');var i=h.indexOf('function copyResult(){');var seg=i>=0?h.slice(i,i+1400):'';var ok=seg.indexOf('固形物与成品含水率之和不能超过 100%，未复制')>=0&&seg.indexOf('成品含水率须在 0–100%，未复制')>=0;document.getElementById('__tbProbe').textContent='SDCP0 '+(ok?'OK':'BAD');"],
   "expect": ["SDCP0 OK"],
   "ref": "第1389—1392批·非法输入复制绕过校验修复：copyResult 复用与 calc 同源的校验并拒绝复制，旧版无守卫 ⇒ BAD。"
 },
@@ -347,6 +347,8 @@ const CASES = [
   "expect": ["FVKB0 OK"],
   "ref": "Tab/Enter/Space 可往返切换；切换时保留共有瓶身内径，不静默恢复默认值"
 }
+
+,{ slug:"food-processing/spray-drying", inputs:{"feed":"800","solid":"45","moist":"3","recovery":"95"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SPRAYCOPY '+((got.indexOf('Water evaporation: 428.9 kg/h')>=0&&got.indexOf('Actual powder output: 352.6 kg/h')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,180));"], expect:["SPRAYCOPY OK"], ref:"英文态复制喷雾干燥结果须输出英文蒸发量/出粉标签，数值同既有 352.6 kg/h 用例，不复制中文模板。" }
 
 ];
 async function main() {

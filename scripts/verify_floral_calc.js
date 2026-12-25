@@ -195,6 +195,8 @@ const CASES = [
   "expect": ["GRVIZ OK"],
   "ref": "④⑨ SVG 按左右留白预留标注宽度，极端比例也不裁切；英文态结果标签与 SVG text（Vessel/Floral、单位 cm）全部英文化。"
 }
+,{ slug:"floral/preservative", inputs:{water:"750"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PRESCOPY '+((got.indexOf('Preservative solution ratio:')>=0&&got.indexOf('Water: 750 ml')>=0&&got.indexOf('Approx. packets:')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,200));"], expect:["PRESCOPY OK"], ref:"英文态复制保鲜液配比须输出英文标题/类型/水量/用量/提示，不残留中文；商业配方优先使用 nameEn/descEn。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
