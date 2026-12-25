@@ -542,6 +542,8 @@ function __iv_drip_rateRender(keys,rk,en){
         TBKit.matrix.table('#iv_drip_rateTable',{head:head,rows:rows});
         TBKit.util.diffBox('#iv_drip_rateDiff');
         TBKit.history.mount('#iv_drip_rateHist',function(rec){
+            if(__iv_drip_rate_timer){ clearTimeout(__iv_drip_rate_timer); __iv_drip_rate_timer=null; }
+            __iv_drip_rate_pending=null;
             __iv_drip_rate_skip=true;
             try{
                 for(var k in rec){
@@ -566,7 +568,7 @@ function __iv_drip_rateRender(keys,rk,en){
         }
     }catch(e3){}
 }
-function __iv_drip_rateCommit(snap,keys,res,en,rk){
+function __iv_drip_rateCommit(snap,keys,res,en,rk,sumSnap){
     if(!snap||!keys||!keys.length) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
@@ -581,7 +583,7 @@ function __iv_drip_rateCommit(snap,keys,res,en,rk){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec['结果']=res; rec['Result']=res;
     // 语言无关数值快照：历史/CSV 渲染时按当前语言重新生成文案，避免中文字段串到英文导出
-    var _s=window.__EMR_SUM;
+    var _s=sumSnap||window.__EMR_SUM;
     if(_s&&isFinite(_s.vol)&&isFinite(_s.tm)){ rec.__ivSum={vol:_s.vol,tm:_s.tm,df:_s.df,dr:_s.dr,pr:_s.pr,td:_s.td,ps:_s.ps}; }
 
     TBKit.history.record(rec);
@@ -597,12 +599,12 @@ function __iv_drip_rateExtras(){
     if(!res) return;
     var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var rk=en?'Result':'结果';
-    __iv_drip_rate_pending={snap:snap,keys:keys,res:res,en:en,rk:rk};
+    __iv_drip_rate_pending={snap:snap,keys:keys,res:res,en:en,rk:rk,sum:(window.__EMR_SUM?{vol:window.__EMR_SUM.vol,tm:window.__EMR_SUM.tm,df:window.__EMR_SUM.df,dr:window.__EMR_SUM.dr,pr:window.__EMR_SUM.pr,td:window.__EMR_SUM.td,ps:window.__EMR_SUM.ps}:null)};
     if(__iv_drip_rate_timer) clearTimeout(__iv_drip_rate_timer);
     __iv_drip_rate_timer=setTimeout(function(){
         __iv_drip_rate_timer=null;
         var p=__iv_drip_rate_pending; __iv_drip_rate_pending=null;
-        if(p){ try{ __iv_drip_rateCommit(p.snap,p.keys,p.res,p.en,p.rk); }catch(e){} }
+        if(p){ try{ __iv_drip_rateCommit(p.snap,p.keys,p.res,p.en,p.rk,p.sum); }catch(e){} }
     },550);
 }
 
@@ -610,7 +612,7 @@ function __iv_drip_rateExport(){
     if (typeof TBKit === 'undefined') return;
     if (!window.__EMR_SUM){ alert(__emrEn()?'No valid result to export.':'当前没有可导出的有效结果，请先补全参数。'); return; }
     // 先提交仍在防抖窗口内的最新记录，避免导出旧表
-    if(__iv_drip_rate_timer){ clearTimeout(__iv_drip_rate_timer); __iv_drip_rate_timer=null; var p=__iv_drip_rate_pending; __iv_drip_rate_pending=null; if(p){try{__iv_drip_rateCommit(p.snap,p.keys,p.res,p.en,p.rk);}catch(e){}}
+    if(__iv_drip_rate_timer){ clearTimeout(__iv_drip_rate_timer); __iv_drip_rate_timer=null; var p=__iv_drip_rate_pending; __iv_drip_rate_pending=null; if(p){try{__iv_drip_rateCommit(p.snap,p.keys,p.res,p.en,p.rk,p.sum);}catch(e){}}
     }
     var tmp=null;
     try{
@@ -620,7 +622,7 @@ function __iv_drip_rateExport(){
         var rk=en?'Result':'结果';
         var arr=TBKit.history.list();
         var head=[en?'Time':'时间'].concat(cols).concat([rk]);
-        var rows=arr.map(function(it){var row=[__iv_drip_rateTime(it.t)];for(var i=0;i<cols.length;i++){var v=it.d[cols[i]];row.push(v==null?'':v);}var r=it.d[rk]||it.d['结果']||it.d['Result'];row.push(r==null?'':r);return row;});
+        var rows=arr.map(function(it){var row=[__iv_drip_rateTime(it.t)];for(var i=0;i<cols.length;i++){var v=it.d[cols[i]];row.push(v==null?'':v);}var r=null;if(it.d&&it.d.__ivSum){r=__iv_drip_rateTextFromSum(it.d.__ivSum,en);}if(!r){var r0=it.d[rk]||it.d['结果']||it.d['Result'];r=(r0==null?'':r0);}row.push(r);return row;});
         tmp=document.createElement('table'); tmp.id='iv_drip_rateExportTable';
         var tr=document.createElement('tr'); head.forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);});tmp.appendChild(tr);
         rows.forEach(function(r){var row=document.createElement('tr');r.forEach(function(v){var td=document.createElement('td');td.textContent=String(v);row.appendChild(td);});tmp.appendChild(row);});

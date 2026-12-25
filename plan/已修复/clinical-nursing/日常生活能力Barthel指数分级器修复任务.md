@@ -210,3 +210,10 @@
 未修改，保留在 `plan/复核失败/clinical-nursing/`。
 原因：核实 `barthel-index.html:628-633,658-660`：趋势筛选仍用 `h.p===tag`，用户输入匿名标识「默认」仍会混入旧记录、保存也允许该标识，原卡失败项仍在。
 本轮仅跑基线：`node scripts/verify_clinical-nursing_calc.js` 354/354 通过（既有用例，不代表本卡残留项已修）。
+
+---
+
+## 第139批复核记录（2026-12-25，主 Agent 单线）
+
+- 保留旧标签“默认”禁止保存、清除，趋势筛选排除 legacy（即使输入“默认”也不显示旧记录），清理容量统计按精确标识，新增 BIRESERVED 探针。
+- `node scripts/verify_clinical-nursing_calc.js` 358/358 全绿，内联 JS 语法检查与 `_build.py` 通过。
