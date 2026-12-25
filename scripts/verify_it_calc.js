@@ -24574,6 +24574,18 @@ const CASES = [
   ],
   "ref": "第202批：英文态中文姓名生成/收藏/复制提示须为英文。"
 }
+,
+{
+  "slug": "it/text-replace",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};document.getElementById('sourceText').value='abc abc';document.getElementById('findInput').value='abc';document.getElementById('optGlobal').checked=true;previewMatch();ToolBox.showToast=__os;var ok=__t[0]==='Found 2 match(es)';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TREN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "TREN OK"
+  ],
+  "ref": "第203批：英文态文本替换预览匹配数量提示须为英文。"
+}
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(

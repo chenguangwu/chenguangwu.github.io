@@ -262,6 +262,18 @@ const CASES = [
     expect: ["PRM2EN OK"],
     ref: "英文态声誉评估复制须输出英文评级、五个英文维度名与分值；r1=4 非默认输入下总分为 24/25，对应 Excellent reputation。"
   }
+,
+{
+  "slug": "pr/risk-assessment",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};document.getElementById('riskProb').value='0';document.getElementById('riskImpact').value='3';addRisk();document.getElementById('riskProb').value='3';document.getElementById('riskName').value='';addRisk();risks=[];exportRiskCsv();ToolBox.showToast=__os;var ok=__t[0]==='Probability and impact must be whole numbers from 1 to 5'&&__t[1]==='Enter a risk description'&&__t[2]==='No risk items to export';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PREN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "PREN OK"
+  ],
+  "ref": "第203批：英文态风险评估概率/影响校验、风险描述必填与无风险可导出提示须为英文。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

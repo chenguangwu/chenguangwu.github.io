@@ -5978,6 +5978,18 @@ ref: "英文态复制密度质量体积换算须输出英文标题/求解目标/
   ],
   "ref": "英文态物理常数复制 toast 须输出 Copied <英文常数名>，不得把『已复制 真空中光速』发给英文用户；首项数值 299792458 m·s⁻¹ 不变。"
 }
+,
+{
+  "slug": "science/xianxingfangchengzuqiujie-2yuan-3yuan",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};var r=document.getElementById('res');r.innerText='';r.textContent='';copyRes();resetAll();clearHistory();ToolBox.showToast=__os;var ok=__t[0]==='Nothing to copy'&&__t[1]==='Reset to the default example'&&__t[2]==='History cleared';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SCIEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "SCIEN OK"
+  ],
+  "ref": "第203批：英文态线性方程组复制空结果、重置示例与清空历史提示须为英文。"
+}
 ];
 
 // ---------------------------------------------------------------- main

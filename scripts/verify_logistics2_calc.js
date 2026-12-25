@@ -360,6 +360,18 @@ const CASES = [
     "expect": ["INVZERO OK"],
     "ref": "第34批：库存总金额为0时占比显示—，不把无呆滞断言为整体健康。"
   }
+,
+{
+  "slug": "logistics2/loading-utilization",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};document.getElementById('planQty').value='';calc();document.getElementById('planQty').value='1';document.getElementById('gap').value='-1';calc();document.getElementById('gap').value='0';document.getElementById('boxL').value='999';calc();ToolBox.showToast=__os;var ok=__t[0]==='Planned quantity must be 0 or a positive whole number; empty, negative, or decimal values are not allowed'&&__t[1]==='Gap, stack layers, stack-load limit, load limit, and axle limit must be non-negative (load utilization 1%–100%)'&&__t[2]==='Cannot load with the selected orientation and gap';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='LOEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "LOEN OK"
+  ],
+  "ref": "第203批：英文态装载利用率计划件数、参数非负与无法装载提示须为英文。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

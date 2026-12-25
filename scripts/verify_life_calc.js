@@ -5727,6 +5727,18 @@ ref: "公式表同步自定义 D 与近似式适用条件：精确式写成 D �
     expect: ["ROMHIST OK"],
     ref: "罗马数字历史列与导出时效：切换方向后历史表仍须同时显示数字输入/罗马输入列，保留各方向输入；导出前先刷新当前结果，连续操作不再因 1 秒节流丢失最新 1987 记录。"
   },
+
+{
+  "slug": "life/countdown-1",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};document.getElementById('setMin').value='';document.getElementById('setSec').value='5';applyTarget();document.getElementById('setMin').value='0';document.getElementById('setSec').value='60';applyTarget();document.getElementById('setMin').value='1';document.getElementById('setSec').value='5';applyTarget();ToolBox.showToast=__os;var ok=__t[0]==='Enter minutes and seconds'&&__t[1]==='Enter whole minutes 0–999 and seconds 0–59'&&__t[2]==='Timer set to 1 min 5 sec';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='CD1EN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "CD1EN OK"
+  ],
+  "ref": "第203批：英文态倒计时目标时间必填、范围校验与设置成功提示须为英文。"
+}
 ];
 // ---------------------------------------------------------------- main
 async function main() {
