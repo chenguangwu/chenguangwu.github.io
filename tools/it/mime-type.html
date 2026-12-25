@@ -26,7 +26,7 @@
 <script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
 <script src="../../js/common.js" defer></script>
 <style>
-.mime-row{display:grid;grid-template-columns:auto 1fr 100px;gap:10px;padding:10px 12px;background:#f8f9ff;border-radius:8px;margin-bottom:6px;align-items:center;font-size:13px;}
+.mime-row{display:grid;grid-template-columns:auto 1fr 100px;gap:10px;padding:10px 12px;background:var(--card-bg,#f8f9ff);border:1px solid var(--border,#e5e7eb);border-radius:8px;margin-bottom:6px;align-items:center;font-size:13px;}
 .mime-row .ext{font-family:monospace;color:var(--primary);font-weight:600;min-width:80px;}
 .mime-row .mime{font-family:monospace;color:var(--text);word-break:break-all;}
 .mime-row .copy{padding:4px 10px;font-size:11px;}
@@ -108,7 +108,7 @@
       "name": "能只信客户端传来的 Content-Type 吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "不能。请求头由客户端提供，可以任意伪造，只用它做校验等于没有校验。可靠做法是在服务端读取文件头（magic bytes）判断真实类型，并对上传文件重命名、存放在不可执行目录，同时限制大小——扩展名与 MIME 都只是辅助信息。"
+        "text": "不能。请求头由客户端提供，可以任意伪造，只用它做校验等于没有校验。读取文件头（magic bytes）只能作为辅助信号——文件签名可能缺失、可被伪造，也存在多格式/多态文件，不能据此证明文件真实类型或安全。可靠做法是在服务端做多层校验：按预期格式解析并校验结构、重命名、存放在不可执行目录、限制大小与访问权限，并按业务威胁模型配合内容扫描与执行隔离；扩展名与 MIME 都只是辅助信息。"
       }
     }
   ]
@@ -152,10 +152,10 @@
   </ul>
 </div>
 
-    <div data-tb="preset" data-tb-presets='[{"label": "示例：json", "labelEn": "Sample: json", "values": {"search": "json"}}]'></div>
+    <div id="mimePresetHost"></div>
 <input type="text" id="search" placeholder="搜索扩展名或 MIME 类型..." oninput="render()" style="margin-bottom:12px;" aria-label="搜索扩展名或 MIME 类型...">
     <div class="cat-filter" id="catFilter"></div>
-    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__mime_typeExport()">导出明细 CSV</button></div><div id="list"></div> <div id="mime_typeTable"></div> <div id="mime_typeDiff"></div> <div id="mime_typeChart"></div> <div id="mime_typeHist"></div>
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__mime_typeExport()">导出当前筛选 CSV</button></div><div id="list"></div> <div id="mime_typeTable"></div> <div id="mime_typeDiff"></div> <div id="mime_typeChart"></div> <div id="mime_typeHist"></div>
     <div id="count" style="margin-top:12px;color:var(--text-muted);font-size:13px;"></div>
   </div>
 
@@ -188,7 +188,7 @@
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>不写 MIME 会怎样？</dt><dd>浏览器可能误判类型导致下载或乱码。</dd>
-<dt>能只信客户端传来的 Content-Type 吗？</dt><dd>不能。请求头由客户端提供，可以任意伪造，只用它做校验等于没有校验。可靠做法是在服务端读取文件头（magic bytes）判断真实类型，并对上传文件重命名、存放在不可执行目录，同时限制大小——扩展名与 MIME 都只是辅助信息。</dd>
+<dt>能只信客户端传来的 Content-Type 吗？</dt><dd>不能。请求头由客户端提供，可以任意伪造，只用它做校验等于没有校验。读取文件头（magic bytes）只能作为辅助信号——文件签名可能缺失、可被伪造，也存在多格式/多态文件，不能据此证明文件真实类型或安全。可靠做法是在服务端做多层校验：按预期格式解析并校验结构、重命名、存放在不可执行目录、限制大小与访问权限，并按业务威胁模型配合内容扫描与执行隔离；扩展名与 MIME 都只是辅助信息。</dd>
 </dl>
 </div>
 </section>
@@ -247,7 +247,7 @@ const MIME = [
   {ext:'.txt',mime:'text/plain',cat:'文本'},
   {ext:'.csv',mime:'text/csv',cat:'文本'},
   {ext:'.md',mime:'text/markdown',cat:'文本'},
-  {ext:'.svg',mime:'image/svg+xml',cat:'文本'},
+  {ext:'.svg',mime:'image/svg+xml',cat:'图片'},
   {ext:'.yaml',mime:'application/yaml',cat:'文本'},
   {ext:'.yml',mime:'application/yaml',cat:'文本'},
   {ext:'.toml',mime:'application/toml',cat:'文本'},
@@ -348,13 +348,16 @@ function init(){
   render();
 }
 function setCat(c){ currentCat = c; document.querySelectorAll('#catFilter button').forEach((b) => b.classList.toggle('active', b.getAttribute('data-cat') === c)); render(); }
-function render(){
-  const en=mimeEn();
+function mimeFiltered(){
   const q = (document.getElementById('search').value || '').trim().toLowerCase();
-  const filtered = MIME.filter(m =>
+  return MIME.filter(m =>
     (currentCat === 'all' || m.cat === currentCat) &&
     (!q || m.ext.includes(q) || m.mime.toLowerCase().includes(q))
   );
+}
+function render(){
+  const en=mimeEn();
+  const filtered = mimeFiltered();
   let body;
   if(!filtered.length){
     body='<div class="mime-empty"><p><b>'+(en?'No matching MIME types':'没有匹配的 MIME 类型')+'</b></p><p class="muted">'+(en?'Try a different extension or MIME keyword, or switch the category back to All.':'可以换一个扩展名或 MIME 关键词，或把分类切回「全部」。')+'</p></div>';
@@ -370,7 +373,15 @@ function render(){
   document.getElementById('list').innerHTML=body;
   document.getElementById('count').textContent = en ? `${filtered.length} results` : `共 ${filtered.length} 条`;
 }
-function copy(text, btn){ navigator.clipboard.writeText(text).then(() => { if(!btn) return; btn.textContent = '✅'; setTimeout(() => btn.textContent = (mimeEn()?"Copy":"复制"), 1000); }); }
+function copy(text, btn){
+  function reset(){ if(!btn) return; setTimeout(() => btn.textContent = (mimeEn()?"Copy":"复制"), 1000); }
+  function ok(){ if(!btn) return; btn.textContent = '✅'; reset(); }
+  function fail(){ if(btn){ btn.textContent='❌'; reset(); } if(typeof __mime_typeToast==='function') __mime_typeToast(mimeEn()?'Copy failed: clipboard unavailable or permission denied':'复制失败：剪贴板不可用或被拒绝'); }
+  try {
+    if(!navigator.clipboard || typeof navigator.clipboard.writeText!=='function'){ fail(); return; }
+    navigator.clipboard.writeText(text).then(ok, fail);
+  } catch(e){ fail(); }
+}
 init();
 </script><script>
 // tool-intro折叠交互
@@ -421,8 +432,10 @@ function __mime_typeRender(keys,rk,en){
         TBKit.history.mount('#mime_typeHist',function(rec){
             __mime_type_skip=true;
             try{
+                currentCat=(rec&&typeof rec.__mimeCat==='string'&&rec.__mimeCat)?rec.__mimeCat:'all';
+                document.querySelectorAll('#catFilter button').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-cat')===currentCat);});
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||String(k).indexOf('__')===0) continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -468,6 +481,7 @@ function __mime_typeExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    try{ rec.__mimeCat=currentCat; }catch(eMC){}
     rec.__tbScore=__mime_typeScore(res);
     TBKit.history.record(rec);
     __mime_typeRender(keys,rk,en);
@@ -481,7 +495,8 @@ function __mime_typeDataTable(){
     var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
     var CAT_EN={'文本':'Text','图片':'Image','音频':'Audio','视频':'Video','文档':'Document','压缩':'Archive','程序':'Program','字体':'Font','其他':'Other'};
     var head=[en?'Extension':'扩展名',en?'MIME type':'MIME 类型',en?'Category':'分类'];
-    var rows=MIME.map(function(m){ return [m.ext,m.mime,en?(CAT_EN[m.cat]||m.cat):m.cat]; });
+    var src=(typeof mimeFiltered==='function')?mimeFiltered():MIME;
+    var rows=src.map(function(m){ return [m.ext,m.mime,en?(CAT_EN[m.cat]||m.cat):m.cat]; });
     TBKit.matrix.table('#mime_typeTable',{head:head,rows:rows});
 }
 function __mime_typeExport(){
@@ -489,15 +504,23 @@ function __mime_typeExport(){
     if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportTable) {
         __mime_typeToast(en?'Data not ready':'数据未就绪'); return;
     }
+    var src=(typeof mimeFiltered==='function')?mimeFiltered():MIME;
+    if(!src.length){
+        __mime_typeToast(en?'No matching data to export':'当前筛选无匹配数据可导出'); return;
+    }
     try{ __mime_typeDataTable(); }catch(e){}
     var box=document.querySelector('#mime_typeTable');
-    if(!box || !MIME.length){
+    if(!box){
         __mime_typeToast(en?'No data to export':'暂无可导出的数据'); return;
     }
     try { TBKit.util.exportTable('#mime_typeTable','mime-type.csv'); } catch(e){}
 }
 function __mime_typePresets(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !TBKit.preset || typeof TBKit.preset.bar!=='function') return;
+    TBKit.preset.bar('#mimePresetHost',[{label:'示例：json',labelEn:'Sample: json',values:{search:'json'}}],function(){
+        setCat('all');
+        render();
+    });
 }
 var __mime_type_f0=(typeof render==='function')?render:null;
 if(__mime_type_f0){

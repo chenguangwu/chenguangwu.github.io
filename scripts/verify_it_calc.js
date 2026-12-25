@@ -24327,6 +24327,20 @@ const CASES = [
     clicks: ["var bs=String.fromCharCode(92),q=String.fromCharCode(39);document.getElementById('mode').value='sql';document.getElementById('sqlDialect').value='mysql';document.getElementById('input').value='a'+bs+'nb'+String.fromCharCode(9)+q+'y';convert();var out=document.getElementById('output').value;var want='('+q+'a'+bs+bs+'nb'+bs+'t'+q+q+'y'+q+')';document.getElementById('__tbProbe').textContent='LCSQLMY '+(out===want?'OK':'BAD '+out+' want='+want);"],
     expect: ["LCSQLMY OK"],
     ref: "复核失败：MySQL 方言须先把反斜杠翻倍、把制表符等控制字符转义为反斜杠序列，再翻倍单引号，避免字面量被误解析或被尾部反斜杠破坏。"
+  },
+  {
+    slug: "it/mime-type",
+    inputs: { search: "json" },
+    clicks: ["(function(){var restore=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},history:{list:function(){return[];},mount:function(sel,fn){restore=fn;}},chart:{line:function(){}}};setCat('图片');document.getElementById('search').value='json';__mime_typeRender([], '结果', false);var h=globalThis.__tbFs.readFileSync('./tools/it/mime-type.html','utf8');var saved=h.indexOf('rec.__mimeCat=currentCat')>=0;var ok=saved&&typeof restore==='function';if(ok)restore({search:'json',__mimeCat:'图片'});ok=ok&&currentCat==='图片'&&document.getElementById('search').value==='json'&&document.getElementById('count').textContent.indexOf('0')>=0&&document.getElementById('list').innerHTML.indexOf('没有匹配')>=0;document.getElementById('__tbProbe').textContent='MIMECAT '+(ok?'OK':'BAD '+JSON.stringify({saved:saved,restore:typeof restore,cat:currentCat,val:document.getElementById('search').value,cnt:document.getElementById('count').textContent}));})()"],
+    expect: ["MIMECAT OK"],
+    ref: "复核失败：历史快照须保存并恢复分类（__mimeCat），恢复「图片」分类下搜索 json 的旧记录时不能沿用当前分类导致误显示无匹配；旧实现不保存分类、恢复后分类仍为当前值 ⇒ BAD。"
+  },
+  {
+    slug: "it/mime-type",
+    inputs: { search: "json" },
+    clicks: ["(function(){var rows=null,exp=0;globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(sel,n){exp++;}},matrix:{table:function(sel,cfg){rows=cfg.rows;}},history:{mount:function(){},list:function(){return[];},last:function(){return null;}},chart:{line:function(){}}};setCat('all');document.getElementById('search').value='json';render();__mime_typeExport();var ok=exp===1&&!!rows&&rows.length===2&&rows.every(function(r){return String(r[0]).indexOf('json')>=0||String(r[1]).indexOf('json')>=0;});document.getElementById('search').value='zzz';render();__mime_typeExport();ok=ok&&exp===1&&document.getElementById('count').textContent.indexOf('0')>=0;document.getElementById('__tbProbe').textContent='MIMEEXP '+(ok?'OK':'BAD '+JSON.stringify({exp:exp,rows:rows&&rows.length,cnt:document.getElementById('count').textContent}));})()"],
+    expect: ["MIMEEXP OK"],
+    ref: "复核失败：搜索结果导出必须与当前筛选一致（搜 json 只导出 2 条 JSON 相关行），无匹配时阻止导出并提示；旧实现始终导出全量 84 条且空筛选仍导出 ⇒ BAD。"
   }];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(
