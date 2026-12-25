@@ -24255,8 +24255,14 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/crc-calculator.html','utf8');var ok=h.indexOf('clearTimeout(__crcTrail)')>=0&&h.indexOf('__crcTrail=setTimeout(function(){ __crcTrail=null; try{__crc_calculatorExtras();}catch(e){} },1000)')>=0&&h.indexOf('__crc_calculator_last=now')>h.indexOf('clearTimeout(__crcTrail)');document.getElementById('__tbProbe').textContent='CRCTRAIL '+(ok?'OK':'BAD');"],
     expect: ["CRCTRAIL OK"],
     ref: "本卡静态复核：一秒节流不能直接丢弃快速连续变更，须登记尾随定时器在窗口结束后按最新输入补算并记录当前结果。"
-  }
-];
+  },
+  {
+    slug: "it/screen-size",
+    inputs: { width: "1920", height: "1080", diagonal: "24", viewDist: "" },
+    clicks: ["try{var cap=String(__screen_sizeExport()||'');var bw=cap.indexOf('分辨率宽')>=0||cap.indexOf('Width (px)')>=0;var bc=cap.indexOf('当前结果')>=0||cap.indexOf('Current result')>=0;var ok=bw&&bc&&cap.indexOf('1920')>=0&&cap.indexOf('91.79')>=0&&cap.indexOf('PPI')>=0;document.getElementById('result').innerHTML='SSEXP '+(ok?'OK':'BAD '+bw+'/'+bc+'/'+cap.slice(0,160));}catch(e){document.getElementById('result').innerHTML='SSEXP ERR '+e.message;}"],
+    expect: ["SSEXP OK"],
+    ref: "复核失败：屏幕尺寸导出 CSV 必须导出当前输入与当前结果完整明细（含 PPI），旧实现导出最近十条历史摘要且受 1 秒节流影响。探针调用 __screen_sizeExport() 读取返回的当前结果 CSV。"
+  }];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(
   { measureText: () => ({ width: 0 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), canvas: { width: 0, height: 0, clientWidth: 300, clientHeight: 300 } },

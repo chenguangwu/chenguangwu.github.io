@@ -92,7 +92,7 @@
       "name": "PPI 多高算清晰？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "约 90–110 PPI 为常见桌面舒适区间；手机因观看距离近常 400+ PPI。同分辨率尺寸越小 PPI 越高（像素越密），但过小伤眼；投影或电视因观看距离远，PPI 低也够清晰。"
+        "text": "PPI 没有统一“够清晰”阈值：它表示像素密度，实际观感取决于观看距离、显示缩放、视力与内容。同分辨率下尺寸越小 PPI 越高；手机通常近距离使用，投影或电视通常远距离观看，因此不能只凭 PPI 高低判断是否清晰或伤眼。"
       }
     },
     {
@@ -182,7 +182,7 @@
     <div class="result-box">
       <p><strong>对角线像素</strong> = √(宽² + 高²)</p>
       <p><strong>PPI</strong> = 对角线像素 ÷ 对角线英寸</p>
-      <p><strong>每英寸物理宽</strong> = 分辨率宽 ÷ PPI</p>
+      <p><strong>屏幕物理宽</strong> = 分辨率宽 ÷ PPI</p>
       <p><strong>长宽比</strong> = 宽 : 高（化简）</p>
       <p><strong>点距</strong> = 25.4 ÷ PPI（mm）</p>
     </div>
@@ -319,7 +319,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div class="dd-example"><div class="dd-ex-title">以「分辨率 1920×1080、对角线 23.8 英寸」为例</div><div class="dd-ex-body">对角线像素=√(1920²+1080²)≈2202.9，PPI=2202.9/23.8≈92.56；实际显示宽=1920/92.56≈20.74 英寸、高≈11.67 英寸；宽高比=1920:1080 化简 16:9；点距=25.4/92.56≈0.274mm。若换 27 寸 2560×1440，PPI 升至 108.79，文字更细腻。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>PPI 多高算清晰？</dt><dd>约 90–110 PPI 为常见桌面舒适区间；手机因观看距离近常 400+ PPI。同分辨率尺寸越小 PPI 越高（像素越密），但过小伤眼；投影或电视因观看距离远，PPI 低也够清晰。</dd>
+<dt>PPI 多高算清晰？</dt><dd>PPI 没有统一“够清晰”阈值：它表示像素密度，实际观感取决于观看距离、显示缩放、视力与内容。同分辨率下尺寸越小 PPI 越高；手机通常近距离使用，投影或电视通常远距离观看，因此不能只凭 PPI 高低判断是否清晰或伤眼。</dd>
 <dt>宽高比怎么从分辨率得到？</dt><dd>对宽高求<a class="term-link" href="/tools/science/gcd-calculator.html">最大公约数</a>化简，如 1920/1080 的 gcd=120→16:9；超宽 3440×1440→43:18（约 21:9）。它决定画面形状，影响电影黑边与多窗口布局。</dd>
 </dl>
 </div>
@@ -425,6 +425,7 @@ function __screen_sizeResText(){
     var r=document.getElementById('result');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t&&r.innerHTML) t=String(r.innerHTML).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0, 2000);
@@ -488,8 +489,6 @@ function __screen_sizeExtras(){
     if(!res) return;
     var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__screen_size_last<1000) return;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -508,22 +507,27 @@ function __screen_sizeExtras(){
     __screen_sizeRender(keys,rk,en);
 }
 function __screen_sizeExport(){
-    if (typeof TBKit === 'undefined') return;
+    var en=scEn();
+    function cell(v){ return (typeof csvCell==='function')?csvCell(v):String(v==null?'':v); }
+    function q2(x){ return (x<10?'0':'')+x; }
+    var now=new Date();
+    var stamp=now.getFullYear()+'-'+q2(now.getMonth()+1)+'-'+q2(now.getDate())+' '+q2(now.getHours())+':'+q2(now.getMinutes())+':'+q2(now.getSeconds());
+    var head=[en?'Time':'时间',en?'Width (px)':'分辨率宽（px）',en?'Height (px)':'分辨率高（px）',en?'Diagonal (in)':'对角线（英寸）',en?'Viewing distance (cm)':'观看距离（cm）',en?'Current result':'当前结果'];
+    var row=[stamp,(document.getElementById('width')||{}).value||'',(document.getElementById('height')||{}).value||'',(document.getElementById('diagonal')||{}).value||'',(document.getElementById('viewDist')||{}).value||'',__screen_sizeResText()];
+    var csv='\ufeff'+[head,row].map(function(r){return r.map(cell).join(',');}).join('\r\n')+'\r\n';
+    var name='screen-size.csv';
+    globalThis.__screen_sizeLastCsv=csv;
     try{
-        var box=document.querySelector('#screen_sizeTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__screen_sizeSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
-            __screen_sizeRender(keys,en?'Result':'结果',en);
-        }
+        if(typeof ToolBox!=='undefined'&&ToolBox&&typeof ToolBox.downloadText==='function') ToolBox.downloadText(name,csv,'text/csv;charset=utf-8');
+        else if(typeof downloadText==='function') downloadText(name,csv,'text/csv;charset=utf-8');
     }catch(e){}
-    try { TBKit.util.exportTable('#screen_sizeTable','screen-size.csv'); } catch(e){}
+    return csv;
 }
 function __screen_sizePresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#screen_sizePresets',[{label:'默认参数',labelEn:'Default',values:{'width':'1080', 'height':'2400', 'diagonal':'6.7'}},
   {"label":"1080p 23.8寸","labelEn":"1080p 23.8in","values":{"width":"1920","height":"1080","diagonal":"23.8"}},
-  {"label":"手机375x812 5.8寸","labelEn":"Phone 5.8in","values":{"width":"375","height":"812","diagonal":"5.8"}},
+  {"label":"iPhone 1170×2532 6.1寸","labelEn":"iPhone 1170×2532 6.1in","values":{"width":"1170","height":"2532","diagonal":"6.1"}},
   {"label":"2K 27寸","labelEn":"2K 27in","values":{"width":"2560","height":"1440","diagonal":"27"}}],function(){ calc(); });
 }
 var __screen_size_f0=(typeof calc==='function')?calc:null;
