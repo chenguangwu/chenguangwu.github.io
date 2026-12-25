@@ -17763,9 +17763,9 @@ const CASES = [
   {
     slug: "it/decimal-encode",
     inputs: { input: "65x 66" },
-    clicks: ["var inp=document.getElementById('input'),out=document.getElementById('output'),ok=0;['65x 66','0x41 0x42','256 1'].forEach(function(v){out.value='KEEP';inp.value=v;try{dec();}catch(e){}if(out.value==='KEEP')ok++;});inp.value='72 101 108 108 111';out.value='';try{dec();}catch(e){}if(out.value==='Hello')ok++;document.getElementById('__tbProbe').textContent='N312STRICT '+ok;"],
+    clicks: ["var inp=document.getElementById('input'),out=document.getElementById('output'),ok=0;['65x 66','0x41 0x42','256 1'].forEach(function(v){out.value='KEEP';inp.value=v;try{dec();}catch(e){}if(out.value==='')ok++;});inp.value='72 101 108 108 111';out.value='';try{dec();}catch(e){}if(out.value==='Hello')ok++;document.getElementById('__tbProbe').textContent='N312STRICT '+ok;"],
     expect: ["N312STRICT 4"],
-    ref: "IT-N312：解码必须用 /^\\d+$/ 整段校验——65x（尾部垃圾）、0x41（0x 前缀静默变 0）、256（越界）三种脏数据都必须拒绝且不改写输出，合法串仍须正常解码 Hello。旧实现 parseInt 宽松：65x→65、0x41→0，静默写出错误值。探针仅在注入 clicks 后出现，默认态零命中；ok 依赖 dec() 真实行为，非固定文案。",
+    ref: "IT-N312：解码必须用 /^\\d+$/ 整段校验——65x（尾部垃圾）、0x41（0x 前缀静默变 0）、256（越界）三种脏数据都必须拒绝并清空旧输出，合法串仍须正常解码 Hello。旧实现 parseInt 宽松：65x→65、0x41→0，静默写出错误值；保留旧输出也会让用户误复制过期结果。探针仅在注入 clicks 后出现，默认态零命中；ok 依赖 dec() 真实行为，非固定文案。",
   },
   {
     slug: "it/decimal-encode",
@@ -26821,6 +26821,20 @@ Array.prototype.push.apply(CASES, [
     "clicks": ["calcTool();var h=String(document.getElementById('result').innerHTML);var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/unit-converter-advanced.html','utf8');var ok=h.indexOf('最多 6 位小数')>=0&&h.indexOf('请按输入有效数字自行修约')>=0&&src.indexOf('document.getElementById(\\'result\\').innerHTML=escH(html)')<0;document.getElementById('__tbProbe').textContent='UCNOTE '+(ok?'OK':'BAD');"],
     "expect": ["UCNOTE OK"],
     "ref": "精度文案与溢出分支回归：结果区必须声明格式化值为近似并要求按输入有效数字修约；非温度中间溢出分支直接输出错误提示，不再把 HTML 用 escH 转义成字面标签。默认 1 km 计算也显示精度说明。"
+  }
+  ,{
+    "slug": "it/decimal-encode",
+    "inputs": {"input": "65 66 67"},
+    "clicks": ["var inp=document.getElementById('input'),out=document.getElementById('output');out.value='';try{dec();}catch(e){}var a=out.value;out.value='OLD';inp.value='abc';try{dec();}catch(e){}var b=out.value;out.value='OLD';inp.value='';try{enc();}catch(e){}var c=out.value;out.value='OLD';inp.value='';try{dec();}catch(e){}var d=out.value;document.getElementById('__tbProbe').textContent='DECCLEAR '+([a,b,c,d].join('|')==='ABC|||'?'OK':'BAD '+[a,b,c,d].join('|'));"],
+    "expect": ["DECCLEAR OK"],
+    "ref": "错误状态清理回归：合法解码 ABC 后遇到非法数字、空编码、空解码都必须清空 output（不能保留上一次旧结果供误复制），默认 hello 正常解码仍为 Hello。"
+  }
+  ,{
+    "slug": "it/decimal-encode",
+    "inputs": {"input": "65"},
+    "clicks": ["var inp=document.getElementById('input'),out=document.getElementById('output');out.value='';try{dec();}catch(e){}var a=out.value;inp.value='66';if(typeof inp.oninput==='function')inp.oninput();var b=out.value;document.getElementById('__tbProbe').textContent='DECINPUT '+(a==='A'&&b===''?'OK':'BAD '+a+'|'+b);"],
+    "expect": ["DECINPUT OK"],
+    "ref": "输入改动失效回归：解码 65 得 A 后修改输入框必须清空旧输出，避免界面显示与当前输入不一致的过期结果；通过 oninput 直接触发用户改动路径，默认态零命中。"
   }
 ]);
 
