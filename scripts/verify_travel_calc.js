@@ -1191,8 +1191,8 @@ const CASES = [
       "LUGEN OK"
     ],
     "ref": "第195批：英文态保存行李箱尺寸 toast 须为英文；默认中文态不执行该 click。"
-  }
-
+  },
+{"slug":"travel/packing-list","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var k=Object.keys(TEMPLATES)[0];loadTemplate(k);}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var k2=Object.keys(TEMPLATES)[0];var ok=C[0]==='Load the \"'+TEMPLATES[k2].name+'\" template? The current checklist will be replaced.';document.getElementById('__tbProbe').textContent='PKL '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["PKL OK"],"ref":"第223批：英文态旅行打包模板加载确认英文；__pkT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);

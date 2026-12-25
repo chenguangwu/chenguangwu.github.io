@@ -138,7 +138,8 @@ const CASES = [
   "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/tcm-diagnosis/ten-questions.html','utf8');var i=h.indexOf('function __tqLive(){');var j=h.indexOf('function __tqPresetView()',i);var seg=(i>=0&&j>i)?h.slice(i,j):'';var ok=seg.indexOf('__tqPresetView();')>=0&&seg.indexOf('generate(true)')<0;document.getElementById('__tbProbe').textContent='TQLIVE '+(ok?'OK':'BAD');})();"],
   "expect": ["TQLIVE OK"],
   "ref": "第197批·输入 300ms 静默生成完整记录修复源码形态强锚：__tqLive 只调用 __tqPresetView 出草稿，不再 auto generate(true)；旧版含 generate(true) ⇒ BAD。"
-}
+},
+{"slug":"tcm-diagnosis/disease-tracking","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};records=[{id:1,name:'A'}];clearAll();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Clear all records? This action cannot be undone.';document.getElementById('__tbProbe').textContent='TCM '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["TCM OK"],"ref":"第223批：英文态病证跟踪清空记录确认英文；__tcmT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -409,7 +409,8 @@ const CASES = [
     "STEN OK"
   ],
   "ref": "第201批：英文态字幕导出无有效字幕与跳过负时间/零时长提示须为英文。"
-}
+},
+{"slug":"video/video-trimmer","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};segments=[{start:0,end:1},{start:2,end:3}];handleFile({type:'video/mp4',name:'a.mp4'});}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Switching the video will clear the 2 added segment(s). Continue?';document.getElementById('__tbProbe').textContent='VTR '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["VTR OK"],"ref":"第223批：英文态视频剪切切换清空片段确认英文；__vtT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
