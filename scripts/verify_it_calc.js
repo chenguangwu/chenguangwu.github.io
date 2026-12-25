@@ -26495,7 +26495,63 @@ Array.prototype.push.apply(CASES, [
   "expect": ["CLEANSCRIPT OK"],
   "ref": "复核失败：script/style 块连同内部文本整体移除，普通块标签只去标签保留正文，比较式原样保留。"
  }
-
+,
+{
+  "slug": "it/bayes-theorem",
+  "inputs": {
+    "prior": "1e-200",
+    "likelihood": "1e-200",
+    "falsePositive": "0"
+  },
+  "clicks": [
+    "calculate();var h=document.getElementById('output').innerHTML;var ok=h.indexOf('P(H₁ | E) = 1 (100.00%)')>=0&&h.indexOf('10^-400')>=0&&h.indexOf('数值说明')>=0;document.getElementById('__tbProbe').textContent='BAYESUF '+(ok?'OK':'BAD '+h.slice(0,180));"
+  ],
+  "expect": [
+    "BAYESUF OK"
+  ],
+  "ref": "复核失败：先验 1e-200、似然 1e-200、误报率 0 时真实证据概率 1e-400 低于双精度下溢为 0，旧实现误报 P(E)=0；现按对数域归一化得后验 1（100.00%）、证据概率显示 10^-400 并附数值说明。"
+},
+{
+  "slug": "it/bayes-theorem",
+  "inputs": {
+    "prior": "0.3",
+    "likelihood": "0.9",
+    "falsePositive": "0.1"
+  },
+  "clicks": [
+    "var cap='';window.ToolBox=window.ToolBox||{};window.ToolBox.downloadText=function(n,c){cap=String(n)+'|'+String(c);};__bayes_theoremExport();var ok=cap.indexOf('bayes-theorem-report.csv')>=0&&cap.indexOf('当前完整报告')>=0&&cap.indexOf('步骤 4')>=0&&cap.indexOf('证据强度说明')>=0;document.getElementById('__tbProbe').textContent='BAYESEXP '+(ok?'OK':'BAD cap='+cap.slice(0,120));"
+  ],
+  "expect": [
+    "BAYESEXP OK"
+  ],
+  "ref": "复核失败：CSV 旧实现导出截断为 80 字/最多 10 条的历史摘要；现「导出当前报告 CSV」按当前输入重算并导出完整结果文本（含全部步骤与解读），历史摘要另行导出。"
+},
+{
+  "slug": "it/bayes-theorem",
+  "inputs": {
+    "prior": "0.3",
+    "likelihood": "0.9",
+    "falsePositive": "0.1"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';calculate();var h=String(document.getElementById('output').innerHTML);var bad=['先验','后验','步骤','边界','分步','分子','证据','解读','误报','贝叶斯因子','优势比','数值说明'].filter(function(w){return h.indexOf(w)>=0;});var ok=bad.length===0&&h.indexOf('Posterior P(H₁|E)')>=0&&h.indexOf('Step 1:')>=0&&h.indexOf('Evidence strength:')>=0;document.documentElement.lang='zh-CN';document.getElementById('__tbProbe').textContent='BAYESEN '+(ok?'OK':'BAD bad='+bad.join(','));"
+  ],
+  "expect": [
+    "BAYESEN OK"
+  ],
+  "ref": "复核失败：英文态动态结果旧实现只替换个别片段，卡片标签/分步/边界/解读仍含中文；现 calculate 按语言生成完整英文结果，探针切 en-US 后校验无中文标签且含 Posteior/Step/Evidence strength。"
+},
+{
+  "slug": "it/bayes-theorem",
+  "inputs": {},
+  "clicks": [
+    "var src=globalThis.__tbFs.readFileSync('./tools/it/bayes-theorem.html','utf8');var ok=src.indexOf('误报率 = 1 − 特异度')>=0&&(src.indexOf('先验与假阳性率')>=0||src.indexOf('似然与误报率')>=0)&&src.indexOf('特异度与患病率')<0&&src.indexOf('导出当前报告 CSV')>=0&&src.indexOf('导出历史明细 CSV')>=0;document.getElementById('__tbProbe').textContent='BAYESDOC '+(ok?'OK':'BAD');"
+  ],
+  "expect": [
+    "BAYESDOC OK"
+  ],
+  "ref": "复核失败：元描述/标题/表单标签不得暗示可直接输入特异度；现描述标明先验、似然与误报率（=1−特异度），构建后标题改为「似然与误报率」且不再出现「特异度与患病率」，并拆分为当前报告/历史明细两个导出按钮。"
+}
 ]);
 
 module.exports = { runCase, CASES, inlineScripts, makeEl, collectStrings, extractCases };
