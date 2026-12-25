@@ -7,7 +7,7 @@
 
 | 事项 | 状态 | 可执行时间 | 处置口径 |
 |---|---|---|---|
-| `TOOLBOX-REDIRECT` 迁移壳清理（第二批） | 已完成本地删除（5643565a6），待推送部署后提交死链 | 2026-12-22 | 15 个到期存根已物理删除、`_redirect_stubs_todo.md` 已更新、`sitemap-deadlinks.xml` 已含全部旧 URL（简繁）；推送并确认部署 success 后运行 `_submit_indexnow_deadlinks.py` 默认校验提交 |
+| `TOOLBOX-REDIRECT` 迁移壳清理（第二批） | 已完成（2026-12-25 部署成功后提交 1221 条死链，失败 0） | 2026-12-22 | 15 个到期存根已物理删除、`_redirect_stubs_todo.md` 已更新；部署 success 后运行 `_submit_indexnow_deadlinks.py` 默认校验：1221 条 404/410 全部提交成功，2 条仍存活并自动跳过（construction-calc-6-guide 简繁，待核是否恢复上线） |
 
 - 2026-12-14 第 673 批已物理删除到期存根 29 个（commit `09bff501`）；2026-12-22 第二批又删除 15 个工具页存根与 5 个指南页 meta-refresh 存根（commit `5643565a6` 及补删提交），当前全站迁移存根剩 **0 个**。
 - 项目规则 AGENTS §4.6：物理删除后必须等线上部署 `success`，再执行 `python3 _submit_indexnow_deadlinks.py`，不得提前提交。
