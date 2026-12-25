@@ -67,6 +67,27 @@ const CASES = [
     "1 年 时效期间"
   ],
   "ref": "auto-restore"
+},
+{
+  "slug": "legal2/keyword-extract",
+  "inputs": {
+    "docInput": "原告张三与被告李四买卖合同纠纷，2024年3月15日，人民币50万元，依据《民法典》第577条、第585条，并附《产品购销合同》。"
+  },
+  "checkIds": [
+    "extKeyword",
+    "extDate",
+    "extMoney",
+    "extParty",
+    "extLegal",
+    "extLaw"
+  ],
+  "clicks": [
+    "document.documentElement.lang='en-US';extract();function hc189(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got=String(document.getElementById('result').dataset.copyValue||'');var ok=got.indexOf('Legal keyword extraction results')===0&&got.indexOf('Legal terms: ')>=0&&got.indexOf('Dates: ')>=0&&got.indexOf('Amounts: ')>=0&&got.indexOf('Parties: ')>=0&&got.indexOf('Statutory citations: ')>=0&&got.indexOf('Top keywords: ')>=0&&!hc189(got.split(String.fromCharCode(10))[0]);p.textContent='LEGALKWEN '+(ok?'OK':'BAD '+got.slice(0,160));"
+  ],
+  "expect": [
+    "LEGALKWEN OK"
+  ],
+  "ref": "英文态法律关键词提取复制须输出英文标题与六类字段标签（Legal terms/Dates/Amounts/Parties/Statutory citations/Top keywords），不得把中文表头发给英文用户；提取值保留原语言。"
 }
 ];
 async function main() {

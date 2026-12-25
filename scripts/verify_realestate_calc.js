@@ -2652,6 +2652,26 @@ const CASES = [
     "RESHEN OK"
   ],
   "ref": "英文态二手房比较法评估复制须输出英文标题/单价与总价单位，不得把中文串发给英文用户；4.5227 万/平米、497.49 万元。"
+},
+{
+  "slug": "realestate/assessor-23",
+  "inputs": {
+    "cv": "250",
+    "used": "5",
+    "durable": "40",
+    "salvage": "3",
+    "struct": "7",
+    "decor": "5",
+    "equip": "7",
+    "method": "0"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';calc();function hc189(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var ex=[\"Building depreciation rate assessment\", \"Overall newness rate: 80.8%\", \"Appraised value: 202.00 10k yuan\", \"Salvage value: 7.50 10k yuan\"];var ok=true;for(var i=0;i<ex.length;i++){if(got.indexOf(ex[i])<0)ok=false;}ok=ok&&!hc189(got);p.textContent='RE23EN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"
+  ],
+  "expect": [
+    "RE23EN OK"
+  ],
+  "ref": "英文态建筑物成新率评估复制须输出英文标题/指标与 10k yuan 单位，不得把中文串发给英文用户；综合成新率 80.8%、评估值 202.00、残值 7.50。"
 }
 ];
 

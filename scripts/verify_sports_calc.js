@@ -544,7 +544,64 @@ const CASES = [
     clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Judo technical assessment','Overall score: 61/100 (Good)','Win rate: 70%','Ippon rate: 60%'].join(NL);var ok=got===ex&&!hasCjk(got);document.getElementById('__tbProbe').textContent='SPR35EN '+(ok?'OK':'BAD '+JSON.stringify({got:got,ex:ex}));"],
     expect: ["SPR35EN OK"],
     ref: "英文态柔道技术评分复制须输出英文标题/评级/胜率/一本率；技术均值 36.67×0.4+每场技术 86×0.3+胜率 70×0.3=61.47 ⇒ 61（Good），胜率 70%、一本率 60%。"
-  }
+  },
+{
+  "slug": "sports/assessor-risk-2",
+  "inputs": {
+    "a1": "5",
+    "a2": "4",
+    "a3": "4",
+    "a4": "3",
+    "a5": "4",
+    "a6": "4",
+    "a7": "3",
+    "a8": "3"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';calc();function hc189(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var ex=[\"Sports injury risk assessment\", \"Risk index: 25/100 (Low-moderate risk)\", \"Safety score: 30/40\"];var ok=true;for(var i=0;i<ex.length;i++){if(got.indexOf(ex[i])<0)ok=false;}ok=ok&&!hc189(got);p.textContent='SPRISK2EN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"
+  ],
+  "expect": [
+    "SPRISK2EN OK"
+  ],
+  "ref": "英文态运动损伤风险评估复制须输出英文标题、风险指数/安全评分与风险等级英文映射，不得把中文串发给英文用户；8 项合计 30 ⇒ 风险指数 25、中低风险。"
+},
+{
+  "slug": "sports/rater-36",
+  "inputs": {
+    "type": "1",
+    "g1": "8",
+    "g2": "8",
+    "g3": "8",
+    "g4": "8",
+    "penalty": "2"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';calc();function hc189(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var ex=[\"Equestrian score (Show jumping)\", \"Final score: 7.0/10 (Good)\"];var ok=true;for(var i=0;i<ex.length;i++){if(got.indexOf(ex[i])<0)ok=false;}ok=ok&&!hc189(got);p.textContent='SPR36EN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"
+  ],
+  "expect": [
+    "SPR36EN OK"
+  ],
+  "ref": "英文态马术评分复制须输出英文项目名称与评级映射，不得把中文串发给英文用户；四项均 8 分、罚分 2 ⇒ 8.0-1.0=7.0 良好。"
+},
+{
+  "slug": "sports/rater-motion",
+  "inputs": {
+    "n": "4",
+    "r1": "9.8",
+    "r2": "10.0",
+    "r3": "10.2",
+    "r4": "10.0",
+    "r5": "",
+    "unit": "2"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';calc();function hc189(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var ex=[\"Movement stability score\", \"CV: 1.41% (Extremely stable)\", \"Average result: 10.000 points\", \"Standard deviation: 0.141\"];var ok=true;for(var i=0;i<ex.length;i++){if(got.indexOf(ex[i])<0)ok=false;}ok=ok&&!hc189(got);p.textContent='SPMOTEN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"
+  ],
+  "expect": [
+    "SPMOTEN OK"
+  ],
+  "ref": "英文态动作稳定性评分复制须输出英文指标/单位（points）与稳定性等级，不得把中文串发给英文用户；4 次成绩均值 10、SD 0.141、CV 1.41% 极稳定。"
+}
 ];
 
 // ---------------------------------------------------------------- main
