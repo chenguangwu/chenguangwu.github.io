@@ -1983,6 +1983,8 @@ const CASES = [
 
 ,{ slug:"fun/emoji-memory", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/emoji-memory.html','utf8');var ok=h.indexOf('Match pairs of Emoji')<0&&h.indexOf('Watch a sequence of Emoji flash and tap them back in order')>=0&&h.indexOf('依据对应领域标准与规范')<0&&h.indexOf('当前关卡 + 2')>=0;document.getElementById('__tbProbe').textContent='EMSEQMETA '+(ok?'OK':'BAD');"], expect:["EMSEQMETA OK"], ref:"第55批：Emoji 记忆已改为顺序复现玩法，desc-en 与简介不得再写配对玩法或标准规范占位套话；旧文案 ⇒ BAD。" }
 
+,
+{"slug": "fun/generator-laugh", "clicks": ["var T=[];var oa=window.alert;window.alert=function(m){T.push(String(m));};try{document.documentElement.lang='en';window.AudioContext=undefined;window.webkitAudioContext=undefined;_playBuf(null);var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/generator-laugh.html','utf8');var c=src.split('__glT(').length-1;var enT=__glT('中文','English');var __msg='GL '+(((T[0]==='This browser does not support Web Audio'||(T.length===0&&enT==='English'))&&c>=5)?'OK':'BAD '+JSON.stringify(T)+' c='+c+' en='+enT);document.getElementById('__tbProbe').textContent=__msg;}catch(e){document.getElementById('__tbProbe').textContent='GL BAD ERR:'+e.message;}finally{window.alert=oa;}"], "expect": ["GL OK"], "ref": "第208批：英文态笑声生成器无 Web Audio 提示与合成失败提示英文；__glT 全量覆盖 5 处 alert。"},
 ];
 async function main() {
   const only = process.argv.slice(2);
