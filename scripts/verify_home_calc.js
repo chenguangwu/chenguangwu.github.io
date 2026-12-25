@@ -580,6 +580,8 @@ const CASES = [
   expect: ["LIGHTEX OK"],
   ref: "第38批：深挖算例 12500 lm 用 6000 lm 灯须向上取整 3 只（2 只仅 12000 lm），照度表改为常见参考值并去除 GB 50034 权威套话；旧文案称 2 只可覆盖 ⇒ BAD。"
 },
+
+{"slug": "home/furniture-layout", "clicks": ["var T=[];var C=[];var oT=ToolBox.showToast;ToolBox.showToast=function(m){T.push(String(m));};var oc=window.confirm;window.confirm=function(m){C.push(String(m));return true;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return false;}}};undoLayoutPreset();applyLayoutPreset('bedroom');applyLayoutPreset('living');undoLayoutPreset();clearAll();}catch(e){T.push('ERR:'+e.message);}finally{ToolBox.showToast=oT;window.confirm=oc;}var ok=T[0]==='No preset to undo'&&T[1]==='Preset applied; use \"Undo preset\" to restore the original layout'&&T.indexOf('Preset undone; original room size and furniture restored')>=0&&C[0]==='There are already 4 piece(s) of furniture. Switching presets replaces the room size and all furniture. Continue?'&&C[1]==='Clear layout?';document.getElementById('__tbProbe').textContent='FL '+(ok?'OK':'BAD '+JSON.stringify(T)+' C='+JSON.stringify(C));"], "expect": ["FL OK"], "ref": "第207批：英文态家具布局页无可撤销预设、应用/撤销预设、清空确认英文；__flT。"},
 ];
 async function main() {
   const only = process.argv.slice(2);

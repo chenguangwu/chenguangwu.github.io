@@ -2468,6 +2468,8 @@ const CASES = [
   expect: ["BVMSEN OK"],
   ref: "分片1复核重做（2026-12-24）：旧历史缺场景时英文提示须用英文场景名（CPR/Rescue ventilation/Transport ventilation/Apnea），旧实现复用中文映射导致英文提示夹「转运通气」。"
 },
+
+{"slug": "clinical-nursing/reminder-time-1", "clicks": ["var T=[];var C=[];var oT=ToolBox.showToast;ToolBox.showToast=function(m){T.push(String(m));};var oc=window.confirm;window.confirm=function(m){C.push(String(m));return true;};try{document.documentElement.lang='en';startSession();stopSession();clearAll();startSession();stopSession();delSession(0);}catch(e){T.push('ERR:'+e.message);}finally{ToolBox.showToast=oT;window.confirm=oc;try{state.running=false;if(typeof stopTicker==='function')stopTicker();}catch(e){}}var ok=String(T[0]||'').indexOf('Cold therapy started; ')===0&&C[0]==='End the current timer? Completed portions will be recorded.'&&C[1]==='Clear all cold therapy records? This cannot be undone.'&&C.indexOf('Delete this record?')>=0;document.getElementById('__tbProbe').textContent='RT '+(ok?'OK':'BAD '+JSON.stringify(T)+' C='+JSON.stringify(C));"], "expect": ["RT OK"], "ref": "第207批：英文态冷敷提醒页开始提示、结束/删除/清空确认英文；__rtT。"},
 ];async function main() {
   const only = process.argv.slice(2);
   
