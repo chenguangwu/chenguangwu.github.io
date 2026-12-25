@@ -3691,6 +3691,28 @@ const CASES = [
       "CD5EN OK"
     ],
     "ref": "第196批：英文态考试倒计时保存失败提示须为英文，不再弹中文；默认中文态不执行该 click。"
+  },
+  {
+    "slug": "edu/ebbinghaus-curve",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};document.getElementById('startDate').value='';savePlan();var ok=__t[0]==='Choose a start date before saving';document.getElementById('__tbProbe').textContent='EBEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "EBEN OK"
+    ],
+    "ref": "第197批：英文态艾宾浩斯计划未选开始日期时提示须为英文且不保存；默认中文态不执行该 click。"
+  },
+  {
+    "slug": "edu/grade-calculator",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};loadExample();var ok=__t[0]==='Example grades loaded; edit or clear them before entering real grades';document.getElementById('__tbProbe').textContent='GRDEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "GRDEN OK"
+    ],
+    "ref": "第197批：英文态成绩计算器载入示例提示须为英文；默认中文态不执行该 click。"
   }
 
 ];

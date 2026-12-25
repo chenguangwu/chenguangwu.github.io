@@ -276,7 +276,19 @@ const CASES = [
       "MGREN OK"
     ],
     "ref": "第194批：英文态口令保管库复制账号提示须为 Username copied，动态强度标签须为 Strength: Weak；默认中文态不执行该 click。"
+  },
+  {
+    "slug": "safety/hazard-checklist",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};restoreBackup();var ok=__t[0]==='No previous checklist backup to restore';document.getElementById('__tbProbe').textContent='HZEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "HZEN OK"
+    ],
+    "ref": "第197批：英文态隐患排查无可恢复备份提示须为英文；默认中文态不执行该 click。"
   }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

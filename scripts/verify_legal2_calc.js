@@ -88,7 +88,19 @@ const CASES = [
     "LEGALKWEN OK"
   ],
   "ref": "英文态法律关键词提取复制须输出英文标题与六类字段标签（Legal terms/Dates/Amounts/Parties/Statutory citations/Top keywords），不得把中文表头发给英文用户；提取值保留原语言。"
-}
+},
+  {
+    "slug": "legal2/keyword-extract",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};__keyword_extractExport();var ok=__t[0]==='Run a valid extraction before exporting the current details';document.getElementById('__tbProbe').textContent='LGEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "LGEN OK"
+    ],
+    "ref": "第197批：英文态法律关键词未提取即导出提示须为英文；默认中文态不执行该 click。"
+  }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
