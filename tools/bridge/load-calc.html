@@ -304,13 +304,13 @@ function laneReduction(n){
   return 0.55;
 }
 function ldRaw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
-function ldNum(id,label,min,allowZero,integer){
+function ldNum(id,label,min,allowZero,integer,en){
   var raw=ldRaw(id);
-  if(raw==='') return {ok:false,msg:label+'不能为空'};
+  if(raw==='') return {ok:false,msg:label+(en?' is required':'不能为空')};
   var v=Number(raw);
-  if(!isFinite(v)) return {ok:false,msg:label+'必须是有效数字'};
-  if(integer&&!Number.isInteger(v)) return {ok:false,msg:label+'必须是整数'};
-  if(v<min||(min===0&&!allowZero&&v===0)) return {ok:false,msg:label+'必须'+(allowZero?'不小于 ':'大于 ')+min};
+  if(!isFinite(v)) return {ok:false,msg:label+(en?' must be a valid number':'必须是有效数字')};
+  if(integer&&!Number.isInteger(v)) return {ok:false,msg:label+(en?' must be an integer':'必须是整数')};
+  if(v<min||(min===0&&!allowZero&&v===0)) return {ok:false,msg:label+(en?' must be '+(allowZero?'at least ':'greater than '):'必须'+(allowZero?'不小于 ':'大于 '))+min};
   return {ok:true,val:v};
 }
 function ldFail(msg){
@@ -321,18 +321,18 @@ function ldFail(msg){
 function __brEn(){try{if((function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})())return true;}catch(e){}return /^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));}
 function calc(){
   var en=__brEn();
-  var LR=ldNum('inL','计算跨径 L（m）',0,false,false);
-  var BR=ldNum('inB','桥面宽度 B（m）',0,false,false);
-  var GR=ldNum('inG','恒载集度 g（kN/m）',0,true,false);
-  var laneR=ldNum('inLane','设计车道数',1,false,true);
-  var qpR=ldNum('inQp','人群荷载 qp（kN/m²）',0,true,false);
-  var bwR=ldNum('inBw','人行道宽 bw（m）',0,true,false);
+  var LR=ldNum('inL',en?'Calculated span L (m)':'计算跨径 L（m）',0,false,false,en);
+  var BR=ldNum('inB',en?'Deck width B (m)':'桥面宽度 B（m）',0,false,false,en);
+  var GR=ldNum('inG',en?'Dead load intensity g (kN/m)':'恒载集度 g（kN/m）',0,true,false,en);
+  var laneR=ldNum('inLane',en?'Number of design lanes':'设计车道数',1,false,true,en);
+  var qpR=ldNum('inQp',en?'Pedestrian load qp (kN/m²)':'人群荷载 qp（kN/m²）',0,true,false,en);
+  var bwR=ldNum('inBw',en?'Sidewalk width bw (m)':'人行道宽 bw（m）',0,true,false,en);
   var grade=parseInt(document.getElementById('inGrade').value,10);
   if(grade!==1&&grade!==2) grade=1;
   var __tbChecks=[LR,BR,GR,laneR,qpR,bwR];
-  for(var i=0;i<__tbChecks.length;i++){ if(!__tbChecks[i].ok){ ldFail(__tbChecks[i].msg+'，请修正后再计算。'); return; } }
+  for(var i=0;i<__tbChecks.length;i++){ if(!__tbChecks[i].ok){ ldFail(__tbChecks[i].msg+(en?' Please correct the inputs and recalculate.':'，请修正后再计算。')); return; } }
   var L=LR.val,B=BR.val,g=GR.val,lane=laneR.val,qp=qpR.val,bw=bwR.val;
-  if(lane>8){ ldFail('设计车道数必须在 1–8 之间。'); return; }
+  if(lane>8){ ldFail(en?'The number of design lanes must be between 1 and 8.':'设计车道数必须在 1–8 之间。'); return; }
   var factor=grade===1?1:0.75;
   var qk=10.5*factor;
   var PkBase;
@@ -374,7 +374,11 @@ function calc(){
 function copyResult(){
   if(!window._lastResult)return;
   var r=window._lastResult;
-  ToolBox.copyText('桥梁荷载估算（全桥纵向总荷载，教学简化）：\n跨径 L: '+fmt(r.L,1)+' m\n标准值均布荷载: '+fmt(r.qTotal,2)+' kN/m\n组合均布荷载: '+fmt(r.qDesign,2)+' kN/m\n集中荷载标准值 Pk: '+fmt(r.Pk,1)+' kN（基准 '+fmt(r.PkBase,1)+' × '+r.lane+' 车道 × 折减 '+r.red+'）\n组合跨中弯矩 M: '+fmt(r.M,1)+' kN·m\n组合支点剪力 V: '+fmt(r.V,1)+' kN\n限制: 未计冲击、横向分布、影响线最不利布置与单梁分配，不能直接作为单梁内力或承载能力验算结论。');
+  var en=__brEn();
+  var txt = en
+    ? 'Bridge load estimate (total longitudinal load of the whole bridge; simplified educational model):\nSpan L: '+fmt(r.L,1)+' m\nCharacteristic uniform load: '+fmt(r.qTotal,2)+' kN/m\nUltimate combined uniform load: '+fmt(r.qDesign,2)+' kN/m\nCharacteristic concentrated load Pk: '+fmt(r.Pk,1)+' kN (reference '+fmt(r.PkBase,1)+' × '+r.lane+' lanes × reduction '+r.red+')\nCombined midspan moment M: '+fmt(r.M,1)+' kN·m\nCombined support shear V: '+fmt(r.V,1)+' kN\nLimits: impact factor, transverse distribution, worst influence-line arrangement and single-girder distribution are not included; this cannot be used directly as single-girder internal forces or a capacity check conclusion.'
+    : '桥梁荷载估算（全桥纵向总荷载，教学简化）：\n跨径 L: '+fmt(r.L,1)+' m\n标准值均布荷载: '+fmt(r.qTotal,2)+' kN/m\n组合均布荷载: '+fmt(r.qDesign,2)+' kN/m\n集中荷载标准值 Pk: '+fmt(r.Pk,1)+' kN（基准 '+fmt(r.PkBase,1)+' × '+r.lane+' 车道 × 折减 '+r.red+'）\n组合跨中弯矩 M: '+fmt(r.M,1)+' kN·m\n组合支点剪力 V: '+fmt(r.V,1)+' kN\n限制: 未计冲击、横向分布、影响线最不利布置与单梁分配，不能直接作为单梁内力或承载能力验算结论。';
+  ToolBox.copyText(txt);
 }
 function resetForm(){
   document.getElementById('inL').value=30;

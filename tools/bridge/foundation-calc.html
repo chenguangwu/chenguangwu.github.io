@@ -306,12 +306,12 @@
 <script>
 function fmt(v,d){if(!isFinite(v))return '--';return Number(v).toFixed(d!=null?d:2);}
 function rawVal(id){var el=document.getElementById(id);return el?String(el.value).trim():'';}
-function readNum(id,label,min,allowZero){
+function readNum(id,label,min,allowZero,en){
   var raw=rawVal(id);
-  if(raw==='') return {ok:false,msg:label+'不能为空'};
+  if(raw==='') return {ok:false,msg:label+(en?' is required':'不能为空')};
   var v=Number(raw);
-  if(!isFinite(v)) return {ok:false,msg:label+'必须是有效数字'};
-  if(v<min||(min===0&&!allowZero&&v===0)) return {ok:false,msg:label+'必须'+(allowZero?'不小于 ':'大于 ')+min};
+  if(!isFinite(v)) return {ok:false,msg:label+(en?' must be a valid number':'必须是有效数字')};
+  if(v<min||(min===0&&!allowZero&&v===0)) return {ok:false,msg:label+(en?' must be '+(allowZero?'at least ':'greater than '):'必须'+(allowZero?'不小于 ':'大于 '))+min};
   return {ok:true,val:v};
 }
 function clearResult(msg){
@@ -323,17 +323,17 @@ function clearResult(msg){
 function __brEn(){try{if((function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})())return true;}catch(e){}return /^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));}
 function calc(){
   var en=__brEn();
-  var dR=readNum('inD','桩径 d（m）',0,false);
-  var LR=readNum('inL','桩长 L（m）',0,false);
-  var qpR=readNum('inQp','桩端阻力 qp（kPa）',0,true);
-  var qs1R=readNum('inQs1','第 1 层侧阻力（kPa）',0,true);
-  var l1R=readNum('inL1','第 1 层厚度（m）',0,true);
-  var qs2R=readNum('inQs2','第 2 层侧阻力（kPa）',0,true);
-  var l2R=readNum('inL2','第 2 层厚度（m）',0,true);
-  var qs3R=readNum('inQs3','第 3 层侧阻力（kPa）',0,true);
-  var NR=readNum('inN','上部荷载 N（kN）',0,true);
+  var dR=readNum('inD',en?'Pile diameter d (m)':'桩径 d（m）',0,false,en);
+  var LR=readNum('inL',en?'Pile length L (m)':'桩长 L（m）',0,false,en);
+  var qpR=readNum('inQp',en?'Pile tip resistance qp (kPa)':'桩端阻力 qp（kPa）',0,true,en);
+  var qs1R=readNum('inQs1',en?'Layer 1 side resistance (kPa)':'第 1 层侧阻力（kPa）',0,true,en);
+  var l1R=readNum('inL1',en?'Layer 1 thickness (m)':'第 1 层厚度（m）',0,true,en);
+  var qs2R=readNum('inQs2',en?'Layer 2 side resistance (kPa)':'第 2 层侧阻力（kPa）',0,true,en);
+  var l2R=readNum('inL2',en?'Layer 2 thickness (m)':'第 2 层厚度（m）',0,true,en);
+  var qs3R=readNum('inQs3',en?'Layer 3 side resistance (kPa)':'第 3 层侧阻力（kPa）',0,true,en);
+  var NR=readNum('inN',en?'Superstructure load N (kN)':'上部荷载 N（kN）',0,true,en);
   var __tbChecks=[dR,LR,qpR,qs1R,l1R,qs2R,l2R,qs3R,NR];
-  for(var i=0;i<__tbChecks.length;i++){ if(!__tbChecks[i].ok){ clearResult(__tbChecks[i].msg+'，请补全后再计算。'); return; } }
+  for(var i=0;i<__tbChecks.length;i++){ if(!__tbChecks[i].ok){ clearResult(__tbChecks[i].msg+(en?' Please complete the inputs and recalculate.':'，请补全后再计算。')); return; } }
   var d=dR.val,L=LR.val,qp=qpR.val,qs1=qs1R.val,l1=l1R.val,qs2=qs2R.val,l2=l2R.val,qs3=qs3R.val,Nload=NR.val;
   var up=Math.PI*d;
   var Ap=Math.PI*d*d/4;
@@ -370,7 +370,11 @@ function calc(){
 function copyResult(){
   if(!window._lastResult)return;
   var r=window._lastResult;
-  ToolBox.copyText('桩基础承载力经验估算：\n桩径 d: '+fmt(r.d,2)+' m\n桩长 L: '+fmt(r.L,1)+' m\n'+r.effNote+'\n单桩承载力经验估算 Ra: '+fmt(r.Ra,1)+' kN\n总侧阻力: '+fmt(r.totalSide,1)+' kN\n总端阻力: '+fmt(r.totalTip,1)+' kN'+(r.Nload>0?'\n需要桩数（初步）: '+r.nPile+' 根':'')+'\n限制：Ra 为侧阻+端阻简单相加，不是规范特征值；桩数未计群桩、承台、偏心、沉降、荷载组合与构造，不能直接布桩。');
+  var en=__brEn();
+  var txt = en
+    ? 'Pile foundation bearing capacity empirical estimate:\nPile diameter d: '+fmt(r.d,2)+' m\nPile length L: '+fmt(r.L,1)+' m\n'+r.effNote+'\nEstimated single-pile capacity Ra: '+fmt(r.Ra,1)+' kN\nTotal side resistance: '+fmt(r.totalSide,1)+' kN\nTotal tip resistance: '+fmt(r.totalTip,1)+' kN'+(r.Nload>0?'\nRequired piles (preliminary): '+r.nPile+' piles':'')+'\nLimits: Ra is a simple sum of side and tip resistance, not a code-defined characteristic value; the pile count ignores pile-group effects, cap size, eccentricity, settlement, load combinations and detailing, so it cannot be used directly for pile layout.'
+    : '桩基础承载力经验估算：\n桩径 d: '+fmt(r.d,2)+' m\n桩长 L: '+fmt(r.L,1)+' m\n'+r.effNote+'\n单桩承载力经验估算 Ra: '+fmt(r.Ra,1)+' kN\n总侧阻力: '+fmt(r.totalSide,1)+' kN\n总端阻力: '+fmt(r.totalTip,1)+' kN'+(r.Nload>0?'\n需要桩数（初步）: '+r.nPile+' 根':'')+'\n限制：Ra 为侧阻+端阻简单相加，不是规范特征值；桩数未计群桩、承台、偏心、沉降、荷载组合与构造，不能直接布桩。';
+  ToolBox.copyText(txt);
 }
 function resetForm(){
   document.getElementById('inD').value=1.2;

@@ -307,13 +307,13 @@
 <script>
 function fmt(v,d){if(!isFinite(v))return '--';return Number(v).toFixed(d!=null?d:2);}
 function mqRaw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
-function mqNum(id,label,min,allowZero,integer){
+function mqNum(id,label,min,allowZero,integer,en){
   var raw=mqRaw(id);
-  if(raw==='') return {ok:false,msg:label+'不能为空'};
+  if(raw==='') return {ok:false,msg:label+(en?' is required':'不能为空')};
   var v=Number(raw);
-  if(!isFinite(v)) return {ok:false,msg:label+'必须是有效数字'};
-  if(integer&&!Number.isInteger(v)) return {ok:false,msg:label+'必须是整数'};
-  if(v<min||(min===0&&!allowZero&&v===0)) return {ok:false,msg:label+'必须'+(allowZero?'不小于 ':'大于 ')+min};
+  if(!isFinite(v)) return {ok:false,msg:label+(en?' must be a valid number':'必须是有效数字')};
+  if(integer&&!Number.isInteger(v)) return {ok:false,msg:label+(en?' must be an integer':'必须是整数')};
+  if(v<min||(min===0&&!allowZero&&v===0)) return {ok:false,msg:label+(en?' must be '+(allowZero?'at least ':'greater than '):'必须'+(allowZero?'不小于 ':'大于 '))+min};
   return {ok:true,val:v};
 }
 function mqFail(msg){
@@ -324,17 +324,17 @@ function mqFail(msg){
 function __brEn(){try{if((function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})())return true;}catch(e){}return /^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));}
 function calc(){
   var en=__brEn();
-  var LR=mqNum('inL','单孔跨径 L（m）',0,false,false);
-  var nR=mqNum('inNbeam','主梁片数',1,false,true);
-  var aR=mqNum('inArea','单片主梁截面积（m²）',0,false,false);
-  var BR=mqNum('inB','桥面宽度 B（m）',0,false,false);
-  var tR=mqNum('inT','铺装厚度 t（m）',0,false,false);
-  var sR=mqNum('inSpan','孔数',1,false,true);
-  var ratioR=mqNum('inRatio','含筋率（kg/m³）',0,true,false);
-  var pcR=mqNum('inPc','混凝土单价（元/m³）',0,true,false);
-  var psR=mqNum('inPs','钢筋单价（元/t）',0,true,false);
+  var LR=mqNum('inL',en?'Span length L (m)':'单孔跨径 L（m）',0,false,false,en);
+  var nR=mqNum('inNbeam',en?'Number of girders':'主梁片数',1,false,true,en);
+  var aR=mqNum('inArea',en?'Girder cross-sectional area (m²)':'单片主梁截面积（m²）',0,false,false,en);
+  var BR=mqNum('inB',en?'Deck width B (m)':'桥面宽度 B（m）',0,false,false,en);
+  var tR=mqNum('inT',en?'Pavement thickness t (m)':'铺装厚度 t（m）',0,false,false,en);
+  var sR=mqNum('inSpan',en?'Number of spans':'孔数',1,false,true,en);
+  var ratioR=mqNum('inRatio',en?'Reinforcement ratio (kg/m³)':'含筋率（kg/m³）',0,true,false,en);
+  var pcR=mqNum('inPc',en?'Concrete unit price (CNY/m³)':'混凝土单价（元/m³）',0,true,false,en);
+  var psR=mqNum('inPs',en?'Steel unit price (CNY/t)':'钢筋单价（元/t）',0,true,false,en);
   var __tbChecks=[LR,nR,aR,BR,tR,sR,ratioR,pcR,psR];
-  for(var i=0;i<__tbChecks.length;i++){ if(!__tbChecks[i].ok){ mqFail(__tbChecks[i].msg+'，请修正后再计算。'); return; } }
+  for(var i=0;i<__tbChecks.length;i++){ if(!__tbChecks[i].ok){ mqFail(__tbChecks[i].msg+(en?' Please correct the inputs and recalculate.':'，请修正后再计算。')); return; } }
   var L=LR.val,nBeam=nR.val,area=aR.val,B=BR.val,t=tR.val,span=sR.val,ratio=ratioR.val,pc=pcR.val,ps=psR.val;
   var vBeamPer=area*L*nBeam;
   var vBeam=vBeamPer*span;
@@ -360,7 +360,11 @@ function calc(){
 function copyResult(){
   if(!window._lastResult)return;
   var r=window._lastResult;
-  ToolBox.copyText('桥梁材料用量估算（部分，不是全桥清单）：\n混凝土合计（主梁+铺装）: '+fmt(r.vTotal,2)+' m³\n主梁混凝土: '+fmt(r.vBeam,2)+' m³\n铺装混凝土: '+fmt(r.vPave,2)+' m³\n主梁钢筋估算: '+fmt(r.wSteel,2)+' t（仅主梁混凝土×含筋率）\n材料造价（仅上列）: '+fmt(r.cost/10000,2)+' 万元\n未包含: 铺装钢筋、墩台、基础、附属构件、损耗与运输，不可直接作为招标采购总量。');
+  var en=__brEn();
+  var txt = en
+    ? 'Bridge material quantity estimate (partial, not a full bridge bill of quantities):\nTotal concrete (girders + pavement): '+fmt(r.vTotal,2)+' m³\nGirder concrete: '+fmt(r.vBeam,2)+' m³\nPavement concrete: '+fmt(r.vPave,2)+' m³\nEstimated girder reinforcement: '+fmt(r.wSteel,2)+' t (girder concrete × reinforcement ratio only)\nMaterial cost (listed items only): '+fmt(r.cost/10000,2)+' ×10k CNY\nNot included: pavement reinforcement, piers, foundations, ancillary members, wastage and transport; cannot be used directly as the total tender or procurement quantity.'
+    : '桥梁材料用量估算（部分，不是全桥清单）：\n混凝土合计（主梁+铺装）: '+fmt(r.vTotal,2)+' m³\n主梁混凝土: '+fmt(r.vBeam,2)+' m³\n铺装混凝土: '+fmt(r.vPave,2)+' m³\n主梁钢筋估算: '+fmt(r.wSteel,2)+' t（仅主梁混凝土×含筋率）\n材料造价（仅上列）: '+fmt(r.cost/10000,2)+' 万元\n未包含: 铺装钢筋、墩台、基础、附属构件、损耗与运输，不可直接作为招标采购总量。';
+  ToolBox.copyText(txt);
 }
 function resetForm(){
   document.getElementById('inL').value=30;
