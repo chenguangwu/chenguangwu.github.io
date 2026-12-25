@@ -284,6 +284,8 @@ table.pivot td.total { background:rgba(59,130,246,0.1); font-weight:bold; }
 <!-- /注意事项区块 -->
 </div>
 <script>
+function __pvT(zh,en){return pivotIsEn()?en:zh;}
+
 // 按 CSV 规则拆一行：支持双引号包裹（"" 表示一个 "），字段内可含逗号
 function parsePivotCSV(text) {
   // 按 CSV 引号状态解析完整记录：引号内换行属于同一单元格，支持 "" 转义与 CRLF
@@ -344,19 +346,19 @@ function pivot() {
   const text = document.getElementById('inputData').value;
   const parsed = parsePivotCSV(text);
   const records = parsed.records.filter(r => r.cells.some(c => String(c).trim() !== ''));
-  if (parsed.errors.length) { ToolBox.showToast('CSV 解析失败：' + parsed.errors[0], 'error'); return; }
+  if (parsed.errors.length) { ToolBox.showToast(__pvT('CSV 解析失败：','CSV parse failed: ') + parsed.errors[0], 'error'); return; }
   if (records.length < 2) { ToolBox.showToast(i18nText('toast.msg747'), 'error'); return; }
   const headers = records[0].cells.map(c => String(c).trim());
   // 表头去重使用 Set：避免 constructor/toString/__proto__ 等命中原型继承属性被误判重复
   const seenHeader = new Set();
   const dupHeader = headers.filter(h => { const k = h || ''; if (seenHeader.has(k)) return true; seenHeader.add(k); return false; });
   if (dupHeader.length) {
-    ToolBox.showToast('表头重复：' + dupHeader.join('、') + '。请改用不重复的列名后再透视。', 'error');
+    ToolBox.showToast(__pvT('表头重复：','Duplicate headers: ') + dupHeader.join(__pvT('、',', ')) + __pvT('。请改用不重复的列名后再透视。','. Use unique column names before pivoting.'), 'error');
     return;
   }
   const badWidth = records.slice(1).filter(r => r.cells.length !== headers.length);
   if (badWidth.length) {
-    ToolBox.showToast('第 ' + badWidth[0].line + ' 行有 ' + badWidth[0].cells.length + ' 列，表头为 ' + headers.length + ' 列；请检查逗号或引号后再试。', 'error');
+    ToolBox.showToast(__pvT('第 ','Row ') + badWidth[0].line + __pvT(' 行有 ',' has ') + badWidth[0].cells.length + __pvT(' 列，表头为 ',' columns, but the header has ') + headers.length + __pvT(' 列；请检查逗号或引号后再试。',' columns. Check commas or quotes and try again.'), 'error');
     return;
   }
   // 记录用 Map 保存任意字段名（含 __proto__/constructor 等），避免普通对象原型碰撞
@@ -377,7 +379,7 @@ function pivot() {
   }
   const needsValue = agg !== 'count';
   if (needsValue && !headers.includes(valField)) {
-    ToolBox.showToast('值字段「' + valField + '」不存在；请填写表头中已有的列名。', 'error');
+    ToolBox.showToast(__pvT('值字段「','Value field "') + valField + __pvT('」不存在；请填写表头中已有的列名。','" does not exist; enter a column name from the header.'), 'error');
     return;
   }
 

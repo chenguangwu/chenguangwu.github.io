@@ -5180,7 +5180,18 @@ const CASES = [
       "IFCEN OK"
     ],
     "ref": "第194批：英文态拦截 SVG 上传 toast 须为英文且仍返回阻止；默认态不执行该 click。"
-  }
+  },
+{
+  "slug": "design/color-palette",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=showToast;showToast=function(m){__t.push(String(m));};try{Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true});}catch(e){}var __ex=document.execCommand;document.execCommand=function(){return true;};copyValue('#ff0000');document.execCommand=__ex;showToast=__os;var ok=__t[0]==='Copied: #ff0000';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='CPEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "CPEN OK"
+  ],
+  "ref": "第200批：英文态色板复制成功提示须为 Copied:，不得输出中文已复制。"
+}
 ];
 
 // 第986批：色板源数据一致性（官方值 / 阶数 / 单调性 / 预设复用）
@@ -5245,6 +5256,7 @@ function paletteSourceChecks() {
     if (mc[srcName] && JSON.stringify(vals) !== JSON.stringify(mc[srcName])) issues.push("color-palette " + name + " 与 Material 源不一致");
   }
   return [{ name: "PRESET986 " + (issues.length ? "BAD " + issues.slice(0, 8).join("；") : "OK"), ok: !issues.length }
+
 ];
 }
 

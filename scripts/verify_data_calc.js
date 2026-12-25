@@ -587,6 +587,18 @@ const CASES = [
   },
 
 
+
+{
+  "slug": "data/pivot-table",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};var __in=document.getElementById('inputData');__in.value='\"a,b';pivot();__in.value='a,a\\n1,2';pivot();ToolBox.showToast=__os;var ok=(__t[0]||'').indexOf('CSV parse failed: ')==0&&(__t[1]||'').indexOf('Duplicate headers: a. Use unique column names before pivoting.')==0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PVEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "PVEN OK"
+  ],
+  "ref": "第200批：英文态透视表 CSV 解析失败与重复表头提示须为英文。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

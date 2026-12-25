@@ -24538,7 +24538,30 @@ const CASES = [
       "KWEN OK"
     ],
     "ref": "第193批：英文态关键词提取完成 toast、标签复制、含词频复制及导出文件头尾须为英文且不含汉字；默认样例不执行该 click。"
-  }
+  },
+{
+  "slug": "it/rsa",
+  "inputs": {},
+  "awaitClicks": true,
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};document.getElementById('encPubKey').value='bad';document.getElementById('encInput').value='x';doEncrypt().then(function(){ToolBox.showToast=__os;var m=__t[0]||'';var ok=m.indexOf('Encryption failed: ')==0&&!/[\\u4e00-\\u9fff]/.test(m);var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='RSAEN '+(ok?'OK':'BAD '+m);});"
+  ],
+  "expect": [
+    "RSAEN OK"
+  ],
+  "ref": "第200批：英文态 RSA 加密失败提示须为 Encryption failed 且无中文残留。"
+},
+{
+  "slug": "it/des",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};document.getElementById('algo').value='des';document.getElementById('key').value='0123456789abcdef';document.getElementById('keyAsText').checked=false;document.getElementById('input').value='12345678';document.getElementById('pkcs7').checked=false;document.getElementById('outputFormat').value='hex';process(true);var __bh=bytesToHex;bytesToHex=function(){throw new Error('boom');};process(true);bytesToHex=__bh;ToolBox.showToast=__os;var ok=__t[0]==='Encryption successful'&&__t[1]==='Processing failed: boom';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='DESEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "DESEN OK"
+  ],
+  "ref": "第200批：英文态 DES 加密成功与处理失败提示须为英文。"
+}
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(

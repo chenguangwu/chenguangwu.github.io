@@ -138,6 +138,18 @@ const CASES = [
 
 ,{"slug":"chess/go-territory","clicks":["document.getElementById('method').value='japanese';toggleMethod();document.getElementById('komi').value='6.5';document.getElementById('blackTerritory').value='50';document.getElementById('whiteTerritory').value='48';document.getElementById('blackCaptures').value='3';document.getElementById('whiteCaptures').value='5';document.getElementById('blackStones').value='362';document.getElementById('whiteStones').value='999';calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='GOJPN '+(h.indexOf('单项数量不得超过')<0&&h.indexOf('目差')>=0&&h.indexOf('⚠')<0?'OK':'BAD '+h.slice(0,120));"],"expect":["GOJPN OK"],"ref":"第594批：日本数目法只校验围空/提子，隐藏的活子 362/999 不得阻断计算。"},
 {"slug":"chess/go-territory","clicks":["document.getElementById('method').value='chinese';toggleMethod();document.getElementById('komi').value='7.5';document.getElementById('blackTerritory').value='1';document.getElementById('whiteTerritory').value='0';document.getElementById('blackStones').value='180';document.getElementById('whiteStones').value='180';document.getElementById('blackCaptures').value='abc';document.getElementById('whiteCaptures').value='';calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='GOCN '+(h.indexOf('目差')>=0&&h.indexOf('须为')<0&&h.indexOf('⚠')<0?'OK':'BAD '+h.slice(0,120));"],"expect":["GOCN OK"],"ref":"第594批：中国数子法不使用提子，无效/空提子不得阻断当前计算。" }
+,
+{
+  "slug": "chess/gomoku-forbidden",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};copyResult();__gomoku_forbiddenExport();ToolBox.showToast=__os;var ok=__t[0]==='No valid analysis result. Analyze the board first.'&&__t[1]==='No valid analysis result. Analyze the board before exporting.';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='GMEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "GMEN OK"
+  ],
+  "ref": "第200批：英文态五子棋无有效分析结果时的复制/导出提示须为英文。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
