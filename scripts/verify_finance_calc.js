@@ -7600,6 +7600,13 @@ clicks: ["try{globalThis.TBKit={util:{isEn:function(){return true;}}};}catch(e){
 expect: ["VATCOPY OK"],
 ref: "英文态复制增值税结果须输出英文标题/税率/不含税价/税额/含税价（CNY 单位），不复制中文模板；数值沿用既有含税 2500、税率 6% 换算出 2,358.49 / 141.51 用例。"
 },
+{
+slug: "finance/invoice-generator",
+inputs: { "s-total": "20000", customTax: "13" },
+clicks: ["document.documentElement.lang='en-US';try{globalThis.TBKit={util:{isEn:function(){return true;}}};}catch(e){}calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='INVCOPY '+((got.indexOf('Total (tax included): CNY 20,000.00')>=0&&got.indexOf('Amount excluding tax: CNY 17,699.12')>=0&&got.indexOf('Tax amount: CNY 2,300.88')>=0&&got.indexOf('Tax rate: 13.00%')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,220));"],
+expect: ["INVCOPY OK"],
+ref: "英文态复制发票计算结果须输出英文标题/价税合计/不含税/税额/税率（CNY 单位），不复制中文模板；数值沿用既有 20000/13% 价税分离用例（不含税 17,699.12）。"
+},
 ];
 
 // ---------------------------------------------------------------- main
