@@ -153,7 +153,7 @@
 
     <label for="input">输入（BIC 代码前 4 位银行代码或完整 BIC）</label>
     <input type="text" id="input" oninput="validate()" placeholder="如：DEUT 或 DEUTDEFF" value="CHASUS33">
-    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__bic_lookupExport()">导出明细 CSV</button></div><div class="result-box" id="output">等待输入...</div> <div id="bic_lookupTable"></div> <div id="bic_lookupDiff"></div> <div id="bic_lookupChart"></div> <div id="bic_lookupHist"></div>
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__bic_lookupExport()">导出当前结果 CSV</button><button class="btn" type="button" onclick="__bic_lookupExportHistory()">导出历史摘要 CSV</button></div><div class="result-box" id="output">等待输入...</div> <div id="bic_lookupTable"></div> <div id="bic_lookupDiff"></div> <div id="bic_lookupChart"></div> <div id="bic_lookupHist"></div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -518,9 +518,28 @@ function __bic_lookupExtras(force){
     TBKit.history.record(rec);
     __bic_lookupRender(keys,rk,en);
 }
+function __bic_lookupCsvCell(v){ return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'; }
+function __bic_lookupCurrentCsv(){
+    var inp=document.getElementById('input'), out=document.getElementById('output');
+    var raw=inp?(inp.value||'').trim():'';
+    var res=out?String(out.textContent||out.innerText||'').trim():'';
+    if(!raw||!res) return null;
+    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}})();
+    var lines=[en?'input,bic,result':'输入,BIC,完整结果', [raw, raw.toUpperCase(), res].map(__bic_lookupCsvCell).join(',')];
+    return {name:'bic-lookup-result.csv',csv:lines.join('\n')};
+}
 function __bic_lookupExport(){
     if (typeof TBKit === 'undefined') return;
     if(__bicLookupState!=='valid'){ ToolBox.showToast('当前输入未形成格式有效的 BIC，请先修正后再导出。', 'error'); return; }
+    var data=__bic_lookupCurrentCsv();
+    if(data){
+        if(typeof ToolBox!=='undefined'&&typeof ToolBox.downloadText==='function'){ ToolBox.downloadText(data.name,data.csv,'text/csv'); return; }
+        try{ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data.csv],{type:'text/csv;charset=utf-8'})); a.download=data.name; a.click(); return; }catch(e){}
+    }
+    __bic_lookupExportHistory();
+}
+function __bic_lookupExportHistory(){
+    if (typeof TBKit === 'undefined') return;
     __bic_lookupExtras(true);
     try{
         var box=document.querySelector('#bic_lookupTable');
@@ -530,7 +549,7 @@ function __bic_lookupExport(){
             __bic_lookupRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#bic_lookupTable','bic-lookup.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#bic_lookupTable','bic-lookup-history.csv'); } catch(e){}
 }
 function __bic_lookupPresets(){
     if (typeof TBKit === 'undefined') return;
@@ -552,28 +571,27 @@ else document.addEventListener('DOMContentLoaded', __bic_lookupBoot);
 <!-- 相关工具 -->
 <div class="related-tools" data-related-tools="1">
   <h3 class="related-tools-title">🔗 相关工具</h3>
-  <div class="related-tools-grid">
-    <a href="text-reverse-words.html" class="related-tool-card">
-      <span class="rt-icon">📖</span>
-      <span class="rt-info"><span class="rt-name">单词顺序反转</span><span class="rt-desc">将英文句子中的单词顺序整体反转，保留标点位置可选，用于密码学练习、文案倒置与文本处理，纯前端即时处理</span></span>
+  <div class="related-tools-grid" data-related-tools="1">
+    <a href="swift-bic-validator.html" class="related-tool-card">
+      <span class="rt-icon">💳</span>
+      <span class="rt-info"><span class="rt-name">SWIFT/BIC 代码验证</span><span class="rt-desc">输入 8 或 11 位银行识别码，校验长度、国家代码与字符格式，用于国际汇款与银行间识别场景下的代码…</span></span>
     </a>
-    <a href="../text/stats-1.html" class="related-tool-card">
-      <span class="rt-icon">📖</span>
-      <span class="rt-info"><span class="rt-name">字数统计（含字符数、单词数）</span><span class="rt-desc">字数统计工具：统计文本字符数、单词数与行数，支持中英文混合计数，用于写作与排版字数核算</span></span>
+    <a href="iban-validator.html" class="related-tool-card">
+      <span class="rt-icon">💳</span>
+      <span class="rt-info"><span class="rt-name">IBAN 国际银行账号验证</span><span class="rt-desc">核对国家长度及模 97 校验位。</span></span>
     </a>
-    <a href="word-wrap.html" class="related-tool-card">
-      <span class="rt-icon">💰</span>
-      <span class="rt-info"><span class="rt-name">自动换行</span><span class="rt-desc">按列宽断行（避免词内断开）。按指定列宽对段落强制折行。报表备注、文档排版时对齐宽度。</span></span>
+    <a href="routing-number-validator.html" class="related-tool-card">
+      <span class="rt-icon">💳</span>
+      <span class="rt-info"><span class="rt-name">美国路由号码验证</span><span class="rt-desc">美国路由号码格式校验器。输入 9 位 ABA Routing Number，按 3-7-1 加权模…</span></span>
     </a>
-    <a href="word-frequency.html" class="related-tool-card">
-      <span class="rt-icon">📊</span>
-      <span class="rt-info"><span class="rt-name">词频统计</span><span class="rt-desc">对中英文文本分词并统计词频，可过滤停用词、忽略大小写、限定最小词长，输出唯一词数、总词次、词汇丰富度…</span></span>
+    <a href="sort-code-validator-validator.html" class="related-tool-card">
+      <span class="rt-icon">✅</span>
+      <span class="rt-info"><span class="rt-name">英国 Sort Code 验证</span><span class="rt-desc">输入 6 位数字银行分行代码，校验长度与数字格式，用于英国本地转账与账户标识场景下的分行代码格式核验</span></span>
     </a>
-    <a href="mirror-text.html" class="related-tool-card">
-      <span class="rt-icon">🏦</span>
-      <span class="rt-info"><span class="rt-name">镜像文字</span><span class="rt-desc">将文字左右镜像：复制近似 Unicode 字符，或导出真实左右翻转、透明背景的多行 PNG；</span></span>
+    <a href="currency-converter.html" class="related-tool-card">
+      <span class="rt-icon">💱</span>
+      <span class="rt-info"><span class="rt-name">货币换算</span><span class="rt-desc">输入金额并选择 20 余种主流货币之一，工具用静态参考汇率批量换算，适合旅行或跨境报价的快速多币种转…</span></span>
     </a>
-    
   </div>
 </div>
 <div class="tool-intro open" id="toolIntro">
@@ -586,17 +604,17 @@ else document.addEventListener('DOMContentLoaded', __bic_lookupBoot);
     <p>BIC 查询。输入或粘贴 BIC/SWIFT 代码查询银行名称与国家，也可反向按行名检索代码，用于跨境汇款填单核对，纯前端查表。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
-      <li>采用标准金融计算公式</li>
-      <li>支持多种参数灵活配置</li>
-      <li>实时计算，结果即时显示</li>
-      <li>财务数据不上传，安全可靠</li>
+      <li>校验 BIC/SWIFT 8 位或 11 位格式、国家码、位置码与分支码</li>
+      <li>离线库仅提供 4 位机构前缀参考，不代表 SWIFT 注册或当前活跃状态</li>
+      <li>支持按银行行名反向检索 4 位机构前缀</li>
+      <li>纯前端查表，输入内容不上传服务器</li>
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes">
-      <li>个人理财与投资规划</li>
-      <li>贷款还款方案计算</li>
-      <li>投资收益分析</li>
-      <li>学习金融知识</li>
+      <li>跨境汇款前核对收款行 BIC/SWIFT 格式</li>
+      <li>按银行名称查询可能的 4 位机构前缀</li>
+      <li>核对国家码与分支码位数是否合规</li>
+      <li>导出当前查询完整结果或历史摘要备查</li>
     </ul>
     </div>
 </div>

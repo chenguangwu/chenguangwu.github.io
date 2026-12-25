@@ -153,6 +153,12 @@ const CASES = [
     "expect": ["ASRDEC OK"],
     "ref": "第28批：解码采样率与所选源/目标不一致时均提示可能已在解码阶段重采样（覆盖 96k→48k 解码→48k 目标场景）；目标变化/历史回填/预设经 __asrInvalidateConverted 失效，峰值保护按开关与是否缩放分别展示。"
   }
+,{
+  "slug": "audio/audio-cut",
+  "clicks": ["var fs=__tbFs,h=fs.readFileSync(process.cwd()+'/tools/audio/audio-volume.html','utf8'),dd=fs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=h.indexOf('function activePlaybackTime()')>=0&&h.indexOf('var cur = activePlaybackTime();')>=0&&h.indexOf('pauseOffset + delta')<0&&h.indexOf('cancelScheduledValues(__now)')>=0&&h.indexOf('refreshRealtimeEnvelope();')>=0&&h.indexOf('不测量 LUFS')>=0&&h.indexOf('归一化响度')<0&&h.indexOf('renderedPeak.toFixed(3)')>=0&&h.indexOf('峰值在 0.99 满量程以内')<0&&dd.indexOf('本工具不测量 LUFS，也不支持任意目标峰值的自动归一化')>=0&&dd.indexOf('增益与归一化示例')<0;document.getElementById('__tbProbe').textContent='AUDIOVOLFIX '+(ok?'OK':'BAD');"],
+  "expect": ["AUDIOVOLFIX OK"],
+  "ref": "音量工具复核遗留四项：播放中键盘定位按 activePlaybackTime（含 Home/End）；setVolume 取消旧自动化并重排包络；中英文 SEO/深度解析改为固定增益+0.99 上限限幅，不再宣称 LUFS/任意目标归一化；完成与预测提示按实际峰值和开关输出。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

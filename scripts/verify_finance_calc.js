@@ -7548,6 +7548,12 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     expect: ["INFLBLANK OK"],
     ref: "清空当前金额 amt 触发 __tbInputGuard 时，原 __icClearAll 只清 inflation_calculatorTable，但 renderTable 早已把整张表写入外层 tableWrap 并替换掉内层 id，旧年表残留在页面；现同时清空 tableWrap。默认加载后无 INFLBLANK 串 ⇒ 强判别。"
   }
+,{
+  slug: "finance/bic-lookup",
+  clicks: ["var fs=__tbFs,h=fs.readFileSync(process.cwd()+'/tools/finance/bic-lookup.html','utf8');var ok=h.indexOf('__bic_lookupCurrentCsv')>=0&&h.indexOf('__bic_lookupExportHistory')>=0&&h.indexOf('bic-lookup-result.csv')>=0&&h.indexOf('bic-lookup-history.csv')>=0&&h.indexOf('value.slice(0, 2000)')<0;var sec=h.slice(h.indexOf('function __bic_lookupCurrentCsv'),h.indexOf('function __bic_lookupExportHistory'));ok=ok&&sec.indexOf('textContent')>=0&&h.indexOf('text-reverse-words.html')<0&&h.indexOf('贷款还款方案计算')<0&&h.indexOf('投资收益分析')<0&&h.indexOf('采用标准金融计算公式')<0&&h.indexOf('swift-bic-validator.html')>=0&&h.indexOf('iban-validator.html')>=0;document.getElementById('__tbProbe').textContent='BICFULL '+(ok?'OK':'BAD');"],
+  expect: ["BICFULL OK"],
+  ref: "BIC 复核遗留：当前查询导出完整结果 CSV（不截断 2000 字，与历史摘要分列按钮），页末相关工具与简介改为 BIC/IBAN/路由号等真实金融工具和适用场景。"
+}
 ];
 
 // ---------------------------------------------------------------- main

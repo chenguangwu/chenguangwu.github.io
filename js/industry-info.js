@@ -139,7 +139,7 @@ window.INDUSTRY_INFO = {
   'fire'                 : { name: '消防安全', icon: '🚒', hot: 96735 },
   'startup'              : { name: '创业孵化', icon: '🚀', hot: 95778 },
   'security'             : { name: '网络安全', icon: '🔒', hot: 93757 },
-  'audio'                : { name: '音频处理', icon: '🎧', hot: 88803 },
+  'audio'                : { name: '音频处理', icon: '🎧', hot: 88804 },
   'forex'                : { name: '外汇交易', icon: '💱', hot: 87767 },
   'cleaning'             : { name: '清洁保洁', icon: '🧹', hot: 85757 },
   'library'              : { name: '图书档案', icon: '📚', hot: 85211 },
