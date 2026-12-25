@@ -148,6 +148,8 @@ const CASES = [
     "expect": ["LUTWORK OK"],
     "ref": "第23批：LUT 工作流与发灰成因改为条件化排查表述，删除单一路径/单一成因断言。"
   }
+,{ slug:"film/render-time", inputs:{totalFrames:"100",frameTime:"2",nodes:"2",fps:"24",hoursPerDay:"8",retryRate:"0"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FILMCOPY '+((got.indexOf('Render: 100 frames')>=0&&got.indexOf('estimated ')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,160));"], expect:["FILMCOPY OK"], ref:"英文态复制渲染结果须输出英文模板与工期口径，不得把中文复制串发给英文用户；中文态既有用例保留。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
