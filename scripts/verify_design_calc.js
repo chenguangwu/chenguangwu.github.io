@@ -5192,6 +5192,8 @@ const CASES = [
   ],
   "ref": "第200批：英文态色板复制成功提示须为 Copied:，不得输出中文已复制。"
 }
+,
+{"slug":"design/pixel-art-generator","clicks":["var C=[],T=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};var oT=ToolBox.showToast;ToolBox.showToast=function(m){T.push(String(m));};var ou=URL.createObjectURL;try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};window.__pxInited=true;window.__pxSize=8;window.__pxGrid=Array.from({length:8},function(){return Array(8).fill('');});document.getElementById('gs').value='10';calcTool();URL.createObjectURL=function(){throw new Error('x');};__pxDownload('a.txt','b','text/plain');}catch(e){T.push('ERR:'+e.message);}finally{window.confirm=oc;ToolBox.showToast=oT;URL.createObjectURL=ou;}var ok=C[0]==='Resizing the grid will rearrange the existing artwork (overlapping areas are preserved in drafts). Continue?'&&T[0]==='Export failed; copy manually from the result area.';document.getElementById('__tbProbe').textContent='PXD '+(ok?'OK':'BAD C='+JSON.stringify(C)+' T='+JSON.stringify(T));"],"expect":["PXD OK"],"ref":"第215批：英文态像素画调整网格确认与导出失败提示英文；__pxT。"}
 ];
 
 // 第986批：色板源数据一致性（官方值 / 阶数 / 单调性 / 预设复用）
@@ -5255,9 +5257,7 @@ function paletteSourceChecks() {
     const srcName = name.replace(/^Material /, "");
     if (mc[srcName] && JSON.stringify(vals) !== JSON.stringify(mc[srcName])) issues.push("color-palette " + name + " 与 Material 源不一致");
   }
-  return [{ name: "PRESET986 " + (issues.length ? "BAD " + issues.slice(0, 8).join("；") : "OK"), ok: !issues.length }
-
-];
+  return [{ name: "PRESET986 " + (issues.length ? "BAD " + issues.slice(0, 8).join("；") : "OK"), ok: !issues.length }];
 }
 
 // ---------------------------------------------------------------- main
@@ -5285,7 +5285,7 @@ async function main() {
 
   const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks(), imagePickerStaticChecks(), colorPickerBatch1StaticChecks(), designBatch51StaticChecks(), designBatch52StaticChecks(), p1BatchStaticChecks(), p1Batch61To100StaticChecks(), p1Batch101To117StaticChecks());
   const staticFails = stat.filter((s) => !s.ok);
-  for (const s of staticFails) console.log("❌ [static] " + s.name);
+  for (let si = 0; si < stat.length; si++) { if (!stat[si].ok) console.log("❌ [static] " + si + " " + stat[si].name + " " + JSON.stringify(stat[si])); }
 
   console.log("==== design calc " + pass + "/" + cases.length + " ====");
   if (staticFails.length) console.log("❌ static " + (stat.length - staticFails.length) + "/" + stat.length + " 未通过");
