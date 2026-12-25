@@ -2556,6 +2556,41 @@ const CASES = [
     clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Business valuation','Total enterprise value: 6440.00 10k CNY','67% equity value: 4314.80 10k CNY','Net assets: 5600.00 10k CNY'].join(NL);var ok=got.indexOf(ex)===0&&got.indexOf(NL+'Debt-to-asset ratio: ')>=0&&!hasCjk(got);document.getElementById('__tbProbe').textContent='RE43 '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"],
     expect: ["RE43 OK"],
     ref: "英文态复制结果须输出英文标题与英文标签，不得复制中文 dataset.copyValue 模板；输入沿用既有非默认用例。"
+  },
+  {
+    slug: "realestate/assessor-44",
+    inputs: { type: "1", revenue: "2500", margin: "8", years: "10", rate: "12", tax: "20" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Intangible asset valuation (Patent)','Assessed value: 904.04 10k CNY','After-tax excess profit: 160.00 10k CNY'].join(NL);var ok=got===ex&&!hasCjk(got);document.getElementById('__tbProbe').textContent='RE44 '+(ok?'OK':'BAD '+JSON.stringify({got:got,ex:ex}));"],
+    expect: ["RE44 OK"],
+    ref: "英文态无形资产评估复制须输出英文类型名/标题与数值；type=1 专利、2500×8%×(1−20%)=160、12% 十年折现得 904.04。"
+  },
+  {
+    slug: "realestate/assessor-45",
+    inputs: { val: "50000", market: "42000", tax: "1", stage: "1" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Tax assessment process','Assessment difference: 8000.00 10k CNY','Overpaid tax: 48.00 10k CNY','Current stage: 2/3'].join(NL);var ok=got===ex&&!hasCjk(got);document.getElementById('__tbProbe').textContent='RE45 '+(ok?'OK':'BAD '+JSON.stringify({got:got,ex:ex}));"],
+    expect: ["RE45 OK"],
+    ref: "英文态涉税评估流程复制须输出英文税种状态与阶段；差额 8000×0.6%=48 为多缴，stage=1 为第 2/3 阶段（并修正旧复制模板误写 /4）。"
+  },
+  {
+    slug: "realestate/assessor-46",
+    inputs: { a1: "3", a2: "2", a3: "3", a4: "3", a5: "3", a6: "3", a7: "3", a8: "3" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Ethics self-assessment for appraisers','Compliance score: 23/24 (Excellent)'].join(NL);var ok=got===ex&&!hasCjk(got);document.getElementById('__tbProbe').textContent='RE46 '+(ok?'OK':'BAD '+JSON.stringify({got:got,ex:ex}));"],
+    expect: ["RE46 OK"],
+    ref: "英文态评估师职业道德自检复制须输出英文标题与评级；23/24 落优秀档 ⇒ Excellent。"
+  },
+  {
+    slug: "realestate/assessor-47",
+    inputs: { a1: "5", a2: "5", a3: "5", a4: "5", a5: "5", a6: "3" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Location evaluation','Location score: 28/30 (Prime location)','Weighted score: 96.0/100'].join(NL);var ok=got===ex&&!hasCjk(got);document.getElementById('__tbProbe').textContent='RE47 '+(ok?'OK':'BAD '+JSON.stringify({got:got,ex:ex}));"],
+    expect: ["RE47 OK"],
+    ref: "英文态区位评估复制须输出英文标题/评级与加权值；28/30 为优质区位，加权 96.0。"
+  },
+  {
+    slug: "realestate/assessor-return",
+    inputs: { rent: "30", vacancy: "8", opex: "30", capRate: "6", method: "0", landVal: "0" },
+    clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Income capitalization valuation','Assessed value: 322.00 10k CNY','Net operating income (NOI): 19.32 10k CNY','Capitalization rate: 6%','Gross rent multiplier: 10.7x'].join(NL);var ok=got===ex&&!hasCjk(got);document.getElementById('__tbProbe').textContent='REreturn '+(ok?'OK':'BAD '+JSON.stringify({got:got,ex:ex}));"],
+    expect: ["REreturn OK"],
+    ref: "英文态收益还原法复制须输出英文标题/指标与单位；30 万租金、8% 空置、30% 费用、6% 资本化率 ⇒ NOI 19.32、价值 322.00、GRM 10.7。"
   }
 ];
 
