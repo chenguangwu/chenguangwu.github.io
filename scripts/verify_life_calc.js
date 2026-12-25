@@ -5739,7 +5739,8 @@ ref: "公式表同步自定义 D 与近似式适用条件：精确式写成 D �
   ],
   "ref": "第203批：英文态倒计时目标时间必填、范围校验与设置成功提示须为英文。"
 }
-];
+,
+{"slug": "life/daily-calorie-needs", "clicks": ["var T=[];var oT=ToolBox.showToast;ToolBox.showToast=function(m){T.push(String(m));};try{document.documentElement.lang='en';document.getElementById('bmiHeight').value='';saveToHistory('bmi');document.getElementById('bmrAge').value='30';document.getElementById('bmrHeight').value='175';document.getElementById('bmrWeight').value='70';var ob=calcBMR;calcBMR=function(){};document.getElementById('bmrValue').textContent='—';saveToHistory('bmr');calcBMR=ob;document.getElementById('tdeeAge').value='30';document.getElementById('tdeeHeight').value='175';document.getElementById('tdeeWeight').value='70';var ot=calcTDEE;calcTDEE=function(){};document.getElementById('tdeeValue').textContent='—';saveToHistory('tdee');calcTDEE=ot;}catch(e){T.push('ERR:'+e.message);}finally{ToolBox.showToast=oT;}var w=['Please enter valid data before saving','BMR result has not been generated; fix the inputs first','Daily expenditure result has not been generated; fix the inputs first'];document.getElementById('__tbProbe').textContent='DCAL '+(JSON.stringify(T)===JSON.stringify(w)?'OK':'BAD '+JSON.stringify(T));"], "expect": ["DCAL OK"], "ref": "第205批：英文态每日热量需求页保存校验、BMR/TDEE 结果未生成提示英文；__dcalT。"}];
 // ---------------------------------------------------------------- main
 async function main() {
   const only = process.argv.slice(2);

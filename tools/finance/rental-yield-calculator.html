@@ -439,6 +439,9 @@ window.__tbIsEnNow = window.__tbIsEnNow || function () {
 </div>
 
 <script>
+function __ry2En(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();}
+function __ryT(zh,en){return __ry2En()?en:zh;}
+
 var HISTORY_KEY = 'rental_history';
 var loanEnabled = false;
 var compareData = [];
@@ -448,26 +451,26 @@ var __RY_FEE_NAMES = ['物业费','取暖费','装修折旧','维修基金','中
 // 快照（历史 / 对比）与主计算共用同一套校验：合法零值原样保留，无效表单拒绝保存。
 function __ryValidateSnapshot(){
   var priceRaw = rawNum('price');
-  if(!isFinite(priceRaw) || priceRaw <= 0) return {ok:false, msg:'请输入大于 0 的房屋总价（万元）。'};
+  if(!isFinite(priceRaw) || priceRaw <= 0) return {ok:false, msg:__ryT('请输入大于 0 的房屋总价（万元）。','Please enter a total property price greater than 0 (10,000 CNY).')};
   var rent = rawNum('rent');
-  if(!isFinite(rent) || rent < 0) return {ok:false, msg:'请输入 ≥0 的租金。'};
+  if(!isFinite(rent) || rent < 0) return {ok:false, msg:__ryT('请输入 ≥0 的租金。','Please enter rent ≥ 0.')};
   var vacancy;
   try { vacancy = __rentalVacancy(); } catch(e){ return {ok:false, msg:e.message}; }
   for(var fi = 0; fi < __RY_FEE_INPUTS.length; fi++){
     var fv = rawNum(__RY_FEE_INPUTS[fi]);
     if(!isFinite(fv)) fv = 0;
-    if(fv < 0) return {ok:false, msg:__RY_FEE_NAMES[fi] + '需为 ≥0 的数字。'};
+    if(fv < 0) return {ok:false, msg:__ryT(__RY_FEE_NAMES[fi] + '需为 ≥0 的数字。', ['Property fee','Heating fee','Renovation depreciation','Maintenance fund','Agency fee','Taxes and other fees'][fi] + ' must be a number ≥ 0.')};
   }
   if(loanEnabled){
     var loanRatio = rawNum('loanRatio');
     if(!isFinite(loanRatio)) loanRatio = 0;
-    if(loanRatio < 0 || loanRatio > 100) return {ok:false, msg:'贷款比例应在 0–100% 之间。'};
+    if(loanRatio < 0 || loanRatio > 100) return {ok:false, msg:__ryT('贷款比例应在 0–100% 之间。','Loan ratio must be between 0 and 100%.')};
     var loanRatePct = rawNum('loanRate');
     if(!isFinite(loanRatePct)) loanRatePct = 0;
-    if(loanRatePct < 0) return {ok:false, msg:'贷款年利率不能为负数。'};
+    if(loanRatePct < 0) return {ok:false, msg:__ryT('贷款年利率不能为负数。','Loan annual interest rate cannot be negative.')};
     var loanYears = rawNum('loanYears');
-    if(!isFinite(loanYears) || loanYears <= 0) return {ok:false, msg:'贷款年限必须大于 0。'};
-    if(Math.round(loanYears * 12) < 1) return {ok:false, msg:'贷款年限按整月换算后不足 1 个月，请至少填写约 0.08 年（1 个月）。'};
+    if(!isFinite(loanYears) || loanYears <= 0) return {ok:false, msg:__ryT('贷款年限必须大于 0。','Loan term must be greater than 0.')};
+    if(Math.round(loanYears * 12) < 1) return {ok:false, msg:__ryT('贷款年限按整月换算后不足 1 个月，请至少填写约 0.08 年（1 个月）。','Loan term converts to less than 1 month; enter at least about 0.08 years (1 month).')};
   }
   return {ok:true};
 }
@@ -490,7 +493,7 @@ function __rentalVacancy(){
   var raw = String(document.getElementById('vacancyMonths').value || '').trim();
   var v = Number(raw);
   if(raw === '' || !Number.isFinite(v) || v < 0 || v > 12 || !Number.isInteger(v)){
-    throw new Error('空置月数须为 0–12 的整数；不空置请明确填 0。');
+    throw new Error(__ryT('空置月数须为 0–12 的整数；不空置请明确填 0。','Vacancy months must be a whole number from 0 to 12; enter 0 if not vacant.'));
   }
   return v;
 }
@@ -750,7 +753,7 @@ function loadHistory(i){
     loanEnabled = false;
     document.getElementById('loanSwitch').classList.remove('on');
     document.getElementById('loanSection').style.display = 'none';
-    ToolBox.showToast('该历史记录保存于贷款字段加入前，贷款信息缺失；已按「无贷款」恢复，请核对原方案后重新保存。', 'warning');
+    ToolBox.showToast(__ryT('该历史记录保存于贷款字段加入前，贷款信息缺失；已按「无贷款」恢复，请核对原方案后重新保存。','This history record was saved before loan fields were added; loan information is missing. Restored as "no loan"; review the plan and save again.'), 'warning');
   }
   calc();
 }
@@ -850,23 +853,23 @@ function addCompare(){
   if(compareData.length >= 3){ ToolBox.showToast(i18nText('toast.msg438'), 'warning'); return; }
   // 对比卡与单套计算共用同一套原始输入：空值提示，合法的 0 原样保留，不再用默认费用静默替换。
   var fields = [
-    {id:'price', label:'总价', positive:true},
-    {id:'rent', label:'租金', positive:false},
-    {id:'fee', label:'物业费', positive:false},
-    {id:'heat', label:'取暖费', positive:false},
-    {id:'decor', label:'装修折旧', positive:false},
-    {id:'repair', label:'维修基金', positive:false},
-    {id:'agency', label:'中介费', positive:false},
-    {id:'tax', label:'税费及其他', positive:false}
+    {id:'price', label:'总价', labelEn:'Total price', positive:true},
+    {id:'rent', label:'租金', labelEn:'Rent', positive:false},
+    {id:'fee', label:'物业费', labelEn:'Property fee', positive:false},
+    {id:'heat', label:'取暖费', labelEn:'Heating fee', positive:false},
+    {id:'decor', label:'装修折旧', labelEn:'Renovation depreciation', positive:false},
+    {id:'repair', label:'维修基金', labelEn:'Maintenance fund', positive:false},
+    {id:'agency', label:'中介费', labelEn:'Agency fee', positive:false},
+    {id:'tax', label:'税费及其他', labelEn:'Taxes and other fees', positive:false}
   ];
   var vals = {};
   for(var ci = 0; ci < fields.length; ci++){
     var f = fields[ci];
     var raw = String(document.getElementById(f.id).value == null ? '' : document.getElementById(f.id).value).trim();
-    if(raw === ''){ ToolBox.showToast('请先填写' + f.label + '，空值不会用默认值替代。', 'warning'); return; }
+    if(raw === ''){ ToolBox.showToast(__ryT('请先填写' + f.label + '，空值不会用默认值替代。','Please fill in ' + f.labelEn + '; empty values are not replaced with defaults.'), 'warning'); return; }
     var n = Number(raw);
     if(!isFinite(n) || (f.positive ? n <= 0 : n < 0)){
-      ToolBox.showToast(f.label + (f.positive ? '须大于 0。' : '须为 ≥0 的数字。'), 'warning'); return;
+      ToolBox.showToast(__ryT(f.label + (f.positive ? '须大于 0。' : '须为 ≥0 的数字。'), f.labelEn + (f.positive ? ' must be greater than 0.' : ' must be a number ≥ 0.')), 'warning'); return;
     }
     vals[f.id] = n;
   }
@@ -887,7 +890,7 @@ function addCompare(){
     tax: vals.tax
   });
   renderCompare();
-  ToolBox.showToast('已加入对比，费用按当前填写值（含 0）参与计算。');
+  ToolBox.showToast(__ryT('已加入对比，费用按当前填写值（含 0）参与计算。','Added to comparison; expenses use the values entered (including 0).'));
 }
 
 function renderCompare(){
@@ -973,7 +976,7 @@ function __ryExport(){
   var __v=__ryValidateSnapshot();
   if(!__v.ok){ ToolBox.showToast(__v.msg,'error'); return; }
   var price=(parseFloat(document.getElementById('price').value)||0)*10000;
-  if(!price){ ToolBox.showToast('请输入总价','warning'); return; }
+  if(!price){ ToolBox.showToast(__ryT('请输入总价','Please enter the total price'),'warning'); return; }
   var area=parseFloat(document.getElementById('area').value)||0;
   var rentMode=document.getElementById('rentMode').value;
   var rent=parseFloat(document.getElementById('rent').value)||0;
@@ -1000,12 +1003,12 @@ function __ryExport(){
     var lyRaw=String(document.getElementById('loanYears').value==null?'':document.getElementById('loanYears').value).trim();
     var loanYears=lyRaw===''?NaN:parseFloat(lyRaw);
     loanType=document.getElementById('loanType').value;
-    if(!isFinite(loanRatio)||loanRatio<0||loanRatio>100){ ToolBox.showToast('贷款比例应在 0–100% 之间，导出已阻止','warning'); return; }
-    if(!isFinite(loanRatePct)||loanRatePct<0){ ToolBox.showToast('贷款年利率不能为负数，导出已阻止','warning'); return; }
-    if(!isFinite(loanYears)||loanYears<=0){ ToolBox.showToast('贷款年限必须大于 0，导出已阻止','warning'); return; }
+    if(!isFinite(loanRatio)||loanRatio<0||loanRatio>100){ ToolBox.showToast(__ryT('贷款比例应在 0–100% 之间，导出已阻止','Loan ratio must be between 0 and 100%; export blocked'),'warning'); return; }
+    if(!isFinite(loanRatePct)||loanRatePct<0){ ToolBox.showToast(__ryT('贷款年利率不能为负数，导出已阻止','Loan annual interest rate cannot be negative; export blocked'),'warning'); return; }
+    if(!isFinite(loanYears)||loanYears<=0){ ToolBox.showToast(__ryT('贷款年限必须大于 0，导出已阻止','Loan term must be greater than 0; export blocked'),'warning'); return; }
     loanAmount=price*loanRatio/100;
     var lm=__ryLoanMath(loanAmount,loanRatePct,loanYears,loanType);
-    if(lm.months<1){ ToolBox.showToast('贷款年限按整月换算后不足 1 个月，导出已阻止','warning'); return; }
+    if(lm.months<1){ ToolBox.showToast(__ryT('贷款年限按整月换算后不足 1 个月，导出已阻止','Loan term converts to less than 1 month; export blocked'),'warning'); return; }
     monthlyPayment=lm.monthlyPayment;
     cashFlow=netMonthlyIncome-monthlyPayment;
   }

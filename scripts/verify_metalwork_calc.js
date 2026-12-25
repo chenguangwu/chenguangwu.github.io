@@ -959,8 +959,7 @@ const CASES = [
   expect: ["ZNARIA OK"],
   ref: "第1批 标签与措辞核验：耐用输入 aria-label 由误标的「多功能」改为「耐用」；结果「智能权重占比/权重比」改为「智能得分占比」（得分相对比例，非用户设定权重）。" },
   { slug: "metalwork/cable-tray-sizing", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/metalwork/cable-tray-sizing.html','utf8');var ok=h.indexOf('面积法初筛会校验单根外径')>=0&&h.indexOf('单根外径能否放入宽/高、敷设层数')<0;document.getElementById('__tbProbe').textContent='CTGUIDE '+(ok?'OK':'BAD');"], expect: ["CTGUIDE OK"], ref: "桥架面积初筛已执行单根外径≤规格宽高比较，说明不再把该项列为未建模；仅层数、间距、弯曲半径、层间散热保留为人工复核项。" },
-
-];
+{"slug": "metalwork/recorder-9", "clicks": ["var T=[];var C=[];var oT=ToolBox.showToast;ToolBox.showToast=function(m){T.push(String(m));};var oc=window.confirm;window.confirm=function(m){C.push(String(m));return true;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}},history:{record:function(){}}};createJob();document.getElementById('logTemp').value='850';document.getElementById('logNote').value='';addReading();finishJob();__htExport();loadJob(0);clearAll();}catch(e){T.push('ERR:'+e.message);}finally{ToolBox.showToast=oT;window.confirm=oc;}var ok=T.some(function(x){return x.indexOf('New job created: HT')===0;})&&T.indexOf('Recorded: 850℃')>=0&&T.indexOf('No active job. Create one first')>=0&&T.some(function(x){return x.indexOf('Loaded: HT')===0;})&&C[0]==='Clear all history records?';document.getElementById('__tbProbe').textContent='HT '+(ok?'OK':'BAD '+JSON.stringify(T)+' C='+JSON.stringify(C));"], "expect": ["HT OK"], "ref": "第205批：英文态回火记录页新建作业、记录温度、无进行中作业导出、载入记录、清空确认英文；__htT。"}];
 
 async function main() {
   const only = process.argv.slice(2);
