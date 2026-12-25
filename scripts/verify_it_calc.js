@@ -26187,11 +26187,7 @@ function extractCases(src) {
 // 供人工核验后回填 expect。不改既有用例的任何行为（既有用例走 CASES 分支）。
 async function dumpMain(casefile) {
   const cases = JSON.parse(fs.readFileSync(casefile, "utf8"));
-  const out = [,
-{"slug":"it/json-to-tsv","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};clearHistory();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Clear all history records?';document.getElementById('__tbProbe').textContent='J2T '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["J2T OK"],"ref":"第214批：英文态 JSON 转 TSV 清空历史确认英文；tsvEn。"},
-{"slug":"it/playfair-cipher","clicks":["var T=[],C=[];var ot=ToolBox.toast;ToolBox.toast=function(m){T.push(String(m));};var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};loadHistory(0);clearHistory();}catch(e){T.push('ERR:'+e.message);}finally{ToolBox.toast=ot;window.confirm=oc;}var ok=T[0]==='History only keeps length statistics and does not store the original text, so it cannot be restored.'&&C[0]==='Clear all history records?';document.getElementById('__tbProbe').textContent='PFC '+(ok?'OK':'BAD '+JSON.stringify(T)+' C='+JSON.stringify(C));"],"expect":["PFC OK"],"ref":"第215批：英文态 Playfair 历史无法回填提示与清空确认英文；__pfT。"},
-{"slug":"it/chinese-name-generator","clicks":["var C=[];var oc=window.confirm;window.confirm=function(m){C.push(String(m));return false;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};favorites=[{surname:'王',given:'明',full:'王明'}];clearFav();}catch(e){C.push('ERR:'+e.message);}finally{window.confirm=oc;}var ok=C[0]==='Clear all favorites?';document.getElementById('__tbProbe').textContent='CNF '+(ok?'OK':'BAD '+JSON.stringify(C));"],"expect":["CNF OK"],"ref":"第215批：英文态中文名生成器清空收藏确认英文；__cnT。"}
-];
+  const out = [];
   for (const c of cases) {
     const r = await runCase(c);
     out.push({
