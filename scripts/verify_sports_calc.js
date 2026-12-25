@@ -634,6 +634,8 @@ const CASES = [
     "ref": "第195批：英文态运动记录无效时长校验 toast 须为英文，且不写入记录；默认中文态不执行该 click。"
   }
 
+,
+{"slug": "sports/rehab-motion", "clicks": ["var T=[];var oT=ToolBox.showToast;ToolBox.showToast=function(m){T.push(String(m));};var og=localStorage.getItem;var hk=historyKey();var oh=og.call(localStorage,hk);try{document.documentElement.lang='en';localStorage.setItem(hk,JSON.stringify([{time:'2026-01-01',values:{v0:70}}]));restoreHistory(0);var h=String(document.getElementById('res').innerHTML);localStorage.getItem=function(){throw new Error('bad');};restoreHistory(0);window.__rhHtml=h;}catch(e){T.push('ERR:'+e.message);}finally{ToolBox.showToast=oT;localStorage.getItem=og;if(oh===null)localStorage.removeItem(hk);else localStorage.setItem(hk,oh);}var w=['Incomplete record parameters: reps per set, sets, days per week, pain score were not saved; missing items were cleared and calculation stopped. Fill them in and recalculate.','Failed to read history'];var ok=JSON.stringify(T)===JSON.stringify(w)&&String(window.__rhHtml).indexOf('This history record is missing:')>=0;document.getElementById('__tbProbe').textContent='RM '+(ok?'OK':'BAD '+JSON.stringify(T));"], "expect": ["RM OK"], "ref": "第206批：英文态康复动作页历史读取失败与缺项提示、缺项说明英文；__rmT 与 labelMapEn。"},
 ];
 
 // ---------------------------------------------------------------- main
