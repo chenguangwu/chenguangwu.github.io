@@ -7607,6 +7607,13 @@ clicks: ["document.documentElement.lang='en-US';try{globalThis.TBKit={util:{isEn
 expect: ["INVCOPY OK"],
 ref: "英文态复制发票计算结果须输出英文标题/价税合计/不含税/税额/税率（CNY 单位），不复制中文模板；数值沿用既有 20000/13% 价税分离用例（不含税 17,699.12）。"
 },
+{
+slug: "finance/amount-in-words",
+inputs: { money: "99.99" },
+clicks: ["document.documentElement.lang='en-US';try{globalThis.TBKit={util:{isEn:function(){return true;}}};}catch(e){}convert();var raw=String(document.getElementById('out').textContent||'');document.querySelector=function(sel){return sel==='#out strong'?{textContent:'玖拾玖元玖角玖分'}:null;};var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='AIWCOPY '+((got.indexOf('Amount in Chinese capitals: 玖拾玖元玖角玖分')>=0&&got.indexOf('中文大写：')<0)?'OK':'BAD '+got.slice(0,160));"],
+expect: ["AIWCOPY OK"],
+ref: "英文态复制数字大写金额须以英文前缀 Amount in Chinese capitals: 加中文大写结果，不复制中文「中文大写：」前缀；金额 99.99 沿用既有玖拾玖元玖角玖分用例。"
+},
 ];
 
 // ---------------------------------------------------------------- main

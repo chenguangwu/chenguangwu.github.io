@@ -140,6 +140,13 @@ const CASES = [
   clicks: ["document.getElementById('petType').value='cat';document.getElementById('vetTarget').value='500';document.getElementById('stapleCal').value='400';document.getElementById('lifeStage').value='senior';__treat_caloriesResetPresetOnly();document.getElementById('__tbProbe').textContent='TPRST '+((document.getElementById('vetTarget').value===''&&document.getElementById('stapleCal').value===''&&document.getElementById('lifeStage').value==='adult')?'OK':'BAD');"],
   expect: ["TPRST OK"],
   ref: "复核失败：切预设沿用旧兽医目标/主粮/生命阶段。现每次点预设先重置这三项为空/adult，再套用预设自身声明的宠物/体重/零食/活动/绝育。" },
+{
+"slug":"pet-training/command-repetition",
+"inputs":{"reps":"12","hoursAgo":"24","age":"6"},
+"clicks":["document.documentElement.lang='en-US';try{globalThis.TBKit={util:{isEn:function(){return true;}}};}catch(e){}calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='CRCOPY '+((got.indexOf('Model retention estimate:')>=0&&got.indexOf('Review schedule:')>=0&&got.indexOf('Session ')>=0&&got.indexOf(' | retention ' )>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,240));"],
+"expect":["CRCOPY OK"],
+"ref":"英文态复制口令记忆须输出英文保留率标题/复习计划/每次 Session 间隔与 retention，不复制中文复习计划模板；输入 12 次/24h/6 月为非默认参数。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -577,8 +577,14 @@ const CASES = [
   ,{ slug: "gardening/pest-identifier", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pest-identifier.html','utf8');var ok=h.indexOf(\"var currentType='all'\")>=0&&h.indexOf('let currentType')<0;document.getElementById('__tbProbe').textContent='PESTSCOPE '+(ok?'OK':'BAD');"], expect: ["PESTSCOPE OK"], ref: "Extras 在后续 script 中读取 currentType，顶层 let 在独立脚本审计/严格作用域下不可见导致 Extras 抛错；改为 var 暴露全局筛选状态。" }
   ,{ slug: "gardening/garden-layout", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-layout.html','utf8');var ok=h.indexOf(\"var currentStyle='english'\")>=0&&h.indexOf('let currentStyle')<0;document.getElementById('__tbProbe').textContent='LAYOUTSCOPE '+(ok?'OK':'BAD');"], expect: ["LAYOUTSCOPE OK"], ref: "Extras 在后续 script 中读取 currentStyle，顶层 let 在独立脚本审计/严格作用域下不可见；改为 var 暴露全局风格状态。" }
   ,{ slug: "gardening/plant-care", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/plant-care.html','utf8');var ok=h.indexOf(\"var currentCat='all'\")>=0&&h.indexOf('let currentCat')<0;document.getElementById('__tbProbe').textContent='CARESCOPE '+(ok?'OK':'BAD');"], expect: ["CARESCOPE OK"], ref: "Extras 在后续 script 中读取 currentCat，顶层 let 在独立脚本审计/严格作用域下不可见；改为 var 暴露全局筛选状态。" }
-  ,{ slug: "gardening/garden-tools", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-tools.html','utf8');var ok=h.indexOf(\"var currentType='all'\")>=0&&h.indexOf('let currentType')<0;document.getElementById('__tbProbe').textContent='TOOLSCOPE '+(ok?'OK':'BAD');"], expect: ["TOOLSCOPE OK"], ref: "Extras 在后续 script 中读取 currentType，顶层 let 在独立脚本审计/严格作用域下不可见；改为 var 暴露全局筛选状态。" }
-
+  ,{ slug: "gardening/garden-tools", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-tools.html','utf8');var ok=h.indexOf(\"var currentType='all'\")>=0&&h.indexOf('let currentType')<0;document.getElementById('__tbProbe').textContent='TOOLSCOPE '+(ok?'OK':'BAD');"], expect: ["TOOLSCOPE OK"], ref: "Extras 在后续 script 中读取 currentType，顶层 let 在独立脚本审计/严格作用域下不可见；改为 var 暴露全局筛选状态。" },
+{
+"slug":"gardening/pruning-calendar",
+"inputs":{},
+"clicks":["document.documentElement.lang='en-US';try{globalThis.TBKit={util:{isEn:function(){return true;}}};}catch(e){}selectSeason('spring');var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PRUNECOPY '+((got.indexOf('Spring (Mar-May) best pruning plants:')>=0&&got.indexOf('- Rose: Hard prune before early-spring budbreak; light prune after flowering')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,240));"],
+"expect":["PRUNECOPY OK"],
+"ref":"英文态复制最佳修剪植物须输出英文季节/月份/植物名/timeEn 修剪要点，不复制中文 name/time；沿用春季默认筛选与月季 timeEn 用例。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);

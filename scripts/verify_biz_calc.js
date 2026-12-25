@@ -1739,8 +1739,20 @@ const CASES = [
     expect: ["TIMERBLANK OK"],
     ref: "清空幻灯片页数时，原 onSetupInput 在 parseSetup 失败后直接不动，slidesList 仍显示上一次 10 页计划、totalSlides 仍为旧值；现无效输入立即清空列表并置 —。默认态不等于空/— ⇒ 强判别。"
   },
-
-
+{
+"slug":"biz/superscript-text",
+"inputs":{"input":"x2+y3"},
+"clicks":["document.documentElement.lang='en-US';try{globalThis.TBKit={util:{isEn:function(){return true;}}};}catch(e){}convert();var got='';var msg='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);msg=String(m||'');};copyResult('super');ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SUPCOPY '+((got==='x²+y³'&&msg==='Copied superscript')?'OK':'BAD '+got+'|'+msg);"],
+"expect":["SUPCOPY OK"],
+"ref":"英文态复制上标须输出转换后的上标文本 x²+y³ 且状态提示为 Copied superscript，不提示中文「已复制上标」。"
+},
+{
+"slug":"biz/unicode-normalize",
+"inputs":{"input":"ÅΩ ﬁ ① 한국"},
+"clicks":["document.documentElement.lang='en-US';try{globalThis.TBKit={util:{isEn:function(){return true;}}};}catch(e){}normalize();var got='';var msg='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);msg=String(m||'');};copyResult('nfkc');ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='UNICOPY '+((got==='ÅΩ fi 1 한국'&&msg==='Copied NFKC to clipboard')?'OK':'BAD '+got+'|'+msg);"],
+"expect":["UNICOPY OK"],
+"ref":"英文态复制 NFKC 结果须输出兼容归一化文本 ÅΩ fi 1 한국，且状态提示为 Copied NFKC to clipboard，不提示中文剪贴板文案。"
+},
 ];
 
 
