@@ -148,8 +148,40 @@ const CASES = [
     "expect": ["LUTWORK OK"],
     "ref": "第23批：LUT 工作流与发灰成因改为条件化排查表述，删除单一路径/单一成因断言。"
   }
-,{ slug:"film/render-time", inputs:{totalFrames:"100",frameTime:"2",nodes:"2",fps:"24",hoursPerDay:"8",retryRate:"0"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FILMCOPY '+((got.indexOf('Render: 100 frames')>=0&&got.indexOf('estimated ')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,160));"], expect:["FILMCOPY OK"], ref:"英文态复制渲染结果须输出英文模板与工期口径，不得把中文复制串发给英文用户；中文态既有用例保留。" }
-
+,{ slug:"film/render-time", inputs:{totalFrames:"100",frameTime:"2",nodes:"2",fps:"24",hoursPerDay:"8",retryRate:"0"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FILMCOPY '+((got.indexOf('Render: 100 frames')>=0&&got.indexOf('estimated ')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,160));"], expect:["FILMCOPY OK"], ref:"英文态复制渲染结果须输出英文模板与工期口径，不得把中文复制串发给英文用户；中文态既有用例保留。" },
+{
+  "slug": "film/aspect-ratio",
+  "inputs": {
+    "width": "1280",
+    "height": "720",
+    "srcWidth": "1280",
+    "srcHeight": "720",
+    "ratio": "1.778"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';function hc188(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var oq=document.querySelector;var __act=function(id){document.querySelector=function(sel){if(sel==='.tab-content.active')return document.getElementById(id);return oq.call(document,sel);};};__act('tab-calc');calc();var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();var got1=got;var ok1=got.indexOf('Resolution: 1280 x 720 (1.7778:1), 16:9, 921,600 px, 0.92 MP')>=0&&!hc188(got);__act('tab-crop');calcCrop();got='';copyResult();var ok2=got.indexOf('Crop conversion: 1280 x 720 → 2.35:1')>=0&&got.indexOf('Plan A: Fit height (pillarbox left/right): 1692 × 720, left bar 206 px, right bar 206 px')>=0&&got.indexOf('Plan B: Fit width (crop top/bottom): 1280 × 545, top crop 88 px, bottom crop 87 px')>=0&&!hc188(got);ToolBox.copyText=oc;document.querySelector=oq;p.textContent='FILMAS '+((ok1&&ok2)?'OK':'BAD '+JSON.stringify({got:got}));"
+  ],
+  "expect": [
+    "FILMAS OK"
+  ],
+  "ref": "英文态宽高比结果复制须输出英文分辨率/像素模板，裁剪换算须输出英文方案标题与黑边/裁剪标签，不得把中文复制串发给英文用户；中文态既有用例保留。"
+},
+{
+  "slug": "film/editing-timecode",
+  "inputs": {
+    "fps": "24",
+    "tcInput": "01:23:45:12",
+    "fps2": "24",
+    "totalFrames": "120612"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';function hc188(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var oq=document.querySelector;var __act=function(id){document.querySelector=function(sel){if(sel==='.tab-content.active')return document.getElementById(id);return oq.call(document,sel);};};__act('tab-tc');calcTc();var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();var ok1=got.indexOf('Timecode: 01:23:45:12 @ 24fps (NDF)')>=0&&got.indexOf('Total frames: 120612 frames')>=0&&got.indexOf('Real duration: 5025.500 s')>=0&&!hc188(got);__act('tab-ft');calcFt();got='';copyResult();var ok2=got.indexOf('Total frames: 120612 @ 24fps (NDF)')>=0&&got.indexOf('Timecode: 01:23:45:12')>=0&&got.indexOf('Real duration: 5025.500 s')>=0&&!hc188(got);ToolBox.copyText=oc;document.querySelector=oq;p.textContent='FILMTC '+((ok1&&ok2)?'OK':'BAD '+JSON.stringify({got:got,ok1:ok1,ok2:ok2}));"
+  ],
+  "expect": [
+    "FILMTC OK"
+  ],
+  "ref": "英文态时间码与帧数互转复制须输出英文占位（Timecode/Total frames/Real duration），不得把中文复制串发给英文用户；24fps 01:23:45:12=120612 帧、5025.500 秒。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

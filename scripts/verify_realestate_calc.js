@@ -2591,7 +2591,68 @@ const CASES = [
     clicks: ["function hasCjk(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;};document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t,m){got=String(t);};copyResult();ToolBox.copyText=oc;var NL=String.fromCharCode(10);var ex=['Income capitalization valuation','Assessed value: 322.00 10k CNY','Net operating income (NOI): 19.32 10k CNY','Capitalization rate: 6%','Gross rent multiplier: 10.7x'].join(NL);var ok=got===ex&&!hasCjk(got);document.getElementById('__tbProbe').textContent='REreturn '+(ok?'OK':'BAD '+JSON.stringify({got:got,ex:ex}));"],
     expect: ["REreturn OK"],
     ref: "英文态收益还原法复制须输出英文标题/指标与单位；30 万租金、8% 空置、30% 费用、6% 资本化率 ⇒ NOI 19.32、价值 322.00、GRM 10.7。"
-  }
+  },
+{
+  "slug": "realestate/assessor-41",
+  "inputs": {
+    "a1": "2",
+    "a2": "2",
+    "a3": "2",
+    "a4": "2",
+    "a5": "2",
+    "a6": "2",
+    "a7": "2",
+    "a8": "1"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';calc();function hc188(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var ok=got.indexOf('Judicial appraisal compliance self-check')>=0&&got.indexOf('Self-check score: 15/16 (Relatively complete; self-check only)')>=0&&got.indexOf('does not constitute a legal opinion')>=0&&!hc188(got);p.textContent='RE41EN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"
+  ],
+  "expect": [
+    "RE41EN OK"
+  ],
+  "ref": "英文态司法评估自查复制须输出英文标题、评分档位与免责披露，不得把中文串发给英文用户；15/16 验证档位映射与免责句。"
+},
+{
+  "slug": "realestate/calc-assessor",
+  "inputs": {
+    "area": "120",
+    "price": "25000",
+    "type": "0",
+    "method": "0",
+    "temp": "18",
+    "tempRate": "40",
+    "move": "3500",
+    "bonus": "1"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';calc();function hc188(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var ok=got.indexOf('Demolition compensation calculation')>=0&&got.indexOf('Total compensation: 3239900 yuan')>=0&&got.indexOf('Temporary relocation allowance: 86400 yuan')>=0&&got.indexOf('Incentive payment: 150000 yuan')>=0&&!hc188(got);p.textContent='REAXEN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"
+  ],
+  "expect": [
+    "REAXEN OK"
+  ],
+  "ref": "英文态拆迁补偿测算复制须输出英文标题/补偿分项与 yuan 单位，不得把中文串发给英文用户；120㎡×25000、18月×40、奖励5% 校验总额与分项。"
+},
+{
+  "slug": "realestate/assessor-second-hand",
+  "inputs": {
+    "p1": "4.2",
+    "p2": "4.6",
+    "p3": "4.0",
+    "loc": "2",
+    "floor": "2",
+    "decor": "2",
+    "orient": "0",
+    "age": "0",
+    "area": "110"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';calc();function hc188(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var ok=got.indexOf('Second-hand home sales comparison appraisal')>=0&&got.indexOf('Appraised unit price: 4.5227 10k yuan/sqm')>=0&&got.indexOf('Appraised total price: 497.49 10k yuan')>=0&&!hc188(got);p.textContent='RESHEN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"
+  ],
+  "expect": [
+    "RESHEN OK"
+  ],
+  "ref": "英文态二手房比较法评估复制须输出英文标题/单价与总价单位，不得把中文串发给英文用户；4.5227 万/平米、497.49 万元。"
+}
 ];
 
 // ---------------------------------------------------------------- main
