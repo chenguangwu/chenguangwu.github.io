@@ -795,7 +795,18 @@ const CASES = [
   "clicks":["document.getElementById('tempoName').innerHTML='DET|'+__detectorMeta()+'|'+__detectorTempoInfo(119)+'|'+__detectorTempoInfo(120)+'|'+__detectorTempoInfo(60)+'|'+__detectorTempoInfo(200);"],
   "expect":["DET|12|11|Moderato|中板|Moderato|Allegro|快板|Allegro|Larghetto|稍慢板|Larghetto|Prestissimo|最急板|Prestissimo"],
   "ref":"第929批：BPM 检测窗口与速度术语必须同源。最多 12 次点击=11 个间隔；120 BPM 应为 Moderato/中板（108–119 后进入 120–155 档），60 为 Larghetto/稍慢板，200 为 Prestissimo/最急板；参考表 9 行。旧实现窗口文案与 getTempoName 分档各写一套，边界不一致。"
-}
+},
+  {
+    "slug": "music/freq-note-converter",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};document.getElementById('a4Input').value='50';finishA4Edit();var ok=__t[0]==='A4 reference frequency must be between 200 and 1000 Hz; restored to standard 440 Hz';document.getElementById('__tbProbe').textContent='FQEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "FQEN OK"
+    ],
+    "ref": "第198批：英文态 A4 参考频率越界提示须为英文并恢复 440 Hz；默认中文态不执行该 click。"
+  }
 
 ];
 async function main() {

@@ -3713,6 +3713,17 @@ const CASES = [
       "GRDEN OK"
     ],
     "ref": "第197批：英文态成绩计算器载入示例提示须为英文；默认中文态不执行该 click。"
+  },
+  {
+    "slug": "edu/exam-study-planner",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};loadSampleTasks();var ok=__t[0]==='Example tasks loaded';document.getElementById('__tbProbe').textContent='ESPEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "ESPEN OK"
+    ],
+    "ref": "第198批：英文态备考计划器载入示例任务 toast 须为英文；默认中文态不执行该 click。"
   }
 
 ];

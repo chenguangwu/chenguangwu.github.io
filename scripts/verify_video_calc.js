@@ -374,7 +374,29 @@ const CASES = [
     "VCONVBAD OK"
   ],
   "ref": "无效输入清状态：时长0后 _lastCmd 清空、复制/保存禁用，copyCommand 不查已不存在的 .code-block 抛错。"
-}
+},
+  {
+    "slug": "video/video-trimmer",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};handleFile();var ok=__t[0]==='Choose a video file';document.getElementById('__tbProbe').textContent='VTEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "VTEN OK"
+    ],
+    "ref": "第198批：英文态视频裁剪未选择文件 toast 须为英文；默认中文态不执行该 click。"
+  },
+  {
+    "slug": "video/video-converter",
+    "inputs": {},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};window._lastCmd=null;copyCommand();var ok=__t[0]==='Enter a valid duration and generate parameters first';document.getElementById('__tbProbe').textContent='VCEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "VCEN OK"
+    ],
+    "ref": "第198批：英文态视频转码未生成参数即复制命令 toast 须为英文；默认中文态不执行该 click。"
+  }
 
 ];
 async function main() {

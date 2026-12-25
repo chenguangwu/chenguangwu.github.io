@@ -2312,6 +2312,17 @@ const CASES = [
     clicks: ["document.getElementById('calc_8Table').innerHTML='<table><tbody><tr><td>__TB_OLD_ROW__</td></tr></tbody></table>';document.getElementById('buffer').value='';calc();var t=document.getElementById('calc_8Table').innerHTML;document.getElementById('__tbProbe').textContent='C8STALE '+(t.indexOf('__TB_OLD_ROW__')<0?'OK':'BAD');"],
     expect: ["C8STALE OK"],
     ref: "缓冲系数为空时 calc 在调用 guard 前就早退，旧明细表残留；现 calc 入口先清空 calc_8Table，无效分支不再保留旧行。"
+  },
+  {
+    "slug": "agriculture/countdown-cycle",
+    "inputs": {"cropSel": "0"},
+    "clicks": [
+      "window.I18n={get:function(){return 'en-US';}};var __t=[];ToolBox.showToast=function(m){__t.push(m);};document.getElementById('plantDate').value='2099-01-01';addPlanting();var ok=__t[0]==='Planting date cannot be later than today; future dates cannot be used to calculate days grown';document.getElementById('__tbProbe').textContent='AGEN '+(ok?'OK':'BAD '+__t[0]);"
+    ],
+    "expect": [
+      "AGEN OK"
+    ],
+    "ref": "第198批：英文态农作种植日期晚于今天提示须为英文且不加记录；默认中文态不执行该 click。"
   }
 
 ];;
