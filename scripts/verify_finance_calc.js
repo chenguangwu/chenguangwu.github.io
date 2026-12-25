@@ -7571,7 +7571,35 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   clicks: ["switchMethod('four-three');document.getElementById('ft_income').value='90';document.getElementById('ft_members').value='3';document.getElementById('assumePremiumPct').value='20';document.getElementById('assumeHealthMin').value='100';calc();var h=document.getElementById('res').innerHTML;var ok=currentResult&&currentResult.healthInsurance===100&&currentResult.premiumBudget===18&&h.indexOf('35.6%')>=0&&h.indexOf('26.7%')>=0&&h.indexOf('17.8%')>=0;document.getElementById('__tbProbe').textContent='INS4321 '+(ok?'OK':'BAD '+JSON.stringify(currentResult)+' '+h.slice(0,300));"],
   expect: ["INS4321 OK"],
   ref: "4321 法则假设一致：重疾保额须采用可调的 aHealthMin 下限（不再固定 30 万）；保险比例调为 20% 时，其余预算按 4:3:2 缩放为 35.6%/26.7%/17.8%，四项合计保持 100%。"
-}
+},
+{
+slug: "finance/rental-yield-calculator",
+inputs: { price: "500", area: "100", rent: "8000", fee: "0", heat: "2000", tax: "1000" },
+clicks: ["document.documentElement.lang='en-US';try{window.__tbIsEnNow=function(){return true;};}catch(e){}calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='RYCOPY '+((got.indexOf('Rental yield calculation result')>=0&&got.indexOf('Gross yield: 1.92%')>=0&&got.indexOf('Net annual income: 87,000 CNY')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,220));"],
+expect: ["RYCOPY OK"],
+ref: "英文态复制租金回报率结果须输出英文标题/总价/月租/空置/收入支出/毛净回报率/回收期，不复制中文模板；数值沿用既有总价 500 万/月租 8,000 元用例（毛回报率 1.92%、年净收入 87,000）。"
+},
+{
+slug: "finance/futures-pnl-calculator",
+inputs: { openPrice: "4000", closePrice: "4200", lots: "2", marginRate: "10", openFee: "25", closeFee: "35" },
+clicks: ["document.documentElement.lang='en-US';try{window.__tbIsEnNow=function(){return true;};}catch(e){}calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FUTCOPY '+((got.indexOf('Futures P&L calculation result')>=0&&got.indexOf('Contract: CSI 300 index futures IF')>=0&&got.indexOf('P&L: +119,880.00 CNY')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,220));"],
+expect: ["FUTCOPY OK"],
+ref: "英文态复制期货盈亏须输出英文标题/合约英文名/方向/价格/手数/盈亏/收益率/保证金/手续费（CNY 单位），不复制中文模板；数值沿用既有沪深300做多 4000→4200 两手的 +119,880.00 用例。"
+},
+{
+slug: "finance/stock-profit-calculator",
+inputs: { buyPrice: "12.5", buyQty: "800", sellPrice: "14.2", commissionRate: "0.025", stampRate: "0.05", transferRate: "0.001", minCommission: "5" },
+clicks: ["document.documentElement.lang='en-US';try{window.__tbIsEnNow=function(){return true;};}catch(e){}calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent=got;"],
+expect: ["Stock P&L calculation result", "Total buy cost: 10,005.10 CNY", "P&L amount: +1,344.11 CNY", "P&L percentage: +13.43%"],
+ref: "英文态复制股票盈亏须输出英文标题/模式/买卖价/数量/成本收入费用/盈亏金额比例每股/保本价（CNY 单位），不复制中文模板；数值沿用既有 12.5 买 800 股 14.2 卖 +1,344.11 / +13.43% 用例。"
+},
+{
+slug: "finance/vat-calculator",
+inputs: { amount: "2500", customRate: "6" },
+clicks: ["try{globalThis.TBKit={util:{isEn:function(){return true;}}};}catch(e){}calcSingle();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='VATCOPY '+((got.indexOf('VAT calculation result')>=0&&got.indexOf('Tax rate: 6%')>=0&&got.indexOf('Tax-exclusive price: 2,358.49 CNY')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,200));"],
+expect: ["VATCOPY OK"],
+ref: "英文态复制增值税结果须输出英文标题/税率/不含税价/税额/含税价（CNY 单位），不复制中文模板；数值沿用既有含税 2500、税率 6% 换算出 2,358.49 / 141.51 用例。"
+},
 ];
 
 // ---------------------------------------------------------------- main

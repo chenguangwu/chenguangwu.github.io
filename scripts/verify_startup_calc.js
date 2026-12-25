@@ -229,7 +229,14 @@ const CASES = [
   "inputs": {"cash":"190000","income":"0","salary":"100000","rent":"0","marketing":"0","other":"0"},
   "expect": ["1.9 个月", "整月+小数月×30天"],
   "ref": "第828批：跑道 1.9 个月旧实现只加 floor(1.9)=1 个月，耗尽日期提前 0.9 个月。现在整月 + 小数月×30 天近似并标注口径；探针断 1.9 个月与近似说明。"
-}
+},
+{
+  "slug": "startup/valuation-calculator",
+  "inputs": { "bk1": "400", "bk2": "350", "bk3": "300", "bk4": "250", "bk5": "200" },
+  "clicks": ["try{globalThis.TBKit={util:{isEn:function(){return true;}}};}catch(e){}calcBerkus();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='VALCOPY '+((got.indexOf('Startup valuation results')>=0&&got.indexOf('Berkus method: 1,500.00 (CNY 10k)')>=0&&got.indexOf('Lowest valuation: 1,500.00 (CNY 10k)')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,220));"],
+  "expect": ["VALCOPY OK"],
+  "ref": "英文态复制创业估值须输出英文标题/各方法估值/摘要区间（CNY 10k 单位）与生成时间，不依赖中文 res_summary 文本；数值沿用既有 Berkus 五项 400+350+300+250+200=1,500 万用例。"
+},
 
 ];
 function equityFundingStaticChecks() {

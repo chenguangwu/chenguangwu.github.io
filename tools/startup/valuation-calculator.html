@@ -581,8 +581,35 @@ function calcAll(silent){
 }
 
 function copyResult(){
+  const en = (function(){try{if(typeof __pgEn==='function')return !!__pgEn();}catch(e){}try{return typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn();}catch(e){}return false;})();
   const has = Object.keys(results).some(k=>results[k]!=null);
-  if(!has){ ToolBox.showToast('暂无有效估值结果，无法复制','warning'); return; }
+  if(!has){ ToolBox.showToast(en ? 'No valid valuation result to copy' : '暂无有效估值结果，无法复制','warning'); return; }
+  if(en){
+    const lines = ['Startup valuation results'];
+    if(results.berkus!=null) lines.push('Berkus method: ' + fmt(results.berkus) + ' (CNY 10k)');
+    if(results.scorecard!=null) lines.push('Scorecard method: ' + fmt(results.scorecard) + ' (CNY 10k)');
+    if(results.vc!=null) lines.push('Venture capital method (pre-money): ' + fmt(results.vc) + ' (CNY 10k)');
+    if(results.dcf!=null) lines.push('DCF method: ' + fmt(results.dcf) + ' (CNY 10k)');
+    if(results.comp!=null) lines.push('Comparable method: ' + fmt(results.comp.lo) + ' - ' + fmt(results.comp.hi) + ' (midpoint ' + fmt(results.comp.mid) + ') (CNY 10k)');
+    const rangeVals = [];
+    if(results.berkus!=null && isFinite(results.berkus)) rangeVals.push(results.berkus);
+    if(results.scorecard!=null && isFinite(results.scorecard)) rangeVals.push(results.scorecard);
+    if(results.vc!=null && isFinite(results.vc)) rangeVals.push(results.vc);
+    if(results.dcf!=null && isFinite(results.dcf)) rangeVals.push(results.dcf);
+    if(results.comp!=null && isFinite(results.comp.mid)) rangeVals.push(results.comp.mid);
+    if(results.comp!=null && isFinite(results.comp.lo) && isFinite(results.comp.hi)){ rangeVals.push(results.comp.lo); rangeVals.push(results.comp.hi); }
+    const lo = Math.min.apply(null, rangeVals), hi = Math.max.apply(null, rangeVals);
+    const avg = rangeVals.reduce((s,v)=>s+v,0) / rangeVals.length;
+    lines.push('');
+    lines.push('Summary');
+    lines.push('Lowest valuation: ' + fmt(lo) + ' (CNY 10k)');
+    lines.push('Endpoint average: ' + fmt(avg) + ' (CNY 10k)');
+    lines.push('Highest valuation: ' + fmt(hi) + ' (CNY 10k)');
+    if(results.comp!=null) lines.push('Comparable range: ' + fmt(results.comp.lo) + ' - ' + fmt(results.comp.hi) + ' (midpoint ' + fmt(results.comp.mid) + ' used in summary) (CNY 10k)');
+    lines.push('Generated: ' + new Date().toLocaleString('en-US'));
+    ToolBox.copyText(lines.join('\n'), i18nText());
+    return;
+  }
   const vals = [];
   if(results.berkus!=null) vals.push('Berkus 法：'+fmt(results.berkus)+' 万');
   if(results.scorecard!=null) vals.push('记分卡法：'+fmt(results.scorecard)+' 万');
