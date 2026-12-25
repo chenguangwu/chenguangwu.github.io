@@ -232,7 +232,23 @@ const CASES = [
     "ref": "第28批：复制入口四处 toast 全部中英双语；96 DPI 选项与公式说明明确为 CSS 布局参考（非设备真实密度、PPI≠打印网点 DPI），不把换算当物理屏幕密度。"
   }
 ,{ slug:"advertising/copy-duration", inputs:{content:"品牌增长方法论与实战案例拆解",speedType:"custom",customSpeed:"300",lang:"zh",pauseTime:"1"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='ADCOPY '+((got.indexOf('Speaking duration:')>=0&&got.indexOf('Equivalent words:')>=0&&got.indexOf('Speed:')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,160));"], expect:["ADCOPY OK"], ref:"英文态复制朗读时长须输出英文时长/等效字数/语速标签与单位，不复制中文 timeStr；中文态既有用例保留。" }
-
+,
+{
+  "slug": "advertising/ad-size",
+  "inputs": {
+    "width": "600",
+    "height": "1600",
+    "fromUnit": "mm",
+    "dpi": "96"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';function hc190(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var ex=[\"Ad size: 600x1600 mm | 2268x6047px | 600x1600mm @96DPI\"];var ok=true;for(var i=0;i<ex.length;i++){if(got.indexOf(ex[i])<0)ok=false;}ok=ok&&!hc190(got);p.textContent='AD188EN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"
+  ],
+  "expect": [
+    "AD188EN OK"
+  ],
+  "ref": "英文态广告尺寸复制须输出英文前缀 Ad size，不得把中文『广告尺寸』发给英文用户；600x1600mm @96DPI 换算 2268x6047px。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

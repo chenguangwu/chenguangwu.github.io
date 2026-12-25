@@ -2672,6 +2672,25 @@ const CASES = [
     "RE23EN OK"
   ],
   "ref": "英文态建筑物成新率评估复制须输出英文标题/指标与 10k yuan 单位，不得把中文串发给英文用户；综合成新率 80.8%、评估值 202.00、残值 7.50。"
+},
+{
+  "slug": "realestate/assessor-risk-10",
+  "inputs": {
+    "a1": "4",
+    "a2": "4",
+    "a3": "4",
+    "a4": "4",
+    "a5": "4",
+    "invest": "3000",
+    "revenue": "600"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';calc();function hc190(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var ex=[\"Cultural tourism project risk assessment\", \"Risk index: 20/100 (Low risk)\", \"Payback period: 5.0 years\"];var ok=true;for(var i=0;i<ex.length;i++){if(got.indexOf(ex[i])<0)ok=false;}ok=ok&&!hc190(got);p.textContent='RE10EN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"
+  ],
+  "expect": [
+    "RE10EN OK"
+  ],
+  "ref": "英文态文旅项目风险评估复制须输出英文标题/风险指数/回本年限与风险等级英文映射，不得把中文串发给英文用户；t=20 低风险、3000/600=5.0 年。"
 }
 ];
 

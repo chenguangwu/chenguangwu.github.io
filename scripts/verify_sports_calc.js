@@ -601,6 +601,26 @@ const CASES = [
     "SPMOTEN OK"
   ],
   "ref": "英文态动作稳定性评分复制须输出英文指标/单位（points）与稳定性等级，不得把中文串发给英文用户；4 次成绩均值 10、SD 0.141、CV 1.41% 极稳定。"
+},
+{
+  "slug": "sports/rater-34",
+  "inputs": {
+    "receive": "25",
+    "receiveOk": "20",
+    "spike": "20",
+    "spikeOk": "14",
+    "serve": "16",
+    "serveOk": "10",
+    "block": "10",
+    "blockOk": "6"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';calc();function hc190(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var cv=String(document.getElementById('res').dataset.copyValue||'');var ok=cv.indexOf('Volleyball skill assessment')===0&&cv.indexOf('Overall score: 70/100 (Good, illustrative weights and thresholds)')>=0&&cv.indexOf('Pass reception: 25 attempts / 20 successful / 80%')>=0&&cv.indexOf('Spike: 20 attempts / 14 successful / 70%')>=0&&cv.indexOf('Block: 10 attempts / 6 successful / 60%')>=0&&cv.indexOf('not an official volleyball association or professional rating standard')>=0&&!hc190(cv);p.textContent='SPR34EN '+(ok?'OK':'BAD '+cv.replace(/\\n/g,'|'));"
+  ],
+  "expect": [
+    "SPR34EN OK"
+  ],
+  "ref": "英文态排球技术评分复制须输出英文标题/项目名/综合评分说明与免责下标，不得把中文串发给英文用户；25/20、20/14、16/10、10/6 加权综合 70 良好。"
 }
 ];
 

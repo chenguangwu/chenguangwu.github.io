@@ -5956,6 +5956,19 @@ clicks: ["document.documentElement.lang='en-US';try{globalThis.TBKit={util:{isEn
 expect: ["CALC4COPY OK"],
 ref: "英文态复制密度质量体积换算须输出英文标题/求解目标/密度/质量/体积，不复制中文模板；数值沿用既有密度 1250、质量 8 ⇒ 体积 0.0064 m³ 用例。"
 },
+{
+  "slug": "science/calc-cycle",
+  "inputs": {
+    "formula": "C6H12O6"
+  },
+  "clicks": [
+    "document.documentElement.lang='en-US';calc();function hc190(s){for(var i=0;i<s.length;i++){var n=s.charCodeAt(i);if(n>=19968&&n<=40959)return true;}return false;} var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var got='',oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var ex=[\"Molecular weight of C6H12O6 = 180.16 g/mol\"];var ok=true;for(var i=0;i<ex.length;i++){if(got.indexOf(ex[i])<0)ok=false;}ok=ok&&!hc190(got);p.textContent='CYCLEEN '+(ok?'OK':'BAD '+JSON.stringify({got:got}));"
+  ],
+  "expect": [
+    "CYCLEEN OK"
+  ],
+  "ref": "英文态分子量复制须输出英文模板 Molecular weight of <formula> = <mw> g/mol，不得把中文复制串发给英文用户；C6H12O6 = 180.16 g/mol。"
+}
 ];
 
 // ---------------------------------------------------------------- main
