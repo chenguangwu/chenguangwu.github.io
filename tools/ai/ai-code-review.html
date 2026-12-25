@@ -269,6 +269,29 @@ const TS_RULES = [
   { id: 'tsAs', severity: 'info', pattern: /\bas\s+[A-Z]\w*/, title: '使用类型断言', desc: 'as 断言绕过类型推导，断言错误不会被编译器发现。', fix: '优先用类型守卫或泛型让类型自然推导。' },
 ];
 
+
+const RULE_EN = {
+  'eval': { title: 'Use of eval()', desc: 'eval() is a dangerous function that can execute arbitrary code and is a primary vector for XSS attacks.', fix: 'If the data is JSON text, use JSON.parse(); do not substitute Function constructors or other dynamic execution; if dynamic evaluation is truly required, strictly validate input in an isolated sandbox.' },
+  'innerHTML': { title: 'Use of innerHTML', desc: 'Setting innerHTML directly can lead to XSS attacks.', fix: 'Use textContent or DOM APIs instead.' },
+  'docWrite': { title: 'Use of document.write', desc: 'document.write blocks page loading and is hard to maintain.', fix: 'Create elements dynamically with DOM APIs.' },
+  'with': { title: 'Use of with statement', desc: 'The with statement significantly degrades performance and is forbidden in strict mode.', fix: 'Assign variables explicitly to local variables.' },
+  'console': { title: 'console call present', desc: 'Debug console calls should be removed in production.', fix: 'Use a dedicated logging library or strip them during bundling.' },
+  'debugger': { title: 'debugger statement present', desc: 'debugger pauses execution and must be removed in production.', fix: 'Remove the debugger statement or guard it with a condition.' },
+  'alert': { title: 'Use of alert()', desc: 'alert blocks the UI and hurts user experience.', fix: 'Use a custom notification component.' },
+  'forIn': { title: 'for...in loop', desc: 'for...in walks properties on the prototype chain and may produce unexpected results.', fix: 'Use Object.keys() + forEach or for...of.' },
+  'newArray': { title: 'Use of new Array()', desc: 'new Array(n) creates sparse arrays and is error-prone.', fix: 'Use Array(n).fill() or Array.from().' },
+  'funcInLoop': { title: 'Function created in loop', desc: 'Creating functions inside loops causes unnecessary memory allocation.', fix: 'Move the function definition outside the loop.' },
+  'var': { title: 'Use of var', desc: 'var has no block scope and can cause hoisting issues.', fix: 'Use const or let instead.' },
+  '==': { title: 'Use of == instead of ===', desc: '== performs type coercion and may produce unexpected results.', fix: 'Use === for strict equality.' },
+  'magicNum': { title: 'Possible magic number', desc: 'Large numeric constants in code should be extracted into named constants.', fix: 'Extract the magic number into a meaningful constant.' },
+  'longLine': { title: 'Code line too long', desc: 'Lines longer than 150 characters are hard to read.', fix: 'Split into multiple lines.' },
+  'todo': { title: 'TODO/FIXME found', desc: 'The code contains unfinished markers.', fix: 'Complete the task or create an issue to track it.' },
+  'empty': { title: 'Empty code block', desc: 'The code contains an empty block.', fix: 'Add code or remove the empty block.' },
+  'tsAny': { title: 'Use of any type', desc: 'any disables type checking and weakens the main benefit of TypeScript.', fix: 'Use a specific type, unknown, or a generic constraint.' },
+  'tsNonNull': { title: 'Use of non-null assertion', desc: 'The ! assertion makes the compiler skip null checks while runtime exceptions remain possible.', fix: 'Use an explicit null check or optional chaining.' },
+  'tsAs': { title: 'Use of type assertion', desc: 'as assertions bypass type inference, so wrong assertions are not caught by the compiler.', fix: 'Prefer type guards or generics so types are inferred naturally.' }
+};
+
 function maskCode(code, keepComments) {
   code = String(code == null ? '' : code);
   let out = '', i = 0, state = 'code';
@@ -362,37 +385,38 @@ function review() {
     <div class="score-display">
       <div class="score-circle" style="background:${color}">${st.score}</div>
       <div>
-        <div style="font-size:16px;font-weight:600;margin-bottom:6px;">规则命中评分（非安全评分）</div>
+        <div style="font-size:16px;font-weight:600;margin-bottom:6px;">${__crEn?'Rule-hit score (not a security score)':'规则命中评分（非安全评分）'}</div>
         <div style="font-size:13px;color:var(--text-muted);">
-          🔴 严重问题：<strong>${st.e}</strong>　
-          🟡 警告：<strong>${st.w}</strong>　
-          🔵 建议：<strong>${st.inf}</strong>
+          ${__crEn?'🔴 Errors: ':'🔴 严重问题：'}<strong>${st.e}</strong>　
+          ${__crEn?'🟡 Warnings: ':'🟡 警告：'}<strong>${st.w}</strong>　
+          ${__crEn?'🔵 Suggestions: ':'🔵 建议：'}<strong>${st.inf}</strong>
         </div>
         <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
-          ${__crEn?'Code lines: '+st.lines+'　Characters: '+st.chars:'代码行数：'+st.lines+'　字符数：'+st.chars}<br>分数仅由规则命中数加权，不能证明代码安全或质量合格。
+          ${__crEn?'Code lines: '+st.lines+'　Characters: '+st.chars:'代码行数：'+st.lines+'　字符数：'+st.chars}<br>${__crEn?'The score is weighted only by rule hits and cannot prove that code is secure or of acceptable quality.':'分数仅由规则命中数加权，不能证明代码安全或质量合格。'}
         </div>
       </div>
     </div>
   `;
 
   // 详细问题
-  let html = '<h4 style="margin:12px 0 8px;font-size:14px;">📋 详细问题</h4>';
+  let html = '<h4 style="margin:12px 0 8px;font-size:14px;">📋 '+(__crEn?'Detailed issues':'详细问题')+'</h4>';
   if (st.issues.length === 0) {
-    html += '<div style="padding:20px;text-align:center;color:var(--text-muted);">🎉 未发现当前规则集覆盖的问题。这不等于代码安全；字符串/注释中的内容不会被当作代码命中。</div>';
+    html += '<div style="padding:20px;text-align:center;color:var(--text-muted);">'+(__crEn?'🎉 No issues found under the current rule set. This does not mean the code is secure; content in strings or comments is not treated as executed code.':'🎉 未发现当前规则集覆盖的问题。这不等于代码安全；字符串/注释中的内容不会被当作代码命中。')+'</div>';
   } else {
     const order = { error: 0, warn: 1, info: 2 };
     st.issues.sort((a, b) => order[a.severity] - order[b.severity]);
 
     for (const issue of st.issues) {
+      const tr = __crEn ? (RULE_EN[issue.id] || issue) : issue;
       const icon = issue.severity === 'error' ? '🔴' : issue.severity === 'warn' ? '🟡' : '🔵';
       const lineText = issue.lineNums.length <= 3
         ? `${__crEn?'Lines ':'第 '}${issue.lineNums.join(', ')}${__crEn?'':' 行'}`
         : `${__crEn?'Lines ':'第 '}${issue.lineNums[0]}...${issue.lineNums[issue.lineNums.length-1]}${__crEn?' ('+issue.count+' occurrences)':' 行（'+issue.count+' 处）'}`;
       html += `<div class="issue-item ${issue.severity}">
-        <h5>${icon} ${issue.title}</h5>
+        <h5>${icon} ${tr.title}</h5>
         <div class="line">${lineText}</div>
-        <div class="desc">${issue.desc}</div>
-        <div class="fix">💡 建议：${issue.fix}</div>
+        <div class="desc">${tr.desc}</div>
+        <div class="fix">💡 ${__crEn?'Suggestion: ':'建议：'}${tr.fix}</div>
       </div>`;
     }
   }
