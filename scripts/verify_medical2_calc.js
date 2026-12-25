@@ -78,7 +78,8 @@ const CASES = [
     "1 匹配结果"
   ],
   "ref": "搜索 qd ⇒ 命中 1 条（默认空关键词渲染全部 96 条 ⇒ 「96 匹配结果」）；原 expect「每6小时一次」属整表渲染的静态词表逃生项（默认态也渲染该行）。**注意**：绝不可再锚「qd quaque die…」行本身 —— 该行在默认全表渲染时同样出现，会立刻退化成逃生项（expect 任一命中即 PASS）"
-}
+},
+  {"slug":"medical2/bed-occupancy","clicks":["var toast='';ToolBox.showToast=function(m){toast=String(m);};var R=document.getElementById('result');document.getElementById('openBeds').value='550';document.getElementById('days').value='31';document.getElementById('occupiedDays').value='0';document.getElementById('discharges').value='0';document.getElementById('dischargeDays').value='';calc();var h=String(R.innerHTML);var ok=h.indexOf('—（出院人数为 0）')>=0&&h.indexOf('0.0 天</div><div class=\"lbl\">床位周转日')<0&&h.indexOf('0.0%')>=0&&h.indexOf('—（未填出院者总住院日）')>=0;document.getElementById('occupiedDays').value='-1';toast='';calc();var ok2=toast.indexOf('非负')>=0;document.getElementById('occupiedDays').value='';toast='';calc();var ok3=toast.indexOf('非负')>=0;document.getElementById('occupiedDays').value='100';document.getElementById('discharges').value='-2';toast='';calc();var ok4=toast.indexOf('非负整数')>=0;document.getElementById('discharges').value='1.5';toast='';calc();var ok5=toast.indexOf('非负整数')>=0;document.getElementById('discharges').value='0';document.getElementById('dischargeDays').value='-3';toast='';calc();var ok6=toast.indexOf('非负',toast.indexOf('出院者'))>=0;document.getElementById('__tbProbe').textContent='BEDBOUND '+((ok&&ok2&&ok3&&ok4&&ok5&&ok6)?'OK':'BAD '+JSON.stringify([toast,ok,ok2,ok3,ok4,ok5,ok6]));"],"expect":["BEDBOUND OK"],"ref":"复核失败：出院人数为 0 时床位周转日显示不可计算而非 0.0 天；占用床日/出院人数/出院者总住院日拒绝空值、负数与非整数，0 床日与 0 出院人数仍为有效输入。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
