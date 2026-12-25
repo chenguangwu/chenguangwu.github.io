@@ -808,6 +808,18 @@ const CASES = [
     "ref": "第198批：英文态 A4 参考频率越界提示须为英文并恢复 440 Hz；默认中文态不执行该 click。"
   }
 
+,
+{
+  "slug": "music/piano-keyboard",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};window.setTimbre('piano');window.changeOctave(1);ToolBox.showToast=__os;var ok=__t[0]==='Switched to Piano timbre'&&/^Octave switched to C[1-7]$/.test(__t[1]||'');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PKEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "PKEN OK"
+  ],
+  "ref": "第202批：英文态钢琴音色与八度切换提示须为英文。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

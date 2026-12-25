@@ -7662,6 +7662,18 @@ ref: "英文态复制数字大写金额须以英文前缀 Amount in Chinese capi
     "ref": "第196批：英文态固定资产登记使用年限非法 toast 须为英文并保留 1–100 上限；默认中文态不执行该 click。"
   }
 
+,
+{
+  "slug": "finance/register-depreciation",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};var __FR=globalThis.FileReader;function FakeFR(txt){this.result=txt;this.readAsText=function(){this.onload();};}globalThis.FileReader=FakeFR;var inp={files:[{}],value:'x'};importAssets({target:inp});globalThis.FileReader=function(){this.result='{}';this.readAsText=function(){this.onload();};};importAssets({target:{files:[{}],value:'x'}});globalThis.FileReader=function(){this.result='{\"assets\":[]}';this.readAsText=function(){this.onload();};};importAssets({target:{files:[{}],value:'x'}});globalThis.FileReader=__FR;ToolBox.showToast=__os;var ok=__t[0]==='Backup file is not valid JSON; import canceled'&&__t[1]==='Backup file is missing the assets array; import canceled'&&__t[2]==='No valid records to import';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='REGEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "REGEN OK"
+  ],
+  "ref": "第202批：英文态固定资产备份导入 JSON 无效、缺 assets 数组与无有效记录提示须为英文。"
+}
 ];
 
 // ---------------------------------------------------------------- main

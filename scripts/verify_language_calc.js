@@ -512,6 +512,29 @@ const CASES = [
     ],
     "ref": "第193批：英文态复制不规则动词/缩写/你好提示须为英文 Copied 前缀，且不含汉字；默认中文态不执行该 click。"
   }
+,
+{
+  "slug": "language/idiom-solitaire",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};gameRunning=true;score=0;document.getElementById('idiomInput').value='notanidiom';submitIdiom();ToolBox.showToast=__os;var ok=__t[0]==='Wrong answer: Not an idiom in the dictionary'&&__t[1]==='Game over! Score: 0';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='IDIOMEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "IDIOMEN OK"
+  ],
+  "ref": "第202批：英文态成语接龙错误原因与游戏结束得分提示须为英文。"
+},
+{
+  "slug": "language/german-gender-quiz",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};wrongQueue=[];startReview();wrongQueue=['der Hund'];startReview();clearReview();ToolBox.showToast=__os;var ok=__t[0]==='The wrong-answer queue is empty; answer a few incorrectly first to add them to review.'&&__t[1]==='Focused review started: a correct answer removes the word from the queue; a wrong answer moves it to the end.'&&__t[2]==='Wrong-answer review queue cleared.';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='GGEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "GGEN OK"
+  ],
+  "ref": "第202批：英文态德语词性错题复习队列为空/开始复习/清空提示须为英文。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

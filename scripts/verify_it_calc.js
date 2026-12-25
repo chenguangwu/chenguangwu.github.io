@@ -24562,6 +24562,18 @@ const CASES = [
   ],
   "ref": "第200批：英文态 DES 加密成功与处理失败提示须为英文。"
 }
+,
+{
+  "slug": "it/chinese-name-generator",
+  "inputs": {},
+  "clicks": [
+    "window.I18n={get:function(){return 'en-US';}};document.documentElement.lang='en-US';var __t=[];var __os=ToolBox.showToast;ToolBox.showToast=function(m){__t.push(String(m));};generate();var n=generatedNames.length;toggleFav('测试','male','modern');copySingle('测试');copyAll();ToolBox.showToast=__os;var ok=__t[0]==='Generated '+n+' name(s)'&&__t[1]==='Added to favorites: 测试'&&__t[2]==='Copied: 测试'&&__t[3]==='Copied all '+n+' name(s)';var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='CNEN '+(ok?'OK':'BAD '+__t.join('|'));"
+  ],
+  "expect": [
+    "CNEN OK"
+  ],
+  "ref": "第202批：英文态中文姓名生成/收藏/复制提示须为英文。"
+}
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(
