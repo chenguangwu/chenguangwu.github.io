@@ -286,17 +286,24 @@
 
 <script>
 function switchTab(name, btn){
-  document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
-  btn.classList.add('active');
+  window.__ivMode=name;
+  document.querySelectorAll('.tab-btn').forEach(function(b){ if(b&&b.classList)b.classList.remove('active'); });
+  if(btn&&btn.classList) btn.classList.add('active');
   document.querySelectorAll('.tab-content').forEach(function(c){ c.classList.remove('active'); });
   document.getElementById('tab-'+name).classList.add('active');
 }
 
 function fmtDuration(min){
-  if(min < 60) return min.toFixed(0) + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" min":" 分钟");
-  var h = Math.floor(min/60);
-  var m = Math.round(min - h*60);
-  return h + ' 小时 ' + m + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" min":" 分钟");
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function')?TBKit.util.isEn():false;
+  if(!isFinite(min)||min<0) return '—';
+  var total=Math.round(min);
+  if(total<1){
+    var sec=Math.max(1,Math.round(min*60));
+    return en?(sec+' s (<1 min)'):(sec+' 秒（不足 1 分钟）');
+  }
+  var h=Math.floor(total/60), m=total%60;
+  if(h===0) return total+(en?' min':' 分钟');
+  return h+(en?' h ':' 小时 ')+m+(en?' min':' 分钟');
 }
 
 function fmtDrip(r){r=Number(r);if(!isFinite(r))return '—';if(r>0&&r<1)return r.toFixed(2);if(r>0&&r<10)return r.toFixed(1);return r.toFixed(0);}
@@ -315,10 +322,10 @@ function calcTime(){
   var mlPerHour = vol / hours;
 
   var speedGrade;
-  if(drip < 20) speedGrade = {tag:'grade-pass', text:'慢速'};
-  else if(drip <= 60) speedGrade = {tag:'grade-good', text:'常规'};
-  else if(drip <= 80) speedGrade = {tag:'grade-excellent', text:'中速'};
-  else speedGrade = {tag:'grade-fail', text:'快速'};
+  if(drip < 20) speedGrade = {tag:'grade-good', text:'低流量（<20）'};
+  else if(drip <= 60) speedGrade = {tag:'grade-good', text:'20–60 滴/分'};
+  else if(drip <= 80) speedGrade = {tag:'grade-pass', text:'61–80 滴/分'};
+  else speedGrade = {tag:'grade-fail', text:'>80 滴/分'};
 
   var html = '';
   html += '<div class="stat-grid">';
@@ -327,7 +334,7 @@ function calcTime(){
   html += '<div class="stat-card"><div class="val">'+factor+' 滴/ml</div><div class="lbl">滴系数</div></div>';
   html += '<div class="stat-card"><div class="val">'+fmtDuration(minutes)+'</div><div class="lbl">预计输液时间</div></div>';
   html += '<div class="stat-card"><div class="val">'+ToolBox.formatNumber(totalDrops,0)+'</div><div class="lbl">总滴数</div></div>';
-  html += '<div class="stat-card"><div class="val"><span class="grade-tag '+speedGrade.tag+'">'+speedGrade.text+'</span></div><div class="lbl">滴速评估</div></div>';
+  html += '<div class="stat-card"><div class="val"><span class="grade-tag '+speedGrade.tag+'">'+speedGrade.text+'</span></div><div class="lbl">滴速数值分段（非安全评估）</div></div>';
   html += '</div>';
 
   html += '<table><thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>';
@@ -337,7 +344,7 @@ function calcTime(){
   html += '<tr><td>每分钟输液量</td><td>'+(mlPerHour/60).toFixed(2)+' ml/min</td></tr>';
   html += '</tbody></table>';
 
-  html += '<div class="tip-box tip-info" style="margin-top:12px;">按 '+drip+' 滴/分输注 '+vol+' ml，预计 '+fmtDuration(minutes)+' 完成。建议每 30 分钟巡视一次，关注患者反应。</div>';
+  html += '<div class="tip-box tip-info" style="margin-top:12px;">按 '+drip+' 滴/分输注 '+vol+' ml，预计 '+fmtDuration(minutes)+' 完成。实际滴速、巡视与调整请遵医嘱及机构规范。</div>';
 
   var el = document.getElementById('resultTime');
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h0;
@@ -359,10 +366,10 @@ function calcSpeed(){
   var mlPerHour = vol / hours;
 
   var speedGrade;
-  if(drip < 20) speedGrade = {tag:'grade-pass', text:'慢速'};
-  else if(drip <= 60) speedGrade = {tag:'grade-good', text:'常规'};
-  else if(drip <= 80) speedGrade = {tag:'grade-excellent', text:'中速'};
-  else speedGrade = {tag:'grade-fail', text:'快速'};
+  if(drip < 20) speedGrade = {tag:'grade-good', text:'低流量（<20）'};
+  else if(drip <= 60) speedGrade = {tag:'grade-good', text:'20–60 滴/分'};
+  else if(drip <= 80) speedGrade = {tag:'grade-pass', text:'61–80 滴/分'};
+  else speedGrade = {tag:'grade-fail', text:'>80 滴/分'};
 
   var html = '';
   html += '<div class="stat-grid">';
@@ -371,7 +378,7 @@ function calcSpeed(){
   html += '<div class="stat-card"><div class="val">'+factor+' 滴/ml</div><div class="lbl">滴系数</div></div>';
   html += '<div class="stat-card"><div class="val">'+fmtDrip(drip)+' 滴/分</div><div class="lbl">建议滴速</div></div>';
   html += '<div class="stat-card"><div class="val">'+mlPerHour.toFixed(1)+' ml/h</div><div class="lbl">每小时液量</div></div>';
-  html += '<div class="stat-card"><div class="val"><span class="grade-tag '+speedGrade.tag+'">'+speedGrade.text+'</span></div><div class="lbl">滴速评估</div></div>';
+  html += '<div class="stat-card"><div class="val"><span class="grade-tag '+speedGrade.tag+'">'+speedGrade.text+'</span></div><div class="lbl">滴速数值分段（非安全评估）</div></div>';
   html += '</div>';
 
   html += '<table><thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>';
@@ -382,7 +389,7 @@ function calcSpeed(){
   html += '</tbody></table>';
 
   if(drip > 80){
-    html += '<div class="tip-box tip-error" style="margin-top:12px;">所需滴速 <strong>'+fmtDrip(drip)+' 滴/分</strong> 较快，可能增加心肺负担，请医护人员评估后调整。</div>';
+    html += '<div class="tip-box tip-error" style="margin-top:12px;">所需滴速 <strong>'+fmtDrip(drip)+' 滴/分</strong> 在本页仅属数值偏高分段，实际是否适宜请医护人员结合滴系数、药物与患者情况评估。</div>';
   } else {
     if(drip>0&&drip<1){html += '<div class="tip-box tip-warn" style="margin-top:12px;">所需滴速约 <strong>'+fmtDrip(drip)+' 滴/分</strong>（低于 1 滴/分，约每 '+(1/drip).toFixed(1)+' 分钟 1 滴），不是“0 滴/分”或停止输注；常规输液器难以精确调到该流速，请医护人员评估并选择合适输注方式。</div>';}else{html += '<div class="tip-box tip-success" style="margin-top:12px;">在 '+hours+' 小时内输完 '+vol+' ml，建议调节滴速为 <strong>'+fmtDrip(drip)+' 滴/分</strong>（按滴管实际滴系数与患者情况由医护人员复核）。</div>';}
   }
@@ -482,7 +489,8 @@ function __iv_drip_speedSnap(){
     return out;
 }
 function __iv_drip_speedResText(){
-    var r=document.querySelector('.result-box');
+    var r=document.getElementById(window.__ivMode==='speed'?'resultSpeed':'resultTime');
+    if(!r||!r.innerHTML) r=document.querySelector('.result-box');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
@@ -524,7 +532,14 @@ function __iv_drip_speedRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                calcTime();
+                var tabs=document.querySelectorAll('.tab-btn');
+                if(rec.__ivMode==='speed'){
+                    try{ if(tabs&&tabs.length>1) switchTab('speed',tabs[1]); }catch(e3){}
+                    calcSpeed();
+                } else {
+                    try{ if(tabs&&tabs.length) switchTab('time',tabs[0]); }catch(e4){}
+                    calcTime();
+                }
             }catch(e2){}
             __iv_drip_speed_skip=false;
         });
@@ -563,6 +578,7 @@ function __iv_drip_speedExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__ivMode=(window.__ivMode==='speed'?'speed':'time');
     rec.__tbScore=__iv_drip_speedScore(res);
     TBKit.history.record(rec);
     __iv_drip_speedRender(keys,rk,en);
@@ -585,7 +601,11 @@ function __iv_drip_speedPresets(){
 }
 var __iv_drip_speed_f0=(typeof calcTime==='function')?calcTime:null;
 if(__iv_drip_speed_f0){
-    calcTime=function(){ var __r=__iv_drip_speed_f0.apply(null,arguments); try{ __iv_drip_speedExtras(); }catch(e){} return __r; };
+    calcTime=function(){ var __r=__iv_drip_speed_f0.apply(null,arguments); try{ window.__ivMode='time'; __iv_drip_speedExtras(); }catch(e){} return __r; };
+}
+var __iv_drip_speed_fs=(typeof calcSpeed==='function')?calcSpeed:null;
+if(__iv_drip_speed_fs){
+    calcSpeed=function(){ var __r=__iv_drip_speed_fs.apply(null,arguments); try{ window.__ivMode='speed'; __iv_drip_speedExtras(); }catch(e){} return __r; };
 }
 function __iv_drip_speedBoot(){ try{ __iv_drip_speedPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __iv_drip_speedBoot();
