@@ -551,7 +551,7 @@ const CASES = [
   "expect": ["REFEX OK"],
   "ref": "深度示例自洽：C=−1.00、轴 180 ⇒ cos360=1，J0=−(−0.5)×1=+0.5；负柱镜轴近 180° 按页面判定规则为顺规(WTR)。旧示例写成 J0=−0.5 且标逆规(ATR)，算术与分类自相矛盾。"
 },
-
+{"slug":"ophthalmology/eye-chart-toolkit","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var ok1=typeof __msg244T==='function'&&__msg244T('历史已清空','History cleared')==='History cleared';document.documentElement.lang='zh-CN';if(TBKit)TBKit.util.isEn=function(){return false;};var ok2=typeof __msg244T==='function'&&__msg244T('历史已清空','History cleared')==='历史已清空';document.getElementById('__tbProbe').textContent='OP244 '+(ok1&&ok2?'OK':'BAD');"],"expect":["OP244 OK"],"ref":"第244批：眼科工具英文/中文提示分支切换。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
