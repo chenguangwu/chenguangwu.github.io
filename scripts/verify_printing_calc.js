@@ -427,7 +427,7 @@ const CASES = [
   "expect": ["EIEN OK"],
   "ref": "第299批：英文态导出改用当前语言字段与枚举，不再写死中文表头（EIEN）。"
 },
-];
+{ slug:"printing/sheet-calc", inputs:{pages:"163",copies:"2000",waste:"5"}, checkIds:["doubleSide"], clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SHEETCOPY '+((got.indexOf('12,600')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,180));"], expect:["SHEETCOPY OK"], ref:"英文态复制印刷开纸/用纸结果须为英文结果文本且数值同既有 12,600 用例，不残留中文；输入 163 页/2000 册/5% 为既有非默认用例。" },];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;

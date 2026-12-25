@@ -2521,7 +2521,7 @@ const CASES = [
     expect: ["起拍价等于保留价（起拍即触达保留价）"],
     ref: "RE-本批：80% 起拍折扣与 80% 保留价比例按容差判等，正确进入相等分支。"
   },
-];
+{ slug:"realestate/rater-usable-layout", inputs:{buildArea:"130",useArea:"92",width:"11",depth:"15"}, clicks:["document.documentElement.lang='en-US';calc();var got='';var oc=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};copyResult();ToolBox.copyText=oc;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='USABLECOPY '+((got.indexOf('Efficiency ratio: 70.8%')>=0&&got.indexOf('Depth-to-width ratio: 1.36')>=0&&got.indexOf('Building area: 130 m²')>=0&&!/[\u4e00-\u9fff]/.test(got))?'OK':'BAD '+got.slice(0,180));"], expect:["USABLECOPY OK"], ref:"英文态复制得房率与户型方正度评分须输出英文标题/得房率/进深面宽比/面积标签，不复制中文模板；数值同既有 70.8%/1.36 用例。" },];
 
 // ---------------------------------------------------------------- main
 async function main() {
