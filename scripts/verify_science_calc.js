@@ -5989,7 +5989,8 @@ ref: "英文态复制密度质量体积换算须输出英文标题/求解目标/
     "SCIEN OK"
   ],
   "ref": "第203批：英文态线性方程组复制空结果、重置示例与清空历史提示须为英文。"
-}
+},
+{"slug":"science/voltage-divider-calculator","clicks":["var T=[],C=[];var oT=ToolBox.toast;ToolBox.toast=function(m){T.push(String(m));};var oc=window.confirm;window.confirm=function(m){C.push(String(m));return true;};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};saveHistory();clearHistory();}catch(e){T.push('ERR:'+e.message);}finally{ToolBox.toast=oT;window.confirm=oc;}var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/voltage-divider-calculator.html','utf8');var ok=T[0]==='Saved to history.'&&T[1]==='History cleared.'&&C[0]==='Clear all history records?'&&__t('中文','English')==='English'&&src.indexOf('Calculate first.')>=0&&src.indexOf('Export component not loaded.')>=0&&src.indexOf('Not saved (this calculation is unaffected).')>=0;document.getElementById('__tbProbe').textContent='VDEN '+(ok?'OK':'BAD '+JSON.stringify(T)+' C='+JSON.stringify(C));"],"expect":["VDEN OK"],"ref":"第209批：英文态分压计算器保存/恢复历史提示、清空确认、导出前置提示与历史详情标签英文；__t。"}
 ];
 
 // ---------------------------------------------------------------- main

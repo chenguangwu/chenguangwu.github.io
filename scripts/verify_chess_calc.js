@@ -149,7 +149,8 @@ const CASES = [
     "GMEN OK"
   ],
   "ref": "第200批：英文态五子棋无有效分析结果时的复制/导出提示须为英文。"
-}
+},
+{"slug":"chess/bridge-scoring","clicks":["var T=[];var oT=ToolBox.showToast;ToolBox.showToast=function(m){T.push(String(m));};try{document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};window.__bridge_scoring_invalid=true;__bridge_scoringExport();window.__bridge_scoring_invalid=false;var od=ToolBox.downloadText;ToolBox.downloadText=function(){};__bridge_scoringExport();ToolBox.downloadText=function(){throw new Error('fail');};__bridge_scoringExport();ToolBox.downloadText=od;}catch(e){T.push('ERR:'+e.message);}finally{ToolBox.showToast=oT;}var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chess/bridge-scoring.html','utf8');var ok=T[0]==='Current input is invalid; fix it before exporting.'&&T[1]==='Exported the current calculation details (not the truncated history).'&&T[2]==='Export failed, please try again.'&&src.indexOf('missing a suit; select a suit again before scoring')>=0;document.getElementById('__tbProbe').textContent='BS '+(ok?'OK':'BAD '+JSON.stringify(T));"],"expect":["BS OK"],"ref":"第209批：英文态桥牌计分页导出无效拦截、成功/失败提示及缺花色提示英文；__bsT。"}
 ];
 async function main() {
   const only = process.argv.slice(2);
