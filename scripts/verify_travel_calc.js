@@ -1194,7 +1194,8 @@ async function main() {
     "PASSPORTMIGRATE OK"
   ],
   "ref": "卡「护照格式检查-存量明文历史迁移」：旧版历史记录的 input 字段与结果摘要中的护照号在加载/渲染/导出前自动脱敏清除并回写本地存储，同时保留时间、非敏感结论与分数；源数组与容错旧记录均覆盖。"
-}
+},
+  {"slug":"travel/passport-validator","clicks":["var key='tbk_hist_'+location.pathname;localStorage.setItem(key,JSON.stringify([{t:123,d:{input:'E12345678','结果':'输入：E12345678 长度 9 字符',__tbScore:1}}]));var os=localStorage.setItem,orm=localStorage.removeItem;localStorage.setItem=function(){throw new Error('quota');};localStorage.removeItem=function(){throw new Error('denied');};var toast='';globalThis.ToolBox=globalThis.ToolBox||{};ToolBox.showToast=function(m){toast+=m;};var n=__passport_validatorSanitizeHistory();var st=window.__passport_validatorSanitizeStatus;var raw=localStorage.getItem(key)||'';var fakeArr=JSON.parse(raw);var mountCalled=false;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(){}},chart:{line:function(){}},history:{list:function(){return fakeArr;},last:function(){return null;},record:function(){},mount:function(){mountCalled=true;}}};__passport_validatorRender([], '结果', false);var host=document.getElementById('passport_validatorHist');var html=host?String(host.innerHTML):'';var ok=n===1&&st&&st.persisted===false&&st.removed===false&&mountCalled===false&&html.indexOf('E12345678')<0&&html.indexOf('已脱敏')>=0&&toast.indexOf('本地存储')>=0;localStorage.setItem=os;localStorage.removeItem=orm;try{localStorage.removeItem(key);}catch(e){}document.getElementById('__tbProbe').textContent='PPFAIL '+(ok?'OK':'BAD '+JSON.stringify([n,st,mountCalled,html.slice(0,160),toast]));"],"expect":["PPFAIL OK"],"ref":"复核失败：旧明文历史回写失败时，共享历史面板不再从存储重读原始号码，改用脱敏内存副本安全渲染；提示如实说明本地存储清理失败而非宣称已成功清除。"},
 ];
   const __allCases = CASES.concat(__legacyCases);
   const cases = (only.length ? __allCases.filter((c) => c && only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : __allCases).filter(Boolean);

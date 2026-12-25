@@ -109,7 +109,7 @@
       "name": "浏览器里以前保存的护照号码怎么办？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "新版页面不再保存护照号码，并在页面加载、历史渲染与导出前自动检查旧版本地历史：删除 input 号码字段，把结果摘要中的号码替换为「[已脱敏]」，清理后回写本地存储，同时保留时间、非敏感结论与分数。清理只作用于本工具的历史键，不会删除其他工具的数据；如需彻底清空，可在历史面板点击「清空」。"
+        "text": "新版页面不再保存护照号码，并在页面加载、历史渲染与导出前自动检查旧版本地历史：删除 input 号码字段，把结果摘要中的号码替换为「[已脱敏]」，清理后回写本地存储，同时保留时间、非敏感结论与分数。清理只作用于本工具的历史键，不会删除其他工具的数据；如需彻底清空，可在历史面板点击「清空」。若本地存储写入失败（如配额不足或存储被禁用），页面不会在历史面板重新展示旧号码：改用已脱敏内存副本安全渲染，并提示当前仅脱敏显示需手动清理；若旧键可删除则直接清除含号码的旧历史记录。"
       }
     },
     {
@@ -196,7 +196,7 @@
 <dl class="dd-faq">
 <dt>验证权威吗？</dt><dd>仅按各国号码正则做格式校验，不联网查真伪，不能替代边检。</dd>
 <dt>支持哪些国？</dt><dd>内置常见国家/地区格式表，未列出的可能误报不符。</dd>
-<dt>浏览器里以前保存的护照号码怎么办？</dt><dd>新版页面不再保存护照号码，并在页面加载、历史渲染与导出前自动检查旧版本地历史：删除 input 号码字段，把结果摘要中的号码替换为「[已脱敏]」，清理后回写本地存储，同时保留时间、非敏感结论与分数。清理只作用于本工具的历史键，不会删除其他工具的数据；如需彻底清空，可在历史面板点击「清空」。</dd>
+<dt>浏览器里以前保存的护照号码怎么办？</dt><dd>新版页面不再保存护照号码，并在页面加载、历史渲染与导出前自动检查旧版本地历史：删除 input 号码字段，把结果摘要中的号码替换为「[已脱敏]」，清理后回写本地存储，同时保留时间、非敏感结论与分数。清理只作用于本工具的历史键，不会删除其他工具的数据；如需彻底清空，可在历史面板点击「清空」。若本地存储写入失败（如配额不足或存储被禁用），页面不会在历史面板重新展示旧号码：改用已脱敏内存副本安全渲染，并提示当前仅脱敏显示需手动清理；若旧键可删除则直接清除含号码的旧历史记录。</dd>
 <dt>历史记录里还保存哪些信息？</dt><dd>只保存输入控件的非敏感值（如有效期选项等，跳过护照号码输入框）、结论长度/格式匹配摘要与通过/未通过标记，用于历史回看与趋势图，不保存、不上传完整护照号码。</dd>
 </dl>
 </div>
@@ -343,6 +343,8 @@ function __passport_validatorCleanRec(it){
 }
 function __passport_validatorSanitizeHistory(){
     var key='tbk_hist_'+location.pathname, arr=[], raw='', changed=false;
+    var res={changed:false,persisted:true,removed:false};
+    window.__passport_validatorSanitizeStatus=res;
     try{ raw=localStorage.getItem(key)||''; arr=raw?JSON.parse(raw):[]; }catch(e){ return 0; }
     if(!Array.isArray(arr)) return 0;
     for(var i=0;i<arr.length;i++){
@@ -350,9 +352,22 @@ function __passport_validatorSanitizeHistory(){
         if(arr[i]&&arr[i].__tbChanged){ changed=true; delete arr[i].__tbChanged; }
     }
     if(changed){
-        try{ localStorage.setItem(key,JSON.stringify(arr)); }catch(e){}
-        try{ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn())?'Old passport history was redacted: passport numbers removed; timestamps and results kept.':'检测到旧版明文护照历史：已自动脱敏清除号码，保留时间与非敏感结论。','info'); }catch(e){}
+        try{ localStorage.setItem(key,JSON.stringify(arr)); }
+        catch(e){
+            res.persisted=false;
+            try{ localStorage.removeItem(key); res.removed=true; }catch(e2){}
+        }
+        try{
+            var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+            if(typeof ToolBox!=='undefined'&&ToolBox.showToast){
+                if(res.persisted) ToolBox.showToast(en?'Old passport history was redacted: passport numbers removed; timestamps and results kept.':'检测到旧版明文护照历史：已自动脱敏清除号码，保留时间与非敏感结论。','info');
+                else if(res.removed) ToolBox.showToast(en?'Could not rewrite old passport history, so the stored history was cleared to remove passport numbers.':'本地存储写入失败，已直接清除含旧护照号码的历史记录。','warn');
+                else ToolBox.showToast(en?'Old passport history was redacted for on-screen display only, but local storage could not be updated; clear site data manually.':'旧版明文历史当前仅做脱敏显示，本地存储清理失败，请手动清空站点数据。','warn');
+            }
+        }catch(e){}
     }
+    res.changed=changed;
+    window.__passport_validatorSanitizeStatus=res;
     return changed?1:0;
 }
 function __passport_validatorSnap(){
@@ -387,6 +402,51 @@ function __passport_validatorTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __passport_validatorMountSafe(arr,rk,en){
+    var host=document.getElementById('passport_validatorHist')||document.querySelector('#passport_validatorHist');
+    if(!host) return;
+    host.innerHTML='';
+    arr=arr||[];
+    var visible=arr.slice(0,6);
+    if(!visible.length) return;
+    var wrap=document.createElement('div'); wrap.className='tbk-history';
+    var hd=document.createElement('div'); hd.className='tbk-history-hd'; hd.textContent=(en?'🕘 Recent':'🕘 最近计算');
+    wrap.appendChild(hd);
+    var ul=document.createElement('ul'); ul.className='tbk-history-list';
+    visible.forEach(function(it){
+        var li=document.createElement('li');
+        var btn=document.createElement('button'); btn.type='button'; btn.className='tbk-history-item';
+        var when=document.createElement('span'); when.className='tbk-history-time'; when.textContent=__passport_validatorTime(it.t);
+        var body=document.createElement('span'); body.className='tbk-history-body';
+        var parts=[];
+        for(var k in it.d){
+            if(!Object.prototype.hasOwnProperty.call(it.d,k)) continue;
+            if(k==='input'||k==='__tbScore'||k.indexOf('__')===0) continue;
+            var v=it.d[k];
+            if(v==null||typeof v==='object'||typeof v==='function') continue;
+            parts.push(k+' '+v);
+        }
+        body.textContent=parts.join(' · ');
+        btn.appendChild(when); btn.appendChild(body);
+        btn.addEventListener('click',function(){
+            __passport_validator_skip=true;
+            try{
+                for(var k in it.d){
+                    if(k===rk||k==='input'||k.indexOf('__')===0) continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='button'||t==='submit'||t==='hidden') continue;
+                    e.value=it.d[k];
+                }
+                validate();
+            }catch(e){}
+            __passport_validator_skip=false;
+        });
+        li.appendChild(btn); ul.appendChild(li);
+    });
+    wrap.appendChild(ul); host.appendChild(wrap);
+}
 function __passport_validatorRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10).map(function(it){ return __passport_validatorCleanRec(it); });
@@ -401,6 +461,15 @@ function __passport_validatorRender(keys,rk,en){
         });
         TBKit.matrix.table('#passport_validatorTable',{head:head,rows:rows});
         TBKit.util.diffBox('#passport_validatorDiff');
+        var st=window.__passport_validatorSanitizeStatus;
+        if(st&&st.persisted===false){
+            // 回写失败时共享历史面板会重新从存储读取原始明文，改用已脱敏内存副本渲染。
+            var safeArr=arr||[];
+            if(!safeArr.length){
+                try{ safeArr=(JSON.parse(localStorage.getItem('tbk_hist_'+location.pathname)||'[]')||[]).map(function(it){ return __passport_validatorCleanRec(it); }); }catch(e0){ safeArr=[]; }
+            }
+            __passport_validatorMountSafe(safeArr,rk,en);
+        } else {
         TBKit.history.mount('#passport_validatorHist',function(rec){
             __passport_validator_skip=true;
             try{
@@ -416,6 +485,7 @@ function __passport_validatorRender(keys,rk,en){
             }catch(e2){}
             __passport_validator_skip=false;
         });
+        }
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
             var v=parseFloat(arr[j].d.__tbScore);
