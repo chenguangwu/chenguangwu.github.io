@@ -321,7 +321,8 @@ function calc(){
   __sfrLastExport=null;
   __sfrValid=false;
   var box=document.getElementById('res');
-  var LABEL={cost:'花费',resume:'简历',interview:'面试',offer:'Offer',hire:'入职'};
+  var __en=__ecEn();
+  var LABEL=__en?{cost:'Cost',resume:'Resumes',interview:'Interviews',offer:'Offer',hire:'Hires'}:{cost:'花费',resume:'简历',interview:'面试',offer:'Offer',hire:'入职'};
   var chans=[],warn=[];
   for(var i=1;i<=3;i++){
     var vals={},filled=false;
@@ -330,20 +331,22 @@ function calc(){
     });
     if(!filled) continue;
     var nameEl=document.getElementById('c'+i+'name');
-    var name=(nameEl&&nameEl.value.trim())||('渠道 '+i);
+    var nameRaw=(nameEl&&nameEl.value.trim())||(__en?'Channel '+i:'渠道 '+i);
+    var __NAMES={'内推':'Referral','招聘网站':'Job board','猎头':'Headhunter','校招':'Campus recruiting','校园招聘':'Campus recruiting'};
+    var name=__en?(__NAMES[nameRaw]||nameRaw):nameRaw;
     var bad=[];
     for(var k in vals){
-      if(!isFinite(vals[k])||vals[k]<0){ bad.push(LABEL[k]+' 需为 ≥0 的数值'); continue; }
+      if(!isFinite(vals[k])||vals[k]<0){ bad.push(__en?(LABEL[k]+' must be a number ≥0'):(LABEL[k]+' 需为 ≥0 的数值')); continue; }
       // 花费可为小数；简历/面试/Offer/入职为人数，必须是非负整数
-      if(k!=='cost'&&!Number.isInteger(vals[k])) bad.push(LABEL[k]+' 须为非负整数');
+      if(k!=='cost'&&!Number.isInteger(vals[k])) bad.push(__en?(LABEL[k]+' must be a non-negative integer'):(LABEL[k]+' 须为非负整数'));
     }
-    if(bad.length){ warn.push(name+'：'+bad.join('；')); continue; }
+    if(bad.length){ warn.push(name+(__en?': ':'：')+bad.join(__en?'; ':'；')); continue; }
     if(vals.resume<vals.interview||vals.interview<vals.offer||vals.offer<vals.hire){
-      warn.push(__sfrE(name)+'：各环节人数应逐级递减（简历 ≥ 面试 ≥ Offer ≥ 入职）'); continue;
+      warn.push(__sfrE(name)+(__en?': funnel counts must decrease at each stage (Resumes ≥ Interviews ≥ Offer ≥ Hires)':'：各环节人数应逐级递减（简历 ≥ 面试 ≥ Offer ≥ 入职）')); continue;
     }
     chans.push({name:name,cost:vals.cost,resume:vals.resume,interview:vals.interview,offer:vals.offer,hire:vals.hire});
   }
-  if(warn.length){box.innerHTML='<p style="color:var(--danger)">⚠ '+warn.join('；')+'。</p>';return;}
+  if(warn.length){box.innerHTML='<p style="color:var(--danger)">⚠ '+warn.join(__en?'; ':'；')+(__en?'.':'。')+'</p>';return;}
   if(!chans.length){box.innerHTML='<p>请至少填写一个渠道的花费与漏斗人数。</p>';return;}
   var tot={cost:0,resume:0,interview:0,offer:0,hire:0};
   chans.forEach(function(c){for(var k in tot) tot[k]+=c[k];});
