@@ -349,6 +349,7 @@ function calcDepreciation(cost, salvage, life, method) {
 }
 
 function methodLabel(m) {
+  if(__regEn()) return m === 'straight' ? 'Straight-line' : m === 'ddb' ? 'Double-declining balance' : m === 'syd' ? 'Sum-of-the-years\' digits' : m;
   return m === 'straight' ? '直线法' : m === 'ddb' ? '双倍余额递减法' : m === 'syd' ? '年数总和法' : m;
 }
 
@@ -544,23 +545,23 @@ function showDetail(id) {
   if (!isValidAsset(asset)) { ToolBox.showToast(__regEn()?'This legacy record does not meet current validation rules; depreciation is paused. Correct it or export a backup first.':'该旧记录不符合当前校验规则，已暂停折旧计算；请先修正或备份导出。', 'error'); return; }
   var bv = getCurrentBookValue(asset);
   document.getElementById('detailCard').style.display = '';
-  document.getElementById('detailTitle').textContent = asset.name + ' — 折旧明细';
+  document.getElementById('detailTitle').textContent = asset.name + (__regEn()?' — Depreciation details':' — 折旧明细');
 
   var html = '<div style="margin-bottom:14px;">';
   html += '<span class="cat-badge">' + asset.cat + '</span> ';
-  html += '<span style="font-size:13px;color:var(--text-muted);">购入：' + asset.date + ' · 原值：¥' + fmt(asset.cost) + ' · 残值：¥' + fmt(asset.salvage) + ' · ' + asset.life + '年 · ' + methodLabel(asset.method) + '</span>';
+  html += '<span style="font-size:13px;color:var(--text-muted);">' + (__regEn()?('Purchased: ' + asset.date + ' · Cost: ¥' + fmt(asset.cost) + ' · Salvage: ¥' + fmt(asset.salvage) + ' · ' + asset.life + ' years · ' + methodLabel(asset.method)):('购入：' + asset.date + ' · 原值：¥' + fmt(asset.cost) + ' · 残值：¥' + fmt(asset.salvage) + ' · ' + asset.life + '年 · ' + methodLabel(asset.method))) + '</span>';
   html += '</div>';
 
   html += '<div class="data-grid">';
-  html += '<div class="data-card"><div class="num">¥' + fmt(bv.bookVal) + '</div><div class="label">当前账面价值</div></div>';
+  html += '<div class="data-card"><div class="num">¥' + fmt(bv.bookVal) + '</div><div class="label">' + (__regEn()?'Current book value':'当前账面价值') + '</div></div>';
   html += '<div class="data-card"><div class="num">¥' + fmt(bv.accDep) + '</div><div class="label">'+(__regEn()?'Accumulated depreciation':'累计折旧')+'</div></div>';
-  html += '<div class="data-card"><div class="num">' + bv.completedYears + '/' + asset.life + '</div><div class="label">当前年度</div></div>';
-  html += '<div class="data-card"><div class="num">' + ((bv.accDep / asset.cost) * 100).toFixed(1) + '%</div><div class="label">折旧进度</div></div>';
+  html += '<div class="data-card"><div class="num">' + bv.completedYears + '/' + asset.life + '</div><div class="label">' + (__regEn()?'Current year':'当前年度') + '</div></div>';
+  html += '<div class="data-card"><div class="num">' + ((bv.accDep / asset.cost) * 100).toFixed(1) + '%</div><div class="label">' + (__regEn()?'Depreciation progress':'折旧进度') + '</div></div>';
   html += '</div>';
 
   html += '<div class="progress-bar" style="margin-bottom:16px;"><div class="progress-fill" style="width:' + Math.min((bv.accDep / asset.cost) * 100, 100) + '%;"></div></div>';
 
-  html += '<table class="dep-table"><thead><tr><th class="year-col">年度</th><th>年折旧额</th><th>累计折旧</th><th>年末账面价值</th></tr></thead><tbody>';
+  html += '<table class="dep-table"><thead><tr><th class="year-col">' + (__regEn()?'Year':'年度') + '</th><th>' + (__regEn()?'Annual depreciation':'年折旧额') + '</th><th>' + (__regEn()?'Accumulated depreciation':'累计折旧') + '</th><th>' + (__regEn()?'End-of-year book value':'年末账面价值') + '</th></tr></thead><tbody>';
   bv.schedule.forEach(function(row, i) {
     var cls = (i === bv.yearIdx) ? ' style="background:var(--bg-hover);font-weight:600;"' : '';
     html += '<tr' + cls + '>';
@@ -636,13 +637,13 @@ function renderList() {
     html += '<div class="asset-head">';
     html += '<div>';
     html += '<div class="asset-title">' + ToolBox.escHtml(a.name) + ' <span class="cat-badge">' + a.cat + '</span></div>';
-    html += '<div class="asset-meta">购入：' + a.date + ' · 原值 ¥' + fmt(a.cost) + ' · ' + methodLabel(a.method) + '</div>';
-    html += '<div class="asset-meta">当前账面价值：<strong style="color:var(--primary);">¥' + fmt(bv.bookVal) + '</strong> · 累计折旧 ¥' + fmt(bv.accDep) + '</div>';
+    html += '<div class="asset-meta">' + (__regEn()?'Purchased: ':'购入：') + a.date + ' · ' + (__regEn()?'Cost ':'原值 ') + '¥' + fmt(a.cost) + ' · ' + methodLabel(a.method) + '</div>';
+    html += '<div class="asset-meta">' + (__regEn()?'Current book value: ':'当前账面价值：') + '<strong style="color:var(--primary);">¥' + fmt(bv.bookVal) + '</strong> · ' + (__regEn()?'Accumulated depreciation ':'累计折旧 ') + '¥' + fmt(bv.accDep) + '</div>';
     html += '</div>';
     html += '<div class="asset-actions">';
-    html += '<button class="mini-btn" onclick="showDetail(\'' + a.id + '\')">折旧明细</button>';
-    html += '<button class="mini-btn" onclick="editAsset(\'' + a.id + '\')">编辑</button>';
-    html += '<button class="mini-btn danger" onclick="delAsset(\'' + a.id + '\')">删除</button>';
+    html += '<button class="mini-btn" onclick="showDetail(\'' + a.id + '\')">' + (__regEn()?'Depreciation details':'折旧明细') + '</button>';
+    html += '<button class="mini-btn" onclick="editAsset(\'' + a.id + '\')">' + (__regEn()?'Edit':'编辑') + '</button>';
+    html += '<button class="mini-btn danger" onclick="delAsset(\'' + a.id + '\')">' + (__regEn()?'Delete':'删除') + '</button>';
     html += '</div>';
     html += '</div>';
     html += '</div>';

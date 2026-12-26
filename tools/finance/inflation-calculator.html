@@ -407,7 +407,7 @@ function __inflationSyncModeUI(){
   document.getElementById('tabForward').classList.toggle('active', mode === 'forward');
   document.getElementById('tabBackward').classList.toggle('active', mode === 'backward');
   const __g1=mode === 'forward' ? '当前金额(元)' : ((typeof TBKit!=='undefined'&&window.__tbIsEnNow())?"Future amount (CNY)":"未来金额(元)");document.getElementById('amtLabel').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=mode === 'forward' ? '年后' : '年前';document.getElementById('yearsLabel').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g2=(typeof window.__tbIsEnNow==='function'&&window.__tbIsEnNow())?'years':(mode === 'forward' ? '年后' : '年前');document.getElementById('yearsLabel').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function switchMode(m){
   mode = m;
@@ -508,45 +508,47 @@ var data = getYearData(years);
   var changePct = amtZero ? null : (refPP / amt - 1) * 100;
   var __amtEn = (window.__tbIsEnNow) ? window.__tbIsEnNow() : false;
 
+  var __infEn = __amtEn;
   var statHtml = '';
   if(mode === 'forward'){
-    statHtml = '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(last.purchasingPower, 0) + '</div><div class="lbl">' + years + '年后购买力</div></div>'
-      + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(last.neededAmount, 0) + '</div><div class="lbl">所需金额</div></div>';
+    statHtml = '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(last.purchasingPower, 0) + '</div><div class="lbl">' + (__infEn ? 'Purchasing power after ' + years + ' years' : years + '年后购买力') + '</div></div>'
+      + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(last.neededAmount, 0) + '</div><div class="lbl">' + (__infEn ? 'Amount needed' : '所需金额') + '</div></div>';
   } else {
-    statHtml = '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(first.purchasingPower, 0) + '</div><div class="lbl">现在等值</div></div>'
-      + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(amt - first.purchasingPower, 0) + '</div><div class="lbl">现值差额（正=缩水）</div></div>';
+    statHtml = '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(first.purchasingPower, 0) + '</div><div class="lbl">' + (__infEn ? 'Present equivalent' : '现在等值') + '</div></div>'
+      + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(amt - first.purchasingPower, 0) + '</div><div class="lbl">' + (__infEn ? 'Present-value gap (positive = shrinkage)' : '现值差额（正=缩水）') + '</div></div>';
   }
   const __g4=statHtml;document.getElementById('statGrid').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
+  var __ir = (+document.getElementById('rate').value).toFixed(2);
   var resHtml = '<p>';
   if(mode === 'forward'){
-    resHtml += '现在 <strong>¥' + ToolBox.formatNumber(amt, 0) + '</strong> 元，';
-    resHtml += '按年通胀 <strong>' + (+document.getElementById('rate').value).toFixed(2) + '%</strong> 计算，';
-    resHtml += '<strong>' + years + '</strong> 年后的购买力相当于现在的：';
+    resHtml += __infEn ? ('With <strong>¥' + ToolBox.formatNumber(amt, 0) + '</strong> today, ') : ('现在 <strong>¥' + ToolBox.formatNumber(amt, 0) + '</strong> 元，');
+    resHtml += __infEn ? ('at an annual inflation rate of <strong>' + __ir + '%</strong>, ') : ('按年通胀 <strong>' + __ir + '%</strong> 计算，');
+    resHtml += __infEn ? ('the purchasing power after <strong>' + years + '</strong> years equals today:') : ('<strong>' + years + '</strong> 年后的购买力相当于现在的：');
     resHtml += '</p><p style="font-size:24px;color:var(--primary);margin:8px 0;">¥<strong>' + ToolBox.formatNumber(last.purchasingPower, 2) + '</strong></p>';
     resHtml += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-    resHtml += '<p>若要保持现在的购买力，' + years + '年后需要：<strong>¥' + ToolBox.formatNumber(last.neededAmount, 0) + '</strong> 元</p>';
+    resHtml += __infEn ? ('<p>To keep today\'s purchasing power, after ' + years + ' years you would need: <strong>¥' + ToolBox.formatNumber(last.neededAmount, 0) + '</strong></p>') : ('<p>若要保持现在的购买力，' + years + '年后需要：<strong>¥' + ToolBox.formatNumber(last.neededAmount, 0) + '</strong> 元</p>');
     if(changePct === null){
       resHtml += '<p>' + (__amtEn ? 'Purchasing-power change: N/A (amount is 0, a relative percentage cannot be computed).' : '购买力变化：N/A（金额为 0，相对百分比无法计算）。') + '</p>';
     } else if(changePct >= 0){
-      resHtml += '<p>购买力增加：<strong style="color:#16a34a;">' + changePct.toFixed(2) + '%</strong>（通缩使同样金额能买到更多）</p>';
+      resHtml += '<p>' + (__infEn ? 'Purchasing-power increase: ' : '购买力增加：') + '<strong style="color:#16a34a;">' + changePct.toFixed(2) + '%</strong>' + (__infEn ? ' (deflation lets the same amount buy more)' : '（通缩使同样金额能买到更多）') + '</p>';
     } else {
-      resHtml += '<p>购买力缩水：<strong style="color:var(--danger);">' + Math.abs(changePct).toFixed(2) + '%</strong></p>';
+      resHtml += '<p>' + (__infEn ? 'Purchasing-power decline: ' : '购买力缩水：') + '<strong style="color:var(--danger);">' + Math.abs(changePct).toFixed(2) + '%</strong></p>';
     }
   } else {
-    resHtml += '<strong>' + years + '</strong> 年后的 <strong>¥' + ToolBox.formatNumber(amt, 0) + '</strong> 元，';
-    resHtml += '按年通胀 <strong>' + (+document.getElementById('rate').value).toFixed(2) + '%</strong> 折现到现在，价值：';
+    resHtml += __infEn ? ('<strong>¥' + ToolBox.formatNumber(amt, 0) + '</strong> after <strong>' + years + '</strong> years, ') : ('<strong>' + years + '</strong> 年后的 <strong>¥' + ToolBox.formatNumber(amt, 0) + '</strong> 元，');
+    resHtml += __infEn ? ('discounted to today at an annual inflation rate of <strong>' + __ir + '%</strong>, is worth:') : ('按年通胀 <strong>' + __ir + '%</strong> 折现到现在，价值：');
     resHtml += '</p><p style="font-size:24px;color:var(--primary);margin:8px 0;">¥<strong>' + ToolBox.formatNumber(first.purchasingPower, 2) + '</strong></p>';
     resHtml += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
     var presentRatio = amtZero ? null : first.purchasingPower/amt;
     if(presentRatio === null){
       resHtml += '<p>' + (__amtEn ? 'Present-value ratio: N/A (amount is 0, a relative percentage cannot be computed).' : '相当于现在的：N/A（金额为 0，相对百分比无法计算）。') + '</p>';
     } else {
-      resHtml += '<p>相当于现在的：<strong>' + (presentRatio*100).toFixed(2) + '%</strong></p>';
+      resHtml += '<p>' + (__infEn ? 'Equivalent to today: ' : '相当于现在的：') + '<strong>' + (presentRatio*100).toFixed(2) + '%</strong></p>';
       if(presentRatio > 1){
-        resHtml += '<p>增值幅度：<strong style="color:#16a34a;">' + ((presentRatio - 1)*100).toFixed(2) + '%</strong>（通缩下未来同额钱的现值更高）</p>';
+        resHtml += '<p>' + (__infEn ? 'Appreciation: ' : '增值幅度：') + '<strong style="color:#16a34a;">' + ((presentRatio - 1)*100).toFixed(2) + '%</strong>' + (__infEn ? ' (under deflation, the same future amount has a higher present value)' : '（通缩下未来同额钱的现值更高）') + '</p>';
       } else {
-        resHtml += '<p>贬值幅度：<strong style="color:var(--danger);">' + ((1 - presentRatio)*100).toFixed(2) + '%</strong></p>';
+        resHtml += '<p>' + (__infEn ? 'Depreciation: ' : '贬值幅度：') + '<strong style="color:var(--danger);">' + ((1 - presentRatio)*100).toFixed(2) + '%</strong></p>';
       }
     }
   }
@@ -668,16 +670,17 @@ function formatShort(n){
 }
 
 function renderTable(data){
+  var __tEn = (typeof window.__tbIsEnNow === 'function') ? window.__tbIsEnNow() : false;
   var rate = +document.getElementById('rate').value || 0;
   if(mode === 'forward'){
-    var headers = ['年份', '年初金额', '当年变化（负=购买力增加）', '年末购买力', '累计变化'];
+    var headers = __tEn ? ['Year','Start-of-year amount','Annual change (negative = purchasing power gain)','End-of-year purchasing power','Cumulative change'] : ['年份', '年初金额', '当年变化（负=购买力增加）', '年末购买力', '累计变化'];
     var rows = data.slice(1).map(function(d, i){
       var prev = data[i];
       var change = prev.purchasingPower - d.purchasingPower;
       var base0 = data[0].purchasingPower === 0;
       var totalPct = base0 ? 'N/A' : ((1 - d.purchasingPower / data[0].purchasingPower) * 100).toFixed(2) + '%';
       return [
-        '第' + d.year + '年',
+        (__tEn ? 'Year ' + d.year : '第' + d.year + '年'),
         '¥' + ToolBox.formatNumber(prev.purchasingPower, 2),
         '¥' + ToolBox.formatNumber(change, 2),
         '¥' + ToolBox.formatNumber(d.purchasingPower, 2),
@@ -686,14 +689,14 @@ function renderTable(data){
     });
     const __g6=ToolBox.createTable(headers, rows);document.getElementById('tableWrap').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   } else {
-    var headers2 = ['年份', '折现价值', '较上年变化（负=现值升高）', '累计变化'];
+    var headers2 = __tEn ? ['Year','Present value','Change vs prior year (negative = present value higher)','Cumulative change'] : ['年份', '折现价值', '较上年变化（负=现值升高）', '累计变化'];
     var rows2 = data.slice(1).map(function(d, i){
       var prev = data[i];
       var shrink = prev.purchasingPower - d.purchasingPower;
       var base02 = data[0].purchasingPower === 0;
       var totalPct2 = base02 ? 'N/A' : ((1 - d.purchasingPower / data[0].purchasingPower) * 100).toFixed(2) + '%';
       return [
-        '第' + d.year + '年',
+        (__tEn ? 'Year ' + d.year : '第' + d.year + '年'),
         '¥' + ToolBox.formatNumber(d.purchasingPower, 2),
         '¥' + ToolBox.formatNumber(shrink, 2),
         totalPct2

@@ -807,55 +807,54 @@ function renderScenarios(){
 }
 
 function updateScenarioCompare(){
+  var __scEn = window.__tbIsEnNow ? window.__tbIsEnNow() : false;
   if(scenarios.length === 0){
     document.getElementById('scenarioCompare').innerHTML='';
     return;
   }
-  var headers = ['指标'].concat(scenarios.map(function(s){ return ToolBox.escHtml(s.name); }));
+  var scName = function(n){ return (__scEn && /^场景\d+$/.test(n)) ? ('Scenario ' + n.replace('场景','')) : n; };
+  var headers = [(__scEn?'Metric':'指标')].concat(scenarios.map(function(s){ return ToolBox.escHtml(scName(s.name)); }));
   var rows = [];
-  rows.push(['固定成本(元)'].concat(scenarios.map(function(s){ return ToolBox.formatNumber(s.fc, 0); })));
-  rows.push(['单位售价(元)'].concat(scenarios.map(function(s){ return s.price.toFixed(2); })));
-  rows.push(['单位变动成本(元)'].concat(scenarios.map(function(s){ return s.vc.toFixed(2); })));
-  rows.push(['单位边际贡献(元)'].concat(scenarios.map(function(s){ return (s.price - s.vc).toFixed(2); })));
-  rows.push(['边际贡献率'].concat(scenarios.map(function(s){ return s.price > 0 ? ((s.price - s.vc) / s.price * 100).toFixed(2) + '%' : '-'; })));
-  rows.push(['盈亏平衡销量(件,向上取整)'].concat(scenarios.map(function(s){
+  rows.push([(__scEn?'Fixed cost (CNY)':'固定成本(元)')].concat(scenarios.map(function(s){ return ToolBox.formatNumber(s.fc, 0); })));
+  rows.push([(__scEn?'Unit price (CNY)':'单位售价(元)')].concat(scenarios.map(function(s){ return s.price.toFixed(2); })));
+  rows.push([(__scEn?'Unit variable cost (CNY)':'单位变动成本(元)')].concat(scenarios.map(function(s){ return s.vc.toFixed(2); })));
+  rows.push([(__scEn?'Unit contribution margin (CNY)':'单位边际贡献(元)')].concat(scenarios.map(function(s){ return (s.price - s.vc).toFixed(2); })));
+  rows.push([(__scEn?'Contribution margin ratio':'边际贡献率')].concat(scenarios.map(function(s){ return s.price > 0 ? ((s.price - s.vc) / s.price * 100).toFixed(2) + '%' : '-'; })));
+  rows.push([(__scEn?'Break-even volume (units, rounded up)':'盈亏平衡销量(件,向上取整)')].concat(scenarios.map(function(s){
     var bep = calcBEP(s.fc, s.price, s.vc);
-    return bep.allBreakEven ? '全程持平' : (isFinite(bep.qty) ? Math.ceil(bep.qty) : '-');
+    return bep.allBreakEven ? (__scEn?'Break-even at every volume':'全程持平') : (isFinite(bep.qty) ? Math.ceil(bep.qty) : '-');
   })));
-  rows.push(['理论保本收入(连续口径,元)'].concat(scenarios.map(function(s){
+  rows.push([(__scEn?'Theoretical break-even revenue (continuous, CNY)':'理论保本收入(连续口径,元)')].concat(scenarios.map(function(s){
     var bep = calcBEP(s.fc, s.price, s.vc);
-    return bep.allBreakEven ? '全程持平' : (isFinite(bep.revenue) ? ToolBox.formatNumber(bep.revenue, 0) : '-');
+    return bep.allBreakEven ? (__scEn?'Break-even at every volume':'全程持平') : (isFinite(bep.revenue) ? ToolBox.formatNumber(bep.revenue, 0) : '-');
   })));
-  rows.push(['最低整数件保本收入(元)'].concat(scenarios.map(function(s){
+  rows.push([(__scEn?'Minimum integer-unit break-even revenue (CNY)':'最低整数件保本收入(元)')].concat(scenarios.map(function(s){
     var bep = calcBEP(s.fc, s.price, s.vc);
-    if(bep.allBreakEven || !isFinite(bep.qty)) return bep.allBreakEven ? '全程持平' : '-';
+    if(bep.allBreakEven || !isFinite(bep.qty)) return bep.allBreakEven ? (__scEn?'Break-even at every volume':'全程持平') : '-';
     var integerQty = Math.ceil(bep.qty);
     return ToolBox.formatNumber(integerQty * s.price, 0);
   })));
-  rows.push(['预计销量(件)'].concat(scenarios.map(function(s){ return ToolBox.formatNumber(s.qty, 0); })));
-  rows.push(['预计收入(元)'].concat(scenarios.map(function(s){ return ToolBox.formatNumber(s.qty * s.price, 0); })));
-  rows.push(['预计利润(元)'].concat(scenarios.map(function(s){
+  rows.push([(__scEn?'Expected volume (units)':'预计销量(件)')].concat(scenarios.map(function(s){ return ToolBox.formatNumber(s.qty, 0); })));
+  rows.push([(__scEn?'Expected revenue (CNY)':'预计收入(元)')].concat(scenarios.map(function(s){ return ToolBox.formatNumber(s.qty * s.price, 0); })));
+  rows.push([(__scEn?'Expected profit (CNY)':'预计利润(元)')].concat(scenarios.map(function(s){
     var profit = s.qty * s.price - (s.fc + s.qty * s.vc);
-    // createTable 会转义单元内容 ⇒ 只能传纯文本（传 HTML 片段会显示成标签字面量）
     return ToolBox.formatNumber(profit, 0);
   })));
-  rows.push(['安全边际率'].concat(scenarios.map(function(s){
+  rows.push([(__scEn?'Margin of safety ratio':'安全边际率')].concat(scenarios.map(function(s){
     var bep = calcBEP(s.fc, s.price, s.vc);
-    // 与主结果同口径：销量为 0 时比率没有分母（不可定义）；单位边际贡献 ≤0 无有限保本点（-）；
-    // 其余沿用带符号比率，亏损场景为负值，不再截成 0%。
-    if(s.qty <= 0) return '不可定义';
-    if(bep.allBreakEven || !isFinite(bep.qty)) return bep.allBreakEven ? '全程持平' : '-';
+    if(s.qty <= 0) return (__scEn?'Undefined':'不可定义');
+    if(bep.allBreakEven || !isFinite(bep.qty)) return bep.allBreakEven ? (__scEn?'Break-even at every volume':'全程持平') : '-';
     var ratio = (s.qty - bep.qty) / s.qty * 100;
     return ratio.toFixed(2) + '%';
   })));
-  rows.push(['经营杠杆系数'].concat(scenarios.map(function(s){
+  rows.push([(__scEn?'Degree of operating leverage':'经营杠杆系数')].concat(scenarios.map(function(s){
     var profit = s.qty * s.price - (s.fc + s.qty * s.vc);
     var cm = s.price - s.vc;
     if(profit === 0) return '-';
     return (cm * s.qty / profit).toFixed(2);
   })));
-  
-  const __g5='<h3>场景对比</h3>' + ToolBox.createTable(headers, rows);document.getElementById('scenarioCompare').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  var __scTitle = __scEn ? 'Scenario comparison' : '场景对比';
+  const __g5='<h3>'+__scTitle+'</h3>' + ToolBox.createTable(headers, rows);document.getElementById('scenarioCompare').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 }
 
 function calcSensitivity(){
