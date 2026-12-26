@@ -138,6 +138,9 @@
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
+<script>
+function __ecEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');})();}
+</script>
 </head>
 <body>
 <h1 class="sr-only">多参与人空闲时段查找</h1>
@@ -224,20 +227,20 @@
 </div>
 <script>
 var STATE_KEY='toolbox_free_slot_finder_v1';
-var participants=[{name:'参与人1',busy:''}];
+var participants=[{name:__ecEn()?'Participant 1':'参与人1',busy:''}];
 var lastSlots=[];
 var lastSnapshot=null;
 function invalidateSlots(){lastSlots=[];lastSnapshot=null;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function toMin(t){var m=/^(\d{1,2}):(\d{2})$/.exec(String(t||'').trim());if(!m)return null;var h=+m[1],mi=+m[2];if(h>23||mi>59)return null;return h*60+mi;}
 function fmtT(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),mi=m%60;return (h<10?'0':'')+h+':'+(mi<10?'0':'')+mi;}
-function fmtDay(m){return m>=1440?'次日 '+fmtT(m):fmtT(m);}
+function fmtDay(m){return m>=1440?(__ecEn()?'Next day ':'次日 ')+fmtT(m):fmtT(m);}
 function renderParticipants(){
   var box=document.getElementById('participantList');
   var html='';
   participants.forEach(function(p,i){
     html+='<div class="input-row" style="align-items:flex-end;">'+
-      '<div style="flex:1"><label>参与人 '+(i+1)+'</label><input type="text" value="'+esc(p.name)+'" oninput="participants['+i+'].name=this.value" aria-label="参与人姓名"></div>'+
+      '<div style="flex:1"><label>'+(__ecEn()?'Participant ':'参与人 ')+(i+1)+'</label><input type="text" value="'+esc(p.name)+'" oninput="participants['+i+'].name=this.value" aria-label="参与人姓名"></div>'+
       '<div style="flex:2"><label>忙碌时段（09:30-10:30；跨午夜可写 23:00-次日01:00 或 次日01:00-02:00；留空=全天可用）</label><input type="text" value="'+esc(p.busy)+'" oninput="participants['+i+'].busy=this.value" placeholder="09:30-10:30, 14:00-15:00" aria-label="忙碌时段"></div>'+
       '<div style="flex:0 0 auto"><button class="btn danger" type="button" onclick="removeParticipant('+i+')">删除</button></div></div>';
   });
@@ -249,7 +252,7 @@ function parseBusy(text){
   var out=[],errs=[];
   String(text||'').split(/[,，;；\n]+/).map(function(s){return s.trim();}).filter(Boolean).forEach(function(tok){
     var m=/^(次日|D\+1|\+1)?\s*(\d{1,2}:\d{2})\s*[-~至]\s*(次日|D\+1|\+1)?\s*(\d{1,2}:\d{2})$/.exec(tok);
-    if(!m){errs.push('无法识别「'+tok+'」，请写成 HH:MM-HH:MM；跨午夜可写 23:00-次日01:00 或 次日01:00-02:00');return;}
+    if(!m){errs.push(__ecEn()?('Unrecognized "'+tok+'"; use HH:MM-HH:MM; for overnight, write 23:00-next day 01:00 or next day 01:00-02:00'):('无法识别「'+tok+'」，请写成 HH:MM-HH:MM；跨午夜可写 23:00-次日01:00 或 次日01:00-02:00'));return;}
     var offS=m[1]?1440:0, hasStart=!!m[1], hasEnd=!!m[3];
     var s0=toMin(m[2]),e0=toMin(m[4]);
     if(s0===null||e0===null){errs.push('时间「'+tok+'」不合法（须为 00:00–23:59）');return;}
@@ -287,7 +290,7 @@ function findSlots(){
   var busyAll=[];
   participants.forEach(function(p,idx){
     var parsed=parseBusy(p.busy);
-    parsed.errs.forEach(function(x){errs.push('参与人 '+(idx+1)+'「'+(p.name||'未命名')+'」：'+x);});
+    parsed.errs.forEach(function(x){errs.push((__ecEn()?'Participant ':'参与人 ')+(idx+1)+(__ecEn()?(' "'+(p.name||'Unnamed')+'": '):('「'+(p.name||'未命名')+'」：'))+x);});
     parsed.intervals.forEach(function(iv){busyAll.push([iv[0]-buf,iv[1]+buf]);});
   });
   if(errs.length){
