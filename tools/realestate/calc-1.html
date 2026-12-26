@@ -257,11 +257,8 @@ function load(){ try{ const data=JSON.parse(localStorage.getItem(STORE_KEY)||'{}
 function fmt(n,d){ return ToolBox.formatNumber(n,d); }
 function calc(){
   save();
-  function __err(msg){
-    $('compare').querySelector('tbody').innerHTML='';
-    $('trend').querySelector('tbody').innerHTML='';
-    $('res').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';
-  }
+  var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+  function __err(msg){var __em={ '请填写贷款金额':'Please fill in loan amount', '贷款金额须为大于 0 的有效数值':'Loan amount must be a valid number greater than 0', '请填写年利率（零利率可填 0）':'Please fill in the annual interest rate (enter 0 for zero interest)', '年利率不能为负':'Annual interest rate cannot be negative', '请填写贷款期限':'Please fill in the loan term', '贷款期限须为 1–30 的整数年':'Loan term must be an integer from 1 to 30 years' };if(en)msg=__em[msg]||msg;$('compare').querySelector('tbody').innerHTML='';$('trend').querySelector('tbody').innerHTML='';$('res').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';}
   const aRaw=$('amount').value.trim(),rRaw=$('rate').value.trim(),yRaw=$('years').value.trim();
   if(aRaw==='')return __err('请填写贷款金额');
   const P = parseFloat(aRaw);
@@ -290,7 +287,7 @@ function calc(){
     if(i===n) ecLast=ecMonthly;
     balance -= principalPerMonth;
     if(i<=12){
-      trendHtml += `<tr><td>第 ${i} 期</td><td>${fmt(M,2)}</td><td>${fmt(ecMonthly,2)}</td></tr>`;
+      trendHtml += `<tr><td>${en?'Period '+i:'第 '+i+' 期'}</td><td>${fmt(M,2)}</td><td>${fmt(ecMonthly,2)}</td></tr>`;
     }
   }
   eiTotal = M*n;
@@ -299,31 +296,31 @@ function calc(){
   const diffFirst = M - ecFirst;
   const diffClass = diffTotal>0?'diff-negative':'diff-positive';
   const rows = [
-    ['首月还款', fmt(M,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), fmt(ecFirst,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), fmt(diffFirst,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],
-    ['末月还款', fmt(M,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), fmt(ecLast,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), fmt(M-ecLast,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],
-    ['还款总额', fmt(eiTotal,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), fmt(ecTotal,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), `<span class="${diffClass}">${fmt(diffTotal,2)} 元</span>`],
-    ['总利息', fmt(eiInterest,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), fmt(ecInterest,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), `<span class="${diffClass}">${fmt(eiInterest-ecInterest,2)} 元</span>`],
-    ['适合人群', '收入稳定、希望月供固定', '前期资金充裕、想省利息', '']
+    [(en?'First payment':'首月还款'), fmt(M,2)+(en?' CNY':' 元'), fmt(ecFirst,2)+(en?' CNY':' 元'), fmt(diffFirst,2)+(en?' CNY':' 元')],
+    [(en?'Last payment':'末月还款'), fmt(M,2)+(en?' CNY':' 元'), fmt(ecLast,2)+(en?' CNY':' 元'), fmt(M-ecLast,2)+(en?' CNY':' 元')],
+    [(en?'Total payments':'还款总额'), fmt(eiTotal,2)+(en?' CNY':' 元'), fmt(ecTotal,2)+(en?' CNY':' 元'), `<span class="${diffClass}">${fmt(diffTotal,2)} ${en?'CNY':'元'}</span>`],
+    [(en?'Total interest':'总利息'), fmt(eiInterest,2)+(en?' CNY':' 元'), fmt(ecInterest,2)+(en?' CNY':' 元'), `<span class="${diffClass}">${fmt(eiInterest-ecInterest,2)} ${en?'CNY':'元'}</span>`],
+    [(en?'Best suited for':'适合人群'), en?'Stable income and prefer fixed monthly payments':'收入稳定、希望月供固定', en?'Have ample upfront funds and want to save interest':'前期资金充裕、想省利息', '']
   ];
   if(!isFinite(M)||!isFinite(eiTotal)||!isFinite(ecTotal)||!isFinite(ecInterest)){
     $('compare').querySelector('tbody').innerHTML='';
     $('trend').querySelector('tbody').innerHTML='';
-    $('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';
+    $('res').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'The result is not finite; check that the inputs are valid positive numbers.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';
     return;
   }
   $('compare').querySelector('tbody').innerHTML = rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
   $('trend').querySelector('tbody').innerHTML = trendHtml;
-  const recommend = diffTotal>0 ? '等额本金总利息更少，但首月压力较大' : '等额本息月供固定，资金压力更小';
-  const __g1=`<p>贷款金额 <strong>${fmt(P,2)} 元</strong>，期限 <strong>${years} 年</strong>，年利率 <strong>${fmt(rAnnual*100,2)}%</strong></p><p>等额本息总利息 <strong>${fmt(eiInterest,2)} 元</strong>，等额本金总利息 <strong>${fmt(ecInterest,2)} 元</strong></p><p>建议：<strong>${recommend}</strong></p>`;$('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const recommend = diffTotal>0 ? (en?'Equal-principal has lower total interest, but the first payment is higher.':'等额本金总利息更少，但首月压力较大') : (en?'Equal-installment has a fixed monthly payment and lower cash-flow pressure.':'等额本息月供固定，资金压力更小');
+  const __g1=en?`<p>Loan amount <strong>${fmt(P,2)} CNY</strong>, term <strong>${years} years</strong>, annual interest rate <strong>${fmt(rAnnual*100,2)}%</strong></p><p>Equal-installment total interest <strong>${fmt(eiInterest,2)} CNY</strong>; equal-principal total interest <strong>${fmt(ecInterest,2)} CNY</strong></p><p>Recommendation: <strong>${recommend}</strong></p>`:`<p>贷款金额 <strong>${fmt(P,2)} 元</strong>，期限 <strong>${years} 年</strong>，年利率 <strong>${fmt(rAnnual*100,2)}%</strong></p><p>等额本息总利息 <strong>${fmt(eiInterest,2)} 元</strong>，等额本金总利息 <strong>${fmt(ecInterest,2)} 元</strong></p><p>建议：<strong>${recommend}</strong></p>`;$('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
-function copyRes(){ ToolBox.copyText($('res').innerText.replace(/\n+/g,'；'),'已复制结果'); }
+function copyRes(){ ToolBox.copyText($('res').innerText.replace(/\n+/g,en?' ; ':'；'),en?'Result copied':'已复制结果'); }
 function resetAll(){ $('amount').value=1000000; $('rate').value=4.2; $('years').value=30; calc(); }
 document.addEventListener('DOMContentLoaded',()=>{ load(); calc(); });
 
 var __calc_1_last=0,__calc_1_skip=false;
 function __calc_1Snap(){
     var out={};
-    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    var __ids=['amount','rate','years'],els=__ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
     for(var i=0;i<els.length;i++){
         var e=els[i];
         var t=(e.type||'').toLowerCase();

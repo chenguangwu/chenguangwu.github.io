@@ -254,7 +254,9 @@ function calcAll(){
   else if(active==='tab-roll') calcRoll();
   else calcCheck();
 }
+function __m5En(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function calcClass(){
+  var en=__m5En();
   var type=document.getElementById('bldg_type').value;
   var h=parseFloat(document.getElementById('bldg_h').value);
   var L=parseFloat(document.getElementById('bldg_l').value);
@@ -263,105 +265,91 @@ function calcClass(){
   var k=parseFloat(document.getElementById('k_factor').value);
   if(isNaN(h)||isNaN(L)||isNaN(W)||isNaN(Td)||isNaN(k)||h<=0||L<=0||W<=0){
     __dpValid=false;
-    const __h0='<p style="color:var(--danger);">请输入有效数据</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h0;
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(en?'Enter valid data':'请输入有效数据')+'</p>';
     return;
   }
-  var Ng=0.1*Td; /* 雷击大地密度 次/km²/a */
-  /* 等效面积 Ae */
+  var Ng=0.1*Td;
   var Ae;
-  if(h<L && h<W){
-    Ae=L*W+2*(L+W)*Math.sqrt(h*(200-h))+Math.PI*h*(200-h);
-  }else{
-    Ae=L*W+2*(L+W)*h+Math.PI*h*h;
-  }
-  Ae=Ae/1e6; /* km² */
-  var N=k*Ng*Ae; /* 年预计雷击次数 */
-  /* 防雷分类判定 */
-  var cat,catDesc,color;
+  if(h<L && h<W){Ae=L*W+2*(L+W)*Math.sqrt(h*(200-h))+Math.PI*h*(200-h);}else{Ae=L*W+2*(L+W)*h+Math.PI*h*h;}
+  Ae=Ae/1e6;
+  var N=k*Ng*Ae;
+  var cat,catDesc,color,clsNum;
   if(type==='special'){
-    cat='一类防雷建筑物';catDesc='制造/使用/储存炸药/火工品等危险品的建筑物，必须按一类防雷设防。';color='var(--danger)';
+    clsNum=1;cat=en?'Class I lightning protection building':'一类防雷建筑物';catDesc=en?'Buildings that manufacture, use, or store explosives or hazardous materials must be protected as Class I.':'制造/使用/储存炸药/火工品等危险品的建筑物，必须按一类防雷设防。';color='var(--danger)';
   }else if(type==='important'){
-    if(N>=0.05){cat='二类防雷建筑物';catDesc='年预计雷击次数N≥0.05的重要建筑物，按二类防雷设防。';color='#F97316';}
-    else{cat='三类防雷建筑物';catDesc='年预计雷击次数N<0.05但属重要建筑，建议按三类防雷设防。';color='var(--warning)';}
+    if(N>=0.05){clsNum=2;cat=en?'Class II lightning protection building':'二类防雷建筑物';catDesc=en?'Important buildings with expected annual lightning strikes N ≥ 0.05 should be protected as Class II.':'年预计雷击次数N≥0.05的重要建筑物，按二类防雷设防。';color='#F97316';}
+    else{clsNum=3;cat=en?'Class III lightning protection building':'三类防雷建筑物';catDesc=en?'Important buildings with N < 0.05 should be protected as Class III.':'年预计雷击次数N<0.05但属重要建筑，建议按三类防雷设防。';color='var(--warning)';}
   }else{
-    if(N>=0.25){cat='二类防雷建筑物';catDesc='年预计雷击次数N≥0.25的一般建筑，按二类防雷设防。';color='#F97316';}
-    else if(N>=0.05){cat='三类防雷建筑物';catDesc='年预计雷击次数N在0.05~0.25之间，按三类防雷设防。';color='var(--warning)';}
-    else{cat='可不设防雷装置';catDesc='年预计雷击次数N<0.05，一般不需设防（重要建筑除外）。';color='var(--success)';}
+    if(N>=0.25){clsNum=2;cat=en?'Class II lightning protection building':'二类防雷建筑物';catDesc=en?'General buildings with N ≥ 0.25 should be protected as Class II.':'年预计雷击次数N≥0.25的一般建筑，按二类防雷设防。';color='#F97316';}
+    else if(N>=0.05){clsNum=3;cat=en?'Class III lightning protection building':'三类防雷建筑物';catDesc=en?'General buildings with N between 0.05 and 0.25 should be protected as Class III.':'年预计雷击次数N在0.05~0.25之间，按三类防雷设防。';color='var(--warning)';}
+    else{clsNum=0;cat=en?'Lightning protection may be omitted':'可不设防雷装置';catDesc=en?'N < 0.05; generally no protection is required (important buildings excepted).':'年预计雷击次数N<0.05，一般不需设防（重要建筑除外）。';color='var(--success)';}
   }
   var html='<div class="data-grid">';
-  html+='<div class="data-card"><div class="num">'+Ng.toFixed(2)+'</div><div class="label">雷击大地密度 Ng (次/km²·a)</div></div>';
-  html+='<div class="data-card"><div class="num">'+Ae.toFixed(4)+'</div><div class="label">等效面积 Ae (km²)</div></div>';
-  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+N.toFixed(4)+'</div><div class="label">年预计雷击次数 N</div></div>';
+  html+='<div class="data-card"><div class="num">'+Ng.toFixed(2)+'</div><div class="label">'+(en?'Ground flash density Ng (flashes/km²·yr)':'雷击大地密度 Ng (次/km²·a)')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+Ae.toFixed(4)+'</div><div class="label">'+(en?'Equivalent area Ae (km²)':'等效面积 Ae (km²)')+'</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+N.toFixed(4)+'</div><div class="label">'+(en?'Expected annual strikes N':'年预计雷击次数 N')+'</div></div>';
   html+='</div>';
-  html+='<p>防雷分类：<strong style="font-size:24px;color:'+color+';">'+cat+'</strong></p>';
-  html+='<div class="tip-box '+(cat.indexOf('一类')>=0?'tip-error':cat.indexOf('二类')>=0?'tip-warn':'tip-info')+'" style="margin-top:8px;"><strong>分类说明：</strong>'+catDesc+'</div>';
-  var hr=cat.indexOf('一类')>=0?30:cat.indexOf('二类')>=0?45:60;
-  if(cat.indexOf('不设')<0){
-    html+='<table style="margin-top:10px;"><thead><tr><th>防雷类别</th><th>滚球半径</th><th>接闪带网格</th><th>引下线间距</th></tr></thead><tbody>';
-    html+='<tr'+(cat.indexOf('一类')>=0?' style="background:var(--bg-active);font-weight:600;"':'')+'><td>一类</td><td>30m</td><td>≤5×5m</td><td>≤12m</td></tr>';
-    html+='<tr'+(cat.indexOf('二类')>=0?' style="background:var(--bg-active);font-weight:600;"':'')+'><td>二类</td><td>45m</td><td>≤10×10m</td><td>≤18m</td></tr>';
-    html+='<tr'+(cat.indexOf('三类')>=0?' style="background:var(--bg-active);font-weight:600;"':'')+'><td>三类</td><td>60m</td><td>≤20×20m</td><td>≤25m</td></tr>';
+  html+='<p>'+(en?'Classification: ':'防雷分类：')+'<strong style="font-size:24px;color:'+color+';">'+cat+'</strong></p>';
+  html+='<div class="tip-box '+(clsNum===1?'tip-error':clsNum===2?'tip-warn':'tip-info')+'" style="margin-top:8px;"><strong>'+(en?'Explanation: ':'分类说明：')+'</strong>'+catDesc+'</div>';
+  var hr=clsNum===1?30:clsNum===2?45:60;
+  if(clsNum>0){
+    html+='<table style="margin-top:10px;"><thead><tr><th>'+(en?'Class':'防雷类别')+'</th><th>'+(en?'Rolling sphere radius':'滚球半径')+'</th><th>'+(en?'Air-termination mesh':'接闪带网格')+'</th><th>'+(en?'Down-conductor spacing':'引下线间距')+'</th></tr></thead><tbody>';
+    html+='<tr'+(clsNum===1?' style="background:var(--bg-active);font-weight:600;"':'')+'><td>'+(en?'Class I':'一类')+'</td><td>30m</td><td>≤5×5m</td><td>≤12m</td></tr>';
+    html+='<tr'+(clsNum===2?' style="background:var(--bg-active);font-weight:600;"':'')+'><td>'+(en?'Class II':'二类')+'</td><td>45m</td><td>≤10×10m</td><td>≤18m</td></tr>';
+    html+='<tr'+(clsNum===3?' style="background:var(--bg-active);font-weight:600;"':'')+'><td>'+(en?'Class III':'三类')+'</td><td>60m</td><td>≤20×20m</td><td>≤25m</td></tr>';
     html+='</tbody></table>';
-    html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">建议滚球半径 hr='+hr+'m，可切换至「滚球法保护范围」标签计算避雷针保护半径。</p>';
+    html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+(en?'Recommended rolling sphere radius hr='+hr+' m; switch to the Rolling Sphere tab to compute rod protection radius.':'建议滚球半径 hr='+hr+'m，可切换至「滚球法保护范围」标签计算避雷针保护半径。')+'</p>';
   }
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">计算：Ng=0.1×'+Td+'='+Ng.toFixed(2)+'；N='+k+'×'+Ng.toFixed(2)+'×'+Ae.toFixed(4)+'='+N.toFixed(4)+' 次/a</p>';
-  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){__dpValid=false;document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}__dpValid=true;document.getElementById('res').innerHTML=__h1;
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+(en?'Calculation: Ng=0.1×'+Td+'='+Ng.toFixed(2)+'; N='+k+'×'+Ng.toFixed(2)+'×'+Ae.toFixed(4)+'='+N.toFixed(4)+' strikes/yr':'计算：Ng=0.1×'+Td+'='+Ng.toFixed(2)+'；N='+k+'×'+Ng.toFixed(2)+'×'+Ae.toFixed(4)+'='+N.toFixed(4)+' 次/a')+'</p>';
+  __dpValid=true;document.getElementById('res').innerHTML=html;
 }
 function calcRoll(){
+  var en=__m5En();
   var cls=parseInt(document.getElementById('roll_class').value);
   var hr=cls===1?30:cls===2?45:60;
   var h=parseFloat(document.getElementById('rod_h').value);
   var hx=parseFloat(document.getElementById('prot_h').value);
   if(isNaN(h)||isNaN(hx)||h<=0||hx<0){
     __dpValid=false;
-    const __h2='<p style="color:var(--danger);">请输入有效数据</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h2;
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(en?'Enter valid data':'请输入有效数据')+'</p>';
     return;
   }
   var rx,r1,r2,html;
   if(h>hr){
-    html='<div class="tip-box tip-error" style="margin:8px 0;"><strong>提示：</strong>避雷针高度 h='+h+'m 超过滚球半径 hr='+hr+'m，滚球法公式需修正。以下按 h=hr 计算（偏安全）。</div>';
+    html='<div class="tip-box tip-error" style="margin:8px 0;"><strong>'+(en?'Note: ':'提示：')+'</strong>'+(en?'Rod height h='+h+' m exceeds the rolling sphere radius hr='+hr+' m; the rolling-sphere formula needs correction. Computing below with h=hr (conservative).':'避雷针高度 h='+h+'m 超过滚球半径 hr='+hr+'m，滚球法公式需修正。以下按 h=hr 计算（偏安全）。')+'</div>';
     h=hr;
-  }else{
-    html='';
-  }
+  }else{html='';}
   if(hx>=h){
-    html='<div class="tip-box tip-warn" style="margin:8px 0;"><strong>提示：</strong>被保护物高度 hx('+hx+'m) ≥ 避雷针高度 h('+h+'m)，该高度无保护范围。请增加避雷针高度。</div>';
-    html+='<p>建议：避雷针高度应高于被保护物至少 '+(hx-h+2).toFixed(1)+'m 以上。</p>';
-    const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h3;
-    return;
+    html='<div class="tip-box tip-warn" style="margin:8px 0;"><strong>'+(en?'Note: ':'提示：')+'</strong>'+(en?'Protected height hx ('+hx+' m) ≥ rod height h ('+h+' m); no protection zone at that height. Increase rod height.':'被保护物高度 hx('+hx+'m) ≥ 避雷针高度 h('+h+'m)，该高度无保护范围。请增加避雷针高度。')+'</div>';
+    html+='<p>'+(en?'Recommendation: make the rod at least '+(hx-h+2).toFixed(1)+' m taller than the protected object.':'建议：避雷针高度应高于被保护物至少 '+(hx-h+2).toFixed(1)+'m 以上。')+'</p>';
+    document.getElementById('res').innerHTML=html;return;
   }
-  r1=Math.sqrt(h*(2*hr-h));
-  r2=Math.sqrt(hx*(2*hr-hx));
-  rx=r1-r2;
+  r1=Math.sqrt(h*(2*hr-h)); r2=Math.sqrt(hx*(2*hr-hx)); rx=r1-r2;
   var level,color;
-  if(rx>=10){level='保护范围充足';color='var(--success)';}
-  else if(rx>=5){level='保护范围一般';color='#1D4ED8';}
-  else if(rx>0){level='保护范围偏小';color='var(--warning)';}
-  else{level='无法保护';color='var(--danger)';}
+  if(rx>=10){level=en?'Ample protection zone':'保护范围充足';color='var(--success)';}
+  else if(rx>=5){level=en?'Moderate protection zone':'保护范围一般';color='#1D4ED8';}
+  else if(rx>0){level=en?'Small protection zone':'保护范围偏小';color='var(--warning)';}
+  else{level=en?'No protection':'无法保护';color='var(--danger)';}
   html+='<div class="data-grid">';
-  html+='<div class="data-card"><div class="num">'+hr+'</div><div class="label">滚球半径 hr (m)</div></div>';
-  html+='<div class="data-card"><div class="num">'+r1.toFixed(2)+'</div><div class="label">地面保护半径 r0 (m)</div></div>';
-  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+rx.toFixed(2)+'</div><div class="label">hx处保护半径 rx (m)</div></div>';
+  html+='<div class="data-card"><div class="num">'+hr+'</div><div class="label">'+(en?'Rolling sphere radius hr (m)':'滚球半径 hr (m)')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+r1.toFixed(2)+'</div><div class="label">'+(en?'Ground protection radius r0 (m)':'地面保护半径 r0 (m)')+'</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+rx.toFixed(2)+'</div><div class="label">'+(en?'Protection radius at hx rx (m)':'hx处保护半径 rx (m)')+'</div></div>';
   html+='</div>';
-  html+='<p>保护范围评价：<strong style="color:'+color+';">'+level+'</strong></p>';
+  html+='<p>'+(en?'Protection assessment: ':'保护范围评价：')+'<strong style="color:'+color+';">'+level+'</strong></p>';
   html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+Math.min(rx/20*100,100)+'%;background:'+color+';"></div></div>';
-  html+='<table style="margin-top:10px;"><thead><tr><th>高度</th><th>保护半径</th><th>保护面积</th></tr></thead><tbody>';
+  html+='<table style="margin-top:10px;"><thead><tr><th>'+(en?'Height':'高度')+'</th><th>'+(en?'Protection radius':'保护半径')+'</th><th>'+(en?'Protected area':'保护面积')+'</th></tr></thead><tbody>';
   for(var hh=0;hh<=h;hh+=Math.max(1,Math.round(h/5))){
     var rr=Math.sqrt(h*(2*hr-h))-Math.sqrt(hh*(2*hr-hh));
     html+='<tr'+(Math.abs(hh-hx)<0.5?' style="background:var(--bg-active);font-weight:600;"':'')+'><td>'+hh+'m</td><td>'+rr.toFixed(2)+'m</td><td>'+(Math.PI*rr*rr).toFixed(1)+' m²</td></tr>';
   }
   html+='</tbody></table>';
   var advice;
-  if(rx<=0){
-    advice='避雷针高度不足以保护该高度的被保护物。建议增加避雷针高度至 '+(hx+5).toFixed(1)+'m 以上，或增设避雷带/避雷网。';
-  }else if(rx<5){
-    advice='保护半径偏小（'+rx.toFixed(2)+'m），建议增加避雷针高度或增设多支避雷针联合保护。';
-  }else{
-    advice='保护半径 '+rx.toFixed(2)+'m，可覆盖半径内建筑。如需更大保护范围，可使用多针联合保护或改用避雷带。';
-  }
-  html+='<div class="tip-box '+(rx>=5?'tip-success':rx>0?'tip-warn':'tip-error')+'" style="margin-top:10px;"><strong>设计建议：</strong>'+advice+'</div>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">计算：rx = √['+h+'×(2×'+hr+'-'+h+')] - √['+hx+'×(2×'+hr+'-'+hx+')] = '+r1.toFixed(2)+' - '+r2.toFixed(2)+' = '+rx.toFixed(2)+'m</p>';
-  const __h4=html;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){__dpValid=false;document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}__dpValid=true;document.getElementById('res').innerHTML=__h4;
+  if(rx<=0){advice=en?'The rod is too short to protect an object at this height. Raise it above '+(hx+5).toFixed(1)+' m or add air-termination strips/meshes.':'避雷针高度不足以保护该高度的被保护物。建议增加避雷针高度至 '+(hx+5).toFixed(1)+'m 以上，或增设避雷带/避雷网。';}
+  else if(rx<5){advice=en?'The protection radius is small ('+rx.toFixed(2)+' m); raise the rod or add multiple rods in combination.':'保护半径偏小（'+rx.toFixed(2)+'m），建议增加避雷针高度或增设多支避雷针联合保护。';}
+  else{advice=en?'Protection radius '+rx.toFixed(2)+' m covers buildings within that radius. For a larger zone, use multiple rods or air-termination strips.':'保护半径 '+rx.toFixed(2)+'m，可覆盖半径内建筑。如需更大保护范围，可使用多针联合保护或改用避雷带。';}
+  html+='<div class="tip-box '+(rx>=5?'tip-success':rx>0?'tip-warn':'tip-error')+'" style="margin-top:10px;"><strong>'+(en?'Design recommendation: ':'设计建议：')+'</strong>'+advice+'</div>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+(en?'Calculation: rx = √['+h+'×(2×'+hr+'-'+h+')] - √['+hx+'×(2×'+hr+'-'+hx+')] = '+r1.toFixed(2)+' - '+r2.toFixed(2)+' = '+rx.toFixed(2)+' m':'计算：rx = √['+h+'×(2×'+hr+'-'+h+')] - √['+hx+'×(2×'+hr+'-'+hx+')] = '+r1.toFixed(2)+' - '+r2.toFixed(2)+' = '+rx.toFixed(2)+'m')+'</p>';
+  __dpValid=true;document.getElementById('res').innerHTML=html;
 }
 var CHECKS=[
   {name:'接闪器：避雷针/带/网/网格规格与布置符合规范要求',nameEn:'Air terminals: lightning rods, strips, meshes or grids meet code requirements for specification and layout',id:'c1'},
