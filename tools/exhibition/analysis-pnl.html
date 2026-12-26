@@ -315,21 +315,50 @@ function calc(){
   var cm=sales-vc;
   var profit=totalRev-fixed-vc;
   var need=fixed-direct;
+  var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   var beOrders=null,beCeil=null,beConv=null,beMsg='';
   if(need<=0){
     beOrders=0;beCeil=0;beConv=0;
-    beMsg='<p>盈亏平衡：<strong>直接收入已覆盖固定支出</strong>，无需新增订单；订单仍可继续增加利润。</p>';
+    beMsg=en?'<p>Break-even: <strong>direct revenue already covers fixed costs</strong>; no additional orders are needed, and more orders still add profit.</p>':'<p>盈亏平衡：<strong>直接收入已覆盖固定支出</strong>，无需新增订单；订单仍可继续增加利润。</p>';
   }else if(unit<=0){
-    beMsg='<p>盈亏平衡：<strong>单笔净贡献 ≤ 0</strong>，增加订单不能覆盖 '+fmt(need)+' 元缺口；需提高客单价、降低变动成本率，或增加赞助/票务等直接收入。</p>';
+    beMsg=en?'<p>Break-even: <strong>net contribution per order ≤ 0</strong>; additional orders cannot cover the gap of '+fmt(need)+'. Raise the average order value, lower the variable cost ratio, or increase direct revenue such as sponsorship/tickets.</p>':'<p>盈亏平衡：<strong>单笔净贡献 ≤ 0</strong>，增加订单不能覆盖 '+fmt(need)+' 元缺口；需提高客单价、降低变动成本率，或增加赞助/票务等直接收入。</p>';
   }else{
     beOrders=need/unit;beCeil=Math.ceil(beOrders-1e-9);beConv=beOrders/leads*100;
     var expContrib=orders*unit;
     var covers=expContrib>=need;
     var feasible=beCeil<=leads;
-    var verdict=covers?'按当前期望净贡献，缺口可被覆盖（期望口径，非成交保证）':'按当前期望净贡献，缺口尚未覆盖';
-    var feasNote=feasible?'':'；即使全部线索成交，所需保本订单仍超过线索总数，并非成交保证';
-    beMsg='<p>盈亏平衡：理论 <strong>'+fmt(beOrders,2)+' 单</strong>，整数至少 <strong>'+beCeil+' 单</strong>（所需转化率 '+fmt(beConv)+'%，当前 '+fmt(conv)+'%）；'+verdict+feasNote+'。</p>';
+    var verdict=en?(covers?'expected net contribution covers the gap (expectation basis, not a sales guarantee)':'expected net contribution does not yet cover the gap'):(covers?'按当前期望净贡献，缺口可被覆盖（期望口径，非成交保证）':'按当前期望净贡献，缺口尚未覆盖');
+    var feasNote=en?(feasible?'':'; even if all leads convert, required break-even orders still exceed total leads—not a sales guarantee'):(feasible?'':'；即使全部线索成交，所需保本订单仍超过线索总数，并非成交保证');
+    beMsg=en?('<p>Break-even: theoretical <strong>'+fmt(beOrders,2)+' orders</strong>, at least <strong>'+beCeil+' integer orders</strong> (required conversion '+fmt(beConv)+'%, current '+fmt(conv)+'%); '+verdict+feasNote+'.</p>'):('<p>盈亏平衡：理论 <strong>'+fmt(beOrders,2)+' 单</strong>，整数至少 <strong>'+beCeil+' 单</strong>（所需转化率 '+fmt(beConv)+'%，当前 '+fmt(conv)+'%）；'+verdict+feasNote+'。</p>');
   }
+  var roiTxt=fixed>0?fmt(profit/fixed*100)+'%':(en?'N/A (fixed costs = 0)':'不可计算（固定支出为 0）');
+  var html;
+  if(en){
+    html='<p>Expected orders: <strong>'+fmt(orders,2)+' orders</strong> (theoretical expectation from '+fmt(leads,0)+' leads × '+fmt(conv)+'% conversion; about '+ordersCeil+' whole orders, not a sales guarantee)</p>'+
+    '<p>Expected sales revenue: <strong>'+fmt(sales)+'</strong></p>'+
+    '<p>Total fixed costs: <strong>'+fmt(fixed)+'</strong> (booth '+fmt(booth)+' + build-out '+fmt(build)+' + travel '+fmt(travel)+' + materials '+fmt(material)+' + staff '+fmt(staff)+')</p>'+
+    '<p>Total direct revenue: <strong>'+fmt(direct)+'</strong> (sponsorship '+fmt(sponsor)+' + tickets '+fmt(ticket)+')</p>'+
+    '<p>Net contribution per order: <strong>'+fmt(unit)+' per order</strong> (average order value '+fmt(aov)+', variable cost ratio '+fmt(vcpct)+'%)</p>'+
+    '<p>Exhibition net profit/loss: <strong style="color:var(--primary);">'+fmt(profit)+'</strong> (total revenue '+fmt(totalRev)+', ROI '+roiTxt+')</p>'+
+    '<p>Amount to cover with orders: <strong>'+fmt(need>0?need:0)+'</strong>'+(need>0?'':' (direct revenue already covers fixed costs)')+'</p>'+
+    beMsg+
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">Basis: ROI = (total revenue − fixed costs − variable costs) ÷ fixed costs; order count is leads × conversion rate, and actual orders are whole numbers. If leads, contracts, or collections span periods, compare within the same reporting period.</p>';
+    __pnlCurrent=[
+      ['Item','Value'],
+      ['Expected leads',fmt(leads,0)],
+      ['Expected orders (theoretical)',fmt(orders,2)],
+      ['Expected sales revenue',fmt(sales)],
+      ['Total fixed costs',fmt(fixed)],
+      ['Total direct revenue',fmt(direct)],
+      ['Net contribution per order',fmt(unit)],
+      ['Total variable costs',fmt(vc)],
+      ['Net profit/loss',fmt(profit)],
+      ['Amount to cover with orders',fmt(need>0?need:0)],
+      ['Break-even theoretical orders',beOrders==null?'—':fmt(beOrders,2)],
+      ['Break-even integer orders',beCeil==null?'—':String(beCeil)],
+      ['Break-even conversion rate (%)',beConv==null?'—':fmt(beConv)+'%']
+    ];
+  }else{
   var roiTxt=fixed>0?fmt(profit/fixed*100)+'%':'不可计算（固定支出为 0）';
   var html='<p>预计订单数：<strong>'+fmt(orders,2)+' 单</strong>（线索 '+fmt(leads,0)+' × '+fmt(conv)+'% 的理论期望，折算整数约 '+ordersCeil+' 单，非成交保证）</p>'+
     '<p>预计销售收入：<strong>'+fmt(sales)+' 元</strong></p>'+
@@ -355,6 +384,7 @@ function calc(){
     ['保本整数订单（单）',beCeil==null?'—':String(beCeil)],
     ['保本所需转化率（%）',beConv==null?'—':fmt(beConv)+'%']
   ];
+}
   document.getElementById('res').innerHTML=html;
 }
 

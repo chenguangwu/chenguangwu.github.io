@@ -938,6 +938,7 @@ function botStartIdiom() {
 
 // ===================== 汉字笔画逻辑 =====================
 function queryStrokes() {
+  const en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');})();
   const input = document.getElementById('strokeInput').value.trim();
   const result = document.getElementById('strokeResult');
   if (!input) { result.innerHTML = ''; return; }
@@ -948,22 +949,22 @@ function queryStrokes() {
   chars.forEach(ch => {
     if (strokeData[ch] != null) {
       total += strokeData[ch];
-      html += `<div class="stroke-char"><div class="char-text">${ToolBox.escHtml(ch)}</div><div class="char-stroke">${strokeData[ch]}画</div></div>`;
+      html += `<div class="stroke-char"><div class="char-text">${ToolBox.escHtml(ch)}</div><div class="char-stroke">${strokeData[ch]}${en?' strokes':'画'}</div></div>`;
     } else {
       missing.push(ch);
-      html += `<div class="stroke-char" style="opacity:0.5;"><div class="char-text">${ToolBox.escHtml(ch)}</div><div class="char-stroke">无数据</div></div>`;
+      html += `<div class="stroke-char" style="opacity:0.5;"><div class="char-text">${ToolBox.escHtml(ch)}</div><div class="char-stroke">${en?'No data':'无数据'}</div></div>`;
     }
   });
   html += '</div>';
   if (chars.length > 1) {
     if (missing.length === 0) {
-      html += `<div class="stroke-total">总笔画：${total}</div>`;
+      html += en?`<div class="stroke-total">Total strokes: ${total}</div>`:`<div class="stroke-total">总笔画：${total}</div>`;
     } else if (total > 0) {
-      html += `<div class="stroke-total">已收录字符小计：${total}（另有 ${missing.length} 字暂无数据，非完整总笔画）</div>`;
+      html += en?`<div class="stroke-total">Subtotal for covered characters: ${total} (${missing.length} more character(s) have no data, so this is not the full total)</div>`:`<div class="stroke-total">已收录字符小计：${total}（另有 ${missing.length} 字暂无数据，非完整总笔画）</div>`;
     }
   }
   if (missing.length > 0) {
-    html += `<div class="tip-box tip-warn">以下汉字暂无笔画数据：${ToolBox.escHtml(missing.join('、'))}</div>`;
+    html += en?`<div class="tip-box tip-warn">No stroke data for these characters: ${ToolBox.escHtml(missing.join(', '))}</div>`:`<div class="tip-box tip-warn">以下汉字暂无笔画数据：${ToolBox.escHtml(missing.join('、'))}</div>`;
   }
   result.innerHTML = html;
 }
