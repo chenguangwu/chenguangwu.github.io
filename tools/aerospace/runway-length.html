@@ -328,6 +328,7 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 
+function __runwayEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function calc(){
     var __ig=__tbInputGuard(['baseLength', 'elevation', 'temperature', 'slope', 'headwind'],["机型基准跑道长度 (m)", "机场海拔 (m)", "机场气温 (°C)", "跑道有效坡度 (%)", "风分量 (m/s，顶风为正、顺风为负)"]);if(__ig){const __g0=__ig;ToolBox.setResult("result",(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
 var rawBase=String(document.getElementById('baseLength').value).trim();
@@ -382,7 +383,44 @@ var baseLen = Number(rawBase);
   // 安全余量建议（再加 15%）
   var recommended = correctedLength * 1.15; // 仅固定教学余量，不是运行建议
 
-  var html = `
+  var en = __runwayEn();
+  var html = en ? `
+    <div class="data-grid">
+      <div class="data-card">
+        <div class="num">${fmt(baseLen, 0)}</div>
+        <div class="label">Base length (m)</div>
+      </div>
+      <div class="data-card">
+        <div class="num">${fmt(correctedLength, 0)}</div>
+        <div class="label">Corrected length estimate (m)</div>
+      </div>
+      <div class="data-card">
+        <div class="num" style="color:var(--primary);">${fmt(recommended, 0)}</div>
+        <div class="label">Illustrative length with fixed 15% margin (m)</div>
+      </div>
+      <div class="data-card">
+        <div class="num">${fmt(isaTemp, 1)}°C</div>
+        <div class="label">ISA standard temperature</div>
+      </div>
+    </div>
+    <h3 style="margin-top:16px;">Correction factor details</h3>
+    <table>
+      <thead><tr><th>Factor</th><th>Parameter</th><th>Factor value</th></tr></thead>
+      <tbody>
+        <tr><td>Weight class</td><td>${weightClass === 'light' ? 'Light' : weightClass === 'heavy' ? 'Heavy' : 'Medium'}</td><td>×${fmt(weightFactor, 3)}</td></tr>
+        <tr><td>Elevation correction</td><td>${fmt(elevation, 0)} m</td><td>×${fmt(elevFactor, 3)}</td></tr>
+        <tr><td>Temperature correction</td><td>${fmt(temperature, 1)}°C (ISA+${fmt(tempDelta, 1)}°C)</td><td>×${fmt(tempFactor, 3)}</td></tr>
+        <tr><td>Slope correction</td><td>${fmt(slope, 2)}%</td><td>×${fmt(slopeFactor, 3)}</td></tr>
+        <tr><td>Headwind correction</td><td>${fmt(headwind, 1)} m/s</td><td>×${fmt(windFactor, 3)}</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:16px;">
+      <p><strong>Corrected length estimate (not actual required length):</strong><span style="color:var(--primary);font-weight:700;">${fmt(correctedLength, 0)} m</span></p>
+      <p><strong>Illustrative length with fixed 15% teaching margin (not an operational recommendation):</strong>${fmt(recommended, 0)} m</p>
+      <p><strong>Change from base length:</strong>${fmt((correctedLength / baseLen - 1) * 100, 1)}%</p>
+      <p style="color:var(--text-muted);font-size:13px;">Simplified empirical-coefficient teaching illustration (with a fixed 15% margin); not the actual required runway length, and not an ICAO/AFM standard method. Actual takeoff and landing performance must be calculated by dispatch/performance software from AFM and applicable-regulation approved data for the actual weight, configuration, and runway conditions.</p>
+    </div>
+  ` : `
     <div class="data-grid">
       <div class="data-card">
         <div class="num">${fmt(baseLen, 0)}</div>
