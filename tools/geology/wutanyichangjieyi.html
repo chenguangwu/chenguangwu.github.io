@@ -186,10 +186,11 @@
 <div style="margin-top:16px;"><div class="history-header"><h3>🕘 最近解译</h3><button class="btn" type="button" style="padding:6px 12px;font-size:12px;" onclick="clearHistory()">清空</button></div><div class="history-list" id="historyBox"><div class="history-empty">暂无解译记录</div></div></div>
 </div></div>
 <script>
+window.__geoEnNow=window.__geoEnNow||function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}};
 var lastResult='';
 function calc(){
   var type=document.getElementById('atype').value;
-  var typeN=type==='mag'?'磁异常':'重力异常';
+  var typeN=__geoEnNow()?(type==='mag'?'Magnetic anomaly':'Gravity anomaly'):(type==='mag'?'磁异常':'重力异常');
   var amp=parseFloat(document.getElementById('amp').value);
   var w=parseFloat(document.getElementById('width').value);
   var g=parseFloat(document.getElementById('grad').value);
@@ -199,51 +200,44 @@ function calc(){
   setInv(document.getElementById('grad'),isNaN(g)||g<0);
   if(isNaN(amp)||isNaN(w)||isNaN(g)||w<=0||g<0){lastResult='';document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效幅值、半宽（&gt;0）、梯度（≥0）</div>';return;}
   var absA=Math.abs(amp);
-  var signInfo=amp>=0?'正异常':'负异常';
-  var ampLevel=type==='mag'?(absA>500?'高幅值':absA>100?'中幅值':'低幅值'):(absA>5?'高幅值':absA>1?'中幅值':'低幅值');
-  var wLevel=w>200?'大范围':(w>50?'中等范围':'小范围');
-  var gLevel=g>5?'陡梯度':(g>1?'中等梯度':'缓梯度');
+  var en=__geoEnNow();
+  var signInfo=en?(amp>=0?'Positive anomaly':'Negative anomaly'):(amp>=0?'正异常':'负异常');
+  var ampLevel=type==='mag'?(absA>500?(en?'High amplitude':'高幅值'):absA>100?(en?'Medium amplitude':'中幅值'):(en?'Low amplitude':'低幅值')):(absA>5?(en?'High amplitude':'高幅值'):absA>1?(en?'Medium amplitude':'中幅值'):(en?'Low amplitude':'低幅值'));
+  var wLevel=w>200?(en?'Large extent':'大范围'):(w>50?(en?'Medium extent':'中等范围'):(en?'Small extent':'小范围'));
+  var gLevel=g>5?(en?'Steep gradient':'陡梯度'):(g>1?(en?'Moderate gradient':'中等梯度'):(en?'Gentle gradient':'缓梯度'));
   var depthEst=type==='mag'?w/1.31:null;
-  var depthLevel=depthEst===null?'不估深':(depthEst>150?'深部':(depthEst>30?'中等埋深':'浅部'));
-  function formParts(){
-    var parts=[ampLevel,wLevel];
-    if(g>5)parts.push(gLevel);
-    return parts.join('+');
-  }
+  var depthLevel=depthEst===null?(en?'Not estimated':'不估深'):(depthEst>150?(en?'Deep':'深部'):(depthEst>30?(en?'Moderate depth':'中等埋深'):(en?'Shallow':'浅部')));
+  function formParts(){ var parts=[ampLevel,wLevel]; if(g>5)parts.push(gLevel); return parts.join('+'); }
   var interpretations=[];
   if(type==='mag'){
-    if(amp<0){
-      interpretations.push({body:'磁性偏低/负磁异常体（可能为退磁岩层或非磁性夹层）',match:'一般',reason:'负磁异常反映围岩相对低磁性，不宜直接判为磁性矿体'});
-    }
-    if(amp>=0&&absA>500&&w<=50){interpretations.push({body:'强磁性浅埋磁性岩体/矿体候选',match:'较吻合',reason:formParts()+'，形态符合浅埋强磁性体'});}
-    if(amp>=0&&absA>500&&w>200){interpretations.push({body:'大规模磁性岩基/区域变质带候选',match:'一般',reason:'高幅值+大范围，反映深部大规模磁性体'});}
-    if(amp>=0&&absA>100&&w>50&&w<=200){interpretations.push({body:'中等规模岩脉/接触带候选',match:'一般',reason:'中幅值+中等范围，常见岩脉或岩体接触带'});}
-    if(absA<=100){interpretations.push({body:'弱磁性异常/背景波动或浅表干扰候选',match:'较弱',reason:'低幅值，可能为浅表干扰或无显著磁性体'});}
-    if(amp>=0&&g>5&&w<=50){interpretations.push({body:'板状磁性体/矿脉候选',match:'一般',reason:'陡梯度+小范围，形态陡变符合板状体特征'});}
+    if(amp<0){ interpretations.push({body:en?'Low-magnetism / negative magnetic anomaly body (possibly demagnetized strata or non-magnetic interlayer)':'磁性偏低/负磁异常体（可能为退磁岩层或非磁性夹层）',match:en?'Fair':'一般',reason:en?'A negative magnetic anomaly reflects relatively low surrounding-rock magnetism and should not be directly interpreted as a magnetic orebody':'负磁异常反映围岩相对低磁性，不宜直接判为磁性矿体'}); }
+    if(amp>=0&&absA>500&&w<=50){ interpretations.push({body:en?'Strongly magnetic shallow magnetic body / orebody candidate':'强磁性浅埋磁性岩体/矿体候选',match:en?'Good match':'较吻合',reason:en?'High amplitude + small extent; shape fits a shallow strong magnetic body':(formParts()+'，形态符合浅埋强磁性体')}); }
+    if(amp>=0&&absA>500&&w>200){ interpretations.push({body:en?'Large-scale magnetic batholith / regional metamorphic belt candidate':'大规模磁性岩基/区域变质带候选',match:en?'Fair':'一般',reason:en?'High amplitude + large extent, reflecting a deep large-scale magnetic body':'高幅值+大范围，反映深部大规模磁性体'}); }
+    if(amp>=0&&absA>100&&w>50&&w<=200){ interpretations.push({body:en?'Medium-scale dike / contact zone candidate':'中等规模岩脉/接触带候选',match:en?'Fair':'一般',reason:en?'Medium amplitude + medium extent; common in dikes or rock-mass contact zones':'中幅值+中等范围，常见岩脉或岩体接触带'}); }
+    if(absA<=100){ interpretations.push({body:en?'Weak magnetic anomaly / background fluctuation or shallow interference candidate':'弱磁性异常/背景波动或浅表干扰候选',match:en?'Weak':'较弱',reason:en?'Low amplitude; may be shallow interference or no significant magnetic body':'低幅值，可能为浅表干扰或无显著磁性体'}); }
+    if(amp>=0&&g>5&&w<=50){ interpretations.push({body:en?'Tabular magnetic body / vein candidate':'板状磁性体/矿脉候选',match:en?'Fair':'一般',reason:en?'Steep gradient + small extent; shape matches a tabular body':'陡梯度+小范围，形态陡变符合板状体特征'}); }
   }else{
-    if(amp<0){
-      interpretations.push({body:'低密度体/沉积凹陷或充填层候选',match:'一般',reason:'负重力异常反映相对低密度，不宜直接判为致密矿体'});
-    }
-    if(amp>=0&&absA>5&&w>200){interpretations.push({body:'致密大岩基/区域密度异常带候选',match:'一般',reason:'高幅值+大范围，反映深部高密度体'});}
-    if(amp>=0&&absA>5&&w<=50){interpretations.push({body:'致密高密度体候选（金属矿体/岩体需实测验证）',match:'一般',reason:'高幅值+小范围，符合致密体特征'});}
-    if(amp>=0&&absA>1&&w>50&&w<=200){interpretations.push({body:'中等密度岩体/构造破碎带候选',match:'一般',reason:'中幅值+中等范围，常见岩体或构造带'});}
-    if(absA<=1){interpretations.push({body:'弱密度异常/沉积层起伏候选',match:'较弱',reason:'低幅值，可能为沉积层或构造起伏'});}
+    if(amp<0){ interpretations.push({body:en?'Low-density body / sedimentary depression or fill candidate':'低密度体/沉积凹陷或充填层候选',match:en?'Fair':'一般',reason:en?'A negative gravity anomaly reflects relatively low density and should not be directly interpreted as a dense orebody':'负重力异常反映相对低密度，不宜直接判为致密矿体'}); }
+    if(amp>=0&&absA>5&&w>200){ interpretations.push({body:en?'Dense batholith / regional density anomaly belt candidate':'致密大岩基/区域密度异常带候选',match:en?'Fair':'一般',reason:en?'High amplitude + large extent, reflecting a deep high-density body':'高幅值+大范围，反映深部高密度体'}); }
+    if(amp>=0&&absA>5&&w<=50){ interpretations.push({body:en?'Dense high-density body candidate (metallic orebody/rock mass requires field verification)':'致密高密度体候选（金属矿体/岩体需实测验证）',match:en?'Fair':'一般',reason:en?'High amplitude + small extent; consistent with a dense body':'高幅值+小范围，符合致密体特征'}); }
+    if(amp>=0&&absA>1&&w>50&&w<=200){ interpretations.push({body:en?'Medium-density rock mass / structural fracture zone candidate':'中等密度岩体/构造破碎带候选',match:en?'Fair':'一般',reason:en?'Medium amplitude + medium extent; common in rock masses or structural zones':'中幅值+中等范围，常见岩体或构造带'}); }
+    if(absA<=1){ interpretations.push({body:en?'Weak density anomaly / sedimentary layer undulation candidate':'弱密度异常/沉积层起伏候选',match:en?'Weak':'较弱',reason:en?'Low amplitude; may be sedimentary layers or structural undulation':'低幅值，可能为沉积层或构造起伏'}); }
   }
-  if(interpretations.length===0){interpretations.push({body:'综合性异常，需结合地质资料进一步解译',match:'一般',reason:'形态特征介于典型类型之间'});}
+  if(interpretations.length===0){ interpretations.push({body:en?'Composite anomaly; further interpretation with geological data is needed':'综合性异常，需结合地质资料进一步解译',match:en?'Fair':'一般',reason:en?'Morphology falls between typical types':'形态特征介于典型类型之间'}); }
   var interpHtml=interpretations.map(function(it){
-    var color=it.match==='较吻合'?'#065F46':it.match==='一般'?'#92400E':'#6B7280';
-    return '<div class="data-card"><div class="num" style="font-size:15px;color:'+color+';">'+ToolBox.escHtml(it.body)+'</div><div class="label">候选解释 · 形态匹配参考：'+it.match+' · '+ToolBox.escHtml(it.reason)+'</div></div>';
+    var color=it.match==='较吻合'?'#065F46':(it.match==='一般'||it.match==='Fair')?'#92400E':'#6B7280';
+    return '<div class="data-card"><div class="num" style="font-size:15px;color:'+color+';">'+ToolBox.escHtml(it.body)+'</div><div class="label">'+(en?'Candidate interpretation · morphology match reference: ':'候选解释 · 形态匹配参考：')+it.match+' · '+ToolBox.escHtml(it.reason)+'</div></div>';
   }).join('');
   var html='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+ampLevel+'</div><div class="label">幅值特征</div></div>'+
-    '<div class="data-card"><div class="num">'+wLevel+'</div><div class="label">范围特征</div></div>'+
-    '<div class="data-card"><div class="num">'+gLevel+'</div><div class="label">梯度特征</div></div>'+
-    '<div class="data-card"><div class="num">'+signInfo+'</div><div class="label">异常符号</div></div>'+
+    '<div class="data-card"><div class="num">'+ampLevel+'</div><div class="label">'+(en?'Amplitude feature':'幅值特征')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+wLevel+'</div><div class="label">'+(en?'Extent feature':'范围特征')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+gLevel+'</div><div class="label">'+(en?'Gradient feature':'梯度特征')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+signInfo+'</div><div class="label">'+(en?'Anomaly sign':'异常符号')+'</div></div>'+
     '</div>'+
     (depthEst===null?
-      '<div class="info-box" style="margin-top:8px;">重力异常：本页不使用磁异常 Peters 半宽法系数 1.31 估算埋深；如需估深，应选用适合密度体的模型（如无限大板/球体）或定量反演并说明假设。</div>':
-      '<div class="info-box" style="margin-top:8px;">磁异常埋深初估 ≈ '+depthEst.toFixed(1)+' m（Peters 半宽法，经验系数 1.31 仅适用于近似等轴、产状简单的磁性体；并非通用深度结论）</div>')+
-    '<div class="info-box" style="margin-top:6px;font-size:12px;color:var(--text-muted);">以上均为形态匹配的候选解释，阈值为经验分级，不构成地质体定性或储量结论；异常符号（正/负）须结合目标体与围岩的物性差异判断，最终解释应结合地质、钻井/取样与定量反演核验。</div>'+
+      (en?'<div class="info-box" style="margin-top:8px;">Gravity anomaly: this page does not use the magnetic-anomaly Peters half-width coefficient 1.31 to estimate depth; for depth estimation, choose a model suited to density bodies (such as an infinite slab/sphere) or quantitative inversion and state the assumptions.</div>':'<div class="info-box" style="margin-top:8px;">重力异常：本页不使用磁异常 Peters 半宽法系数 1.31 估算埋深；如需估深，应选用适合密度体的模型（如无限大板/球体）或定量反演并说明假设。</div>'):
+      (en?('<div class="info-box" style="margin-top:8px;">Initial magnetic-anomaly depth estimate ≈ '+depthEst.toFixed(1)+' m (Peters half-width method; the empirical coefficient 1.31 applies only to roughly equidimensional magnetic bodies with simple attitude; this is not a general depth conclusion)</div>'):('<div class="info-box" style="margin-top:8px;">磁异常埋深初估 ≈ '+depthEst.toFixed(1)+' m（Peters 半宽法，经验系数 1.31 仅适用于近似等轴、产状简单的磁性体；并非通用深度结论）</div>')))+
+    '<div class="info-box" style="margin-top:6px;font-size:12px;color:var(--text-muted);">'+(en?'The above are candidate interpretations based on morphology matching; thresholds are empirical grades and do not constitute a geological-body identification or reserve conclusion. The anomaly sign (positive/negative) must be judged together with the physical-property contrast between the target body and surrounding rocks, and the final interpretation should be verified with geology, drilling/sampling and quantitative inversion.':'以上均为形态匹配的候选解释，阈值为经验分级，不构成地质体定性或储量结论；异常符号（正/负）须结合目标体与围岩的物性差异判断，最终解释应结合地质、钻井/取样与定量反演核验。')+'</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+interpHtml+'</div>';
   lastResult='物探异常解译（'+typeN+'）\n异常幅值 A = '+amp+' '+(type==='mag'?'nT':'mGal')+'（'+signInfo+'）\n异常半宽 W = '+w+' m\n最大梯度 G = '+g+'\n特征：'+ampLevel+' / '+wLevel+' / '+gLevel+(depthEst===null?'\n推测埋深：重力异常不套用磁法 1.31 系数，未估算\n':'\n磁异常埋深初估 ≈ '+depthEst.toFixed(1)+' m（Peters 半宽法，非通用深度结论）\n')+'\n候选解释：\n'+interpretations.map(function(it){return ' · [形态匹配参考:'+it.match+'] '+it.body+'（'+it.reason+'）';}).join('\n');
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
