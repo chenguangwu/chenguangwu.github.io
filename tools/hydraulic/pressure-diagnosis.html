@@ -206,14 +206,49 @@
 var lastResult='';
 function fmt(n,d){d=d==null?3:d;return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function getId(id){return parseFloat(document.getElementById(id).value);}
+function __pdEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+var PD_EN={
+'实测压力超过额定压力（需核查）':'Measured pressure exceeds rated pressure (check required)',
+'可能为系统超压、溢流阀设定过高、传感器量程/额定值录入错误':'Possible system overpressure, relief valve set too high, or incorrect sensor range/rated value entry',
+'立即核对压力表与传感器量程，检查溢流阀设定和负载工况，确认超压来源后再运行':'Verify the pressure gauge and sensor range immediately, check the relief valve setting and load conditions, and confirm the source of overpressure before running',
+'系统压力不足':'Insufficient system pressure','内泄漏严重':'Severe internal leakage','内泄漏偏大':'High internal leakage',
+'油液过热':'Oil overheating','油温偏高':'Oil temperature high',
+'高频振动（疑似气蚀）':'High-frequency vibration (suspected cavitation)',
+'中频振动（疑似泵脉动/阀芯振动）':'Medium-frequency vibration (suspected pump pulsation/valve-spool vibration)',
+'低频振动（疑似机械松动/共振）':'Low-frequency vibration (suspected mechanical looseness/resonance)',
+'系统综合效率下降':'Reduced overall system efficiency',
+'可能为液压缸/马达内泄漏或密封损坏':'Possible cylinder/motor internal leakage or seal damage',
+'更换密封件，检查缸体内壁磨损，测量容积效率':'Replace seals, inspect cylinder bore wear, and measure volumetric efficiency',
+'可能为阀芯磨损内泄或泵容积效率下降':'Possible valve-spool wear/internal leakage or reduced pump volumetric efficiency',
+'检修换向阀，检查泵磨损，必要时更换元件':'Service the directional valve, check pump wear, and replace components if needed',
+'可能为溢流阀调定过低或卡滞、泵吸油不足':'Possible relief valve set too low or stuck, or insufficient pump suction',
+'检查溢流阀设定值与阀芯灵活性，清洗吸油过滤器':'Check the relief valve setting and spool freedom, and clean the suction filter',
+'可能为密封件老化破损或配合间隙过大':'Possible seal aging/damage or excessive mating clearance',
+'更换密封，测量配合间隙，修复或更换元件':'Replace seals, measure mating clearance, and repair or replace components',
+'可能为密封磨损或阀芯间隙增大':'Possible seal wear or increased valve-spool clearance',
+'定期监测泄漏量变化趋势，准备备件':'Monitor leakage trends regularly and keep spare parts ready',
+'可能为散热器堵塞、油液变质或系统效率低':'Possible cooler blockage, degraded oil, or low system efficiency',
+'清洗冷却器，检查油液粘度，排查节流损失':'Clean the cooler, check oil viscosity, and investigate throttling losses',
+'可能为冷却不足或长时间高负荷运行':'Possible insufficient cooling or long-duration high-load operation',
+'检查冷却水流量，降低工作负荷，补充油量':'Check cooling-water flow, reduce workload, and top up oil',
+'可能为泵吸油阻力大、油液气泡析出':'Possible high pump suction resistance or air bubble release from the oil',
+'检查吸油管路密封，降低泵安装高度，检查油液液位':'Check suction-line seals, reduce pump mounting height, and check oil level',
+'可能为泵流量脉动或阀芯换向冲击':'Possible pump flow pulsation or valve-spool reversing shock',
+'加装蓄能器吸收脉动，检查阀芯阻尼节流':'Install an accumulator to absorb pulsation and check valve-spool damping orifices',
+'可能为管路固定松动或与机械结构共振':'Possible loose pipe mounting or resonance with the mechanical structure',
+'紧固管路接头，加装减振垫，调整工作频率避开共振':'Tighten pipe joints, add vibration-damping pads, and adjust operating frequency to avoid resonance',
+'可能为压力损失与温升叠加，多因素整体恶化':'Possible combined pressure loss and temperature rise worsening multiple factors',
+'全面检修，更换油液，校核元件匹配与管路布局':'Perform a full inspection, replace the oil, and verify component matching and piping layout'
+};
 function calc(){
   var pr=getId('pr'),pa=getId('pa'),leak=getId('leak'),vib=getId('vib'),temp=getId('temp');
   var resBox=document.getElementById('res');
   var vals={pr:pr,pa:pa,leak:leak,vib:vib,temp:temp};
   var err=[];
   for(var k in vals){if(isNaN(vals[k]))err.push(k);}
-  if(err.length){resBox.innerHTML='<div class="tip-box tip-error">请输入有效的数字参数</div>';lastResult='';return;}
-  if(pr<=0||pa<0||leak<0||vib<0||temp<0){resBox.innerHTML='<div class="tip-box tip-error">压力、泄漏、振动取值不能为负，额定压力须大于 0</div>';lastResult='';return;}
+  var en=__pdEn();
+  if(err.length){resBox.innerHTML='<div class="tip-box tip-error">'+(en?'Please enter valid numeric parameters.':'请输入有效的数字参数')+'</div>';lastResult='';return;}
+  if(pr<=0||pa<0||leak<0||vib<0||temp<0){resBox.innerHTML='<div class="tip-box tip-error">'+(en?'Pressure, leakage, and vibration values must not be negative, and rated pressure must be greater than 0.':'压力、泄漏、振动取值不能为负，额定压力须大于 0')+'</div>';lastResult='';return;}
   var pDrop=pr>0?(pr-pa)/pr*100:0;
   var pRatio=pr>0?pa/pr*100:0;
   var overPressure=pa>pr;
@@ -242,29 +277,32 @@ function calc(){
   // 综合
   if(pDrop>15&&temp>75){faults.push({name:'系统综合效率下降',sev:'严重',cause:'可能为压力损失与温升叠加，多因素整体恶化',fix:'全面检修，更换油液，校核元件匹配与管路布局',score:55});}
   faults.sort(function(a,b){return b.score-a.score;});
+  var T=function(x){return en?(PD_EN[x]||x):x;};
+  var sevEn={严重:'Severe',中度:'Moderate',轻微:'Mild'};
   var sevColor={严重:'grade-fail',中度:'grade-pass',轻微:'grade-good'};
   var html='<div class="data-grid">'+
-    '<div class="data-card"><div class="num" style="font-size:16px;"><span class="grade-tag '+(pDrop>15?'grade-fail':(pDrop>5?'grade-pass':'grade-excellent'))+'">'+fmt(pDrop,1)+'%</span></div><div class="label">压力偏差</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(pRatio,1)+'</div><div class="label">压力保持率 (%)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(leak,0)+'</div><div class="label">泄漏量 (mL/min)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(temp,0)+'</div><div class="label">油温 (°C)</div></div>'+
+    '<div class="data-card"><div class="num" style="font-size:16px;"><span class="grade-tag '+(pDrop>15?'grade-fail':(pDrop>5?'grade-pass':'grade-excellent'))+'">'+fmt(pDrop,1)+'%</span></div><div class="label">'+(en?'Pressure deviation':'压力偏差')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(pRatio,1)+'</div><div class="label">'+(en?'Pressure retention rate (%)':'压力保持率 (%)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(leak,0)+'</div><div class="label">'+(en?'Leakage (mL/min)':'泄漏量 (mL/min)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(temp,0)+'</div><div class="label">'+(en?'Oil temperature (°C)':'油温 (°C)')+'</div></div>'+
     '</div>';
   if(faults.length===0){
-    html+='<div class="tip-box tip-success">在当前输入阈值下未触发异常规则；这不等于系统确诊正常，仍需结合测点、工况与现场检测判断。</div>';
+    html+='<div class="tip-box tip-success">'+(en?'No abnormal rule was triggered for the current input thresholds; this does not confirm normal operation, and measurements, operating conditions, and on-site inspection are still required.':'在当前输入阈值下未触发异常规则；这不等于系统确诊正常，仍需结合测点、工况与现场检测判断。')+'</div>';
   }else{
-    html+='<h3 style="margin-top:12px;">🛠️ 可能原因（'+faults.length+' 项，需现场验证）</h3>';
+    html+='<h3 style="margin-top:12px;">'+(en?'🛠️ Possible causes ('+faults.length+' items; requires on-site verification)':'🛠️ 可能原因（'+faults.length+' 项，需现场验证）')+'</h3>';
     faults.forEach(function(f){
+      var sv=en?(sevEn[f.sev]||f.sev):f.sev;
       html+='<div class="ref-card" style="margin-top:8px;">'+
-        '<h4><span class="grade-tag '+sevColor[f.sev]+'">'+f.sev+'</span> '+ToolBox.escHtml(f.name)+'</h4>'+
-        '<p>原因：'+ToolBox.escHtml(f.cause)+'</p>'+
-        '<p>建议：'+ToolBox.escHtml(f.fix)+'</p>'+
+        '<h4><span class="grade-tag '+sevColor[f.sev]+'">'+sv+'</span> '+ToolBox.escHtml(T(f.name))+'</h4>'+
+        '<p>'+(en?'Cause: ':'原因：')+ToolBox.escHtml(T(f.cause))+'</p>'+
+        '<p>'+(en?'Suggestion: ':'建议：')+ToolBox.escHtml(T(f.fix))+'</p>'+
         '</div>';
     });
   }
   const __g3=html;resBox.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  var lines=['液压故障诊断','压力偏差：'+fmt(pDrop,1)+'%（保持率 '+fmt(pRatio,1)+'%）','泄漏量：'+fmt(leak,0)+' mL/min','油温：'+fmt(temp,0)+'°C','振动主频：'+fmt(vib,0)+' Hz'];
-  if(faults.length){lines.push('诊断异常 '+faults.length+' 项：');faults.forEach(function(f){lines.push('['+f.sev+'] '+f.name+' - '+f.fix);});}
-  else{lines.push('当前阈值下未触发异常规则；不等于确诊正常，需结合测点、工况与现场检测判断');}
+  var lines=en?['Hydraulic fault diagnosis','Pressure deviation: '+fmt(pDrop,1)+'% (retention rate '+fmt(pRatio,1)+'%)','Leakage: '+fmt(leak,0)+' mL/min','Oil temperature: '+fmt(temp,0)+'°C','Vibration main frequency: '+fmt(vib,0)+' Hz']:['液压故障诊断','压力偏差：'+fmt(pDrop,1)+'%（保持率 '+fmt(pRatio,1)+'%）','泄漏量：'+fmt(leak,0)+' mL/min','油温：'+fmt(temp,0)+'°C','振动主频：'+fmt(vib,0)+' Hz'];
+  if(faults.length){lines.push(en?'Abnormal findings ('+faults.length+' items):':'诊断异常 '+faults.length+' 项：');faults.forEach(function(f){lines.push('['+(en?(sevEn[f.sev]||f.sev):f.sev)+'] '+T(f.name)+' - '+T(f.fix));});}
+  else{lines.push(en?'No abnormal rule triggered for the current thresholds; this does not confirm normal operation and requires measurements, operating conditions, and on-site inspection.':'当前阈值下未触发异常规则；不等于确诊正常，需结合测点、工况与现场检测判断');}
   lastResult=lines.join('\n');
 }
 function copyRes(){
