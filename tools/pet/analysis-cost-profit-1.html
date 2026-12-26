@@ -264,8 +264,9 @@ function num(id){var v=parseFloat(document.getElementById(id).value);return isNa
 function fmt(n,d){d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 var __petValid=false;
 function calc(){
+  var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})(); function T(z,e){return en?e:z;}
   var visits=num('visits'),aov=num('aov'),vc=num('vc'),rent=num('rent'),staff=num('staff'),util=num('util'),other=num('other');
-  if(aov<=0){__petValid=false;document.getElementById('res').innerHTML='<p>请填写有效的客单价。</p>';return;}
+  if(aov<=0){__petValid=false;document.getElementById('res').innerHTML='<p>'+T('请填写有效的客单价。','Please enter a valid average ticket value.')+'</p>';return;}
   var unit=aov-vc;
   var cmRate=aov>0?unit/aov*100:0;
   var fixed=rent+staff+util;
@@ -280,26 +281,27 @@ function calc(){
   if(unit>0&&need>0){
     beVisits=need/unit;
     var diff=visits-beVisits;
-    if(diff>0) safety=fmt(diff,0)+' 人次（高于保本点，安全）';
-    else if(diff===0) safety='恰好保本（不盈不亏）';
-    else safety=fmt(diff,0)+' 人次（低于保本点，亏损）';
+    if(diff>0) safety=fmt(diff,0)+(en?' visits (above break-even, safe)':' 人次（高于保本点，安全）');
+    else if(diff===0) safety=en?'Exactly at break-even (no profit or loss)':'恰好保本（不盈不亏）';
+    else safety=fmt(diff,0)+(en?' visits (below break-even, loss)':' 人次（低于保本点，亏损）');
   } else if(unit<=0){
-    safety='单位边际贡献≤0，增加客流无法扭亏';
+    safety=en?'Unit contribution margin ≤0; adding visits cannot turn the loss around':'单位边际贡献≤0，增加客流无法扭亏';
   } else {
-    safety=profit>=0?'其他收入已覆盖固定成本，当前盈利':'其他收入未覆盖固定成本，当前亏损';
+    safety=profit>=0?(en?'Other income covers fixed costs; currently profitable':'其他收入已覆盖固定成本，当前盈利'):(en?'Other income does not cover fixed costs; currently in loss':'其他收入未覆盖固定成本，当前亏损');
   }
-  var netRateTxt=netRate==null?'—（总收入为 0）':fmt(netRate)+'%';
-  var beTxt=beVisits==null?(unit<=0?'—（单位贡献≤0，无法按客流测算）':'—（其他收入已覆盖固定成本，无需按客流测算）'):fmt(beVisits,1)+' 人次';
-  var beCeil=beVisits==null?'—':('约 '+Math.ceil(beVisits)+' 人次');
-  var html='<p>单位边际贡献：<strong style="color:var(--primary);">'+fmt(unit)+' 元/人次</strong>（贡献率 '+fmt(cmRate)+'%）</p>'+
-    '<p>月固定成本：<strong>'+fmt(fixed)+' 元</strong>（房租 '+fmt(rent)+' + 人工 '+fmt(staff)+' + 水电杂费 '+fmt(util)+'）</p>'+
-    '<p>服务收入：<strong>'+fmt(rev)+' 元</strong>（'+fmt(visits,0)+' 人次 × '+fmt(aov)+' 元）</p>'+
-    '<p>总变动成本：<strong>'+fmt(totalVc)+' 元</strong></p>'+
-    '<p>贡献毛益：<strong>'+fmt(cm)+' 元</strong></p>'+
-    '<p>其他收入：<strong>'+fmt(other)+' 元</strong></p>'+
-    '<p>月营业利润：<strong style="color:var(--primary);">'+fmt(profit)+' 元</strong>（净利率 '+netRateTxt+'）</p>'+
-    '<p>盈亏平衡客流：<strong>'+beTxt+'</strong>（'+beCeil+'）</p>'+
-    '<p>安全边际：<strong>'+safety+'</strong></p>';
+  var netRateTxt=netRate==null?(en?'— (total revenue is 0)':'—（总收入为 0）'):fmt(netRate)+'%';
+  var beTxt=beVisits==null?(unit<=0?(en?'— (unit contribution ≤0, cannot estimate by visit count)':'—（单位贡献≤0，无法按客流测算）'):(en?'— (other income covers fixed costs, no visit estimate needed)':'—（其他收入已覆盖固定成本，无需按客流测算）')):fmt(beVisits,1)+(en?' visits':' 人次');
+  var beCeil=beVisits==null?'—':(en?'about '+Math.ceil(beVisits)+' visits':'约 '+Math.ceil(beVisits)+' 人次');
+  var yuan=en?' CNY':' 元';
+  var html='<p>'+T('单位边际贡献：','Unit contribution margin: ')+'<strong style="color:var(--primary);">'+fmt(unit)+yuan+T('/人次','/visit')+'</strong>'+T('（贡献率 ',' (contribution rate ')+fmt(cmRate)+'%）</p>'+
+    '<p>'+T('月固定成本：','Monthly fixed costs: ')+'<strong>'+fmt(fixed)+yuan+'</strong>'+T('（房租 ',' (rent ')+fmt(rent)+T(' + 人工 ',' + labor ')+fmt(staff)+T(' + 水电杂费 ',' + utilities ')+fmt(util)+'）</p>'+
+    '<p>'+T('服务收入：','Service revenue: ')+'<strong>'+fmt(rev)+yuan+'</strong>'+T('（',' (')+fmt(visits,0)+(en?' visits':' 人次')+' × '+fmt(aov)+yuan+'）</p>'+
+    '<p>'+T('总变动成本：','Total variable costs: ')+'<strong>'+fmt(totalVc)+yuan+'</strong></p>'+
+    '<p>'+T('贡献毛益：','Contribution margin: ')+'<strong>'+fmt(cm)+yuan+'</strong></p>'+
+    '<p>'+T('其他收入：','Other income: ')+'<strong>'+fmt(other)+yuan+'</strong></p>'+
+    '<p>'+T('月营业利润：','Monthly operating profit: ')+'<strong style="color:var(--primary);">'+fmt(profit)+yuan+'</strong>'+T('（净利率 ',' (net margin ')+netRateTxt+'）</p>'+
+    '<p>'+T('盈亏平衡客流：','Break-even visit count: ')+'<strong>'+beTxt+'</strong>'+T('（',' (')+beCeil+'）</p>'+
+    '<p>'+T('安全边际：','Margin of safety: ')+'<strong>'+safety+'</strong></p>';
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   __petValid=true;
 }

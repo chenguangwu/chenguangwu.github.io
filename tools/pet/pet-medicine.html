@@ -374,6 +374,32 @@ const medications={
   ]
 };
 
+const MED_EN={
+ amoxicillin:['Amoxicillin','Broad-spectrum antibiotic, bacterial infections'],
+ cephalexin:['Cephalexin','Skin/respiratory infections'],
+ metronidazole:['Metronidazole','Anaerobic/intestinal infections'],
+ doxycycline:['Doxycycline','Respiratory/chlamydial infections'],
+ enrofloxacin:['Enrofloxacin','Bacterial infections'],
+ fenbendazole:['Fenbendazole','Internal deworming (specific plan determined by the veterinarian)'],
+ praziquantel:['Praziquantel','Tapeworms'],
+ ivermectin:['Ivermectin','External parasites/heartworm prevention'],
+ selamectin:['Selamectin (Revolution)','Internal and external parasite control (plan determined by the veterinarian)'],
+ omeprazole:['Omeprazole','Excess stomach acid/gastric ulcer/vomiting'],
+ metoclopramide:['Metoclopramide','Antiemetic/promotes gastric motility'],
+ famotidine:['Famotidine','Acid suppression/nausea'],
+ probiotics:['Probiotics','Digestive support'],
+ carprofen:['Carprofen (dogs)','Pain/fever/arthritis'],
+ meloxicam:['Meloxicam','Analgesic/anti-inflammatory (species and course determined by the veterinarian)'],
+ paracetamol:['Paracetamol (acetaminophen)','Contraindicated or use with caution in some species; confirm with a veterinarian'],
+ ibuprofen:['Ibuprofen','Toxic risk in dogs, cats and rabbits; confirm with a veterinarian'],
+ diphenhydramine:['Diphenhydramine','Allergy/itching/motion sickness'],
+ cetirizine:['Cetirizine','Skin allergies'],
+ prednisolone:['Prednisolone','Severe allergy/inflammation; must be tapered to stop'],
+ activated_charcoal:['Activated charcoal','Poisoning first aid; contact a veterinarian/emergency clinic immediately'],
+ hydrogen_peroxide:['Hydrogen peroxide (emetic)','Do not induce vomiting yourself; contact a veterinarian immediately']
+};
+function __medName(m,en){return en&&MED_EN[m.id]?MED_EN[m.id][0]:m.name;}
+function __medUse(m,en){return en&&MED_EN[m.id]?MED_EN[m.id][1]:m.use;}
 let currentPet='dog';
 
 function selectPet(pet,btn){
@@ -389,18 +415,22 @@ function updateMedList(){
   const select=document.getElementById('medication');
   const meds=medications[cat]||[];
   const __h0=meds.map(m=>{
-    const label=m.warning?`⚠️ ${m.name}`:m.name;
+    const en=__msg253En();
+    const mn=en&&MED_EN[m.id]?MED_EN[m.id][0]:m.name;
+    const label=m.warning?`⚠️ ${mn}`:mn;
     return `<option value="${cat}|${m.id}">${label}</option>`;
   }).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){select.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}select.innerHTML=__h0;
   calculate();
 }
 
 function calculate(){
+  const en=__msg253En();
+  const T=(z,e)=>en?e:z;
   const wRaw=document.getElementById('weight').value.trim();
   const weight=+wRaw;
   const resBox=document.getElementById('doseResult');
   if(wRaw===''||!isFinite(weight)||weight<=0||weight>100){
-    resBox.innerHTML='<p style="color:var(--danger);">⚠ 请输入 0.1–100 kg 的有效体重（仅用于记录）后再查看。</p>';
+    resBox.innerHTML='<p style="color:var(--danger);">⚠ '+T('请输入 0.1–100 kg 的有效体重（仅用于记录）后再查看。','Please enter a valid body weight of 0.1–100 kg (recorded only) before viewing.')+'</p>';
     window._lastDose=null;
     return;
   }
@@ -408,18 +438,19 @@ function calculate(){
   const med=(medications[catId]||[]).find(m=>m.id===medId);
   if(!med){window._lastDose=null;return;}
   const freq=document.getElementById('frequency').value;
-  const freqLabel=freq==='single'?'单次（仅记录，不提供建议）':freq==='24'?'每日1次（仅记录，不提供建议）':freq==='12'?'每日2次（仅记录，不提供建议）':freq==='8'?'每日3次（仅记录，不提供建议）':('每'+freq+'小时（仅记录）');
-  let html=`<div class="warn-box"><strong>本页不提供剂量、频次或片剂换算建议。</strong><br>请携带药品包装与如下记录咨询兽医，由兽医根据物种、体重与病情决定是否用药及具体方案。</div>`;
+  const freqLabel=en?(freq==='single'?'Single dose (record only, no advice)':freq==='24'?'Once daily (record only, no advice)':freq==='12'?'Twice daily (record only, no advice)':freq==='8'?'Three times daily (record only, no advice)':('Every '+freq+' hours (record only)')):(freq==='single'?'单次（仅记录，不提供建议）':freq==='24'?'每日1次（仅记录，不提供建议）':freq==='12'?'每日2次（仅记录，不提供建议）':freq==='8'?'每日3次（仅记录，不提供建议）':('每'+freq+'小时（仅记录）'));
+  let html=`<div class="warn-box"><strong>${T('本页不提供剂量、频次或片剂换算建议。','This page does not provide dosage, frequency or tablet conversion advice.')}</strong><br>${T('请携带药品包装与如下记录咨询兽医，由兽医根据物种、体重与病情决定是否用药及具体方案。','Bring the medicine packaging and the record below to consult a veterinarian, who will decide whether and how to use the medicine based on species, weight and condition.')}</div>`;
+  const petLabel=currentPet==='dog'?T('🐕 狗','🐕 Dog'):currentPet==='cat'?T('🐈 猫','🐈 Cat'):currentPet==='rabbit'?T('🐰 兔','🐰 Rabbit'):T('🐹 其他','🐹 Other');
   html+=`<div class="med-detail-grid">
-    <div class="detail-card"><div class="lbl">宠物</div><div class="val">${currentPet==='dog'?'🐕 狗':currentPet==='cat'?'🐈 猫':currentPet==='rabbit'?'🐰 兔':'🐹 其他'} (${weight}kg，仅记录)</div></div>
-    <div class="detail-card"><div class="lbl">药物</div><div class="val">${med.name}</div></div>
-    <div class="detail-card"><div class="lbl">类别用途（供与兽医核对）</div><div class="val">${med.use}</div></div>
-    <div class="detail-card"><div class="lbl">记录的频次意向</div><div class="val">${freqLabel}</div></div>
+    <div class="detail-card"><div class="lbl">${T('宠物','Pet')}</div><div class="val">${petLabel} (${weight}kg${T('，仅记录',' , recorded only')})</div></div>
+    <div class="detail-card"><div class="lbl">${T('药物','Medication')}</div><div class="val">${__medName(med,en)}</div></div>
+    <div class="detail-card"><div class="lbl">${T('类别用途（供与兽医核对）','Category/use (to check with the veterinarian)')}</div><div class="val">${__medUse(med,en)}</div></div>
+    <div class="detail-card"><div class="lbl">${T('记录的频次意向','Recorded frequency intention')}</div><div class="val">${freqLabel}</div></div>
   </div>`;
-  if(med.warning){html+=`<div class="warn-box"><strong>⚠️ 特别注意：</strong>${med.use}；部分物种禁用或慎用，须由兽医确认。</div>`;}
-  html+=`<div class="tip-box" style="margin-top:12px;"><strong>📌 安全提示：</strong><br>• 不自行调整剂量、频次或停药；<br>• 不把人用药直接用于宠物；<br>• 用药后出现呕吐、精神沉郁、抽搐等异常，立即联系兽医或急诊。</div>`;
+  if(med.warning){html+=`<div class="warn-box"><strong>${T('⚠️ 特别注意：','⚠️ Special caution: ')}</strong>${__medUse(med,en)}${T('；部分物种禁用或慎用，须由兽医确认。','; contraindicated or use with caution in some species; must be confirmed by a veterinarian.')}</div>`;}
+  html+=`<div class="tip-box" style="margin-top:12px;"><strong>${T('📌 安全提示：','📌 Safety notes: ')}</strong><br>${T('• 不自行调整剂量、频次或停药；<br>• 不把人用药直接用于宠物；<br>• 用药后出现呕吐、精神沉郁、抽搐等异常，立即联系兽医或急诊。','• Do not adjust the dose, frequency or stop medication on your own;<br>• Do not give human medicines directly to pets;<br>• If vomiting, lethargy, seizures or other abnormalities occur after dosing, contact a veterinarian or emergency clinic immediately.')}</div>`;
   resBox.innerHTML=html;
-  window._lastDose={pet:currentPet==='dog'?'狗':currentPet==='cat'?'猫':currentPet==='rabbit'?'兔':'其他',weight:weight,med:med.name,dose:'不提供剂量'};
+  window._lastDose={pet:en?(currentPet==='dog'?'Dog':currentPet==='cat'?'Cat':currentPet==='rabbit'?'Rabbit':'Other'):(currentPet==='dog'?'狗':currentPet==='cat'?'猫':currentPet==='rabbit'?'兔':'其他'),weight:weight,med:__medName(med,en),dose:en?'No dosage provided':'不提供剂量'};
 }
 function saveRecord(){
   if(!window._lastDose){ToolBox.showToast(i18nText(), 'warning');return;}
@@ -441,11 +472,11 @@ function copyResult(){
 function renderHistory(){
   let h=[];try{h=JSON.parse(localStorage.getItem('pet_med_history')||'[]');}catch(e){}
   const list=document.getElementById('historyList');
-  if(h.length===0){const __h3='<div class="history-empty">暂无记录</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h3;return;}
+  if(h.length===0){const __h3='<div class="history-empty">'+(__msg253En()?'No records yet':'暂无记录')+'</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h3;return;}
   const __h4=h.map(r=>`<div class="history-item">
     <div class="time">${r.date} ${r.time}</div>
     <div class="summary">${r.pet} · ${r.weight}kg · ${r.med}</div>
-    <div class="detail">说明：${r.dose||'不提供剂量'}</div>
+    <div class="detail">${__msg253En()?'Note: ':'说明：'}${r.dose||(__msg253En()?'No dosage provided':'不提供剂量')}</div>
   </div>`).join('');if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h4;
 }
 

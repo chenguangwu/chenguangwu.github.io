@@ -314,7 +314,7 @@ var ACTIVITIES = [
 ];
 
 function __feedingEn(){
-  try{ return !!(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})(); }catch(e){ return false; }
+  try{ return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})(); }catch(e){ return false; }
 }
 function setPet(p){
   currentPet = p;
@@ -384,8 +384,14 @@ function num(id){
 function gramTxt(g){ return g > 0 && g < 1 ? g.toFixed(1) : String(Math.round(g)); }
 
 function feedingInvalid(msg){
+  var en=__feedingEn();
   if(!msg) msg = '请输入有效的体重与热量密度';
-  document.getElementById('bigResult').innerHTML='<div class="lbl">⚠ ' + msg + '，已清除旧结果</div>';
+  if(en){
+    var map={'请填写体重':'Please fill in body weight','请按食物包装标签填写热量密度':'Please enter the energy density from the food label','体重必须为大于 0 的有限数值':'Body weight must be a finite number greater than 0','热量密度必须为大于 0 的有限数值':'Energy density must be a finite number greater than 0','请输入有效的体重与热量密度':'Please enter valid body weight and energy density'};
+    document.getElementById('bigResult').innerHTML='<div class="lbl">⚠ ' + (map[msg]||msg) + '; old result cleared</div>';
+  } else {
+    document.getElementById('bigResult').innerHTML='<div class="lbl">⚠ ' + msg + '，已清除旧结果</div>';
+  }
   document.getElementById('statGrid').innerHTML='';
   document.getElementById('mealList').innerHTML='';
 }
@@ -408,7 +414,7 @@ function calc(){
   var rer = 70 * Math.pow(weight, 0.75);
   var en = __feedingEn();
   var petName = currentPet === 'dog' ? (en?'Dog':'狗狗') : (en?'Cat':'猫咪');
-  document.getElementById('bigResult').innerHTML='<div class="num">' + Math.round(rer) + ' kcal/天</div>' +
+  document.getElementById('bigResult').innerHTML='<div class="num">' + Math.round(rer) + (en?' kcal/day':' kcal/天') + '</div>' +
     '<div class="lbl">' + (en?'RER resting energy estimate (not a feeding-amount recommendation)':'RER 静息能量估算（非喂食量建议）') + '</div>';
   document.getElementById('statGrid').innerHTML=
     '<div class="stat-card"><div class="v">' + Math.round(rer) + '</div><div class="l">' + (en?'RER resting energy (kcal)':'RER静息能量(kcal)') + '</div></div>' +
@@ -516,6 +522,8 @@ function __pet_feeding_calcSnap(){
     return out;
 }
 function __pet_feeding_calcResText(){
+    var rb=document.getElementById('bigResult'), sg=document.getElementById('statGrid');
+    if(rb && rb.textContent && rb.textContent.trim() && !/^\s*--/.test(rb.textContent)) return ((rb.innerText||rb.textContent)+' '+(sg?(sg.innerText||sg.textContent):'')).replace(/\s+/g,' ').trim().slice(0,2000);
     var r=document.querySelector('.result-box');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();

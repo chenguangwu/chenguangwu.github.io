@@ -394,6 +394,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <script>
 /* 真实业务计算逻辑（页内独占，覆盖通用两参脚本） */
 function calc(){
+  var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   var e0=document.getElementById('v0'),e1=document.getElementById('v1'),e2=document.getElementById('v2');
   var box=document.getElementById('res');
   if(!box)return;
@@ -401,33 +402,34 @@ function calc(){
   function fail(msg){__carbon_5Valid=false;__carbon_5Snapshot='';box.innerHTML='<div class="tip-box tip-warn">⚠ '+msg+'</div>';var t=document.getElementById('carbon_5Table');if(t)t.innerHTML='';var c=document.getElementById('carbon_5Chart');if(c)c.innerHTML='';var d=document.getElementById('carbon_5Diff');if(d)d.innerHTML='';ToolBox.showToast(msg,'warning');}
   function read(id){var el=document.getElementById(id);var raw=String(el&&el.value!=null?el.value:'').trim();if(raw==='')return NaN;if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw))return NaN;var v=Number(raw);return isFinite(v)?v:NaN;}
   var A=read('v0'),B=read('v1'),R=read('v2');
-  if(isNaN(A)){fail('「绝干浆量」不能为空，且须为有限数值。');return;}
-  if(A<=0){fail('「绝干浆量」须大于 0。');return;}
-  if(isNaN(B)){fail('「加填率」不能为空，且须为有限数值。');return;}
-  if(B<0){fail('「加填率」须不小于 0。');return;}
-  if(isNaN(R)){fail('「示例留着率」不能为空，且须为有限数值。');return;}
-  if(R<=0||R>100){fail('「示例留着率」须大于 0 且不大于 100。');return;}
+  if(isNaN(A)){fail(en?'"Dry pulp amount" cannot be empty and must be a finite number.':'「绝干浆量」不能为空，且须为有限数值。');return;}
+  if(A<=0){fail(en?'"Dry pulp amount" must be greater than 0.':'「绝干浆量」须大于 0。');return;}
+  if(isNaN(B)){fail(en?'"Filler loading" cannot be empty and must be a finite number.':'「加填率」不能为空，且须为有限数值。');return;}
+  if(B<0){fail(en?'"Filler loading" must be at least 0.':'「加填率」须不小于 0。');return;}
+  if(isNaN(R)){fail(en?'"Example retention rate" cannot be empty and must be a finite number.':'「示例留着率」不能为空，且须为有限数值。');return;}
+  if(R<=0||R>100){fail(en?'"Example retention rate" must be greater than 0 and not more than 100.':'「示例留着率」须大于 0 且不大于 100。');return;}
   var added=A*B/100;
   var retained=added*R/100;
   var massShare=(R/100*B)/(100+R/100*B)*100;
   var __derived=[added,retained,massShare,added/(A+added)*100,R/100*B/100];
   for(var __i=0;__i<__derived.length;__i++){
-    if(!isFinite(__derived[__i])){fail('派生结果超出数值范围，请缩小绝干浆量或加填率后重算。');return;}
+    if(!isFinite(__derived[__i])){fail(en?'The derived result is out of numeric range; reduce the dry pulp amount or filler loading and try again.':'派生结果超出数值范围，请缩小绝干浆量或加填率后重算。');return;}
   }
   __carbon_5Valid=true;
   var items=[];
-  items.push([added.toFixed(2), "填料加入量（kg）"]);
-  items.push([retained.toFixed(2), "留着填料量（kg）"]);
-  items.push([massShare.toFixed(2)+"%", "简化填料质量占比（非实测灰分）"]);
-  items.push([(R/100*B/100).toFixed(4), "留着填料 ÷ 纤维 质量比"]);
-  items.push([added/(A+added)*100>=0?(added/(A+added)*100).toFixed(2)+"%":"—", "填料加入量占绝干总量比"]);
+  items.push([added.toFixed(2), en?'Filler added (kg)':'填料加入量（kg）']);
+  items.push([retained.toFixed(2), en?'Retained filler (kg)':'留着填料量（kg）']);
+  items.push([massShare.toFixed(2)+"%", en?'Simplified filler mass share (not measured ash)':'简化填料质量占比（非实测灰分）']);
+  items.push([(R/100*B/100).toFixed(4), en?'Retained filler / fiber mass ratio':'留着填料 ÷ 纤维 质量比']);
+  items.push([added/(A+added)*100>=0?(added/(A+added)*100).toFixed(2)+"%":"—", en?'Share of filler added in total dry mass':'填料加入量占绝干总量比']);
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
-  html+='<div class="tip-box tip-warn">⚠️ 这是<strong>简化填料质量占比</strong>，不是实测灰分。模型假设纤维全部留着、无其他无机物、留着填料在灼烧后与灰分等量；实际灰分须按材料与试验方法实测。</div>';
-  html+='<div class="tip-box tip-info">填料加入量 = 绝干浆量 × 加填率；留着量 = 加入量 × 示例留着率 '+R+'%；占比 = 留着填料 ÷（浆量 + 留着填料）× 100%。留着率只是可修改的示例参数，不代表本机台实际留着率。</div>';
+  html+='<div class="tip-box tip-warn">'+(en?'⚠️ This is a <strong>simplified filler mass share</strong>, not a measured ash value. The model assumes all fiber is retained, no other inorganic matter is present, and retained filler equals ash after ignition; actual ash must be measured according to the material and test method.':'⚠️ 这是<strong>简化填料质量占比</strong>，不是实测灰分。模型假设纤维全部留着、无其他无机物、留着填料在灼烧后与灰分等量；实际灰分须按材料与试验方法实测。')+'</div>';
+  html+='<div class="tip-box tip-info">'+(en?'Filler added = dry pulp amount × filler loading; retained = added × example retention rate '+R+'%; share = retained filler ÷ (pulp amount + retained filler) × 100%. The retention rate is only an editable example parameter and does not represent the actual retention rate of this machine.':'填料加入量 = 绝干浆量 × 加填率；留着量 = 加入量 × 示例留着率 '+R+'%；占比 = 留着填料 ÷（浆量 + 留着填料）× 100%。留着率只是可修改的示例参数，不代表本机台实际留着率。')+'</div>';
   box.innerHTML=html;
   if(__carbon_5Valid){__carbon_5Snapshot=document.getElementById('res').innerText;}
   if(typeof saveHistory==='function'){try{saveHistory(A,B,R);}catch(e){}}
 }
+
 function resetAll(){
   document.getElementById('v0').value=800;
   document.getElementById('v1').value=15;

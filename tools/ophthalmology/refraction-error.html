@@ -370,7 +370,9 @@ function fmtRx(s,c,ax){
   return s.toFixed(2)+' / '+sign+c.toFixed(2)+' x '+ax;
 }
 
+function __rfEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function calcSingle(){
+  var en=__rfEn();
   var s=parseFloat($('s').value);
   var c=parseFloat($('c').value);
   var ax=parseFloat($('ax').value);
@@ -379,18 +381,18 @@ function calcSingle(){
   var pv=powerVector(s,c,ax);
   var tr=transpose(s,c,ax);
   var se=s+c/2;
-  var cilSign=c>=0?'正柱镜':'负柱镜';
+  var cilSign=en?(c>=0?'Plus cylinder':'Minus cylinder'):(c>=0?'正柱镜':'负柱镜');
   // 顺规/逆规按“负柱镜轴位”判定：正柱镜处方需先把轴位转 90°，
   // 否则同一屈光状态写成 +C 与 −C 会被分到相反类别。
   var astAxis=c>=0?(ax>90?ax-90:ax+90):ax;
-  var ast=c===0?'无散光':((Math.abs(astAxis-180)<10||astAxis<10)?'顺规(WTR)':(Math.abs(astAxis-90)<10?'逆规(ATR)':'斜轴'));
-  var html='<div class="pv-row"><span class="k">处方（原）</span><span class="v">'+fmtRx(s,c,ax)+'</span></div>';
-  html+='<div class="pv-row"><span class="k">转换（正/负柱镜互换）</span><span class="v">'+fmtRx(tr.S,tr.C,tr.ax)+'</span></div>';
-  html+='<div class="pv-row"><span class="k">等效球镜 SE</span><span class="v">'+(Math.round(se*100)/100).toFixed(2)+' D</span></div>';
-  html+='<div class="pv-row"><span class="k">功率向量 M</span><span class="v">'+pv.M.toFixed(3)+'</span></div>';
-  html+='<div class="pv-row"><span class="k">J0（0°分量）</span><span class="v">'+pv.J0.toFixed(3)+'</span></div>';
-  html+='<div class="pv-row"><span class="k">J45（45°分量）</span><span class="v">'+pv.J45.toFixed(3)+'</span></div>';
-  html+='<div class="pv-row"><span class="k">柱镜性质</span><span class="v">'+cilSign+' / '+ast+(c===0?'':'（按负柱镜轴 '+astAxis+'° 判定）')+'</span></div>';
+  var ast=c===0?(en?'No astigmatism':'无散光'):((Math.abs(astAxis-180)<10||astAxis<10)?(en?'With-the-rule (WTR)':'顺规(WTR)'):(Math.abs(astAxis-90)<10?(en?'Against-the-rule (ATR)':'逆规(ATR)'):(en?'Oblique':'斜轴')));
+  var html='<div class="pv-row"><span class="k">'+(en?'Prescription (original)':'处方（原）')+'</span><span class="v">'+fmtRx(s,c,ax)+'</span></div>';
+  html+='<div class="pv-row"><span class="k">'+(en?'Transposed (plus/minus cylinder)':'转换（正/负柱镜互换）')+'</span><span class="v">'+fmtRx(tr.S,tr.C,tr.ax)+'</span></div>';
+  html+='<div class="pv-row"><span class="k">'+(en?'Spherical equivalent (SE)':'等效球镜 SE')+'</span><span class="v">'+(Math.round(se*100)/100).toFixed(2)+' D</span></div>';
+  html+='<div class="pv-row"><span class="k">'+(en?'Power vector M':'功率向量 M')+'</span><span class="v">'+pv.M.toFixed(3)+'</span></div>';
+  html+='<div class="pv-row"><span class="k">'+(en?'J0 (0° component)':'J0（0°分量）')+'</span><span class="v">'+pv.J0.toFixed(3)+'</span></div>';
+  html+='<div class="pv-row"><span class="k">'+(en?'J45 (45° component)':'J45（45°分量）')+'</span><span class="v">'+pv.J45.toFixed(3)+'</span></div>';
+  html+='<div class="pv-row"><span class="k">'+(en?'Cylinder type':'柱镜性质')+'</span><span class="v">'+cilSign+' / '+ast+(c===0?'':(en?' (axis judged on the minus-cylinder axis '+astAxis+'°)':'（按负柱镜轴 '+astAxis+'° 判定）'))+'</span></div>';
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){$('singleResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('singleResult').innerHTML=__h0;
 }
 
@@ -403,12 +405,13 @@ function calcCombine(){
   var p2=powerVector(s2,c2,ax2);
   var M=p1.M+p2.M, J0=p1.J0+p2.J0, J45=p1.J45+p2.J45;
   var rx=vectorToRx(M,J0,J45);
-  var html='<div class="pv-row"><span class="k">处方1</span><span class="v">'+fmtRx(s1,c1,ax1)+'</span></div>';
-  html+='<div class="pv-row"><span class="k">处方2</span><span class="v">'+fmtRx(s2,c2,ax2)+'</span></div>';
-  html+='<div class="pv-row"><span class="k">联合 M</span><span class="v">'+M.toFixed(3)+'</span></div>';
-  html+='<div class="pv-row"><span class="k">联合 J0 / J45</span><span class="v">'+J0.toFixed(3)+' / '+J45.toFixed(3)+'</span></div>';
-  html+='<div class="pv-row"><span class="k">联合等效球镜</span><span class="v">'+(Math.round(M*100)/100).toFixed(2)+' D</span></div>';
-  html+='<div class="pv-row"><span class="k">联合处方</span><span class="v" style="font-size:15px;">'+fmtRx(rx.S,rx.C,rx.ax)+'</span></div>';
+  var en=__rfEn();
+  var html='<div class="pv-row"><span class="k">'+(en?'Prescription 1':'处方1')+'</span><span class="v">'+fmtRx(s1,c1,ax1)+'</span></div>';
+  html+='<div class="pv-row"><span class="k">'+(en?'Prescription 2':'处方2')+'</span><span class="v">'+fmtRx(s2,c2,ax2)+'</span></div>';
+  html+='<div class="pv-row"><span class="k">'+(en?'Combined M':'联合 M')+'</span><span class="v">'+M.toFixed(3)+'</span></div>';
+  html+='<div class="pv-row"><span class="k">'+(en?'Combined J0 / J45':'联合 J0 / J45')+'</span><span class="v">'+J0.toFixed(3)+' / '+J45.toFixed(3)+'</span></div>';
+  html+='<div class="pv-row"><span class="k">'+(en?'Combined spherical equivalent':'联合等效球镜')+'</span><span class="v">'+(Math.round(M*100)/100).toFixed(2)+' D</span></div>';
+  html+='<div class="pv-row"><span class="k">'+(en?'Combined prescription':'联合处方')+'</span><span class="v" style="font-size:15px;">'+fmtRx(rx.S,rx.C,rx.ax)+'</span></div>';
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){$('combineResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('combineResult').innerHTML=__h1;
 }
 

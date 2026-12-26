@@ -291,78 +291,81 @@ function switchMode(mode, btn){
   document.getElementById('mode-' + mode).classList.add('active');
 }
 
-function classify(api){
-  if(api > 31.1) return { cls: 'grade-excellent', text: '轻质原油' };
-  if(api >= 22.3) return { cls: 'grade-good', text: '中质原油' };
-  if(api >= 10) return { cls: 'grade-pass', text: '重质原油' };
-  return { cls: 'grade-fail', text: '超重质/沥青' };
+function __apiEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();}
+function classify(api,en){
+  if(api > 31.1) return { cls: 'grade-excellent', text: en?'Light crude':'轻质原油' };
+  if(api >= 22.3) return { cls: 'grade-good', text: en?'Medium crude':'中质原油' };
+  if(api >= 10) return { cls: 'grade-pass', text: en?'Heavy crude':'重质原油' };
+  return { cls: 'grade-fail', text: en?'Extra-heavy / bitumen':'超重质/沥青' };
 }
 
 function calcApi(){window.__apiValid=false;
+  const en=__apiEn(); const T=(z,e)=>en?e:z;
   const api = parseFloat(document.getElementById('apiVal').value);
   const waterD = parseFloat(document.getElementById('waterTemp').value);
   if(!isFinite(waterD)||waterD<=0){
-    document.getElementById('resultApi').innerHTML='<p style="color:var(--danger);">水密度须为有限正值，请重新选择水温基准。</p>';
+    document.getElementById('resultApi').innerHTML='<p style="color:var(--danger);">'+T('水密度须为有限正值，请重新选择水温基准。','Water density must be a finite positive value; please reselect the water-temperature basis.')+'</p>';
     return;
   }
   if(isNaN(api)){
-    const __h0='<p style="color:var(--danger);">请输入 API 度</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('resultApi').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultApi').innerHTML=__h0;
+    document.getElementById('resultApi').innerHTML='<p style="color:var(--danger);">'+T('请输入 API 度','Please enter API gravity')+'</p>';
     return;
   }
   if(api <= -131.5){
-    const __h1='<p style="color:var(--danger);">API 度应大于 -131.5</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('resultApi').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultApi').innerHTML=__h1;
+    document.getElementById('resultApi').innerHTML='<p style="color:var(--danger);">'+T('API 度应大于 -131.5','API gravity must be greater than -131.5')+'</p>';
     return;
   }
   const sg = 141.5 / (api + 131.5);
   const density = sg * waterD;
-  const cls = classify(api);
+  const cls = classify(api,en);
   const rangeWarn = (api < -10 || api > 100)
-    ? '<p style="color:var(--warning);">⚠ API 度 '+fmt(api)+'° 超出原油常见范围（约 -10~100°），计算结果仅供参考，请核对输入。</p>'
+    ? '<p style="color:var(--warning);">'+T('⚠ API 度 '+fmt(api)+'° 超出原油常见范围（约 -10~100°），计算结果仅供参考，请核对输入。','⚠ API gravity '+fmt(api)+'° is outside the common crude oil range (about -10 to 100°); the result is for reference only, please check the input.')+'</p>'
     : '';
   const __h2=`
     <div class="data-grid">
-      <div class="data-card"><div class="num">${fmt(api)}</div><div class="label">API 度（°API）</div></div>
-      <div class="data-card"><div class="num">${fmt(sg)}</div><div class="label">比重 SG</div></div>
-      <div class="data-card"><div class="num">${fmt(density)}</div><div class="label">密度（g/cm³）</div></div>
-      <div class="data-card"><div class="num">${fmt(density*1000)}</div><div class="label">密度（kg/m³）</div></div>
+      <div class="data-card"><div class="num">${fmt(api)}</div><div class="label">${T('API 度（°API）','API gravity (°API)')}</div></div>
+      <div class="data-card"><div class="num">${fmt(sg)}</div><div class="label">${T('比重 SG','Specific gravity SG')}</div></div>
+      <div class="data-card"><div class="num">${fmt(density)}</div><div class="label">${T('密度（g/cm³）','Density (g/cm³)')}</div></div>
+      <div class="data-card"><div class="num">${fmt(density*1000)}</div><div class="label">${T('密度（kg/m³）','Density (kg/m³)')}</div></div>
     </div>
     ${rangeWarn}
     <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    <p>原油类别：<span class="grade-tag ${cls.cls}">${cls.text}</span></p>
-    <p>API 度越高，原油越轻、密度越小，经济价值通常越高</p>
-    <p style="font-size:12px;color:var(--text-muted);">基准：API/SG 按 60°F（15.6℃）相对密度定义；密度按所选水温纯水密度 ${fmt(waterD)} g/cm³ 折算。本页未做温度修正，若实测在其他温度请先换算至 60°F 基准。</p>
-  `;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('resultApi').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultApi').innerHTML=__h2;window.__apiValid=true;
+    <p>${T('原油类别：','Crude type: ')}<span class="grade-tag ${cls.cls}">${cls.text}</span></p>
+    <p>${T('API 度越高，原油越轻、密度越小，经济价值通常越高','Higher API gravity means lighter crude, lower density and usually higher economic value')}</p>
+    <p style="font-size:12px;color:var(--text-muted);">${T('基准：API/SG 按 60°F（15.6℃）相对密度定义；密度按所选水温纯水密度 '+fmt(waterD)+' g/cm³ 折算。本页未做温度修正，若实测在其他温度请先换算至 60°F 基准。','Basis: API/SG are defined by relative density at 60°F (15.6°C); density is converted using the selected water density '+fmt(waterD)+' g/cm³. No temperature correction is applied here; if measured at another temperature, first convert it to the 60°F basis.')}</p>
+  `;document.getElementById('resultApi').innerHTML=__h2;window.__apiValid=true;
 }
 
 function calcSg(){window.__sgValid=false;
+  const en=__apiEn(); const T=(z,e)=>en?e:z;
   const sg = parseFloat(document.getElementById('sgVal').value);
   const waterD = parseFloat(document.getElementById('waterTemp2').value);
   if(!isFinite(waterD)||waterD<=0){
-    document.getElementById('resultSg').innerHTML='<p style="color:var(--danger);">水密度须为有限正值，请重新选择水温基准。</p>';
+    document.getElementById('resultSg').innerHTML='<p style="color:var(--danger);">'+T('水密度须为有限正值，请重新选择水温基准。','Water density must be a finite positive value; please reselect the water-temperature basis.')+'</p>';
     return;
   }
   if(isNaN(sg) || sg <= 0){
-    const __h3='<p style="color:var(--danger);">请输入有效的比重</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('resultSg').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultSg').innerHTML=__h3;
+    document.getElementById('resultSg').innerHTML='<p style="color:var(--danger);">'+T('请输入有效的比重','Please enter a valid specific gravity')+'</p>';
     return;
   }
   const api = 141.5 / sg - 131.5;
   const density = sg * waterD;
-  const cls = classify(api);
+  const cls = classify(api,en);
   const rangeWarn = (api < -10 || api > 100)
-    ? '<p style="color:var(--warning);">⚠ 由比重换算的 API 度 '+fmt(api)+'° 超出原油常见范围（约 -10~100°），请核对比重输入。</p>'
+    ? '<p style="color:var(--warning);">'+T('⚠ 由比重换算的 API 度 '+fmt(api)+'° 超出原油常见范围（约 -10~100°），请核对比重输入。','⚠ The API gravity converted from specific gravity, '+fmt(api)+'°, is outside the common crude oil range (about -10 to 100°); please check the specific gravity input.')+'</p>'
     : '';
   const __h4=`
     <div class="data-grid">
-      <div class="data-card"><div class="num">${fmt(sg)}</div><div class="label">比重 SG</div></div>
-      <div class="data-card"><div class="num">${fmt(api)}</div><div class="label">API 度（°API）</div></div>
-      <div class="data-card"><div class="num">${fmt(density)}</div><div class="label">密度（g/cm³）</div></div>
-      <div class="data-card"><div class="num">${fmt(density*1000)}</div><div class="label">密度（kg/m³）</div></div>
+      <div class="data-card"><div class="num">${fmt(sg)}</div><div class="label">${T('比重 SG','Specific gravity SG')}</div></div>
+      <div class="data-card"><div class="num">${fmt(api)}</div><div class="label">${T('API 度（°API）','API gravity (°API)')}</div></div>
+      <div class="data-card"><div class="num">${fmt(density)}</div><div class="label">${T('密度（g/cm³）','Density (g/cm³)')}</div></div>
+      <div class="data-card"><div class="num">${fmt(density*1000)}</div><div class="label">${T('密度（kg/m³）','Density (kg/m³)')}</div></div>
     </div>
     ${rangeWarn}
     <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    <p>原油类别：<span class="grade-tag ${cls.cls}">${cls.text}</span></p>
-    <p style="font-size:12px;color:var(--text-muted);">基准：API/SG 按 60°F（15.6℃）相对密度定义；密度按所选水温纯水密度 ${fmt(waterD)} g/cm³ 折算。本页未做温度修正。</p>
-  `;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('resultSg').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultSg').innerHTML=__h4;window.__sgValid=true;
+    <p>${T('原油类别：','Crude type: ')}<span class="grade-tag ${cls.cls}">${cls.text}</span></p>
+    <p style="font-size:12px;color:var(--text-muted);">${T('基准：API/SG 按 60°F（15.6℃）相对密度定义；密度按所选水温纯水密度 '+fmt(waterD)+' g/cm³ 折算。本页未做温度修正。','Basis: API/SG are defined by relative density at 60°F (15.6°C); density is converted using the selected water density '+fmt(waterD)+' g/cm³. No temperature correction is applied here.')}</p>
+  `;document.getElementById('resultSg').innerHTML=__h4;window.__sgValid=true;
 }
 
 function copyAll(){
