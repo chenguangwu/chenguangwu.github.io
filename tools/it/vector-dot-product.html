@@ -265,18 +265,21 @@ function build(){
   ['vector_dot_productTable','vector_dot_productDiff','vector_dot_productChart','vector_dot_productHist'].forEach(function(k){var el=document.getElementById(k);if(el)el.innerHTML='';});
   calculate();
 }
+function __vdpEn(){return ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));}
 function getV(prefix,d,label){
   const v=[], missing=[], bad=[], labels=['x','y','z','w','v'];
+  const en=__vdpEn();
   for(let i=0;i<d;i++){
     const raw=String(document.getElementById(prefix+i).value).trim();
-    if(raw===''){ missing.push(label+' 第 '+(i+1)+' 个分量（'+labels[i]+'）'); continue; }
-    if(!/^[+\-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+\-]?\d+)?$/.test(raw)||!isFinite(Number(raw))){ bad.push(label+' 第 '+(i+1)+' 个分量（'+labels[i]+'）'); continue; }
+    const lab=en?(label+' component '+(i+1)+' ('+labels[i]+')'):(label+' 第 '+(i+1)+' 个分量（'+labels[i]+'）');
+    if(raw===''){ missing.push(lab); continue; }
+    if(!/^[+\-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+\-]?\d+)?$/.test(raw)||!isFinite(Number(raw))){ bad.push(lab); continue; }
     v.push(Number(raw));
   }
   return {v:v, missing:missing, bad:bad};
 }
 function fmt(x){
-  if(!isFinite(x)) return '未定义';
+  if(!isFinite(x)) return __vdpEn()?'undefined':'未定义';
   if(x===0) return '0';
   var a=Math.abs(x);
   if(a<1e-6||a>=1e12){
@@ -297,21 +300,22 @@ function vecStr(v){ return '('+v.map(fmt).join(', ')+')'; }
 function calculate(){
   const out=document.getElementById('output');
   const d=+document.getElementById('dim').value;
-  const ra=getV('a',d,'向量 A');
-  const rb=getV('b',d,'向量 B');
+  const __vE=__vdpEn();
+  const ra=getV('a',d,__vE?'vector A':'向量 A');
+  const rb=getV('b',d,__vE?'vector B':'向量 B');
   if(ra.missing.length||ra.bad.length||rb.missing.length||rb.bad.length){
     if(ra.missing.length||rb.missing.length){
-      out.innerHTML='<p style="color:var(--danger)">✗ 请填写向量 A 与 B 的每个坐标分量，不能留空：'+ra.missing.concat(rb.missing).join('、')+'</p>';
+      out.innerHTML='<p style="color:var(--danger)">'+(__vE?'✗ Fill in every coordinate of vectors A and B; nothing may be left empty: ':'✗ 请填写向量 A 与 B 的每个坐标分量，不能留空：')+ra.missing.concat(rb.missing).join(__vE?', ':'、')+'</p>';
       return;
     }
-    out.innerHTML='<p style="color:var(--danger)">✗ 以下分量必须是有限数值（不接受字母、无穷大等）：'+ra.bad.concat(rb.bad).join('、')+'</p>';
+    out.innerHTML='<p style="color:var(--danger)">'+(__vE?'✗ These components must be finite numbers (no letters, infinity, etc.): ':'✗ 以下分量必须是有限数值（不接受字母、无穷大等）：')+ra.bad.concat(rb.bad).join(__vE?', ':'、')+'</p>';
     return;
   }
   const A=ra.v, B=rb.v;
   const dp=A.reduce((s,x,i)=>s+x*B[i],0);
   const mA=mag(A), mB=mag(B);
   if(!isFinite(dp)||!isFinite(mA)||!isFinite(mB)){
-    out.innerHTML='<p style="color:var(--danger)">✗ 结果超出可表示的数值范围（约 ±1.8e308），请缩小输入分量后重试。</p>';
+    out.innerHTML='<p style="color:var(--danger)">'+(__vE?'✗ Result exceeds the representable numeric range (about ±1.8e308); reduce the input components and try again.':'✗ 结果超出可表示的数值范围（约 ±1.8e308），请缩小输入分量后重试。')+'</p>';
     return;
   }
   let html='<p><strong>A = </strong>'+vecStr(A)+'</p><p><strong>B = </strong>'+vecStr(B)+'</p>';
