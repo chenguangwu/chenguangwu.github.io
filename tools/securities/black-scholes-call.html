@@ -332,23 +332,25 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __bsEn(){return (function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})();}
 function calcTool(){
-              var __ig=__tbInputGuard(['s', 'k', 'r', 'v', 't'],["标的价格 S (元)", "行权价 K (元)", "无风险利率 r", "波动率 σ", "期限 T (年)"]);if(__ig){const __g1=__ig;var __tb2=document.getElementById('black_scholes_callTable');if(__tb2)__tb2.innerHTML='';ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var en=__bsEn(); function Tr(z,e){return en?e:z;}
+              var __ig=__tbInputGuard(['s', 'k', 'r', 'v', 't'],[en?'Underlying price S (CNY)':'标的价格 S (元)', en?'Strike price K (CNY)':'行权价 K (元)', en?'Risk-free rate r':'无风险利率 r', en?'Volatility σ':'波动率 σ', en?'Time to maturity T (years)':'期限 T (年)']);if(__ig){const __g1=__ig;var __tb2=document.getElementById('black_scholes_callTable');if(__tb2)__tb2.innerHTML='';ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);
                 const y=1-(((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t)*Math.exp(-x*x);
                 return s*y;}
             function N(x){return 0.5*(1+erf(x/Math.SQRT2));}
             const S=num('s'),K=num('k'),r=num('r'),sig=num('v'),T=num('t');
-            if(!(S>0)||!(K>0)||!(sig>0)||!(T>0)){var __tb3=document.getElementById('black_scholes_callTable');if(__tb3)__tb3.innerHTML='';ToolBox.setResult('result','<p class="tip-error">标的价、行权价、波动率、期限均须为正数；波动率不能为负，期限不能为 0 或负。</p>');return;}
+            if(!(S>0)||!(K>0)||!(sig>0)||!(T>0)){var __tb3=document.getElementById('black_scholes_callTable');if(__tb3)__tb3.innerHTML='';ToolBox.setResult('result','<p class="tip-error">'+Tr('标的价、行权价、波动率、期限均须为正数；波动率不能为负，期限不能为 0 或负。','Underlying price, strike price, volatility and maturity must all be positive; volatility cannot be negative and maturity cannot be 0 or negative.')+'</p>');return;}
             const d1=(Math.log(S/K)+(r+sig*sig/2)*T)/(sig*Math.sqrt(T));
             const d2=d1-sig*Math.sqrt(T);
-            const c=S*N(d1)-K*Math.exp(-r*T)*N(d2);
+            const PRICE=S*N(d1)-K*Math.exp(-r*T)*N(d2);
             var rows=[
-                [c.toFixed(4),'看涨期权价格 C'],
+                [PRICE.toFixed(4),Tr('看涨期权价格 C','Call option price C')],
                 [d1.toFixed(4),'d1'],
                 [d2.toFixed(4),'d2']
             ];
-            // —— 隐含波动率 IV 二分反解（市价选填）：C(σ) 在 σ∈(0,5] 单调递增 ——
+            // —— 隐含波动率 IV 二分反解（市价选填）：PRICE(σ) 在 σ∈(0,5] 单调递增 ——
             var mktEl=document.getElementById('mkt');
             var mkt=mktEl?parseFloat(mktEl.value):NaN;
             if(isFinite(mkt)&&mkt>0){
@@ -358,11 +360,12 @@ function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);
                     for(var it=0;it<80;it++){ var mid=(lo+hi)/2; if(bsP(mid)<mkt) lo=mid; else hi=mid; }
                     iv=(lo+hi)/2;
                 }
-                rows.push([isFinite(iv)?iv.toFixed(4):'—','隐含波动率 IV（由市价二分反解）']);
-                rows.push([isFinite(iv)?'可解：市价处于理论价区间 [σ→0 下界, σ=500% 上界] 内':(mkt>bsP(hi)?'超出当前搜索区间：市价高于 σ=500% 对应价格 '+bsP(hi).toFixed(4):'无解：市价低于无套利下界（σ→0 的理论最低价）'+bsP(lo).toFixed(4)),'IV 求解状态']);
+                rows.push([isFinite(iv)?iv.toFixed(4):'—',Tr('隐含波动率 IV（由市价二分反解）','Implied volatility IV (bisection from market price)')]);
+                rows.push([isFinite(iv)?Tr('可解：市价处于理论价区间 [σ→0 下界, σ=500% 上界] 内','Solvable: market price is within the theoretical price range [σ→0 lower bound, σ=500% upper bound]'):(mkt>bsP(hi)?Tr('超出当前搜索区间：市价高于 σ=500% 对应价格 '+bsP(hi).toFixed(4),'Outside the current search range: market price is above the price at σ=500% ('+bsP(hi).toFixed(4)+')'):Tr('无解：市价低于无套利下界（σ→0 的理论最低价）'+bsP(lo).toFixed(4),'No solution: market price is below the no-arbitrage lower bound (theoretical minimum at σ→0: '+bsP(lo).toFixed(4)+')')),Tr('IV 求解状态','IV solve status')]);
             }
             const __g2=dataGrid(rows);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
+
 function resetForm(){document.getElementById('s').value = '100';
       document.getElementById('k').value = '100';
       document.getElementById('r').value = '0.05';
@@ -383,12 +386,12 @@ function __black_scholes_callExtras(){
     function __bsPrice(sv){var e1=(Math.log(S/K)+(r+sv*sv/2)*T)/(sv*Math.sqrt(T));var e2=e1-sv*Math.sqrt(T);return S*N(e1)-K*Math.exp(-r*T)*N(e2);}
     function __bsIV(){
         var m=parseFloat(document.getElementById('mkt')?document.getElementById('mkt').value:'');
-        if(!(m>0)||!isFinite(m)) return {mkt:NaN,iv:NaN,high:NaN,state:'未输入市价（选填）'};
+        if(!(m>0)||!isFinite(m)) return {mkt:NaN,iv:NaN,high:NaN,state:en?'No market price entered (optional)':'未输入市价（选填）'};
         var lo=1e-6,hi=5,low=__bsPrice(lo),high=__bsPrice(hi);
-        if(m<low) return {mkt:m,iv:NaN,high:high,state:'无解：市价低于无套利下界'};
-        if(m>high) return {mkt:m,iv:NaN,high:high,state:'超出当前搜索区间：市价高于 σ=500% 对应价格'};
+        if(m<low) return {mkt:m,iv:NaN,high:high,state:en?'No solution: market price below the no-arbitrage lower bound':'无解：市价低于无套利下界'};
+        if(m>high) return {mkt:m,iv:NaN,high:high,state:en?'Outside the current search range: market price above the price at σ=500%':'超出当前搜索区间：市价高于 σ=500% 对应价格'};
         for(var it=0;it<80;it++){var mid=(lo+hi)/2;if(__bsPrice(mid)<m)lo=mid;else hi=mid;}
-        return {mkt:m,iv:(lo+hi)/2,high:high,state:'可解：市价处于 [σ→0 下界, σ=500% 上界] 内'};
+        return {mkt:m,iv:(lo+hi)/2,high:high,state:en?'Solvable: market price within [σ→0 lower bound, σ=500% upper bound]':'可解：市价处于 [σ→0 下界, σ=500% 上界] 内'};
     }
     var S=num('s'),K=num('k'),r=num('r'),sig=num('v'),T=num('t');
     if (!isFinite(__black_scholes_callNum('s')) || !isFinite(__black_scholes_callNum('k')) || !isFinite(__black_scholes_callNum('r')) || !isFinite(__black_scholes_callNum('v')) || !isFinite(__black_scholes_callNum('t'))) { var __tb0=document.getElementById('black_scholes_callTable'); if(__tb0) __tb0.innerHTML=''; return; }
@@ -396,23 +399,23 @@ function __black_scholes_callExtras(){
     var d1=(Math.log(S/K)+(r+sig*sig/2)*T)/(sig*Math.sqrt(T));
     var d2=d1-sig*Math.sqrt(T);
     var c=S*N(d1)-K*Math.exp(-r*T)*N(d2);
-    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+    var en=__bsEn();
     var __iv=__bsIV();
     TBKit.matrix.table('#black_scholes_callTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['看涨期权价格 C', c.toFixed(4)],
+            [en?'Call option price C':'看涨期权价格 C', c.toFixed(4)],
             ['d1', d1.toFixed(4)],
             ['d2', d2.toFixed(4)],
-            ['期权市价', isFinite(__iv.mkt)?__iv.mkt.toFixed(4):'—'],
-            ['隐含波动率 IV', isFinite(__iv.iv)?__iv.iv.toFixed(4):'—'],
-            ['σ=500% 对应理论价', isFinite(__iv.high)?__iv.high.toFixed(4):'—'],
-            ['IV 求解状态', __iv.state],
+            [en?'Market option price':'期权市价', isFinite(__iv.mkt)?__iv.mkt.toFixed(4):'—'],
+            [en?'Implied volatility IV':'隐含波动率 IV', isFinite(__iv.iv)?__iv.iv.toFixed(4):'—'],
+            [en?'Theoretical price at σ=500%':'σ=500% 对应理论价', isFinite(__iv.high)?__iv.high.toFixed(4):'—'],
+            [en?'IV solve status':'IV 求解状态', __iv.state],
         ]
     });
     TBKit.history.record({s:__black_scholes_callRaw('s'), k:__black_scholes_callRaw('k'), r:__black_scholes_callRaw('r'), v:__black_scholes_callRaw('v'), t:__black_scholes_callRaw('t'), mkt:__black_scholes_callRaw('mkt'), S:S, iv:isFinite(__iv.iv)?__iv.iv.toFixed(6):'', ivState:__iv.state});
     function __black_scholes_callRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
-    TBKit.history.mount('#black_scholes_callHist',function(rec){ __black_scholes_callRestore(rec); calcTool(); });
+    TBKit.history.mount('#black_scholes_callHist',function(rec){ if(__bsEn() && /[\u4e00-\u9fff]/.test(JSON.stringify(rec))) return; __black_scholes_callRestore(rec); calcTool(); });
     TBKit.util.diffBox('#black_scholes_callDiff',['S']);
 }
 function __black_scholes_callExport(){

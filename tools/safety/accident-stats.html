@@ -296,35 +296,36 @@
 <script>
 function calc(){
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-  function readCount(id, label){
+  function readCount(id, label, labelEn){
     var raw=String(document.getElementById(id).value||'').trim();
-    if(raw==='') return {ok:false,msg:label+'不能为空'};
-    if(!/^-?\d+$/.test(raw)) return {ok:false,msg:label+'须为整数'};
+    var lb=en?(labelEn||label):label;
+    if(raw==='') return {ok:false,msg:en?lb+' is required':lb+'不能为空'};
+    if(!/^-?\d+$/.test(raw)) return {ok:false,msg:en?lb+' must be an integer':lb+'须为整数'};
     var v=Number(raw);
-    if(v<0) return {ok:false,msg:label+'不能为负数'};
+    if(v<0) return {ok:false,msg:en?lb+' cannot be negative':lb+'不能为负数'};
     return {ok:true,v:v};
   }
   var rawH=String(document.getElementById('hours').value||'').trim();
   var H = rawH==='' ? NaN : Number(rawH);
-  var fatalR=readCount('fatal','死亡人数'), severeR=readCount('severe','重伤人数'), minorR=readCount('minor','轻伤人数'), ltiR=readCount('lti','损工事件数');
+  var fatalR=readCount('fatal','死亡人数','fatalities'), severeR=readCount('severe','重伤人数','serious injuries'), minorR=readCount('minor','轻伤人数','minor injuries'), ltiR=readCount('lti','损工事件数','lost-time incidents');
   var rawLost=String(document.getElementById('lostDays').value||'').trim();
   var lost = rawLost==='' ? NaN : Number(rawLost);
   if (!isFinite(H) || H<=0){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">请输入有效的总工时（&gt;0）。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+(en?'Please enter valid total hours (&gt;0).':'请输入有效的总工时（&gt;0）。')+'</p>';
     return;
   }
   var checks=[fatalR,severeR,minorR,ltiR];
-  for(var ci=0;ci<checks.length;ci++){ if(!checks[ci].ok){ document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+checks[ci].msg+'。</p>'; return; } }
-  if(rawLost===''){ document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">损失工作日总数不能为空。</p>'; return; }
-  if(!isFinite(lost) || lost<0){ document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">损失工作日总数不能为负数，且须为有效数字。</p>'; return; }
+  for(var ci=0;ci<checks.length;ci++){ if(!checks[ci].ok){ document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+checks[ci].msg+(en?'.':'。')+'</p>'; return; } }
+  if(rawLost===''){ document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+(en?'Total lost workdays is required.':'损失工作日总数不能为空。')+'</p>'; return; }
+  if(!isFinite(lost) || lost<0){ document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+(en?'Total lost workdays cannot be negative and must be a valid number.':'损失工作日总数不能为负数，且须为有效数字。')+'</p>'; return; }
   var fatal=fatalR.v, severe=severeR.v, minor=minorR.v, lti=ltiR.v;
   var rawRec=String(document.getElementById('recordable').value||'').trim();
   var recordable;
   if(rawRec===''){
     recordable = fatal+severe+minor;
   } else {
-    var recR=readCount('recordable','可记录事件数');
-    if(!recR.ok){ document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+recR.msg+'。</p>'; return; }
+    var recR=readCount('recordable','可记录事件数','recordable events');
+    if(!recR.ok){ document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+recR.msg+(en?'.':'。')+'</p>'; return; }
     recordable = recR.v;
   }
   var casualties = fatal+severe+minor;       // 伤亡人次（人员伤亡口径）

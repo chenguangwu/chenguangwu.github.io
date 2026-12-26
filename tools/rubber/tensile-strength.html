@@ -334,28 +334,30 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function __tensileValidate(){
+  var en=(typeof __tensileIsEn==='function')?__tensileIsEn():false;
   var __f=document.getElementById('maxForce'), __w=document.getElementById('width'), __t=document.getElementById('thickness'), __o=document.getElementById('origLen'), __b=document.getElementById('breakLen');
   var __items=[
-    [__f,'最大拉伸力（N）'], [__w,'试样宽度（mm）'], [__t,'试样厚度（mm）'], [__o,'原始标距（mm）'], [__b,'断裂时标距（mm）']
+    [__f,'最大拉伸力（N）','maximum tensile force (N)'], [__w,'试样宽度（mm）','specimen width (mm)'], [__t,'试样厚度（mm）','specimen thickness (mm)'], [__o,'原始标距（mm）','original gauge length (mm)'], [__b,'断裂时标距（mm）','gauge length at break (mm)']
   ];
   var nums={};
   for(var i=0;i<__items.length;i++){
-    var el=__items[i][0], label=__items[i][1];
+    var el=__items[i][0], label=__items[i][1], labelEn=__items[i][2];
     var raw=String(el && el.value!=null ? el.value : '').trim();
-    if(raw==='') return {ok:false,msg:'请填写「'+label+'」后再计算。'};
+    if(raw==='') return {ok:false,msg:en?'Please fill in "'+labelEn+'" before calculating.':'请填写「'+label+'」后再计算。'};
     var n=parseFloat(raw);
-    if(!isFinite(n)) return {ok:false,msg:'「'+label+'」须为有效数值。'};
+    if(!isFinite(n)) return {ok:false,msg:en?'"'+labelEn+'" must be a valid number.':'「'+label+'」须为有效数值。'};
     nums[el.id]=n;
   }
   var force=nums.maxForce, w=nums.width, t=nums.thickness, origL=nums.origLen, breakL=nums.breakLen;
-  if(force<0) return {ok:false,msg:'最大拉伸力不能为负；0 表示空载/无载荷。'};
-  if(w<=0 || t<=0) return {ok:false,msg:'宽度和厚度需大于 0。'};
-  if(origL<=0) return {ok:false,msg:'原始标距需大于 0。'};
-  if(breakL<0) return {ok:false,msg:'断裂时标距不能为负。'};
-  if(breakL<origL) return {ok:false,msg:'断裂时标距不能小于原始标距；若试样未断裂，请改用其他测试或注明未断裂。'};
+  if(force<0) return {ok:false,msg:en?'Maximum tensile force cannot be negative; 0 means no load.':'最大拉伸力不能为负；0 表示空载/无载荷。'};
+  if(w<=0 || t<=0) return {ok:false,msg:en?'Width and thickness must be greater than 0.':'宽度和厚度需大于 0。'};
+  if(origL<=0) return {ok:false,msg:en?'Original gauge length must be greater than 0.':'原始标距需大于 0。'};
+  if(breakL<0) return {ok:false,msg:en?'Gauge length at break cannot be negative.':'断裂时标距不能为负。'};
+  if(breakL<origL) return {ok:false,msg:en?'Gauge length at break cannot be less than the original gauge length; if the specimen did not break, use another test or note that it did not break.':'断裂时标距不能小于原始标距；若试样未断裂，请改用其他测试或注明未断裂。'};
   var area=w*t;
   return {ok:true,force:force,w:w,t:t,origL:origL,breakL:breakL,area:area,tensile:force/area,elongation:(breakL-origL)/origL*100,ratio:breakL/origL};
 }
+
 function __tensileFail(msg){
   var tb=document.getElementById('tensile_strengthTable'); if(tb) tb.innerHTML='';
   var df=document.getElementById('tensile_strengthDiff'); if(df) df.innerHTML='';
@@ -373,7 +375,7 @@ function calc() {
   ToolBox.setResult('result',html);
 }
 
-function __tensileIsEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof location!=='undefined'&&/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+function __tensileIsEn(){return (function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})();}
 function copyResult() {
   var v=__tensileValidate();
   if(!v.ok){ ToolBox.showToast(v.msg); return; }

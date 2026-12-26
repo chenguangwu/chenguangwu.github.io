@@ -310,22 +310,25 @@ function removeIngredient(idx) {
   renderList();
 }
 
+function __mixEn(){return (function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})();}
 function __mixValidate(){
+  var en=__mixEn();
   var twRaw=String(document.getElementById('totalWeight').value||'').trim();
-  if(twRaw==='') return {ok:false,msg:'请填写配方总重量（kg）。'};
+  if(twRaw==='') return {ok:false,msg:en?'Please enter the total formula weight (kg).':'请填写配方总重量（kg）。'};
   var totalWt=Number(twRaw);
-  if(!isFinite(totalWt)||totalWt<0) return {ok:false,msg:'配方总重量须为非负数值；0 表示空批。'};
+  if(!isFinite(totalWt)||totalWt<0) return {ok:false,msg:en?'Total formula weight must be a non-negative number; 0 means an empty batch.':'配方总重量须为非负数值；0 表示空批。'};
   for(var i=0;i<ingredients.length;i++){
     var it=ingredients[i];
-    if(it.phr==null||String(it.phr).trim()==='') return {ok:false,msg:'「'+it.name+'」份数为空，请填写非负数值。'};
-    if(typeof it.phr!=='number'||!isFinite(it.phr)) return {ok:false,msg:'「'+it.name+'」份数须为有效数值。'};
-    if(it.phr<0) return {ok:false,msg:'「'+it.name+'」份数不能为负。'};
+    if(it.phr==null||String(it.phr).trim()==='') return {ok:false,msg:en?it.name+' has no phr value; please enter a non-negative number.':'「'+it.name+'」份数为空，请填写非负数值。'};
+    if(typeof it.phr!=='number'||!isFinite(it.phr)) return {ok:false,msg:en?it.name+' phr must be a valid number.':'「'+it.name+'」份数须为有效数值。'};
+    if(it.phr<0) return {ok:false,msg:en?it.name+' phr cannot be negative.':'「'+it.name+'」份数不能为负。'};
   }
   var totalPhr=0;
   for(var j=0;j<ingredients.length;j++) totalPhr+=ingredients[j].phr;
-  if(totalPhr<=0) return {ok:false,msg:'配方份数总和需大于 0。'};
+  if(totalPhr<=0) return {ok:false,msg:en?'The sum of formula phr values must be greater than 0.':'配方份数总和需大于 0。'};
   return {ok:true,totalWt:totalWt,totalPhr:totalPhr};
 }
+
 function __mixClearWeights(){
   ingredients.forEach(function(item,idx){ var el=document.getElementById('wt'+idx); if(el) el.textContent='—'; });
 }
@@ -334,14 +337,15 @@ function __mixFail(msg){
   ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+ToolBox.escHtml(msg)+'</p>');
 }
 function calc() {
+  var en=__mixEn();
   var v=__mixValidate();
   if(!v.ok){ __mixFail(v.msg); return; }
-  var html='<p>总份数：<strong>'+v.totalPhr.toFixed(1)+' phr</strong></p>';
-  html+='<p>配方总量：<strong>'+v.totalWt.toFixed(2)+' kg</strong></p>';
-  html+='<p>组分数量：<strong>'+ingredients.length+' 种</strong></p>';
-  html+='<p>每份重量：<strong>'+(v.totalWt/v.totalPhr).toFixed(4)+' kg/phr</strong></p>';
-  if(v.totalWt===0) html+='<p style="font-size:12px;color:var(--text-muted);">总重量为 0，各组分重量均为 0；配比 phr 仍有效。</p>';
-  html+='<p style="font-size:12px;color:var(--text-muted);">单位口径：以生胶 100 phr 为基准，各组分按 phr 累加；总重量为整批投料质量，各组分重量=总重×phr/总 phr。</p>';
+  var html='<p>'+(en?'Total phr: ':'总份数：')+'<strong>'+v.totalPhr.toFixed(1)+' phr</strong></p>';
+  html+='<p>'+(en?'Total batch weight: ':'配方总量：')+'<strong>'+v.totalWt.toFixed(2)+' kg</strong></p>';
+  html+='<p>'+(en?'Ingredients: ':'组分数量：')+'<strong>'+ingredients.length+(en?'':' 种')+'</strong></p>';
+  html+='<p>'+(en?'Weight per phr: ':'每份重量：')+'<strong>'+(v.totalWt/v.totalPhr).toFixed(4)+' kg/phr</strong></p>';
+  if(v.totalWt===0) html+='<p style="font-size:12px;color:var(--text-muted);">'+(en?'Total weight is 0, so every component weight is 0; the phr ratio is still valid.':'总重量为 0，各组分重量均为 0；配比 phr 仍有效。')+'</p>';
+  html+='<p style="font-size:12px;color:var(--text-muted);">'+(en?'Basis: raw rubber = 100 phr; components add up by phr. Total weight is the batch mass, and each component weight = total weight × phr / total phr.':'单位口径：以生胶 100 phr 为基准，各组分按 phr 累加；总重量为整批投料质量，各组分重量=总重×phr/总 phr。')+'</p>';
   ToolBox.setResult('result',html);
   ingredients.forEach(function(item,idx){
     var wt=v.totalWt*(item.phr/v.totalPhr);
