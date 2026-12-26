@@ -228,6 +228,7 @@
 <script>
 function __esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function calc(){
+var __paEn=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}return false;})();
 var lines=document.getElementById("data").value.split("\n").map(function(s){return s.trim();}).filter(function(s){return s.length>0;});
 var rows=[],bad=[];
 for(var i=0;i<lines.length;i++){
@@ -238,27 +239,27 @@ for(var i=0;i<lines.length;i++){
   var val=parseFloat(valS),cost=parseFloat(costS);
   rows.push({n:nm,v:val,c:cost});
 }
-if(!rows.length){document.getElementById("res").innerHTML=bad.length?"<p style=\"color:var(--danger)\">第 "+bad.join("、")+" 行数据无效（每行需为「权益项,媒体估值,实际投入」，后两列为非负数字）。</p>":"<p>请输入至少一行「权益项,媒体估值,实际投入」数据</p>";return;}
+if(!rows.length){document.getElementById("res").innerHTML=bad.length?(__paEn?"<p style=\"color:var(--danger)\">Invalid row(s): "+bad.join(", ")+". Each line must be item,media value,actual cost with non-negative numbers in the last two columns.</p>":"<p style=\"color:var(--danger)\">第 "+bad.join("、")+" 行数据无效（每行需为「权益项,媒体估值,实际投入」，后两列为非负数字）。</p>"):(__paEn?"<p>Enter at least one row of item,media value,actual cost</p>":"<p>请输入至少一行「权益项,媒体估值,实际投入」数据</p>");return;}
 var tv=0,tc=0;
 rows.forEach(function(r){tv+=r.v;tc+=r.c;});
-if(tc<=0){document.getElementById("res").innerHTML="<p>投入合计需大于 0，无法计算 ROI。</p>";return;}
+if(tc<=0){document.getElementById("res").innerHTML=__paEn?"<p>Total investment must be greater than 0 to compute ROI.</p>":"<p>投入合计需大于 0，无法计算 ROI。</p>";return;}
 var roi=(tv-tc)/tc*100;
 var tb="";
 rows.forEach(function(r){
   tb+="<tr><td>"+__esc(r.n)+"</td><td>"+r.v.toFixed(2)+"</td><td>"+r.c.toFixed(2)+"</td><td>"+(r.c>0?((r.v-r.c)/r.c*100).toFixed(2)+"%":"不可计算（投入为 0）")+"</td></tr>";
 });
 var best=rows.slice().sort(function(a,b){return b.v-a.v;})[0];
-var judge=roi>=100?"高回报":(roi>=50?"回报良好":(roi>=0?"基本回本":"未回本"));
-var h="<p>权益项数：<strong>"+rows.length+"</strong></p>";
-h+="<p>媒体价值合计：<strong>"+tv.toFixed(2)+"</strong></p>";
-h+="<p>投入合计：<strong>"+tc.toFixed(2)+"</strong></p>";
-h+="<p>净回报额：<strong>"+(tv-tc).toFixed(2)+"</strong></p>";
-h+="<p>赞助 ROI（合计口径）：<strong>"+roi.toFixed(2)+"%</strong></p>";
-h+="<p>价值最高权益：<strong>"+__esc(best.n)+"</strong></p>";
-h+="<p>回报判定：<strong>"+judge+"</strong></p>";
-if(bad.length){h+="<p style='color:var(--danger)'>第 "+bad.join("、")+" 行数据无效，已跳过（每行需为「权益项,媒体估值,实际投入」，后两列为非负数字）。</p>";}
-h+="<table><thead><tr><th>权益项</th><th>媒体估值</th><th>实际投入</th><th>单项 ROI</th></tr></thead><tbody>"+tb+"</tbody></table>";
-h+="<p style='font-size:12px;color:var(--text-muted);margin-top:8px;'>赞助 ROI = (媒体价值合计 − 投入合计) ÷ 投入合计 × 100%，为合计口径；单项投入为 0 时该项 ROI 不可计算，不代表收益为 0。</p>";
+var judge=__paEn?(roi>=100?"High return":(roi>=50?"Good return":(roi>=0?"Break-even":"Below break-even"))):(roi>=100?"高回报":(roi>=50?"回报良好":(roi>=0?"基本回本":"未回本")));
+var h=__paEn?"<p>Items: <strong>"+rows.length+"</strong></p>":"<p>权益项数：<strong>"+rows.length+"</strong></p>";
+h+=__paEn?"<p>Total media value: <strong>"+tv.toFixed(2)+"</strong></p>":"<p>媒体价值合计：<strong>"+tv.toFixed(2)+"</strong></p>";
+h+=__paEn?"<p>Total investment: <strong>"+tc.toFixed(2)+"</strong></p>":"<p>投入合计：<strong>"+tc.toFixed(2)+"</strong></p>";
+h+=__paEn?"<p>Net return: <strong>"+(tv-tc).toFixed(2)+"</strong></p>":"<p>净回报额：<strong>"+(tv-tc).toFixed(2)+"</strong></p>";
+h+=__paEn?"<p>Sponsorship ROI (aggregate): <strong>"+roi.toFixed(2)+"%</strong></p>":"<p>赞助 ROI（合计口径）：<strong>"+roi.toFixed(2)+"%</strong></p>";
+h+=__paEn?"<p>Highest-value item: <strong>"+__esc(best.n)+"</strong></p>":"<p>价值最高权益：<strong>"+__esc(best.n)+"</strong></p>";
+h+=__paEn?"<p>Return verdict: <strong>"+judge+"</strong></p>":"<p>回报判定：<strong>"+judge+"</strong></p>";
+if(bad.length){h+=__paEn?"<p style='color:var(--danger)'>Invalid row(s) skipped: "+bad.join(", ")+". Each line must be item,media value,actual cost with non-negative numbers in the last two columns.</p>":"<p style='color:var(--danger)'>第 "+bad.join("、")+" 行数据无效，已跳过（每行需为「权益项,媒体估值,实际投入」，后两列为非负数字）。</p>";}
+h+=__paEn?"<table><thead><tr><th>Item</th><th>Media value</th><th>Actual cost</th><th>Item ROI</th></tr></thead><tbody>"+tb+"</tbody></table>":"<table><thead><tr><th>权益项</th><th>媒体估值</th><th>实际投入</th><th>单项 ROI</th></tr></thead><tbody>"+tb+"</tbody></table>";
+h+=__paEn?"<p style='font-size:12px;color:var(--text-muted);margin-top:8px;'>Sponsorship ROI = (total media value − total investment) ÷ total investment × 100%. An item with zero investment has no computable ROI, which does not mean zero return.</p>":"<p style='font-size:12px;color:var(--text-muted);margin-top:8px;'>赞助 ROI = (媒体价值合计 − 投入合计) ÷ 投入合计 × 100%，为合计口径；单项投入为 0 时该项 ROI 不可计算，不代表收益为 0。</p>";
 const __g2=h;document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
