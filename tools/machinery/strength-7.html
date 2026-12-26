@@ -105,6 +105,9 @@
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
+<script>
+function __ecEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');})();}
+</script>
 </head>
 <body>
 <h1 class="sr-only">铆接强度计算</h1>
@@ -299,6 +302,7 @@ function readInputs(){
   return {d:d,t:t,n:n,m:m,nrow:nrow,w:w,f:f*1000,tau:tau,sigc:sigc,sigt:sigt,valid:valid};
 }
 function calc(){
+    var E=__ecEn();
     var __ig=__tbInputGuard(['v_d', 'v_t', 'v_n', 'v_w', 'v_f', 'v_tau', 'v_sigc', 'v_sigt'],["铆钉直径 d (mm)", "板厚 t (mm)", "铆钉数 n", "板宽 W (mm)", "载荷 F (kN)", "许用剪切应力 [τ] (MPa)", "许用挤压应力 [σc] (MPa)", "许用拉应力 [σt] (MPa)"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 var iv=readInputs();
   if(!iv.valid){
@@ -330,7 +334,7 @@ var iv=readInputs();
   var loadKn=F/1000;
   var loadRatio=loadKn>0?capacityKn/loadKn:null;
   var strengthOk=loadKn<=capacityKn;
-  var strengthText=loadKn===0?'满足（零载荷，仅核承载力）':(strengthOk?'满足（载荷不超过最小承载力）':'不满足（载荷超过最小承载力，超载 '+(loadKn/capacityKn).toFixed(2)+' 倍）');
+  var strengthText=E?(loadKn===0?'Passes (zero load; only capacity checked)':(strengthOk?'Passes (load does not exceed minimum capacity)':'Fails (load exceeds minimum capacity by '+(loadKn/capacityKn).toFixed(2)+' times)')):(loadKn===0?'满足（零载荷，仅核承载力）':(strengthOk?'满足（载荷不超过最小承载力）':'不满足（载荷超过最小承载力，超载 '+(loadKn/capacityKn).toFixed(2)+' 倍）'));
   var gradeColor = eta>=80 ? '#065F46' : (eta>=60 ? '#1D4ED8' : (eta>=40 ? '#D97706' : '#B91C1C'));
   const __g3='<div class="data-grid">'+
     '<div class="data-card"><div class="num" style="color:'+gradeColor+';">'+eta.toFixed(1)+'%</div><div class="label">铆缝效率</div></div>'+
@@ -339,10 +343,10 @@ var iv=readInputs();
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+sigt.toFixed(2)+'</div><div class="label">撕裂应力 σt (MPa)</div></div>'+
-    '<div class="data-card"><div class="num">'+(F_min/1000).toFixed(2)+'</div><div class="label">最小承载力 (kN)</div></div>'+
+    '<div class="data-card"><div class="num">'+(F_min/1000).toFixed(2)+'</div><div class="label">'+(E?'Minimum capacity (kN)':'最小承载力 (kN)')+'</div></div>'+
     '<div class="data-card"><div class="num" style="color:'+gradeColor+';">'+gradeText+'</div><div class="label">铆缝效率分级</div></div>'+
     '</div>'+
-    '<p style="margin-top:10px;font-size:13px;">安全裕度：剪切 '+__sf(sf_tau)+' | 挤压 '+__sf(sf_sigc)+' | 撕裂 '+__sf(sf_sigt)+'</p>'+'<p style="font-size:13px;">强度校核：<strong style="color:'+(strengthOk?'#065F46':'#B91C1C')+';">'+strengthText+'</strong>（最小承载力 '+capacityKn.toFixed(2)+' kN / 载荷 '+loadKn+' kN'+(loadRatio===null?'':'，承载裕度 '+loadRatio.toFixed(2))+'）</p>'+
+    '<p style="margin-top:10px;font-size:13px;">安全裕度：剪切 '+__sf(sf_tau)+' | 挤压 '+__sf(sf_sigc)+' | 撕裂 '+__sf(sf_sigt)+'</p>'+'<p style="font-size:13px;">'+(E?'Strength check: ':'强度校核：')+'<strong style="color:'+(strengthOk?'#065F46':'#B91C1C')+';">'+strengthText+'</strong>'+(E?' (minimum capacity '+capacityKn.toFixed(2)+' kN / load '+loadKn+' kN'+(loadRatio===null?'':', capacity margin '+loadRatio.toFixed(2))+')':'（最小承载力 '+capacityKn.toFixed(2)+' kN / 载荷 '+loadKn+' kN'+(loadRatio===null?'':'，承载裕度 '+loadRatio.toFixed(2))+'）')+'</p>'+
     '<p style="font-size:13px;color:var(--text-muted);">破坏模式：'+(F_min===F_shear?'剪切控制':(F_min===F_bear?'挤压控制':'撕裂控制'))+'</p>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   lastResult='铆钉直径:'+d+'mm, 板厚:'+t+'mm, 铆钉数:'+n+', 剪切面数:'+m+', 每排铆钉数:'+nrow+', 板宽:'+w+'mm, 载荷:'+(F/1000)+'kN\n剪切应力:'+tau.toFixed(2)+'MPa, 挤压应力:'+sigc.toFixed(2)+'MPa, 撕裂应力:'+sigt.toFixed(2)+'MPa\n许用应力:['+iv.tau+','+iv.sigc+','+iv.sigt+']MPa, 铆缝效率:'+eta.toFixed(1)+'%, 最小承载力:'+(F_min/1000).toFixed(2)+'kN, 铆缝效率分级:'+gradeText+', 强度校核:'+strengthText;
 }

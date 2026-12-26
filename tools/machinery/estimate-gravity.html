@@ -105,6 +105,9 @@
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
+<script>
+function __ecEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');})();}
+</script>
 </head>
 <body>
 <h1 class="sr-only">零件质量/重心估算</h1>
@@ -334,35 +337,35 @@ function calcPart(){
   if(shape === 'plate'){
     var L = val('plateL'), W = val('plateW'), H = val('plateH');
     V = L * W * H; // mm³
-    name = '板 ' + L + '×' + W + '×' + H;
+    name = (__ecEn()?'Plate ':'板 ') + L + '×' + W + '×' + H;
     cx = L/2; cy = W/2; cz = H/2;
   } else if(shape === 'cylinder'){
     var D = val('cylD'), L = val('cylL');
     V = Math.PI * D * D / 4 * L;
-    name = '柱 D' + D + '×L' + L;
+    name = (__ecEn()?'Cylinder D':'柱 D') + D + '×L' + L;
     cx = D/2; cy = D/2; cz = L/2;
   } else if(shape === 'tube'){
     var OD = val('tubeOD'), ID = val('tubeID'), L = val('tubeL');
     if(ID >= OD){ return {error:'内径须小于外径'}; }
     V = Math.PI * (OD*OD - ID*ID) / 4 * L;
-    name = '管 OD' + OD + '×ID' + ID + '×L' + L;
+    name = (__ecEn()?'Tube OD':'管 OD') + OD + '×ID' + ID + '×L' + L;
     cx = OD/2; cy = OD/2; cz = L/2;
   } else if(shape === 'box'){
     var L = val('boxL'), W = val('boxW'), H = val('boxH'), t = val('boxT');
     if(!(2*t<L && 2*t<W && 2*t<H)){ return {error:'壁厚过大：2×壁厚须分别小于长、宽、高，内腔才能成形'}; }
     var Vi = (L-2*t)*(W-2*t)*(H-2*t);
     V = L*W*H - Vi;
-    name = '箱 ' + L + '×' + W + '×' + H + 't' + t;
+    name = (__ecEn()?'Box ':'箱 ') + L + '×' + W + '×' + H + 't' + t;
     cx = L/2; cy = W/2; cz = H/2;
   } else if(shape === 'sphere'){
     var D = val('sphD');
     V = Math.PI * D*D*D / 6;
-    name = '球 D' + D;
+    name = (__ecEn()?'Sphere D':'球 D') + D;
     cx = D/2; cy = D/2; cz = D/2;
   } else if(shape === 'cone'){
     var D = val('coneD'), H = val('coneH');
     V = Math.PI * D*D * H / 12;
-    name = '锥 D' + D + '×H' + H;
+    name = (__ecEn()?'Cone D':'锥 D') + D + '×H' + H;
     cx = D/2; cy = D/2; cz = H/4; // 重心在距底面 H/4 处
   }
 
@@ -408,6 +411,7 @@ function addToAssembly(){
 }
 
 function renderAssembly(){
+  var E=__ecEn();
   var card = document.getElementById('assemblyCard');
   var res = document.getElementById('assemblyRes');
   if(assembly.length === 0){ card.style.display = 'none'; return; }
@@ -416,11 +420,11 @@ function renderAssembly(){
   var totalMass = 0, mcx = 0, mcy = 0, mcz = 0;
   var fmt = function(n){ return n.toFixed(2); };
 
-  var html = '<table><thead><tr><th>#</th><th>零件</th><th>质量(g)</th><th>Xc</th><th>Yc</th><th>Zc</th><th></th></tr></thead><tbody>';
+  var html = '<table><thead><tr><th>#</th><th>'+(E?'Part':'零件')+'</th><th>'+(E?'Mass (g)':'质量(g)')+'</th><th>Xc</th><th>Yc</th><th>Zc</th><th></th></tr></thead><tbody>';
   assembly.forEach(function(p, i){
     html += '<tr><td>' + (i+1) + '</td><td>' + p.name + '</td><td>' + fmt(p.mass) + '</td>';
     html += '<td>' + fmt(p.cx) + '</td><td>' + fmt(p.cy) + '</td><td>' + fmt(p.cz) + '</td>';
-    html += '<td><button class="btn" style="padding:4px 10px;font-size:11px;" onclick="removePart(' + i + ')">删除</button></td></tr>';
+    html += '<td><button class="btn" style="padding:4px 10px;font-size:11px;" onclick="removePart(' + i + ')">'+(E?'Delete':'删除')+'</button></td></tr>';
     totalMass += p.mass;
     mcx += p.mass * p.cx;
     mcy += p.mass * p.cy;
@@ -433,17 +437,17 @@ function renderAssembly(){
   var cz = totalMass > 0 ? mcz / totalMass : 0;
 
   html += '<div class="data-grid" style="margin-top:12px;">';
-  html += '<div class="data-card"><div class="num">' + fmt(totalMass) + '</div><div class="label">总质量 (g)</div></div>';
-  html += '<div class="data-card"><div class="num">' + (totalMass/1000).toFixed(3) + '</div><div class="label">总质量 (kg)</div></div>';
-  html += '<div class="data-card"><div class="num">' + fmt(cx) + '</div><div class="label">组合重心 X (mm)</div></div>';
-  html += '<div class="data-card"><div class="num">' + fmt(cy) + '</div><div class="label">组合重心 Y (mm)</div></div>';
+  html += '<div class="data-card"><div class="num">' + fmt(totalMass) + '</div><div class="label">'+(E?'Total mass (g)':'总质量 (g)')+'</div></div>';
+  html += '<div class="data-card"><div class="num">' + (totalMass/1000).toFixed(3) + '</div><div class="label">'+(E?'Total mass (kg)':'总质量 (kg)')+'</div></div>';
+  html += '<div class="data-card"><div class="num">' + fmt(cx) + '</div><div class="label">'+(E?'Combined centroid X (mm)':'组合重心 X (mm)')+'</div></div>';
+  html += '<div class="data-card"><div class="num">' + fmt(cy) + '</div><div class="label">'+(E?'Combined centroid Y (mm)':'组合重心 Y (mm)')+'</div></div>';
   html += '</div>';
   html += '<div class="data-grid" style="margin-top:8px;">';
-  html += '<div class="data-card"><div class="num">' + fmt(cz) + '</div><div class="label">组合重心 Z (mm)</div></div>';
-  html += '<div class="data-card"><div class="num">' + assembly.length + '</div><div class="label">零件数量</div></div>';
+  html += '<div class="data-card"><div class="num">' + fmt(cz) + '</div><div class="label">'+(E?'Combined centroid Z (mm)':'组合重心 Z (mm)')+'</div></div>';
+  html += '<div class="data-card"><div class="num">' + assembly.length + '</div><div class="label">'+(E?'Number of parts':'零件数量')+'</div></div>';
   html += '</div>';
 
-  html += '<div class="tip-box tip-info" style="margin-top:8px;">ℹ️ 组合重心 = Σ(mi·ci) / Σ(mi)，以各零件局部坐标原点为基准。实际装配需考虑各零件在全局坐标系中的位置偏移。</div>';
+  html += '<div class="tip-box tip-info" style="margin-top:8px;">'+(E?'ℹ️ Combined centroid = Σ(mi·ci) / Σ(mi), referenced to each part\'s local origin. Actual assembly must account for each part\'s positional offset in the global coordinate system.':'ℹ️ 组合重心 = Σ(mi·ci) / Σ(mi)，以各零件局部坐标原点为基准。实际装配需考虑各零件在全局坐标系中的位置偏移。')+'</div>';
 
   const __g3=html;res.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }

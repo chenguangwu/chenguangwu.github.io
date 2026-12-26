@@ -88,6 +88,9 @@
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
+<script>
+function __ecEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');})();}
+</script>
 </head>
 <body>
 <h1 class="sr-only">标准曲线拟合与未知样品浓度计算器</h1>
@@ -239,6 +242,7 @@ function fit(pts){
   return {n:n,k:k,b:b,r2:r2,maxAbs:maxAbs,residuals:residuals,minX:Math.min.apply(null,pts.map(function(p){return p.x;})),maxX:Math.max.apply(null,pts.map(function(p){return p.x;})),minY:Math.min.apply(null,pts.map(function(p){return p.y;})),maxY:Math.max.apply(null,pts.map(function(p){return p.y;}))};
 }
 function calc(){
+  var E=__ecEn();
   clearOutput();
   var parsed=parsePairs();
   if(parsed.bad.length){setResult('<p class="tip-error">⚠ '+esc(parsed.bad.slice(0,4).join('；'))+(parsed.bad.length>4?' 等':'')+'。请每行填写两个数字。</p>');return;}
@@ -260,24 +264,24 @@ function calc(){
     var outConc=(xMeas<f.minX||xMeas>f.maxX);
     var outResp=(y0<f.minY||y0>f.maxY);
     estimate={y0:y0,xMeas:xMeas,xOrig:xOrig,outConc:outConc,outResp:outResp};
-    if(outConc)warn.push('反算浓度 '+fmtA(xMeas,4)+' 落在标准点范围 '+fmt(f.minX,4)+'–'+fmt(f.maxX,4)+' 之外，属于外推，结果不可作为定量结论。');
-    if(outResp)warn.push('未知响应 '+fmtA(y0,4)+' 落在标准响应范围 '+fmt(f.minY,4)+'–'+fmt(f.maxY,4)+' 之外。');
+    if(outConc)warn.push(E?'Back-calculated concentration '+fmtA(xMeas,4)+' falls outside the standard range '+fmt(f.minX,4)+'–'+fmt(f.maxX,4)+' (extrapolation; cannot be used as a quantitative conclusion).':'反算浓度 '+fmtA(xMeas,4)+' 落在标准点范围 '+fmt(f.minX,4)+'–'+fmt(f.maxX,4)+' 之外，属于外推，结果不可作为定量结论。');
+    if(outResp)warn.push(E?'Unknown response '+fmtA(y0,4)+' falls outside the standard response range '+fmt(f.minY,4)+'–'+fmt(f.maxY,4)+'.':'未知响应 '+fmtA(y0,4)+' 落在标准响应范围 '+fmt(f.minY,4)+'–'+fmt(f.maxY,4)+' 之外。');
   }
-  var rows='<tr><td>标准点数量 n</td><td>'+f.n+'</td></tr>'+
-    '<tr><td>斜率 k</td><td>'+fmtA(f.k,6)+'</td></tr>'+
-    '<tr><td>截距 b</td><td>'+fmtA(f.b,6)+'</td></tr>'+
-    '<tr><td>R²</td><td>'+(isFinite(f.r2)?fmt(f.r2,6):'未定义（响应无变化）')+'</td></tr>'+
-    '<tr><td>最大绝对残差</td><td>'+fmtA(f.maxAbs,6)+'</td></tr>'+
-    '<tr><td>标准浓度范围</td><td>'+fmt(f.minX,4)+' – '+fmt(f.maxX,4)+'</td></tr>';
+  var rows='<tr><td>'+(E?'Number of standards n':'标准点数量 n')+'</td><td>'+f.n+'</td></tr>'+
+    '<tr><td>'+(E?'Slope k':'斜率 k')+'</td><td>'+fmtA(f.k,6)+'</td></tr>'+
+    '<tr><td>'+(E?'Intercept b':'截距 b')+'</td><td>'+fmtA(f.b,6)+'</td></tr>'+
+    '<tr><td>R²</td><td>'+(isFinite(f.r2)?fmt(f.r2,6):(E?'Undefined (no response variation)':'未定义（响应无变化）'))+'</td></tr>'+
+    '<tr><td>'+(E?'Max absolute residual':'最大绝对残差')+'</td><td>'+fmtA(f.maxAbs,6)+'</td></tr>'+
+    '<tr><td>'+(E?'Standard concentration range':'标准浓度范围')+'</td><td>'+fmt(f.minX,4)+' – '+fmt(f.maxX,4)+'</td></tr>';
   if(estimate){
-    rows+='<tr><td>未知响应</td><td>'+fmtA(estimate.y0,6)+'</td></tr>'+
-      '<tr><td>测定液浓度 x</td><td>'+fmtA(estimate.xMeas,6)+'</td></tr>'+
-      '<tr><td>原液浓度（乘稀释倍数 '+fmt(dil,4)+'）</td><td>'+fmtA(estimate.xOrig,6)+'</td></tr>';
+    rows+='<tr><td>'+(E?'Unknown response':'未知响应')+'</td><td>'+fmtA(estimate.y0,6)+'</td></tr>'+
+      '<tr><td>'+(E?'Measured solution concentration x':'测定液浓度 x')+'</td><td>'+fmtA(estimate.xMeas,6)+'</td></tr>'+
+      '<tr><td>'+(E?'Original concentration (× dilution factor '+fmt(dil,4)+')':'原液浓度（乘稀释倍数 '+fmt(dil,4)+'）')+'</td><td>'+fmtA(estimate.xOrig,6)+'</td></tr>';
   }
-  setResult('<div class="data-grid"><div class="data-card"><div class="num">'+fmtA(f.k,4)+'</div><div class="label">斜率 k</div></div><div class="data-card"><div class="num">'+fmtA(f.b,4)+'</div><div class="label">截距 b</div></div><div class="data-card"><div class="num">'+(isFinite(f.r2)?fmt(f.r2,4):'—')+'</div><div class="label">R²</div></div><div class="data-card"><div class="num">'+f.n+'</div><div class="label">标准点数</div></div></div>'+
+  setResult('<div class="data-grid"><div class="data-card"><div class="num">'+fmtA(f.k,4)+'</div><div class="label">'+(E?'Slope k':'斜率 k')+'</div></div><div class="data-card"><div class="num">'+fmtA(f.b,4)+'</div><div class="label">'+(E?'Intercept b':'截距 b')+'</div></div><div class="data-card"><div class="num">'+(isFinite(f.r2)?fmt(f.r2,4):'—')+'</div><div class="label">R²</div></div><div class="data-card"><div class="num">'+f.n+'</div><div class="label">'+(E?'Number of standards':'标准点数')+'</div></div></div>'+
     (warn.length?'<p class="tip-error">⚠ '+esc(warn.join(' '))+'</p>':'')+
     '<div style="overflow-x:auto;margin-top:10px;"><table style="width:100%;border-collapse:collapse;font-size:14px;"><tbody>'+rows+'</tbody></table></div>');
-  document.getElementById('scTable').innerHTML='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th style="text-align:left;padding:6px;border-bottom:1px solid var(--border);">浓度 x</th><th style="text-align:right;padding:6px;border-bottom:1px solid var(--border);">响应 y</th><th style="text-align:right;padding:6px;border-bottom:1px solid var(--border);">拟合值</th><th style="text-align:right;padding:6px;border-bottom:1px solid var(--border);">残差</th></tr></thead><tbody>'+f.residuals.map(function(p){return '<tr><td style="padding:6px;border-bottom:1px solid var(--border);">'+fmt(p.x,4)+'</td><td style="text-align:right;padding:6px;border-bottom:1px solid var(--border);">'+fmtA(p.y,6)+'</td><td style="text-align:right;padding:6px;border-bottom:1px solid var(--border);">'+fmtA(p.pred,6)+'</td><td style="text-align:right;padding:6px;border-bottom:1px solid var(--border);">'+fmtA(p.r,6)+'</td></tr>';}).join('')+'</tbody></table></div>';
+  document.getElementById('scTable').innerHTML='<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th style="text-align:left;padding:6px;border-bottom:1px solid var(--border);">'+(E?'Concentration x':'浓度 x')+'</th><th style="text-align:right;padding:6px;border-bottom:1px solid var(--border);">'+(E?'Response y':'响应 y')+'</th><th style="text-align:right;padding:6px;border-bottom:1px solid var(--border);">'+(E?'Fitted value':'拟合值')+'</th><th style="text-align:right;padding:6px;border-bottom:1px solid var(--border);">'+(E?'Residual':'残差')+'</th></tr></thead><tbody>'+f.residuals.map(function(p){return '<tr><td style="padding:6px;border-bottom:1px solid var(--border);">'+fmt(p.x,4)+'</td><td style="text-align:right;padding:6px;border-bottom:1px solid var(--border);">'+fmtA(p.y,6)+'</td><td style="text-align:right;padding:6px;border-bottom:1px solid var(--border);">'+fmtA(p.pred,6)+'</td><td style="text-align:right;padding:6px;border-bottom:1px solid var(--border);">'+fmtA(p.r,6)+'</td></tr>';}).join('')+'</tbody></table></div>';
   __scLast={f:f,estimate:estimate,dil:dil,pts:parsed.pts};
   drawChart(f,estimate);
 }
