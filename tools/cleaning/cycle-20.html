@@ -136,6 +136,9 @@
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
+<script>
+function __ecEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');})();}
+</script>
 </head>
 <body>
 <h1 class="sr-only">地毯（吸尘/清洗/晾干）周期</h1>
@@ -529,11 +532,13 @@ function renderCarpets() {
   if (!carpets.length) { const __h0='<div class="empty">暂无地毯，请先添加</div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h0; return; }
   var html = '';
   carpets.forEach(function(carpet) {
+    var __en=__clEn();
     var typeInfo = TYPE_FACTOR[carpet.type];
-    var usageName = carpet.usage === 'high' ? '高使用' : (carpet.usage === 'medium' ? '中使用' : '低使用');
+    var __tips={wool:'Avoid hot water; use a wool-specific cleaner and air-dry in shade, away from direct sun',synthetic:'Water-washable; regular cleaner is fine; air-dry in a ventilated area',cotton:'Washable but prone to shrinkage; spot-clean and dry flat',silk:'Delicate; professional dry cleaning recommended, keep dry'};
+    var usageName = carpet.usage === 'high' ? (__en?'High use':'高使用') : (carpet.usage === 'medium' ? (__en?'Medium use':'中使用') : (__en?'Low use':'低使用'));
     html += '<div class="carpet-card">';
-    html += '<div class="carpet-head"><span class="carpet-name">🧶 ' + ToolBox.escHtml(carpet.name) + '</span><span class="type-badge">' + typeInfo.name + ' · ' + usageName + '</span></div>';
-    html += '<div class="tip-box tip-info" style="margin-bottom:10px;font-size:12px;">' + typeInfo.tip + ' · 起始 ' + carpet.start + '</div>';
+    html += '<div class="carpet-head"><span class="carpet-name">🧶 ' + ToolBox.escHtml(carpet.name) + '</span><span class="type-badge">' + (__en?(typeInfo.en||typeInfo.name):typeInfo.name) + ' · ' + usageName + '</span></div>';
+    html += '<div class="tip-box tip-info" style="margin-bottom:10px;font-size:12px;">' + (__en?(__tips[carpet.type]||typeInfo.tip):typeInfo.tip) + (__en?' · Started ':' · 起始 ') + carpet.start + '</div>';
     Object.keys(BASE_TASKS).forEach(function(taskId) {
       var task = BASE_TASKS[taskId];
       var freq = getTaskFreq(taskId, carpet);
@@ -541,21 +546,22 @@ function renderCarpets() {
       var days = getDaysUntil(next);
       var last = getLastLog(carpet.id, taskId);
       var urgency = getUrgency(days, taskId);
-      var dayText = days < 0 ? '超期' + Math.abs(days) + '天' : (days === 0 ? '今天' : days + '天');
+      var __en=__clEn();
+      var dayText = days < 0 ? (__en?('Overdue '+Math.abs(days)+' d'):('超期' + Math.abs(days) + '天')) : (days === 0 ? (__en?'Today':'今天') : days + (__en?' d':'天'));
       html += '<div class="task-row">';
       html += '<span class="task-icon">' + task.icon + '</span>';
       html += '<div class="task-info">';
-      html += '<div class="task-name">' + task.name + ' <span style="font-size:11px;color:var(--text-muted);font-weight:normal;">· 每' + freq + '天</span></div>';
-      html += '<div class="task-detail">上次：' + (last ? last.date : '未记录') + ' → 下次：' + fmtDate(next) + '</div>';
+      html += '<div class="task-name">' + (__en?(TASK_EN[taskId]||task.name):task.name) + ' <span style="font-size:11px;color:var(--text-muted);font-weight:normal;">· ' + (__en?'Every ':'每') + freq + (__en?' days':'天') + '</span></div>';
+      html += '<div class="task-detail">' + (__en?'Last: ':'上次：') + (last ? last.date : (__en?'No record':'未记录')) + (__en?' → Next: ':' → 下次：') + fmtDate(next) + '</div>';
       html += '</div>';
-      html += '<span class="urgency-badge urgency-' + urgency.level + '">' + urgency.label + '</span>';
+      html += '<span class="urgency-badge urgency-' + urgency.level + '">' + (__en?(URG_LABEL_EN[urgency.label]||urgency.label):urgency.label) + '</span>';
       html += '<span style="font-size:13px;font-weight:600;color:' + (days <= 0 ? 'var(--danger)' : (days <= 3 ? 'var(--warning)' : 'var(--success)')) + ';min-width:50px;text-align:center;">' + dayText + '</span>';
       var __en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
       var __label=__en?('Record '+__taskLabel(taskId)+' for '+carpet.name):('为'+carpet.name+'记录'+task.name);
       html += '<button class="mini-btn" id="qb-' + carpet.id + '-' + taskId + '" onclick="quickLog(' + carpet.id + ',\'' + taskId + '\')" aria-label="' + ToolBox.escHtml(__label) + '" title="' + ToolBox.escHtml(__label) + '">✅</button>';
       html += '</div>';
     });
-    html += '<div style="margin-top:8px;"><button class="mini-btn" onclick="editCarpet(' + carpet.id + ')">编辑地毯</button> <button class="mini-btn" onclick="delCarpet(' + carpet.id + ')" style="color:var(--danger);">删除地毯</button></div>';
+    html += '<div style="margin-top:8px;"><button class="mini-btn" onclick="editCarpet(' + carpet.id + ')">'+(__clEn()?'Edit carpet':'编辑地毯')+'</button> <button class="mini-btn" onclick="delCarpet(' + carpet.id + ')" style="color:var(--danger);">'+(__clEn()?'Delete carpet':'删除地毯')+'</button></div>';
     html += '</div>';
   });
   list.innerHTML=html;
@@ -615,7 +621,7 @@ function __carpetExtras(){
     if(!isFinite(minDays))minDays=0;
     data.push(minDays);
   });
-  TBKit.chart.bar('#carpetChart',{labels:labels,series:[{name:'距最近维护(天)',data:data}],height:260,title:'各地毯距最近一次维护天数（负值为已超期）'});
+  TBKit.chart.bar('#carpetChart',{labels:labels,series:[{name:__clT('距最近维护(天)','Days since last maintenance'),data:data}],height:260,title:__clT('各地毯距最近一次维护天数（负值为已超期）','Days since last maintenance for each carpet (negative = overdue)')});
 }
 var __carpetRender=render;
 render=function(){__carpetRender();__carpetExtras();};
