@@ -417,10 +417,12 @@ function solarToLunar(date){
 
 var LUNAR_MONTH = ['正','二','三','四','五','六','七','八','九','十','冬','腊'];
 var LUNAR_DAY = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+function __mdEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function lunarStr(l){
+  if(__mdEn())return (l.isLeap ? 'leap ' : '') + 'month ' + l.month + ' day ' + l.day;
   return (l.isLeap ? '闰' : '') + LUNAR_MONTH[l.month-1] + '月' + LUNAR_DAY[l.day-1];
 }
-function fmtDate(d){
+function fmtDate(d){if(__mdEn()){var w=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' ('+w[d.getDay()]+')';}
   return d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日';
 }
 function fmtDateShort(d){
@@ -526,7 +528,7 @@ function saveReminders(){
 
 function saveReminder(){
   var day = document.getElementById('memDay').value;
-  var title = document.getElementById('memTitle').value.trim() || '先考';
+  var __mt=document.getElementById('memTitle').value.trim(); var title=(__mdEn()?({'先考':'Deceased father','先妣':'Deceased mother','先祖':'Ancestors'}[__mt]||__mt):__mt) || (__mdEn()?'Deceased ancestor':'先考');
   var name = document.getElementById('memName').value.trim();
   if(!day){ ToolBox.showToast(i18nText('toast.msg937'), 'warning'); return; }
   var memDay = new Date(day + 'T00:00:00');
@@ -564,17 +566,18 @@ function calc(){
 
   // 公历固定节日
   var qm = qingmingDate(today.getFullYear());
-  if(qm) events.push({icon:'🌱', name:'清明节', desc:'节气（中国标准时间 UTC+8），最重要祭扫日', date:qm});
+  var __enF=__mdEn();
+  if(qm) events.push({icon:'🌱', name:__enF?'Qingming Festival':'清明节', desc:__enF?'Solar term (China Standard Time, UTC+8); the most important tomb-sweeping day.':'节气（中国标准时间 UTC+8），最重要祭扫日', date:qm});
   var qmNext = qingmingDate(today.getFullYear()+1);
-  if(qmNext) events.push({icon:'🌱', name:'清明节（明年）', desc:'节气（中国标准时间 UTC+8），最重要祭扫日', date:qmNext});
+  if(qmNext) events.push({icon:'🌱', name:__enF?'Qingming Festival (next year)':'清明节（明年）', desc:__enF?'Solar term (China Standard Time, UTC+8); the most important tomb-sweeping day.':'节气（中国标准时间 UTC+8），最重要祭扫日', date:qmNext});
 
   // 农历节日（今年）
   var ly = today.getFullYear();
   var festivals = [
-    {icon:'🏮', name:'上元节（元宵）', lm:1, ld:15, desc:'正月十五，部分地区祭祖'},
-    {icon:'👻', name:'中元节', lm:7, ld:15, desc:'七月十五，俗称鬼节'},
-    {icon:'🧥', name:'寒衣节', lm:10, ld:1, desc:'十月初一，送寒衣'},
-    {icon:'🧧', name:'除夕', lm:12, ld:30, desc:'岁末祭祖'}
+    {icon:'🏮', name:'上元节（元宵）', nameEn:'Lantern Festival', lm:1, ld:15, desc:'正月十五，部分地区祭祖', descEn:'15th day of the 1st lunar month; some regions honor ancestors.'},
+    {icon:'👻', name:'中元节', nameEn:'Zhongyuan Festival (Ghost Festival)', lm:7, ld:15, desc:'七月十五，俗称鬼节', descEn:'15th day of the 7th lunar month, traditionally known as Ghost Festival.'},
+    {icon:'🧥', name:'寒衣节', nameEn:'Winter Clothing Festival', lm:10, ld:1, desc:'十月初一，送寒衣', descEn:'1st day of the 10th lunar month; offerings of winter clothing to ancestors.'},
+    {icon:'🧧', name:'除夕', nameEn:'Chinese New Year\u2019s Eve', lm:12, ld:30, desc:'岁末祭祖', descEn:'Last day of the lunar year; year-end ancestor remembrance.'}
   ];
   festivals.forEach(function(f){
     // 寒衣/除夕日期需处理：除夕取腊月最后一天
@@ -589,7 +592,7 @@ function calc(){
     } else {
       solar = lunarToSolar(ly, f.lm, f.ld, false);
     }
-    events.push({icon:f.icon, name:f.name + '（' + ly + '）', desc:f.desc, date:solar});
+    events.push({icon:f.icon, name:(__enF?f.nameEn:f.name) + (__enF?' ('+ly+')':'（' + ly + '）'), desc:__enF?f.descEn:f.desc, date:solar});
     // 明年
     var solar2;
     if(f.name === '除夕'){
@@ -601,7 +604,7 @@ function calc(){
     } else {
       solar2 = lunarToSolar(ly+1, f.lm, f.ld, false);
     }
-    events.push({icon:f.icon, name:f.name + '（' + (ly+1) + '）', desc:f.desc, date:solar2});
+    events.push({icon:f.icon, name:(__enF?f.nameEn:f.name) + (__enF?' ('+(ly+1)+')':'（' + (ly+1) + '）'), desc:__enF?f.descEn:f.desc, date:solar2});
   });
 
   // 忌日相关
@@ -611,12 +614,12 @@ function calc(){
     var memFuture = !memInvalid && memDay > today;
     var memInRange = !memInvalid && inLunarRange(memDay);
     var lMem = (!memInvalid && memInRange) ? solarToLunar(memDay) : null;
-    var title = document.getElementById('memTitle').value.trim() || '先考';
+    var __mt=document.getElementById('memTitle').value.trim(); var title=(__mdEn()?({'先考':'Deceased father','先妣':'Deceased mother','先祖':'Ancestors'}[__mt]||__mt):__mt) || (__mdEn()?'Deceased ancestor':'先考');
     var name = document.getElementById('memName').value.trim();
     var label = title + (name ? ' ' + name : '');
     var repeat=document.getElementById('memRepeat').value;
     var leapRule=document.getElementById('memLeap').value;
-    var __enMd=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})()?TBKit.util.isEn():false;
+    var __enMd=__mdEn();
 
     if(memInvalid){
       var memInfo = '<p style="color:var(--danger);">⚠ ' + (__enMd?'Invalid death anniversary date, please choose again.':'忌日日期无效，请重新选择。') + '</p>';
@@ -630,14 +633,14 @@ function calc(){
     } else {
       // 头七、三七、五七、百日
       var shortDays = [
-        {icon:'🕯️', name:'头七', offset:7},
-        {icon:'🕯️', name:'三七', offset:21},
-        {icon:'🕯️', name:'五七', offset:35},
-        {icon:'🕯️', name:'百日', offset:100}
+        {icon:'🕯️', name:__enMd?'Touqi (7th day)':'头七', offset:7},
+        {icon:'🕯️', name:__enMd?'21st day':'三七', offset:21},
+        {icon:'🕯️', name:__enMd?'35th day':'五七', offset:35},
+        {icon:'🕯️', name:__enMd?'100th day':'百日', offset:100}
       ];
       shortDays.forEach(function(s){
         var d = new Date(memDay); d.setDate(d.getDate() + s.offset);
-        events.push({icon:s.icon, name:s.name, desc:label + '逝后第' + s.offset + '天', date:d});
+        events.push({icon:s.icon, name:s.name, desc:__enMd?(label+' day '+s.offset+' after passing'):(label + '逝后第' + s.offset + '天'), date:d});
       });
 
       // 未来 3 个周年（公历或农历；超出历表范围则不生成农历周年）
@@ -648,23 +651,24 @@ function calc(){
           if(!anniv)break;
           var n=anniv.getFullYear()-memDay.getFullYear();
           if(n<0)break;
-          events.push({icon:'🪦', name:n+'周年', desc:label+'逝世'+n+'周年（'+(repeat==='lunar'?'农历':'公历')+' '+fmtDate(anniv)+'）', date:anniv});
+          events.push({icon:'🪦', name:__enMd?(n+'th anniversary'):(n+'周年'), desc:__enMd?(label+' '+n+'th death anniversary ('+(repeat==='lunar'?'lunar':'Gregorian')+' '+fmtDate(anniv)+')'):(label+'逝世'+n+'周年（'+(repeat==='lunar'?'农历':'公历')+' '+fmtDate(anniv)+'）'), date:anniv});
           probe=new Date(anniv);probe.setDate(probe.getDate()+1);added++;
         }
       }
 
       // 忌日显示农历
       var lunarLine = lMem
-        ? '<p>对应农历：<strong>' + lMem.year + '年' + lunarStr(lMem) + '</strong></p>'
-        : '<p style="color:var(--text-muted);">该公历日期超出农历换算支持范围（1900-01-31 至 2099-12-31），农历信息不可用。</p>';
+        ? '<p>'+(__enMd?'Lunar date: ':'对应农历：')+'<strong>' + (__enMd?('lunar '+lMem.year+' '+lunarStr(lMem)):(lMem.year + '年' + lunarStr(lMem))) + '</strong></p>'
+        : '<p style="color:var(--text-muted);">'+(__enMd?'This Gregorian date is outside the supported lunar-conversion range (Jan 31, 1900 to Dec 31, 2099); lunar information is unavailable.':'该公历日期超出农历换算支持范围（1900-01-31 至 2099-12-31），农历信息不可用。')+'</p>';
+      var __lr=document.getElementById('memLeap').value;
       var ruleNote = document.getElementById('memRepeat').value==='lunar'
-        ? '周年按农历同月同日推算；原忌日为闰月时，该年有同名闰月优先取闰月，无则按平月同日；农历三十遇小月取廿九。'
-        : '周年按公历同月同日；2月29日遇非闰年：'+(document.getElementById('memLeap').value==='leapOnly'?'仅闰年提醒':(document.getElementById('memLeap').value==='mar1'?'按3月1日':'按2月28日'))+'。';
-      var memInfo = '<p>忌日（公历）：<strong>' + fmtDate(memDay) + '</strong></p>' + lunarLine +
+        ? (__enMd?'Anniversary follows the same lunar month and day. If the original date was a leap month, the same leap month is used when it exists in that year, otherwise the regular month on the same day; lunar day 30 falls on day 29 in a short month.':'周年按农历同月同日推算；原忌日为闰月时，该年有同名闰月优先取闰月，无则按平月同日；农历三十遇小月取廿九。')
+        : (__enMd?'Anniversary follows the same Gregorian month and day; for Feb 29 in a non-leap year: '+(__lr==='leapOnly'?'remind in leap years only':(__lr==='mar1'?'use Mar 1':'use Feb 28'))+'.':'周年按公历同月同日；2月29日遇非闰年：'+(__lr==='leapOnly'?'仅闰年提醒':(__lr==='mar1'?'按3月1日':'按2月28日'))+'。');
+      var memInfo = '<p>'+(__enMd?'Anniversary (Gregorian):':'忌日（公历）：')+'<strong>' + fmtDate(memDay) + '</strong></p>' + lunarLine +
         '<p style="font-size:12px;color:var(--text-muted);">' + ruleNote + '</p>';
     }
   } else {
-    var memInfo = '<p style="color:var(--text-muted);">请选择忌日，将计算头七、百日、周年等</p>';
+    var memInfo = '<p style="color:var(--text-muted);">'+(__enMd?'Please choose an anniversary date to calculate Touqi, Baibai, anniversaries and more.':'请选择忌日，将计算头七、百日、周年等')+'</p>';
   }
 
   // 排序，过滤已过
@@ -675,11 +679,11 @@ function calc(){
   if(upcoming.length > 0){
     var next = upcoming[0];
     var diff = daysBetween(today, next.date);
-    const __g1='<div class="lbl">最近一次祭扫</div>' +
+    const __g1='<div class="lbl">'+(__enMd?'Next memorial visit':'最近一次祭扫')+'</div>' +
       '<div class="num">' + next.icon + ' ' + next.name + '</div>' +
-      '<div class="lbl">' + fmtDate(next.date) + '　距今天 <strong style="color:var(--primary);">' + (diff === 0 ? '就是今天' : diff + ' 天') + '</strong></div>';document.getElementById('upcoming').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+      '<div class="lbl">' + fmtDate(next.date) + (__enMd?' <strong style="color:var(--primary);">' + (diff === 0 ? 'Today' : 'In ' + diff + ' days') + '</strong>':'　距今天 <strong style="color:var(--primary);">' + (diff === 0 ? '就是今天' : diff + ' 天') + '</strong>') + '</div>';document.getElementById('upcoming').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   } else {
-    document.getElementById('upcoming').innerHTML='<div class="lbl">暂无近期祭扫日期</div>';
+    document.getElementById('upcoming').innerHTML='<div class="lbl">'+(__enMd?'No upcoming memorial dates':'暂无近期祭扫日期')+'</div>';
   }
 
   // 列表（显示未来 8 个）
@@ -705,7 +709,7 @@ function renderReminders(){
   if(!el) return;
   if(reminders.length === 0){ el.innerHTML=''; return; }
   var today=new Date();today.setHours(0,0,0,0);
-  var enR=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})()?TBKit.util.isEn():false;
+  var enR=__mdEn();
   var html = '<div style="font-size:13px;font-weight:600;margin:8px 0 4px;">' + (enR?'Saved anniversary reminders':'已保存忌日提醒') + '</div>';
   reminders.forEach(function(r){
     var d = new Date(r.day + 'T00:00:00');
@@ -721,8 +725,8 @@ function renderReminders(){
         ? 'Original anniversary ' + r.day + ' is later than today and has not occurred; please verify or delete this reminder. No anniversary dates are generated.'
         : '原忌日 ' + r.day + ' 晚于今天，尚未发生，请核对或删除该提醒；不生成周年日期。';
     } else {
-      desc = '原忌日 ' + r.day + lunarPart + '；'+(r.repeat==='lunar'?'农历':'公历')+'周年' +
-        (next?('，下次 '+fmtDate(next)+'，'+(diff===0?'就是今天':diff+' 天后')):'，未找到可计算的下次日期');
+      desc = enR ? ('Original date '+r.day+lunarPart+'; '+(r.repeat==='lunar'?'lunar':'Gregorian')+' anniversary'+(next?('; next '+fmtDate(next)+(diff===0?', today':', in '+diff+' days')):', no computable next date')) : ('原忌日 ' + r.day + lunarPart + '；'+(r.repeat==='lunar'?'农历':'公历')+'周年' +
+        (next?('，下次 '+fmtDate(next)+'，'+(diff===0?'就是今天':diff+' 天后')):'，未找到可计算的下次日期'));
     }
     html += '<div class="date-row">' +
       '<span class="icon">🪦</span>' +
@@ -730,7 +734,7 @@ function renderReminders(){
       '<div class="desc">' + ToolBox.escHtml(desc) + '</div></div>' +
       '<span class="idel" style="color:var(--danger);cursor:pointer;" onclick="delReminder(' + r.id + ')">✕</span></div>';
   });
-  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">提醒仅保存在本机浏览器，不会自动发通知；可导出 .ics 导入系统日历自行设置提醒。</p>';
+  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+(enR?'Reminders are stored only in this browser and do not notify automatically; export .ics and import it into your calendar to set reminders.':'提醒仅保存在本机浏览器，不会自动发通知；可导出 .ics 导入系统日历自行设置提醒。')+'</p>';
   el.innerHTML=html;
 }
 
@@ -750,7 +754,7 @@ function exportReminderICS(){
     // 预生成未来最多 10 期周年；农历/闰月无法用 RRULE 等价表达，逐期写独立事件
     var dates=nextAnniversaries(d,r.repeat||'solar',r.leap||'feb28',today,10);
     if(!dates.length)return;
-    var title=icsEscape((r.title||'')+(r.name?' '+r.name:'')+' 忌日');
+    var title=icsEscape((r.title||'')+(r.name?' '+r.name:'')+(__en?' anniversary': ' 忌日'));
     dates.forEach(function(next,idx){
       var n=next.getFullYear()-d.getFullYear();
       var icsDesc = __en
@@ -764,7 +768,7 @@ function exportReminderICS(){
   if(!exported){ToolBox.showToast(__en?'No valid reminder can be exported.':'当前没有可导出的有效提醒','warning');return;}
   lines.push('END:VCALENDAR');
   var blob=new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'});
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='忌日提醒.ics';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=__en?'anniversary-reminder.ics':'忌日提醒.ics';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
 }
 
 // 默认忌日：一年前
