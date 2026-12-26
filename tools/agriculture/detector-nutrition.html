@@ -82,6 +82,9 @@
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
+<script>
+function __ecEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');})();}
+</script>
 </head>
 <body>
 <h1 class="sr-only">花粉（发酵）全营养检测</h1>
@@ -153,29 +156,31 @@
 </div>
 <script>
 function judge(item){
-  var v=item.val;
+  var v=item.val, E=__ecEn();
   if(item.type==='min'){ // 越高越好，下限
-    if(v>=item.excellent) return {ok:'excellent', txt:'优选参考内'};
-    if(v>=item.std) return {ok:'pass', txt:'基本参考内'};
-    return {ok:'fail', txt:'偏离参考（偏低）'};
+    if(v>=item.excellent) return {ok:'excellent', txt:E?'Within preferred reference':'优选参考内'};
+    if(v>=item.std) return {ok:'pass', txt:E?'Within basic reference':'基本参考内'};
+    return {ok:'fail', txt:E?'Outside reference (low)':'偏离参考（偏低）'};
   }
   if(item.type==='max'){ // 越低越好，上限
-    if(v<=item.excellent) return {ok:'excellent', txt:'优选参考内'};
-    if(v<=item.std) return {ok:'pass', txt:'基本参考内'};
-    return {ok:'fail', txt:'偏离参考（偏高）'};
+    if(v<=item.excellent) return {ok:'excellent', txt:E?'Within preferred reference':'优选参考内'};
+    if(v<=item.std) return {ok:'pass', txt:E?'Within basic reference':'基本参考内'};
+    return {ok:'fail', txt:E?'Outside reference (high)':'偏离参考（偏高）'};
   }
   if(item.type==='range'){ // 区间
-    if(v>=item.lo&&v<=item.hi) return {ok:'excellent', txt:'示例区间内'};
-    return {ok:'fail', txt:v<item.lo?'偏离参考（偏低）':'偏离参考（偏高）'};
+    if(v>=item.lo&&v<=item.hi) return {ok:'excellent', txt:E?'Within example range':'示例区间内'};
+    return {ok:'fail', txt:E?(v<item.lo?'Outside reference (low)':'Outside reference (high)'):(v<item.lo?'偏离参考（偏低）':'偏离参考（偏高）')};
   }
 }
 var lastResultText='';
 function calc(){
+  var E=__ecEn();
+  var NM={protein:'Protein',fat:'Fat',sugar:'Reducing sugar',water:'Water',ash:'Ash','乳酸(发酵度)':'Lactic acid (fermentation)'};
   function fail(msg){var rb=document.getElementById('resRefBar');if(rb)rb.innerHTML='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+msg+'</p>';lastResultText='';return false;}
   var ids=['protein','fat','sugar','water','ash','lactic'],raw={};
   for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);raw[ids[i]]=e?String(e.value).trim():'';}
   var missing=ids.filter(function(id){return raw[id]==='';});
-  if(missing.length)return fail('请填写全部 6 项湿基指标，未检测项不能按 0 参与比较。');
+  if(missing.length)return fail(E?'Enter all 6 wet-basis indicators; untested items cannot be treated as 0.':'请填写全部 6 项湿基指标，未检测项不能按 0 参与比较。');
   var items=[
     {id:'protein',name:'蛋白质',val:+raw.protein,type:'min',std:15,excellent:20,unit:'%'},
     {id:'fat',name:'脂肪',val:+raw.fat,type:'range',lo:1,hi:7,unit:'%'},
@@ -185,27 +190,27 @@ function calc(){
     {id:'lactic',name:'乳酸(发酵度)',val:+raw.lactic,type:'min',std:0.5,excellent:1.5,unit:'%'}
   ];
   var bad=items.filter(function(it){return !isFinite(it.val)||it.val<0||it.val>100;});
-  if(bad.length)return fail('各指标须为 0–100% 的有限数；无效项：'+bad.map(function(x){return x.name;}).join('、')+'。');
+  if(bad.length)return fail(E?'Each indicator must be a finite number from 0 to 100%; invalid: '+bad.map(function(x){return NM[x.name]||x.name;}).join(', ')+'.':'各指标须为 0–100% 的有限数；无效项：'+bad.map(function(x){return x.name;}).join('、')+'。');
   var closure=items.filter(function(x){return x.id!=='lactic';}).reduce(function(a,b){return a+b.val;},0);
-  if(closure>100+1e-9)return fail('蛋白质、脂肪、还原糖、水分、灰分五项湿基合计为 '+closure.toFixed(1)+'%，超过 100%；请核对检测基准或指标是否重叠，修正前不输出示例参考分。');
+  if(closure>100+1e-9)return fail(E?'The five wet-basis items (protein, fat, reducing sugar, water, ash) total '+closure.toFixed(1)+'%, exceeding 100%; check the test basis or overlapping indicators. No example reference score is shown before correction.':'蛋白质、脂肪、还原糖、水分、灰分五项湿基合计为 '+closure.toFixed(1)+'%，超过 100%；请核对检测基准或指标是否重叠，修正前不输出示例参考分。');
   var pass=0,excellent=0,deviation=[],score=0,rows='';
   items.forEach(function(it){
     var r=judge(it);
     if(r.ok==='pass'){pass++;score+=1;}
     if(r.ok==='excellent'){excellent++;pass++;score+=2;}
-    if(r.ok==='fail')deviation.push(it.name+'（'+it.val+it.unit+'）');
+    if(r.ok==='fail')deviation.push((E?(NM[it.name]||it.name):it.name)+(E?' ('+it.val+it.unit+')':'（'+it.val+it.unit+'）'));
     var color=r.ok==='excellent'?'var(--success)':r.ok==='pass'?'#1D4ED8':'var(--danger)';
-    rows+='<tr><td>'+it.name+'</td><td>'+it.val+it.unit+'</td><td style="color:'+color+';font-weight:600;">'+r.txt+'</td></tr>';
+    rows+='<tr><td>'+(E?(NM[it.name]||it.name):it.name)+'</td><td>'+it.val+it.unit+'</td><td style="color:'+color+';font-weight:600;">'+r.txt+'</td></tr>';
   });
   var color=deviation.length?'var(--warning)':'var(--info,#1D4ED8)';
-  var advice=deviation.length?'偏离示例参考范围的指标：'+deviation.join('、')+'。请先核对原始检测数据、样品类型、湿/干基与检测方法，再决定是否复检或调整原料/工艺；这些偏离仅为参考比较，不等同于不合格。':'6 项输入均落在页面示例参考范围内；这只说明与示例范围一致，不代表产品合格、安全或具有特定健康功效，仍须以合法检测报告和专业审查为准。';
+  var advice=deviation.length?(E?'Indicators outside the example reference range: '+deviation.join(', ')+'. First verify the raw test data, sample type, wet/dry basis and test method, then decide whether to retest or adjust materials/process; these deviations are only a reference comparison and do not mean non-conformity.':'偏离示例参考范围的指标：'+deviation.join('、')+'。请先核对原始检测数据、样品类型、湿/干基与检测方法，再决定是否复检或调整原料/工艺；这些偏离仅为参考比较，不等同于不合格。'):(E?'All 6 inputs fall within the page example reference range; this only means consistency with the example range, not product conformity, safety or specific health benefits. Valid test reports and professional review still govern.':'6 项输入均落在页面示例参考范围内；这只说明与示例范围一致，不代表产品合格、安全或具有特定健康功效，仍须以合法检测报告和专业审查为准。');
   var lactic=+raw.lactic;
-  var fer=lactic>=1.5?'乳酸高于 1.5% 示例参考线（仅单项，不能据此判定发酵充分、更易吸收或微生物安全）':lactic>=0.5?'乳酸在 0.5%–1.5% 示例区间内（仅单项，发酵程度需结合菌种、条件与检测判断）':'乳酸低于 0.5% 示例参考线（仅单项，不能据此直接判定发酵不足）';
-  var html='<p>示例参考分（仅供自检，非质量等级）：<strong style="font-size:26px;color:'+color+';">'+score+' / 12</strong>　<span style="font-size:13px;color:var(--text-muted);">优选参考内 '+excellent+' 项 / 基本参考内（含优选）'+pass+' 项 / 偏离 '+deviation.length+' 项</span></p>';
-  html+='<p>乳酸单项提示：<strong>'+fer+'</strong>（乳酸 '+lactic+'%）</p>';
-  html+='<table style="margin-top:8px;"><thead><tr><th>指标（湿基）</th><th>实测</th><th>与示例参考比较</th></tr></thead><tbody>'+rows+'</tbody></table>';
-  html+='<div class="tip-box tip-'+(deviation.length?'warn':'info')+'" style="margin-top:10px;"><strong>自检解读：</strong>'+advice+'</div>';
-  html+='<div class="tip-box tip-info" style="margin-top:8px;">以上阈值是页面示例参考范围，未经法定标准及人食/饲料适用性核验，不替代法定检测、质量判定或健康功效评价；指标须同基准，干基数据请先换算为湿基。</div>';
+  var fer=E?(lactic>=1.5?'Lactic acid is above the 1.5% example reference line (single item only; cannot establish complete fermentation, easier absorption or microbial safety)':lactic>=0.5?'Lactic acid is within the example range of 0.5%–1.5% (single item only; fermentation degree requires strain, conditions and testing)':'Lactic acid is below the 0.5% example reference line (single item only; cannot directly establish insufficient fermentation)'):(lactic>=1.5?'乳酸高于 1.5% 示例参考线（仅单项，不能据此判定发酵充分、更易吸收或微生物安全）':lactic>=0.5?'乳酸在 0.5%–1.5% 示例区间内（仅单项，发酵程度需结合菌种、条件与检测判断）':'乳酸低于 0.5% 示例参考线（仅单项，不能据此直接判定发酵不足）');
+  var html='<p>'+(E?'Example reference score (self-check only, not a quality grade): ':'示例参考分（仅供自检，非质量等级）：')+'<strong style="font-size:26px;color:'+color+';">'+score+' / 12</strong>　<span style="font-size:13px;color:var(--text-muted);">'+(E?'Within preferred reference: '+excellent+' items / Within basic reference (incl. preferred): '+pass+' items / Outside: '+deviation.length+' items':'优选参考内 '+excellent+' 项 / 基本参考内（含优选）'+pass+' 项 / 偏离 '+deviation.length+' 项')+'</span></p>';
+  html+='<p>'+(E?'Lactic acid single-item note: ':'乳酸单项提示：')+'<strong>'+fer+'</strong>'+(E?' (lactic acid '+lactic+'%)':'（乳酸 '+lactic+'%）')+'</p>';
+  html+='<table style="margin-top:8px;"><thead><tr>'+(E?'<th>Indicator (wet basis)</th><th>Measured</th><th>Comparison with example reference</th>':'<th>指标（湿基）</th><th>实测</th><th>与示例参考比较</th>')+'</tr></thead><tbody>'+rows+'</tbody></table>';
+  html+='<div class="tip-box tip-'+(deviation.length?'warn':'info')+'" style="margin-top:10px;"><strong>'+(E?'Self-check interpretation: ':'自检解读：')+'</strong>'+advice+'</div>';
+  html+='<div class="tip-box tip-info" style="margin-top:8px;">'+(E?'The thresholds above are page example reference ranges, not verified against legal standards or suitability for human food/feed, and do not replace legal testing, quality determination or health-benefit evaluation; indicators must share the same basis, and dry-basis data must first be converted to wet basis.':'以上阈值是页面示例参考范围，未经法定标准及人食/饲料适用性核验，不替代法定检测、质量判定或健康功效评价；指标须同基准，干基数据请先换算为湿基。')+'</div>';
   var rb=document.getElementById('resRefBar');if(rb)rb.innerHTML='';
   const __g2=html;
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
