@@ -275,89 +275,70 @@
 </div>
 
 <script>
+function __anchEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();}
 function calc(){
+  var __en=__anchEn();
   function num(id){ var r=document.getElementById(id).value.trim(); return r===''?null:Number(r); }
   var shipLen = num('shipLength'), depth = num('waterDepth'), scopeFactor = num('scopeFactor');
   var margin = num('safetyMargin'), anchorageKm2 = num('anchorageArea');
   var layout = document.getElementById('layoutMode').value;
   var bad = [];
-  [['shipLength','船长'],['waterDepth','水深'],['scopeFactor','出链系数'],['safetyMargin','安全余量'],['anchorageArea','锚地总面积']].forEach(function(it){
-    var v=num(it[0]);
-    if(v===null) bad.push(it[1]+'未填写');
-    else if(!isFinite(v) || v<0) bad.push(it[1]+'为负值或无效');
+  [['shipLength','船长','Ship length'],['waterDepth','水深','Water depth'],['scopeFactor','出链系数','Scope factor'],['safetyMargin','安全余量','Safety margin'],['anchorageArea','锚地总面积','Total anchorage area']].forEach(function(it){
+    var v=num(it[0]); var nm=__en?it[2]:it[1];
+    if(v===null) bad.push(__en?(nm+' is missing'):(nm+'未填写'));
+    else if(!isFinite(v) || v<0) bad.push(__en?(nm+' is negative or invalid'):(nm+'为负值或无效'));
   });
-  if(shipLen!==null && shipLen===0) bad.push('船长须大于 0');
-  if(depth!==null && depth===0) bad.push('水深须大于 0');
-  if(scopeFactor!==null && scopeFactor===0) bad.push('出链系数须大于 0');
+  if(shipLen!==null && shipLen===0) bad.push(__en?'Ship length must be greater than 0':'船长须大于 0');
+  if(depth!==null && depth===0) bad.push(__en?'Water depth must be greater than 0':'水深须大于 0');
+  if(scopeFactor!==null && scopeFactor===0) bad.push(__en?'Scope factor must be greater than 0':'出链系数须大于 0');
   if(bad.length){
-    document.getElementById('result').innerHTML='<p style="color:var(--warning);">⚠ '+bad.join('；')+'。请补全有效参数后再计算，当前不出容量或安全建议。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--warning);">⚠ '+bad.join(__en?'; ':'；')+(__en?'. Enter valid parameters before calculating; no capacity or safety recommendation is shown.':'。请补全有效参数后再计算，当前不出容量或安全建议。')+'</p>';
     return;
   }
-
-  var chainLength = depth * scopeFactor; // 出链长度
-  var swingRadius = chainLength + shipLen + margin; // 旋回半径
-
-  var anchorageM2 = anchorageKm2 * 1000000; // km² → m²
-
+  var chainLength = depth * scopeFactor;
+  var swingRadius = chainLength + shipLen + margin;
+  var anchorageM2 = anchorageKm2 * 1000000;
   var singleArea, berthSpacing, capacity;
   if(layout === 'circle'){
-    singleArea = Math.PI * swingRadius * swingRadius; // 圆形面积
-    berthSpacing = 2 * swingRadius; // 圆心距
+    singleArea = Math.PI * swingRadius * swingRadius;
+    berthSpacing = 2 * swingRadius;
     capacity = singleArea > 0 ? Math.floor(anchorageM2 / singleArea) : 0;
   } else {
     berthSpacing = 2 * swingRadius;
-    singleArea = berthSpacing * berthSpacing; // 方格面积
+    singleArea = berthSpacing * berthSpacing;
     capacity = singleArea > 0 ? Math.floor(anchorageM2 / singleArea) : 0;
   }
-
   var fmt = function(n, d){ return ToolBox.formatNumber(n, d != null ? d : 2); };
-
-  // 出链长度评价
   var scopeTip;
   if(scopeFactor < 4){
-    scopeTip = '<p style="color:var(--warning);">⚠ 出链偏短，遮蔽水域可接受，开阔水域建议增加</p>';
+    scopeTip = '<p style="color:var(--warning);">'+(__en?'⚠ Short scope; acceptable in sheltered waters, but increase it in open waters':'⚠ 出链偏短，遮蔽水域可接受，开阔水域建议增加')+'</p>';
   } else if(scopeFactor > 7){
-    scopeTip = '<p style="color:var(--info);">ℹ 出链较长，适合大风/强流环境</p>';
+    scopeTip = '<p style="color:var(--info);">'+(__en?'ℹ Long scope; suitable for strong wind or current conditions':'ℹ 出链较长，适合大风/强流环境')+'</p>';
   } else {
-    scopeTip = '<p style="color:var(--success);">✓ 出链长度合理</p>';
+    scopeTip = '<p style="color:var(--success);">'+(__en?'✓ Chain length is reasonable':'✓ 出链长度合理')+'</p>';
   }
-
-  var layoutName = layout === 'circle' ? '圆形旋回锚泊' : '方格固定泊位';
-
+  var layoutName = layout === 'circle' ? (__en?'Circular swing anchorage':'圆形旋回锚泊') : (__en?'Square fixed berths':'方格固定泊位');
   var html = `
     <div class="data-grid">
-      <div class="data-card">
-        <div class="num">${fmt(chainLength, 1)}</div>
-        <div class="label">出链长度 (m)</div>
-      </div>
-      <div class="data-card">
-        <div class="num">${fmt(swingRadius, 1)}</div>
-        <div class="label">旋回半径 (m)</div>
-      </div>
-      <div class="data-card">
-        <div class="num">${fmt(singleArea, 0)}</div>
-        <div class="label">单船面积 (m²)</div>
-      </div>
-      <div class="data-card">
-        <div class="num" style="color:var(--primary);">${capacity}</div>
-        <div class="label">可容船舶数</div>
-      </div>
+      <div class="data-card"><div class="num">${fmt(chainLength, 1)}</div><div class="label">${__en?'Chain length (m)':'出链长度 (m)'}</div></div>
+      <div class="data-card"><div class="num">${fmt(swingRadius, 1)}</div><div class="label">${__en?'Swing radius (m)':'旋回半径 (m)'}</div></div>
+      <div class="data-card"><div class="num">${fmt(singleArea, 0)}</div><div class="label">${__en?'Area per vessel (m²)':'单船面积 (m²)'}</div></div>
+      <div class="data-card"><div class="num" style="color:var(--primary);">${capacity}</div><div class="label">${__en?'Vessel capacity':'可容船舶数'}</div></div>
     </div>
     <div style="margin-top:16px;">
-      <p><strong>船长：</strong>${fmt(shipLen, 0)} m</p>
-      <p><strong>水深：</strong>${fmt(depth, 1)} m</p>
-      <p><strong>出链长度：</strong>${fmt(chainLength, 1)} m（${scopeFactor} 倍水深）</p>
-      <p><strong>安全余量：</strong>${fmt(margin, 0)} m</p>
-      <p><strong>旋回半径：</strong>${fmt(swingRadius, 1)} m（出链 + 船长 + 余量）</p>
-      <p><strong>泊位间距：</strong>${fmt(berthSpacing, 1)} m（2 × 旋回半径）</p>
-      <p><strong>布锚方式：</strong>${layoutName}</p>
-      <p><strong>单船占用面积：</strong>${fmt(singleArea, 0)} m²（${fmt(singleArea / 1000000, 6)} km²）</p>
-      <p><strong>锚地总面积：</strong>${fmt(anchorageKm2, 2)} km²（${fmt(anchorageM2, 0)} m²）</p>
-      <p><strong>理论可容船舶数：</strong><span style="color:var(--primary);font-weight:700;">${capacity} 艘</span>（理想上限，未计锚地边界、形状与锚位间距）</p>
-      <p style="color:var(--text-muted);font-size:13px;">本结果为按矩形可用水域与均匀布锚的理想估算，不代表实际可安全锚泊数量；实际锚位须结合锚地形状、边界水深、船舶间距、风流条件与主管机关规定现场核验。</p>
+      <p><strong>${__en?'Ship length: ':'船长：'}</strong>${fmt(shipLen, 0)} m</p>
+      <p><strong>${__en?'Water depth: ':'水深：'}</strong>${fmt(depth, 1)} m</p>
+      <p><strong>${__en?'Chain length: ':'出链长度：'}</strong>${fmt(chainLength, 1)} m${__en?' (':'（'}${__en?scopeFactor+' × depth':scopeFactor+' 倍水深'}${__en?')':'）'}</p>
+      <p><strong>${__en?'Safety margin: ':'安全余量：'}</strong>${fmt(margin, 0)} m</p>
+      <p><strong>${__en?'Swing radius: ':'旋回半径：'}</strong>${fmt(swingRadius, 1)} m${__en?' (':'（'}${__en?'chain + ship length + margin':'出链 + 船长 + 余量'}${__en?')':'）'}</p>
+      <p><strong>${__en?'Berth spacing: ':'泊位间距：'}</strong>${fmt(berthSpacing, 1)} m${__en?' (':'（'}${__en?'2 × swing radius':'2 × 旋回半径'}${__en?')':'）'}</p>
+      <p><strong>${__en?'Anchorage layout: ':'布锚方式：'}</strong>${layoutName}</p>
+      <p><strong>${__en?'Area per vessel: ':'单船占用面积：'}</strong>${fmt(singleArea, 0)} m²${__en?' (':'（'}${fmt(singleArea / 1000000, 6)} km²${__en?')':'）'}</p>
+      <p><strong>${__en?'Total anchorage area: ':'锚地总面积：'}</strong>${fmt(anchorageKm2, 2)} km² (${fmt(anchorageM2, 0)} m²)</p>
+      <p><strong>${__en?'Theoretical vessel capacity: ':'理论可容船舶数：'}</strong><span style="color:var(--primary);font-weight:700;">${capacity}${__en?' vessels':' 艘'}</span> (${__en?'ideal upper bound; ignores anchorage boundaries, shape and berth spacing':'理想上限，未计锚地边界、形状与锚位间距'})</p>
+      <p style="color:var(--text-muted);font-size:13px;">${__en?'This result is an ideal estimate assuming a rectangular usable area with evenly spaced berths and does not represent the actual number of vessels that can safely anchor. Actual berths must be verified on site against anchorage shape, boundary depths, vessel spacing, wind/current conditions and authority regulations.':'本结果为按矩形可用水域与均匀布锚的理想估算，不代表实际可安全锚泊数量；实际锚位须结合锚地形状、边界水深、船舶间距、风流条件与主管机关规定现场核验。'}</p>
       ${scopeTip}
-    </div>
-  `;
+    </div>`;
   const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
 }
 

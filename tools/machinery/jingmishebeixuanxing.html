@@ -222,19 +222,25 @@ function selLead(speed){ // m/min -> mm/min, assume max 3000rpm
   for(var i=0;i<screwLeads.length;i++){if(screwLeads[i]>=minLead)return screwLeads[i];}
   return null;
 }
+function __machEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();}
 function calc(){
-  var iv=readInputs();if(!iv.valid){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效的正数参数</div>';lastResult='';return;}
+  var en=__machEn();
+  var iv=readInputs();if(!iv.valid){document.getElementById('res').innerHTML=en?'<div class="info-box" style="color:var(--danger);">Enter valid positive parameters</div>':'<div class="info-box" style="color:var(--danger);">请输入有效的正数参数</div>';lastResult='';return;}
   var acc=iv.acc,load=iv.load,stroke=iv.stroke,speed=iv.speed;
   var loadN=load*9.8;
   var rail=selRail(loadN);
   if(!rail){
-    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">⚠️ 所需导轨动额定 '+(loadN*6/1000).toFixed(1)+' kN 超出 HGR15~HGR65 上限 101 kN：请降低负载或另选更大规格，勿按 HGR65 估算。</div>';
+    document.getElementById('res').innerHTML=en
+      ?'<div class="info-box" style="color:var(--danger);">⚠️ Required guide dynamic rating '+(loadN*6/1000).toFixed(1)+' kN exceeds the HGR15–HGR65 limit of 101 kN: reduce the load or select a larger size; do not estimate with HGR65.</div>'
+      :'<div class="info-box" style="color:var(--danger);">⚠️ 所需导轨动额定 '+(loadN*6/1000).toFixed(1)+' kN 超出 HGR15~HGR65 上限 101 kN：请降低负载或另选更大规格，勿按 HGR65 估算。</div>';
     lastResult='';return;
   }
   var lead=selLead(speed);
   if(!lead){
     var rpmAt40=speed*1000/40;
-    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">⚠️ 速度 '+speed+' m/min 所需最小导程 '+(speed*1000/3000).toFixed(1)+' mm 超出本页导程表 [5,10,20,32,40] 上限 40 mm（3000rpm×40mm 导程对应上限 120 m/min）：请降低速度或扩充导程规格后复核；若硬按 40mm 导程需 '+rpmAt40.toFixed(0)+'rpm，已超过 3000rpm 上限。</div>';
+    document.getElementById('res').innerHTML=en
+      ?'<div class="info-box" style="color:var(--danger);">⚠️ The minimum lead required for speed '+speed+' m/min is '+(speed*1000/3000).toFixed(1)+' mm, exceeding the page lead table [5,10,20,32,40] maximum of 40 mm (3000 rpm × 40 mm lead corresponds to a 120 m/min limit): reduce the speed or extend the lead options and recheck; forcing a 40 mm lead requires '+rpmAt40.toFixed(0)+' rpm, above the 3000 rpm limit.</div>'
+      :'<div class="info-box" style="color:var(--danger);">⚠️ 速度 '+speed+' m/min 所需最小导程 '+(speed*1000/3000).toFixed(1)+' mm 超出本页导程表 [5,10,20,32,40] 上限 40 mm（3000rpm×40mm 导程对应上限 120 m/min）：请降低速度或扩充导程规格后复核；若硬按 40mm 导程需 '+rpmAt40.toFixed(0)+'rpm，已超过 3000rpm 上限。</div>';
     lastResult='';return;
   }
   var rpm=speed*1000/lead;
@@ -243,21 +249,24 @@ function calc(){
   var screwDia = loadN>5000?'32mm':(loadN>2000?'25mm':(loadN>500?'20mm':'16mm'));
   var leadErrorMap={C3:'±3μm/300mm',C5:'±5μm/300mm',C7:'±50μm/300mm',C10:'±100μm/300mm'};
   var leadError=leadErrorMap[screwClass]||'±100μm/300mm';
-  var driveTorque = loadN*lead/(2*Math.PI*0.9*1000); // N·m, screw efficiency 0.9
+  var driveTorque = loadN*lead/(2*Math.PI*0.9*1000);
   const __g2='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">HGR'+rail.sz+'</div><div class="label">推荐导轨规格</div></div>'+
-    '<div class="data-card"><div class="num">'+rail.dr+' kN</div><div class="label">动额定负荷</div></div>'+
-    '<div class="data-card"><div class="num">'+screwDia+' / '+lead+'</div><div class="label">丝杠直径/导程(mm)</div></div>'+
-    '<div class="data-card"><div class="num">'+screwClass+'</div><div class="label">丝杠精度等级</div></div>'+
+    '<div class="data-card"><div class="num">HGR'+rail.sz+'</div><div class="label">'+(en?'Recommended guide size':'推荐导轨规格')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+rail.dr+' kN</div><div class="label">'+(en?'Dynamic load rating':'动额定负荷')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+screwDia+' / '+lead+'</div><div class="label">'+(en?'Screw diameter / lead (mm)':'丝杠直径/导程(mm)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+screwClass+'</div><div class="label">'+(en?'Screw accuracy grade':'丝杠精度等级')+'</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+screwLen.toFixed(0)+'</div><div class="label">丝杠总长 (mm)</div></div>'+
-    '<div class="data-card"><div class="num">'+rpm.toFixed(0)+'</div><div class="label">所需转速 (rpm)</div></div>'+
-    '<div class="data-card"><div class="num">'+driveTorque.toFixed(2)+'</div><div class="label">驱动扭矩 (N·m)</div></div>'+
-    '<div class="data-card"><div class="num" style="font-size:13px;">'+leadError+'</div><div class="label">导程精度（等级典型值）</div></div>'+
+    '<div class="data-card"><div class="num">'+screwLen.toFixed(0)+'</div><div class="label">'+(en?'Total screw length (mm)':'丝杠总长 (mm)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+rpm.toFixed(0)+'</div><div class="label">'+(en?'Required speed (rpm)':'所需转速 (rpm)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+driveTorque.toFixed(2)+'</div><div class="label">'+(en?'Drive torque (N·m)':'驱动扭矩 (N·m)')+'</div></div>'+
+    '<div class="data-card"><div class="num" style="font-size:13px;">'+leadError+'</div><div class="label">'+(en?'Lead accuracy (typical by grade)':'导程精度（等级典型值）')+'</div></div>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='精密设备选型\n精度='+acc+'μm, 负载='+load+'kg, 行程='+stroke+'mm, 速度='+speed+'m/min\n导轨: HGR'+rail.sz+' (动额定'+rail.dr+'kN)\n丝杠: '+screwDia+'mm, 导程'+lead+'mm, 精度'+screwClass+'\n丝杠总长: '+screwLen.toFixed(0)+'mm\n转速: '+rpm.toFixed(0)+'rpm\n驱动扭矩: '+driveTorque.toFixed(2)+'N·m';
+  lastResult=en
+    ?('Precision equipment selection\nAccuracy='+acc+'μm, load='+load+'kg, stroke='+stroke+'mm, speed='+speed+'m/min\nGuide: HGR'+rail.sz+' (dynamic rating '+rail.dr+'kN)\nScrew: '+screwDia+'mm, lead '+lead+'mm, accuracy '+screwClass+'\nTotal screw length: '+screwLen.toFixed(0)+'mm\nSpeed: '+rpm.toFixed(0)+'rpm\nDrive torque: '+driveTorque.toFixed(2)+'N·m')
+    :('精密设备选型\n精度='+acc+'μm, 负载='+load+'kg, 行程='+stroke+'mm, 速度='+speed+'m/min\n导轨: HGR'+rail.sz+' (动额定'+rail.dr+'kN)\n丝杠: '+screwDia+'mm, 导程'+lead+'mm, 精度'+screwClass+'\n丝杠总长: '+screwLen.toFixed(0)+'mm\n转速: '+rpm.toFixed(0)+'rpm\n驱动扭矩: '+driveTorque.toFixed(2)+'N·m');
 }
+
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){document.getElementById('vAcc').value=10;document.getElementById('vLoad').value=50;document.getElementById('vStroke').value=500;document.getElementById('vSpeed').value=15;['vAcc','vLoad','vStroke','vSpeed'].forEach(function(id){setInvalid(document.getElementById(id),false);});calc();ToolBox.showToast(i18nText(),'info');}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_precision_sel';}}

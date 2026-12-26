@@ -290,56 +290,58 @@ var active=document.querySelector('.tab-content.active').id;
   else calcEV();
 }
 function calcCarbon(){
+  var __en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   var factor=parseFloat(document.getElementById('mode').value);
   var modeText=document.getElementById('mode').selectedOptions[0].text.split('（')[0];
   var w=parseFloat(document.getElementById('weight').value);
   var d=parseFloat(document.getElementById('distance').value);
   var trips=parseFloat(document.getElementById('trips').value);
   if(isNaN(factor)||isNaN(w)||isNaN(d)||isNaN(trips)||w<=0||d<=0){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效数据</p>';
+    document.getElementById('res').innerHTML=__en?'<p style="color:var(--danger);">Enter valid data</p>':'<p style="color:var(--danger);">请输入有效数据</p>';
     return;
   }
-  var perTrip=w*d*factor; /* kgCO2 单次 */
-  var yearTotal=perTrip*trips; /* kgCO2 年 */
-  var yearT=yearTotal/1000; /* 吨CO2 */
-  /* 等效：1棵树年吸收约18kg CO2 */
+  var perTrip=w*d*factor;
+  var yearTotal=perTrip*trips;
+  var yearT=yearTotal/1000;
   var trees=Math.ceil(yearTotal/18);
-  var level,color;
-  if(yearT<5){level='低碳排放';color='var(--success)';}
-  else if(yearT<20){level='中等碳排放';color='#1D4ED8';}
-  else if(yearT<50){level='较高碳排放';color='var(--warning)';}
-  else{level='高碳排放';color='var(--danger)';}
+  var level,levelEn,color;
+  if(yearT<5){level='低碳排放';levelEn='Low carbon emissions';color='var(--success)';}
+  else if(yearT<20){level='中等碳排放';levelEn='Moderate carbon emissions';color='#1D4ED8';}
+  else if(yearT<50){level='较高碳排放';levelEn='Relatively high carbon emissions';color='var(--warning)';}
+  else{level='高碳排放';levelEn='High carbon emissions';color='var(--danger)';}
   var html='<div class="data-grid">';
-  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+perTrip.toFixed(1)+'</div><div class="label">单次碳排放 (kgCO₂)</div></div>';
-  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+yearT.toFixed(2)+'</div><div class="label">年碳排放 (吨CO₂)</div></div>';
-  html+='<div class="data-card"><div class="num">'+trees+'</div><div class="label">等效需植树 (棵)</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+perTrip.toFixed(1)+'</div><div class="label">'+(__en?'Carbon emissions per trip (kgCO₂)':'单次碳排放 (kgCO₂)')+'</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+yearT.toFixed(2)+'</div><div class="label">'+(__en?'Annual carbon emissions (t CO₂)':'年碳排放 (吨CO₂)')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+trees+'</div><div class="label">'+(__en?'Equivalent trees to plant':'等效需植树 (棵)')+'</div></div>';
   html+='</div>';
-  html+='<p>碳排放等级：<strong style="color:'+color+';">'+level+'</strong></p>';
+  html+='<p>'+(__en?'Carbon emission level: ':'碳排放等级：')+'<strong style="color:'+color+';">'+(__en?levelEn:level)+'</strong></p>';
   html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+Math.min(yearT/50*100,100)+'%;background:'+color+';"></div></div>';
-  /* 多方式对比 */
-  html+='<table style="margin-top:10px;"><thead><tr><th>运输方式</th><th>单次排放</th><th>年排放</th><th>对比</th></tr></thead><tbody>';
+  html+='<table style="margin-top:10px;"><thead><tr>'+(__en?'<th>Transport mode</th><th>Per-trip emissions</th><th>Annual emissions</th><th>Comparison</th>':'<th>运输方式</th><th>单次排放</th><th>年排放</th><th>对比</th>')+'</tr></thead><tbody>';
   var modes=[
-    {name:'柴油货车',f:0.062},
-    {name:'铁路运输',f:0.010},
-    {name:'远洋海运',f:0.008},
-    {name:'纯电货车',f:0.020}
+    {name:'柴油货车',en:'Diesel truck',f:0.062},
+    {name:'铁路运输',en:'Rail transport',f:0.010},
+    {name:'远洋海运',en:'Ocean shipping',f:0.008},
+    {name:'纯电货车',en:'Battery-electric truck',f:0.020}
   ];
   modes.forEach(function(m){
     var mt=w*d*m.f*trips/1000;
     var pct=(mt/yearT*100).toFixed(0);
-    html+='<tr'+(m.name===modeText?' style="background:var(--bg-active);font-weight:600;"':'')+'><td>'+m.name+'</td><td>'+(w*d*m.f).toFixed(1)+' kg</td><td>'+mt.toFixed(2)+' 吨</td><td>'+pct+'%</td></tr>';
+    html+='<tr'+((m.name===modeText||m.en===modeText)?' style="background:var(--bg-active);font-weight:600;"':'')+'><td>'+(__en?m.en:m.name)+'</td><td>'+(w*d*m.f).toFixed(1)+' kg</td><td>'+mt.toFixed(2)+(__en?' t':' 吨')+'</td><td>'+pct+'%</td></tr>';
   });
   html+='</tbody></table>';
-  var advice;
+  var advice,adviceEn;
   if(yearT>=20){
     advice='碳排放较高，建议：1) 优先选择铁路/水运替代公路运输；2) 采用纯电或LNG新能源车辆；3) 优化路线减少空驶率；4) 提高装载率。';
+    adviceEn='High carbon emissions. Recommendations: 1) prioritize rail or water transport over road; 2) use battery-electric or LNG new-energy vehicles; 3) optimize routes to reduce empty running; 4) improve loading rates.';
   }else if(yearT>=5){
     advice='碳排放中等，建议进一步优化运输结构，考虑新能源车辆替代，提升满载率。';
+    adviceEn='Moderate carbon emissions. Further optimize the transport mix, consider replacing vehicles with new-energy alternatives and improve load factors.';
   }else{
     advice='碳排放较低，绿色物流水平良好。建议持续监测并探索碳中和方案。';
+    adviceEn='Low carbon emissions and good green logistics performance. Continue monitoring and explore carbon-neutral solutions.';
   }
-  html+='<div class="tip-box '+(yearT<20?'tip-success':'tip-error')+'" style="margin-top:10px;"><strong>减排建议：</strong>'+advice+'</div>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">计算：'+w+'吨 × '+d+'公里 × '+factor+' kgCO₂/吨公里 = '+perTrip.toFixed(1)+' kgCO₂/次</p>';
+  html+='<div class="tip-box '+(yearT<20?'tip-success':'tip-error')+'" style="margin-top:10px;"><strong>'+(__en?'Emission reduction recommendations: ':'减排建议：')+'</strong>'+(__en?adviceEn:advice)+'</div>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+(__en?'Calculation: ':'计算：')+w+(__en?' t × ':'吨 × ')+d+(__en?' km × ':'公里 × ')+factor+' kgCO₂/'+(__en?('t·km = '+perTrip.toFixed(1)+' kgCO₂/trip'):('吨公里 = '+perTrip.toFixed(1)+' kgCO₂/次'))+'</p>';
   const __g3=html;document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function calcEV(){
@@ -349,7 +351,7 @@ function calcEV(){
   var dk=parseFloat(document.getElementById('daily_km').value);
   var yd=parseFloat(document.getElementById('year_days').value);
   if(isNaN(df)||isNaN(ep)||isNaN(dk)||isNaN(yd)||df<=0||ep<=0||dk<=0){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效数据</p>';
+    document.getElementById('res').innerHTML=__acEn?'<p style="color:var(--danger);">Enter valid data</p>':'<p style="color:var(--danger);">请输入有效数据</p>';
     return;
   }
   var dieselCO2=df/100*dk*2.73; /* kgCO2/日 柴油 */

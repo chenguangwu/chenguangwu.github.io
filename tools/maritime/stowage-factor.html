@@ -368,13 +368,16 @@ function fieldNum(id){
   var v = parseFloat(raw);
   return isFinite(v) ? v : null;
 }
+function __stEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();}
 function showFieldError(msg){
-  ToolBox.setResult('result', '<p style="color:var(--danger,#B91C1C);">请检查输入：' + msg + '。</p>');
+  if(msg===undefined) return;
+  var en=__stEn();
+  ToolBox.setResult('result', '<p style="color:var(--danger,#B91C1C);">'+(en?'Check input: ':'请检查输入：') + msg + (en?'.':'。')+'</p>');
 }
 function calc(){
+  var __en=__stEn();
   var mode = document.getElementById('calcMode').value;
   var fmt = function(n, d){ return ToolBox.formatNumber(n, d != null ? d : 2); };
-
   if(mode === 'sf'){
     var volume = fieldNum('volume');
     var weight = fieldNum('weight');
@@ -384,46 +387,32 @@ function calc(){
     setFieldInvalid('weight', !wOk);
     window.__stowage_factor_invalid = !vOk || !wOk;
     if(!vOk || !wOk){
-      showFieldError('货物体积与货物重量均需为 >0 的数值');
+      showFieldError(__en?'Cargo volume and cargo weight must both be values >0':'货物体积与货物重量均需为 >0 的数值');
       return;
     }
-    var sf = volume / weight; // m³/t
-    var sfImperial = sf * 35.88; // ft³/LT
-    var density = weight / volume; // t/m³
-
-    var cargoClass, classColor;
-    if(sf < 0.6){ cargoClass = '重货（偏沉）'; classColor = 'var(--danger)'; }
-    else if(sf < 1.3){ cargoClass = '中等货物'; classColor = 'var(--info)'; }
-    else if(sf < 2.0){ cargoClass = '轻货（偏泡）'; classColor = 'var(--warning)'; }
-    else { cargoClass = '极轻货物（偏泡）'; classColor = 'var(--warning)'; }
-
+    var sf = volume / weight;
+    var sfImperial = sf * 35.88;
+    var density = weight / volume;
+    var cargoClass, cargoClassEn, classColor;
+    if(sf < 0.6){ cargoClass = '重货（偏沉）'; cargoClassEn='Heavy cargo (dense)'; classColor = 'var(--danger)'; }
+    else if(sf < 1.3){ cargoClass = '中等货物'; cargoClassEn='Medium cargo'; classColor = 'var(--info)'; }
+    else if(sf < 2.0){ cargoClass = '轻货（偏泡）'; cargoClassEn='Light cargo (bulky)'; classColor = 'var(--warning)'; }
+    else { cargoClass = '极轻货物（偏泡）'; cargoClassEn='Very light cargo (bulky)'; classColor = 'var(--warning)'; }
+    var cc = __en?cargoClassEn:cargoClass;
     var html = `
       <div class="data-grid">
-        <div class="data-card">
-          <div class="num" style="color:var(--primary);">${fmt(sf, 3)}</div>
-          <div class="label">积载因数 SF (m³/t)</div>
-        </div>
-        <div class="data-card">
-          <div class="num">${fmt(sfImperial, 2)}</div>
-          <div class="label">SF (ft³/LT)</div>
-        </div>
-        <div class="data-card">
-          <div class="num">${fmt(density, 3)}</div>
-          <div class="label">密度 (t/m³)</div>
-        </div>
-        <div class="data-card">
-          <div class="num" style="color:${classColor};font-size:14px;">${cargoClass}</div>
-          <div class="label">货物分类（经验）</div>
-        </div>
+        <div class="data-card"><div class="num" style="color:var(--primary);">${fmt(sf, 3)}</div><div class="label">${__en?'Stowage factor SF (m³/t)':'积载因数 SF (m³/t)'}</div></div>
+        <div class="data-card"><div class="num">${fmt(sfImperial, 2)}</div><div class="label">SF (ft³/LT)</div></div>
+        <div class="data-card"><div class="num">${fmt(density, 3)}</div><div class="label">${__en?'Density (t/m³)':'密度 (t/m³)'}</div></div>
+        <div class="data-card"><div class="num" style="color:${classColor};font-size:14px;">${cc}</div><div class="label">${__en?'Cargo category (rule of thumb)':'货物分类（经验）'}</div></div>
       </div>
       <div style="margin-top:16px;">
-        <p><strong>货物体积：</strong>${fmt(volume, 2)} m³</p>
-        <p><strong>货物重量：</strong>${fmt(weight, 2)} 吨</p>
-        <p><strong>积载因数：</strong>${fmt(sf, 3)} m³/t（${fmt(sfImperial, 2)} ft³/LT）</p>
-        <p><strong>密度：</strong>${fmt(density, 3)} t/m³</p>
-        <p><strong>货物分类：</strong><span style="color:${classColor};font-weight:600;">${cargoClass}</span></p>
-      </div>
-    `;
+        <p><strong>${__en?'Cargo volume: ':'货物体积：'}</strong>${fmt(volume, 2)} m³</p>
+        <p><strong>${__en?'Cargo weight: ':'货物重量：'}</strong>${fmt(weight, 2)} ${__en?'t':'吨'}</p>
+        <p><strong>${__en?'Stowage factor: ':'积载因数：'}</strong>${fmt(sf, 3)} m³/t${__en?' (':'（'}${fmt(sfImperial, 2)} ft³/LT${__en?')':'）'}</p>
+        <p><strong>${__en?'Density: ':'密度：'}</strong>${fmt(density, 3)} t/m³</p>
+        <p><strong>${__en?'Cargo category: ':'货物分类：'}</strong><span style="color:${classColor};font-weight:600;">${cc}</span></p>
+      </div>`;
     const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
   } else {
     var sf = fieldNum('sfInput');
@@ -444,65 +433,47 @@ function calc(){
     setFieldInvalid('otherLoad', !otherOk);
     window.__stowage_factor_invalid = !(sfOk && twOk && hcOk && dwtOk && otherOk);
     if(!(sfOk && twOk && hcOk && dwtOk && otherOk)){
-      showFieldError('积载因数、船舶舱容与总载重吨需为 >0 的数值，总货量需为 ≥0 的数值，其他载荷需为 ≥0 且不超过总载重吨');
+      showFieldError(__en?'Stowage factor, hold capacity and deadweight must be values >0; total cargo weight must be ≥0; other loads must be ≥0 and not exceed deadweight':'积载因数、船舶舱容与总载重吨需为 >0 的数值，总货量需为 ≥0 的数值，其他载荷需为 ≥0 且不超过总载重吨');
       return;
     }
     var cargoDwt = dwt - otherLoad;
-
-    var requiredCap = totalWgt * sf; // 所需舱容
-    var capUtilization = holdCap > 0 ? requiredCap / holdCap * 100 : 0; // 舱容利用率
-    var weightUtilization = cargoDwt > 0 ? totalWgt / cargoDwt * 100 : 0; // 载重利用率（按货物载重余量）
-
-    // 最大装载量
-    var maxByCapacity = holdCap / sf; // 舱容限制
-    var maxByWeight = cargoDwt; // 载重限制（扣除其他载荷后的货物载重余量）
+    var requiredCap = totalWgt * sf;
+    var capUtilization = holdCap > 0 ? requiredCap / holdCap * 100 : 0;
+    var weightUtilization = cargoDwt > 0 ? totalWgt / cargoDwt * 100 : 0;
+    var maxByCapacity = holdCap / sf;
+    var maxByWeight = cargoDwt;
     var maxLoad = Math.min(maxByCapacity, maxByWeight);
-
-    var limitType, limitColor;
+    var limitType, limitTypeEn, limitColor;
     if(maxByCapacity <= maxByWeight){
-      limitType = '舱容受限（轻货）'; limitColor = 'var(--warning)';
+      limitType = '舱容受限（轻货）'; limitTypeEn='Capacity-limited (light cargo)'; limitColor = 'var(--warning)';
     } else {
-      limitType = '载重受限（重货）'; limitColor = 'var(--danger)';
+      limitType = '载重受限（重货）'; limitTypeEn='Deadweight-limited (heavy cargo)'; limitColor = 'var(--danger)';
     }
-
+    var lt=__en?limitTypeEn:limitType;
     var html = `
       <div class="data-grid">
-        <div class="data-card">
-          <div class="num">${fmt(requiredCap, 0)}</div>
-          <div class="label">所需舱容 (m³)</div>
-        </div>
-        <div class="data-card">
-          <div class="num">${fmt(capUtilization, 1)}%</div>
-          <div class="label">舱容利用率</div>
-        </div>
-        <div class="data-card">
-          <div class="num">${fmt(weightUtilization, 1)}%</div>
-          <div class="label">载重利用率</div>
-        </div>
-        <div class="data-card">
-          <div class="num" style="color:var(--primary);">${fmt(maxLoad, 0)}</div>
-          <div class="label">最大装载 (吨)</div>
-        </div>
+        <div class="data-card"><div class="num">${fmt(requiredCap, 0)}</div><div class="label">${__en?'Required hold capacity (m³)':'所需舱容 (m³)'}</div></div>
+        <div class="data-card"><div class="num">${fmt(capUtilization, 1)}%</div><div class="label">${__en?'Hold capacity utilization':'舱容利用率'}</div></div>
+        <div class="data-card"><div class="num">${fmt(weightUtilization, 1)}%</div><div class="label">${__en?'Deadweight utilization':'载重利用率'}</div></div>
+        <div class="data-card"><div class="num" style="color:var(--primary);">${fmt(maxLoad, 0)}</div><div class="label">${__en?'Maximum load (t)':'最大装载 (吨)'}</div></div>
       </div>
       <div style="margin-top:16px;">
-        <p><strong>积载因数：</strong>${fmt(sf, 3)} m³/t</p>
-        <p><strong>总货量：</strong>${fmt(totalWgt, 0)} 吨</p>
-        <p><strong>所需舱容：</strong>${fmt(requiredCap, 0)} m³（${fmt(totalWgt, 0)} × ${fmt(sf, 3)}）</p>
-        <p><strong>船舶舱容：</strong>${fmt(holdCap, 0)} m³</p>
-        <p><strong>舱容利用率：</strong>${fmt(capUtilization, 1)}%${capUtilization > 100 ? '（超舱容！）' : ''}</p>
-        <p><strong>载重利用率：</strong>${fmt(weightUtilization, 1)}%${weightUtilization > 100 ? '（超载重！）' : ''}</p>
-        <p><strong>舱容限制最大装载：</strong>${fmt(maxByCapacity, 0)} 吨</p>
-        <p><strong>货物载重余量：</strong>${fmt(cargoDwt, 0)} 吨（DWT ${fmt(dwt, 0)} − 其他载荷 ${fmt(otherLoad, 0)}）</p>
-        <p><strong>载重限制最大装载：</strong>${fmt(maxByWeight, 0)} 吨</p>
-        <p><strong>限制类型：</strong><span style="color:${limitColor};font-weight:600;">${limitType}</span></p>
-        <p><strong>本航次最大可装载：</strong><span style="color:var(--primary);font-weight:700;">${fmt(maxLoad, 0)} 吨</span></p>
-        <p style="color:var(--text-muted);font-size:13px;">按舱容与货物载重余量取小值估算；未计平舱损耗、亏舱、稳性、强度、吃水与吃水差限制，实际配载须由专业人员核算。</p>
-      </div>
-    `;
+        <p><strong>${__en?'Stowage factor: ':'积载因数：'}</strong>${fmt(sf, 3)} m³/t</p>
+        <p><strong>${__en?'Total cargo weight: ':'总货量：'}</strong>${fmt(totalWgt, 0)} ${__en?'t':'吨'}</p>
+        <p><strong>${__en?'Required hold capacity: ':'所需舱容：'}</strong>${fmt(requiredCap, 0)} m³${__en?' (':'（'}${fmt(totalWgt, 0)} × ${fmt(sf, 3)}${__en?')':'）'}</p>
+        <p><strong>${__en?'Hold capacity: ':'船舶舱容：'}</strong>${fmt(holdCap, 0)} m³</p>
+        <p><strong>${__en?'Hold capacity utilization: ':'舱容利用率：'}</strong>${fmt(capUtilization, 1)}%${capUtilization > 100 ? (__en?' (exceeds hold capacity!)':'（超舱容！）') : ''}</p>
+        <p><strong>${__en?'Deadweight utilization: ':'载重利用率：'}</strong>${fmt(weightUtilization, 1)}%${weightUtilization > 100 ? (__en?' (overloaded!)':'（超载重！）') : ''}</p>
+        <p><strong>${__en?'Max load by capacity: ':'舱容限制最大装载：'}</strong>${fmt(maxByCapacity, 0)} ${__en?'t':'吨'}</p>
+        <p><strong>${__en?'Cargo deadweight allowance: ':'货物载重余量：'}</strong>${fmt(cargoDwt, 0)} ${__en?'t':'吨'}${__en?' (':'（'}DWT ${fmt(dwt, 0)} − ${__en?'other loads':'其他载荷'} ${fmt(otherLoad, 0)}${__en?')':'）'}</p>
+        <p><strong>${__en?'Max load by deadweight: ':'载重限制最大装载：'}</strong>${fmt(maxByWeight, 0)} ${__en?'t':'吨'}</p>
+        <p><strong>${__en?'Limiting factor: ':'限制类型：'}</strong><span style="color:${limitColor};font-weight:600;">${lt}</span></p>
+        <p><strong>${__en?'Maximum load for this voyage: ':'本航次最大可装载：'}</strong><span style="color:var(--primary);font-weight:700;">${fmt(maxLoad, 0)} ${__en?'t':'吨'}</span></p>
+        <p style="color:var(--text-muted);font-size:13px;">${__en?'Estimated as the smaller of capacity and cargo deadweight allowance; ignores trimming losses, broken stowage, stability, strength and draft/trim limits. Actual stowage must be verified by a professional.':'按舱容与货物载重余量取小值估算；未计平舱损耗、亏舱、稳性、强度、吃水与吃水差限制，实际配载须由专业人员核算。'}</p>
+      </div>`;
     const __g2=html;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
   }
 }
-
 function copyResult(){
   var el = document.getElementById('result');
   if(el) ToolBox.copyText(el.innerText, i18nText('msg539'));

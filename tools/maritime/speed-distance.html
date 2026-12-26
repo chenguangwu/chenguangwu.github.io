@@ -346,83 +346,83 @@ function toNm(val, unit){
   return val;
 }
 
+function __sdEn2(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();}
 function calc(){
+  var __en=__sdEn2();
   var target = document.getElementById('calcTarget').value;
   var fmt = function(n, d){ return ToolBox.formatNumber(n, d != null ? d : 2); };
   function raw(id){ return document.getElementById(id).value.trim(); }
   function num(id){ var r=raw(id); return r===''?null:Number(r); }
-
   var speedKnot, timeHour, distNm;
   var sv=num('speedValue'), tv=num('timeValue'), dv=num('distValue');
   var bad=[];
   function check(v,name,id,positive){
-    if(v===null) bad.push(name+'未填写');
-    else if(!isFinite(v)) bad.push(name+'无效');
-    else if(v<0) bad.push(name+'不得为负');
-    else if(positive && v===0) bad.push(name+'须大于 0');
+    var nm=__en?name[1]:name[0];
+    if(v===null) bad.push(__en?(nm+' is missing'):(nm+'未填写'));
+    else if(!isFinite(v)) bad.push(__en?(nm+' is invalid'):(nm+'无效'));
+    else if(v<0) bad.push(__en?(nm+' must not be negative'):(nm+'不得为负'));
+    else if(positive && v===0) bad.push(__en?(nm+' must be greater than 0'):(nm+'须大于 0'));
   }
   if(target === 'distance'){
-    check(sv,'航速','speedValue',false); check(tv,'时间','timeValue',false);
-    if(bad.length){ ToolBox.setResult('result','<div class="info-box"><strong>'+bad.join('；')+'。请补全后再计算航程。</strong></div>'); return; }
+    check(sv,['航速','Speed'],'speedValue',false); check(tv,['时间','Time'],'timeValue',false);
+    if(bad.length){ ToolBox.setResult('result','<div class="info-box"><strong>'+bad.join(__en?'; ':'；')+(__en?'. Complete the inputs before calculating distance.':'。请补全后再计算航程。')+'</strong></div>'); return; }
     speedKnot = toKnot(sv, document.getElementById('speedUnit').value);
     timeHour = toHour(tv, document.getElementById('timeUnit').value);
     distNm = speedKnot * timeHour;
   } else if(target === 'time'){
-    check(sv,'航速','speedValue',true); check(dv,'航程','distValue',false);
-    if(bad.length){ ToolBox.setResult('result','<div class="info-box"><strong>'+bad.join('；')+'。请补全后再计算航行时间。</strong></div>'); return; }
+    check(sv,['航速','Speed'],'speedValue',true); check(dv,['航程','Distance'],'distValue',false);
+    if(bad.length){ ToolBox.setResult('result','<div class="info-box"><strong>'+bad.join(__en?'; ':'；')+(__en?'. Complete the inputs before calculating passage time.':'。请补全后再计算航行时间。')+'</strong></div>'); return; }
     speedKnot = toKnot(sv, document.getElementById('speedUnit').value);
     distNm = toNm(dv, document.getElementById('distUnit').value);
     timeHour = distNm / speedKnot;
   } else {
-    check(tv,'时间','timeValue',true); check(dv,'航程','distValue',false);
-    if(bad.length){ ToolBox.setResult('result','<div class="info-box"><strong>'+bad.join('；')+'。请补全后再计算航速。</strong></div>'); return; }
+    check(tv,['时间','Time'],'timeValue',true); check(dv,['航程','Distance'],'distValue',false);
+    if(bad.length){ ToolBox.setResult('result','<div class="info-box"><strong>'+bad.join(__en?'; ':'；')+(__en?'. Complete the inputs before calculating speed.':'。请补全后再计算航速。')+'</strong></div>'); return; }
     timeHour = toHour(tv, document.getElementById('timeUnit').value);
     distNm = toNm(dv, document.getElementById('distUnit').value);
     speedKnot = distNm / timeHour;
   }
-
   var speedKmh = speedKnot * KNOT_TO_KMH;
   var speedMs = speedKnot * 0.5144;
   var distKm = distNm * NM_TO_KM;
   var distM = distNm * 1852;
   var timeDay = timeHour / 24;
   var timeMin = timeHour * 60;
-
-  // 时间格式化（先按展示精度取整总分钟，再拆天/小时/分，避免 59.6 分显示成 60 分）
   var totalMin = Math.round(timeHour * 60);
   var days = Math.floor(totalMin / 1440);
   var hours = Math.floor((totalMin % 1440) / 60);
   var mins = totalMin % 60;
-  var timeStr = (days > 0 ? days + '天 ' : '') + hours + '小时' + (mins > 0 ? ' ' + mins + '分' : '');
-
-  var targetLabel = { distance: '航程', time: '航行时间', speed: '航速' }[target];
-
+  var timeStr = __en
+    ? ((days > 0 ? days + ' d ' : '') + hours + ' h' + (mins > 0 ? ' ' + mins + ' min' : ''))
+    : ((days > 0 ? days + '天 ' : '') + hours + '小时' + (mins > 0 ? ' ' + mins + '分' : ''));
+  var targetLabel = __en
+    ? { distance: 'Distance', time: 'Passage time', speed: 'Speed' }[target]
+    : { distance: '航程', time: '航行时间', speed: '航速' }[target];
   var html = `
     <div class="data-grid">
       <div class="data-card" style="${target === 'speed' ? 'border-color:var(--primary);' : ''}">
         <div class="num" style="${target === 'speed' ? '' : ''}">${fmt(speedKnot, 2)}</div>
-        <div class="label">航速 (节)</div>
+        <div class="label">${__en?'Speed (knots)':'航速 (节)'}</div>
       </div>
       <div class="data-card" style="${target === 'time' ? 'border-color:var(--primary);' : ''}">
         <div class="num">${fmt(timeHour, 2)}</div>
-        <div class="label">时间 (小时)</div>
+        <div class="label">${__en?'Time (hours)':'时间 (小时)'}</div>
       </div>
       <div class="data-card" style="${target === 'distance' ? 'border-color:var(--primary);' : ''}">
         <div class="num" style="${target === 'distance' ? '' : ''}">${fmt(distNm, 2)}</div>
-        <div class="label">航程 (海里)</div>
+        <div class="label">${__en?'Distance (nautical miles)':'航程 (海里)'}</div>
       </div>
     </div>
     <div style="margin-top:16px;">
-      <p style="color:var(--primary);font-weight:600;">计算目标：${targetLabel}</p>
-      <h3 style="margin-top:12px;">航速多单位</h3>
-      <p>${fmt(speedKnot, 3)} 节 = ${fmt(speedKmh, 3)} km/h = ${fmt(speedMs, 3)} m/s</p>
-      <h3 style="margin-top:12px;">航程多单位</h3>
-      <p>${fmt(distNm, 2)} 海里 = ${fmt(distKm, 2)} 千米 = ${fmt(distM, 0)} 米</p>
-      <h3 style="margin-top:12px;">时间多单位</h3>
-      <p>${fmt(timeHour, 3)} 小时 = ${fmt(timeDay, 4)} 天 = ${fmt(timeMin, 1)} 分钟</p>
-      <p><strong>易读时间：</strong>${timeStr}</p>
-    </div>
-  `;
+      <p style="color:var(--primary);font-weight:600;">${__en?'Calculation target: ':'计算目标：'}${targetLabel}</p>
+      <h3 style="margin-top:12px;">${__en?'Speed in multiple units':'航速多单位'}</h3>
+      <p>${fmt(speedKnot, 3)} ${__en?'knots':'节'} = ${fmt(speedKmh, 3)} km/h = ${fmt(speedMs, 3)} m/s</p>
+      <h3 style="margin-top:12px;">${__en?'Distance in multiple units':'航程多单位'}</h3>
+      <p>${fmt(distNm, 2)} ${__en?'nautical miles':'海里'} = ${fmt(distKm, 2)} ${__en?'km':'千米'} = ${fmt(distM, 0)} ${__en?'m':'米'}</p>
+      <h3 style="margin-top:12px;">${__en?'Time in multiple units':'时间多单位'}</h3>
+      <p>${fmt(timeHour, 3)} ${__en?'hours':'小时'} = ${fmt(timeDay, 4)} ${__en?'days':'天'} = ${fmt(timeMin, 1)} ${__en?'minutes':'分钟'}</p>
+      <p><strong>${__en?'Readable time: ':'易读时间：'}</strong>${timeStr}</p>
+    </div>`;
   const __g0=html;ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));
 }
 

@@ -402,9 +402,14 @@ function tideHeightAt(t, highT, highH, lowT, lowH){
   return mean + amp * Math.cos(phase);
 }
 
+function __tideEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();}
 function calc(){
-    var __ig=__tbInputGuard(['highTideTime', 'highTideHeight', 'lowTideTime', 'lowTideHeight', 'nextLowTideTime', 'nextLowTideHeight', 'chartDepth', 'draft', 'ukc', 'transitTime'],["高潮时刻", "高潮潮高 (m)", "低潮时刻", "低潮潮高 (m)", "下次低潮时刻（次日，可空）", "下次低潮潮高 (m)", "航道浅点水深 (m)", "船舶吃水 (m)", "富余水深 UKC (m)", "通航所需时间 (分钟)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-var highT = timeToMin(document.getElementById('highTideTime').value);
+  var __en=__tideEn();
+  var zhLabels=["高潮时刻", "高潮潮高 (m)", "低潮时刻", "低潮潮高 (m)", "下次低潮时刻（次日，可空）", "下次低潮潮高 (m)", "航道浅点水深 (m)", "船舶吃水 (m)", "富余水深 UKC (m)", "通航所需时间 (分钟)"];
+  var enLabels=["High tide time", "High tide height (m)", "Low tide time", "Low tide height (m)", "Next low tide time (next day, optional)", "Next low tide height (m)", "Charted shallow depth (m)", "Vessel draft (m)", "Under-keel clearance UKC (m)", "Required transit time (minutes)"];
+  var __ig=__tbInputGuard(['highTideTime', 'highTideHeight', 'lowTideTime', 'lowTideHeight', 'nextLowTideTime', 'nextLowTideHeight', 'chartDepth', 'draft', 'ukc', 'transitTime'],__en?enLabels:zhLabels);
+  if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+  var highT = timeToMin(document.getElementById('highTideTime').value);
   var highH = parseFloat(document.getElementById('highTideHeight').value) || 0;
   var lowT = timeToMin(document.getElementById('lowTideTime').value);
   var lowH = parseFloat(document.getElementById('lowTideHeight').value) || 0;
@@ -414,72 +419,47 @@ var highT = timeToMin(document.getElementById('highTideTime').value);
   var draft = parseFloat(document.getElementById('draft').value) || 0;
   var ukc = parseFloat(document.getElementById('ukc').value) || 0;
   var transitMin = parseFloat(document.getElementById('transitTime').value) || 0;
-
   var negBad = highH < 0 || lowH < 0 || nextLowH < 0 || chartDepth < 0 || draft < 0 || ukc < 0;
   var transitBad = !(isFinite(transitMin) && transitMin > 0);
   [['highTideHeight',highH<0],['lowTideHeight',lowH<0],['nextLowTideHeight',nextLowH<0],['chartDepth',chartDepth<0],['draft',draft<0],['ukc',ukc<0],['transitTime',transitBad]].forEach(function(p){var e=document.getElementById(p[0]);if(e&&e.classList)e.classList.toggle('input-error',p[1]);});
   if(negBad || transitBad){
-    ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 输入无效：潮高、水深、吃水与 UKC 不得为负，通航所需时间须大于 0。</p>');
+    ToolBox.setResult('result',__en?'<p style="color:var(--danger)">⚠ Invalid input: tide heights, depths, draft and UKC must not be negative, and required transit time must be greater than 0.</p>':'<p style="color:var(--danger)">⚠ 输入无效：潮高、水深、吃水与 UKC 不得为负，通航所需时间须大于 0。</p>');
     return;
   }
-
   if(highT === null || lowT === null){
-    ToolBox.setResult('result', '<p style="color:var(--warning);">请填写高潮与低潮时刻</p>');
+    ToolBox.setResult('result', __en?'<p style="color:var(--warning);">Enter the high tide and low tide times</p>':'<p style="color:var(--warning);">请填写高潮与低潮时刻</p>');
     return;
   }
-
-  // 展开为跨日绝对分钟：低潮时刻若晚于高潮，视为前一日低潮；下次低潮若早于高潮，视为次日低潮
   if(highT < lowT) highT += 1440;
   if(nextLowT !== null && nextLowT <= highT) nextLowT += 1440;
-
-  // 所需潮高
   var requiredTide = draft + ukc - chartDepth;
-  // 实际水深 = 海图水深 + 潮高
   var requiredDepth = draft + ukc;
-
   var fmt = function(n, d){ return ToolBox.formatNumber(n, d != null ? d : 2); };
 
   if(requiredTide <= 0){
-    // 不需要潮汐辅助，随时可通航
     var html = `
       <div class="data-grid">
-        <div class="data-card">
-          <div class="num" style="color:var(--success);">随时可通航</div>
-          <div class="label">通航状态</div>
-        </div>
-        <div class="data-card">
-          <div class="num">${fmt(requiredTide, 2)}</div>
-          <div class="label">所需潮高 (m)</div>
-        </div>
-        <div class="data-card">
-          <div class="num">${fmt(chartDepth, 2)}</div>
-          <div class="label">海图水深 (m)</div>
-        </div>
-        <div class="data-card">
-          <div class="num">${fmt(requiredDepth, 2)}</div>
-          <div class="label">需最小水深 (m)</div>
-        </div>
+        <div class="data-card"><div class="num" style="color:var(--success);">${__en?'Navigable at any time':'随时可通航'}</div><div class="label">${__en?'Navigability status':'通航状态'}</div></div>
+        <div class="data-card"><div class="num">${fmt(requiredTide, 2)}</div><div class="label">${__en?'Required tide height (m)':'所需潮高 (m)'}</div></div>
+        <div class="data-card"><div class="num">${fmt(chartDepth, 2)}</div><div class="label">${__en?'Charted depth (m)':'海图水深 (m)'}</div></div>
+        <div class="data-card"><div class="num">${fmt(requiredDepth, 2)}</div><div class="label">${__en?'Minimum required depth (m)':'需最小水深 (m)'}</div></div>
       </div>
       <div style="margin-top:16px;">
-        <p><strong>船舶吃水：</strong>${fmt(draft, 2)} m</p>
-        <p><strong>富余水深 UKC：</strong>${fmt(ukc, 2)} m</p>
-        <p><strong>所需最小水深：</strong>${fmt(requiredDepth, 2)} m</p>
-        <p><strong>海图水深：</strong>${fmt(chartDepth, 2)} m</p>
-        <p style="color:var(--success);font-weight:600;">✓ 海图水深已满足通航要求，无需乘潮</p>
-      </div>
-    `;
+        <p><strong>${__en?'Vessel draft: ':'船舶吃水：'}</strong>${fmt(draft, 2)} m</p>
+        <p><strong>${__en?'Under-keel clearance UKC: ':'富余水深 UKC：'}</strong>${fmt(ukc, 2)} m</p>
+        <p><strong>${__en?'Minimum required depth: ':'所需最小水深：'}</strong>${fmt(requiredDepth, 2)} m</p>
+        <p><strong>${__en?'Charted depth: ':'海图水深：'}</strong>${fmt(chartDepth, 2)} m</p>
+        <p style="color:var(--success);font-weight:600;">${__en?'✓ Charted depth meets navigation requirements; no tide window needed':'✓ 海图水深已满足通航要求，无需乘潮'}</p>
+      </div>`;
     const __g2=html;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
     drawTideChart(highT, highH, lowT, lowH, nextLowT, nextLowH, requiredTide, []);
     return;
   }
 
-  // 搜索可通航窗口：从低潮前到下次低潮
-  // 使用两段模型：低潮→高潮（涨潮），高潮→下次低潮（退潮）
   var windows = [];
-  var step = 1; // 分钟步长
-  var startSearch = lowT - 60; // 提前1小时开始
+  var step = 1;
+  var startSearch = lowT - 60;
   var endSearch = nextLowT !== null ? nextLowT + 60 : highT + 360;
-
   var inWindow = false;
   var winStart = 0;
   for(var t = startSearch; t <= endSearch; t += step){
@@ -503,41 +483,33 @@ var highT = timeToMin(document.getElementById('highTideTime').value);
   if(inWindow){
     windows.push({ start: winStart, end: endSearch });
   }
-
-  // 过滤满足通航时间的窗口
   var validWindows = windows.filter(function(w){
     return (w.end - w.start) >= transitMin;
   });
-
-  // 计算最佳进出时刻（窗口居中）
   var bestWindow = null;
   var maxDuration = 0;
   validWindows.forEach(function(w){
     var dur = w.end - w.start;
     if(dur > maxDuration){ maxDuration = dur; bestWindow = w; }
   });
-
-  function clock(t){ var d=Math.floor(t/1440); var base=minToTime(((t%1440)+1440)%1440); return base+(d>0?'（+'+d+'天）':''); }
+  function clock(t){ var d=Math.floor(t/1440); var base=minToTime(((t%1440)+1440)%1440); return base+(d>0?(__en?' (+' + d + ' d)':'（+'+d+'天）'):''); }
   var bestRecStart, bestRecEnd, bestLatestStart;
   if(bestWindow){
     bestRecStart = bestWindow.start + (maxDuration - transitMin) / 2;
     bestRecEnd = bestRecStart + transitMin;
     bestLatestStart = bestWindow.end - transitMin;
   }
-
-  // 判断结果
   var canTransit = validWindows.length > 0;
   var statusText, statusColor;
   if(!canTransit){
     if(windows.length > 0){
-      statusText = '潮高不足通航全程，需缩短通航时间'; statusColor = 'var(--warning)';
+      statusText = __en?'Tide height insufficient for the full passage; shorten transit time':'潮高不足通航全程，需缩短通航时间'; statusColor = 'var(--warning)';
     } else {
-      statusText = '本轮潮汐潮高不足，无法通航'; statusColor = 'var(--danger)';
+      statusText = __en?'Tide height is insufficient in this cycle; navigation is not possible':'本轮潮汐潮高不足，无法通航'; statusColor = 'var(--danger)';
     }
   } else {
-    statusText = '可乘潮通航'; statusColor = 'var(--success)';
+    statusText = __en?'Navigable on rising tide':'可乘潮通航'; statusColor = 'var(--success)';
   }
-
   var windowsHtml = '';
   if(validWindows.length > 0){
     var rows = validWindows.map(function(w){
@@ -546,53 +518,38 @@ var highT = timeToMin(document.getElementById('highTideTime').value);
       var exit = w.end - transitMin;
       return [
         clock(w.start) + ' - ' + clock(w.end),
-        fmt(dur, 0) + ' 分钟',
+        fmt(dur, 0) + (__en?' min':' 分钟'),
         clock(w.start),
         clock(enter),
         clock(enter + transitMin),
         clock(exit)
       ];
     });
-    windowsHtml = '<h3 style="margin-top:16px;">可通航窗口</h3>' +
-      ToolBox.createTable(['窗口时段', '持续时长', '最早开始', '推荐开始', '推荐完成', '最晚开始'], rows);
+    windowsHtml = '<h3 style="margin-top:16px;">'+(__en?'Navigable windows':'可通航窗口')+'</h3>' +
+      ToolBox.createTable(__en?['Window period', 'Duration', 'Earliest start', 'Recommended start', 'Recommended end', 'Latest start']:['窗口时段', '持续时长', '最早开始', '推荐开始', '推荐完成', '最晚开始'], rows);
   }
-
   var html = `
     <div class="data-grid">
-      <div class="data-card">
-        <div class="num" style="color:${statusColor};font-size:14px;">${statusText}</div>
-        <div class="label">通航状态</div>
-      </div>
-      <div class="data-card">
-        <div class="num">${fmt(requiredTide, 2)}</div>
-        <div class="label">所需潮高 (m)</div>
-      </div>
-      <div class="data-card">
-        <div class="num">${fmt(highH, 2)}</div>
-        <div class="label">高潮潮高 (m)</div>
-      </div>
-      <div class="data-card">
-        <div class="num">${fmt(highH - requiredTide, 2)}</div>
-        <div class="label">潮高余量 (m)</div>
-      </div>
+      <div class="data-card"><div class="num" style="color:${statusColor};font-size:14px;">${statusText}</div><div class="label">${__en?'Navigability status':'通航状态'}</div></div>
+      <div class="data-card"><div class="num">${fmt(requiredTide, 2)}</div><div class="label">${__en?'Required tide height (m)':'所需潮高 (m)'}</div></div>
+      <div class="data-card"><div class="num">${fmt(highH, 2)}</div><div class="label">${__en?'High tide height (m)':'高潮潮高 (m)'}</div></div>
+      <div class="data-card"><div class="num">${fmt(highH - requiredTide, 2)}</div><div class="label">${__en?'Tide height margin (m)':'潮高余量 (m)'}</div></div>
     </div>
     <div style="margin-top:16px;">
-      <p><strong>高潮时刻：</strong>${minToTime(highT)}（潮高 ${fmt(highH, 2)} m）</p>
-      <p><strong>低潮时刻：</strong>${minToTime(lowT)}（潮高 ${fmt(lowH, 2)} m）</p>
-      <p><strong>潮差：</strong>${fmt(highH - lowH, 2)} m</p>
-      <p><strong>船舶吃水：</strong>${fmt(draft, 2)} m + UKC ${fmt(ukc, 2)} m = 所需水深 ${fmt(requiredDepth, 2)} m</p>
-      <p><strong>海图水深：</strong>${fmt(chartDepth, 2)} m</p>
-      <p><strong>所需潮高：</strong>${fmt(requiredTide, 2)} m（吃水 + UKC - 海图水深）</p>
-      <p><strong>通航所需时间：</strong>${fmt(transitMin, 0)} 分钟</p>
+      <p><strong>${__en?'High tide time: ':'高潮时刻：'}</strong>${minToTime(highT)} (${__en?'tide height':'潮高'} ${fmt(highH, 2)} m)</p>
+      <p><strong>${__en?'Low tide time: ':'低潮时刻：'}</strong>${minToTime(lowT)} (${__en?'tide height':'潮高'} ${fmt(lowH, 2)} m)</p>
+      <p><strong>${__en?'Tidal range: ':'潮差：'}</strong>${fmt(highH - lowH, 2)} m</p>
+      <p><strong>${__en?'Vessel draft: ':'船舶吃水：'}</strong>${fmt(draft, 2)} m + UKC ${fmt(ukc, 2)} m = ${__en?'required depth':'所需水深'} ${fmt(requiredDepth, 2)} m</p>
+      <p><strong>${__en?'Charted depth: ':'海图水深：'}</strong>${fmt(chartDepth, 2)} m</p>
+      <p><strong>${__en?'Required tide height: ':'所需潮高：'}</strong>${fmt(requiredTide, 2)} m (${__en?'draft + UKC - charted depth':'吃水 + UKC - 海图水深'})</p>
+      <p><strong>${__en?'Required transit time: ':'通航所需时间：'}</strong>${fmt(transitMin, 0)} ${__en?'min':'分钟'}</p>
     </div>
     ${windowsHtml}
-    ${bestWindow ? '<div class="tip-box tip-success" style="margin-top:12px;">✓ 推荐通航开始：' + clock(bestRecStart) + '，推荐完成：' + clock(bestRecEnd) + '（全程 ' + fmt(transitMin, 0) + ' 分钟；最早可开始 ' + clock(bestWindow.start) + '，最晚开始 ' + clock(bestLatestStart) + '；窗口持续 ' + fmt(maxDuration, 0) + ' 分钟）</div>' : ''}
+    ${bestWindow ? (__en?'<div class="tip-box tip-success" style="margin-top:12px;">✓ Recommended transit start: ' + clock(bestRecStart) + ', recommended finish: ' + clock(bestRecEnd) + ' (total ' + fmt(transitMin, 0) + ' min; earliest start ' + clock(bestWindow.start) + ', latest start ' + clock(bestLatestStart) + '; window duration ' + fmt(maxDuration, 0) + ' min)</div>':'<div class="tip-box tip-success" style="margin-top:12px;">✓ 推荐通航开始：' + clock(bestRecStart) + '，推荐完成：' + clock(bestRecEnd) + '（全程 ' + fmt(transitMin, 0) + ' 分钟；最早可开始 ' + clock(bestWindow.start) + '，最晚开始 ' + clock(bestLatestStart) + '；窗口持续 ' + fmt(maxDuration, 0) + ' 分钟）</div>') : ''}
   `;
   const __g3=html;ToolBox.setResult('result',(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—')));
-
   drawTideChart(highT, highH, lowT, lowH, nextLowT, nextLowH, requiredTide, validWindows);
 }
-
 function drawTideChart(highT, highH, lowT, lowH, nextLowT, nextLowH, requiredTide, windows){
   var en = /^en/i.test(document.documentElement.lang || '');
   var canvas = document.getElementById('tideChart');
