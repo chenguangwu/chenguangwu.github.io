@@ -249,7 +249,7 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
   var M_TRITAN = [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]];
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
-  function isEn() { return !!(window.I18n && window.I18n.get && window.I18n.get() === 'en-US'); }
+  function isEn() { return ((function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})()); }
   function B(zh, en) { return isEn() ? en : zh; }
 
   function srgbToLin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -609,15 +609,16 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
     var mg = absGaps.length ? Math.min.apply(null, absGaps) : 0;
     var th = parseFloat($('csLightThreshold').value);
     if (!isFinite(th) || th < 0) { th = 10; }
-    h += '<div class="cs-note" style="margin:8px 0 0">明度（L*）序列：' + ls.map(function (v) { return v.toFixed(0); }).join(' → ') +
-      '　相邻最小间隔 <b class="' + (mg >= th ? 'cs-pass' : 'cs-fail') + '">' + mg.toFixed(1) + '</b>' +
-      (mg >= th ? '（达到设定阈值 '+th+' L*；仅表示本次实际结果，不保证所有模式/锁定色）' : '（低于设定阈值 '+th+' L*，转灰度可能混淆；当前约束下无法满足该阈值，可调整锁定色、数量或策略）') +
-      '<br>锁定色会覆盖生成位，顺序/发散模式也不保证相邻 L* 单调或等间隔；此处只检查实际计算结果。</div>';
+    var __en=isEn();
+    h += '<div class="cs-note" style="margin:8px 0 0">' + (__en ? 'Lightness (L*) sequence: ' : '明度（L*）序列：') + ls.map(function (v) { return v.toFixed(0); }).join(' → ') +
+      (__en ? '　 minimum adjacent gap <b class="' : '　相邻最小间隔 <b class="') + (mg >= th ? 'cs-pass' : 'cs-fail') + '">' + mg.toFixed(1) + '</b>' +
+      (__en ? (mg >= th ? (' (meets the threshold of '+th+' L*; only describes this actual result, not guaranteed for every mode or locked color)') : (' (below the threshold of '+th+' L*; may be confusing in grayscale; under the current constraints the threshold cannot be met — adjust locked colors, count or strategy)')) : (mg >= th ? '（达到设定阈值 '+th+' L*；仅表示本次实际结果，不保证所有模式/锁定色）' : '（低于设定阈值 '+th+' L*，转灰度可能混淆；当前约束下无法满足该阈值，可调整锁定色、数量或策略）')) +
+      '<br>' + (__en ? 'Locked colors override generated slots, and sequential/diverging modes do not guarantee monotonic or evenly spaced adjacent L*; this check only reports the actual result.' : '锁定色会覆盖生成位，顺序/发散模式也不保证相邻 L* 单调或等间隔；此处只检查实际计算结果。') + '</div>';
     const __h2=h;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){$('csLadder').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('csLadder').innerHTML=__h2;
   }
 
   function renderWcag(seq) {
-    var h = '<thead><tr><th>颜色</th><th>HEX</th><th>对白底对比</th><th>对黑底对比</th><th>AA 正文</th><th>AAA 正文</th></tr></thead><tbody>';
+    var __en=isEn(); var h = __en ? '<thead><tr><th>Color</th><th>HEX</th><th>Contrast vs white</th><th>Contrast vs black</th><th>AA text</th><th>AAA text</th></tr></thead><tbody>' : '<thead><tr><th>颜色</th><th>HEX</th><th>对白底对比</th><th>对黑底对比</th><th>AA 正文</th><th>AAA 正文</th></tr></thead><tbody>';
     var fails = 0;
     seq.forEach(function (c) {
       var hex = rgbToHex(c[0], c[1], c[2]);
@@ -642,16 +643,17 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
       if (d < adjMin) { adjMin = d; adjPair = [rgbToHex(seq[i][0], seq[i][1], seq[i][2]), rgbToHex(seq[i + 1][0], seq[i + 1][1], seq[i + 1][2])]; }
     }
     var adjOk = adjMin >= 3;
+    const __en2=isEn();
     const __h4=(fails === 0
-      ? '<div class="cs-ok">✓ 所有颜色对白/黑底的文本对比均达 AA（≥4.5:1）' + (isEn() ? '' : '，适合正文文字。') + '</div>'
-      : '<div class="cs-warn">⚠ 有 ' + fails + ' 个颜色对白或黑底文本对比未达 AA（≥4.5:1），作正文文字时需配合底色块或描边。</div>') +
-      (adjPair ? '<div class="' + (adjOk ? 'cs-ok' : 'cs-warn') + '">' + (adjOk ? '✓' : '⚠') + ' 相邻两色最小对比 ' + adjMin.toFixed(2) + ':1（' + adjPair[0] + ' ↔ ' + adjPair[1] + '）' + (adjOk ? '，达到非文字元素 AA（≥3:1）。' : '，低于非文字元素 AA（≥3:1），相邻摆放时需加分隔或标签。') + '</div>' : '');if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){$('csWcagVerdict').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('csWcagVerdict').innerHTML=__h4;
+      ? (__en2 ? '<div class="cs-ok">✓ All colors meet AA text contrast (≥4.5:1) against white or black, suitable for body text.</div>' : '<div class="cs-ok">✓ 所有颜色对白/黑底的文本对比均达 AA（≥4.5:1），适合正文文字。</div>')
+      : (__en2 ? ('<div class="cs-warn">⚠ ' + fails + ' color(s) fail AA text contrast (≥4.5:1) against white or black; pair them with a background block or outline when used as body text.</div>') : ('<div class="cs-warn">⚠ 有 ' + fails + ' 个颜色对白或黑底文本对比未达 AA（≥4.5:1），作正文文字时需配合底色块或描边。</div>'))) +
+      (adjPair ? '<div class="' + (adjOk ? 'cs-ok' : 'cs-warn') + '">' + (adjOk ? '✓' : '⚠') + (__en2 ? (' Minimum contrast between adjacent colors ' + adjMin.toFixed(2) + ':1 (' + adjPair[0] + ' ↔ ' + adjPair[1] + ')' + (adjOk ? ', meets AA for non-text elements (≥3:1).' : ', below AA for non-text elements (≥3:1); add separation or labels when placed together.')) : (' 相邻两色最小对比 ' + adjMin.toFixed(2) + ':1（' + adjPair[0] + ' ↔ ' + adjPair[1] + '）' + (adjOk ? '，达到非文字元素 AA（≥3:1）。' : '，低于非文字元素 AA（≥3:1），相邻摆放时需加分隔或标签。'))) + '</div>' : '');if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){$('csWcagVerdict').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('csWcagVerdict').innerHTML=__h4;
   }
 
   function renderResult() {
     var seq = S.result;
     var out = $('csOut');
-    if (!seq) { const __h5='<div class="cs-loading">点击「生成安全配色」开始</div>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h5; return; }
+    if (!seq) { const __h5='<div class="cs-loading">'+(isEn()?'Click "Generate safe palette" to start':'点击「生成安全配色」开始')+'</div>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h5; return; }
     var hexes = seq.map(function (c) { return rgbToHex(c[0], c[1], c[2]); });
 
     // 全局最小 ΔE（8型）
@@ -664,22 +666,23 @@ table.cs-tbl td.k{text-align:left;font-weight:600;background:var(--bg-hover);whi
     }
     var ok = globalMin >= 12;
 
+    var __rEn=isEn();
     var verdict = (ok
-      ? '<div class="cs-ok">✓ 该组配色在全部 8 种色觉视角（含正常视）下两两最小 ΔE = <b>' + globalMin.toFixed(1) + '</b>（阈值 12），最难分的一对是 <span class="cs-mono">' + worst[0] + '</span> ↔ <span class="cs-mono">' + worst[1] + '</span>。'
-      : '<div class="cs-warn">⚠ 当前约束下搜索到的最小 ΔE = <b>' + globalMin.toFixed(1) + '</b>（目标 12）。最难分的一对是 <span class="cs-mono">' + worst[0] + '</span> ↔ <span class="cs-mono">' + worst[1] + '</span>。可减少颜色数量、改用「明暗交替优先」策略，或换一个明度差更大的锁定色。') + '</div>';
-
-    const __h6='<div style="margin-top:16px"><strong style="font-size:14px;color:var(--text-primary)">🎨 8 型模拟并排预览（canvas）</strong>' +
+      ? (__rEn ? '<div class="cs-ok">✓ In all 8 color-vision views (including normal vision), the smallest pairwise ΔE is <b>' + globalMin.toFixed(1) + '</b> (threshold 12); the hardest pair to distinguish is <span class="cs-mono">' + worst[0] + '</span> ↔ <span class="cs-mono">' + worst[1] + '</span>.' : '<div class="cs-ok">✓ 该组配色在全部 8 种色觉视角（含正常视）下两两最小 ΔE = <b>' + globalMin.toFixed(1) + '</b>（阈值 12），最难分的一对是 <span class="cs-mono">' + worst[0] + '</span> ↔ <span class="cs-mono">' + worst[1] + '</span>。')
+      : (__rEn ? '<div class="cs-warn">⚠ Under the current constraints, the smallest ΔE found is <b>' + globalMin.toFixed(1) + '</b> (target 12). The hardest pair to distinguish is <span class="cs-mono">' + worst[0] + '</span> ↔ <span class="cs-mono">' + worst[1] + '</span>. Reduce the number of colors, try the "alternating light/dark first" strategy, or pick a locked color with a larger lightness gap.' : '<div class="cs-warn">⚠ 当前约束下搜索到的最小 ΔE = <b>' + globalMin.toFixed(1) + '</b>（目标 12）。最难分的一对是 <span class="cs-mono">' + worst[0] + '</span> ↔ <span class="cs-mono">' + worst[1] + '</span>。可减少颜色数量、改用「明暗交替优先」策略，或换一个明度差更大的锁定色。')) + '</div>';
+    var __rEn2=isEn();
+    const __h6='<div style="margin-top:16px"><strong style="font-size:14px;color:var(--text-primary)">'+(__rEn2?'🎨 Side-by-side preview of 8 CVD simulations (canvas)':'🎨 8 型模拟并排预览（canvas）')+'</strong>' +
       '<div class="cs-canvas-box" id="csCanvasBox"><canvas id="csCanvas"></canvas></div></div>' +
-      '<div style="margin-top:14px"><strong style="font-size:14px;color:var(--text-primary)">明度差检查（转灰度参考）</strong><div class="cs-ladder" id="csLadder"></div></div>' +
-      '<div style="margin-top:14px"><strong style="font-size:14px;color:var(--text-primary)">WCAG 2.1 对比度校验</strong><div class="cs-scroll"><table class="cs-tbl" id="csWcag"></table></div><div id="csWcagVerdict"></div></div>' +
+      '<div style="margin-top:14px"><strong style="font-size:14px;color:var(--text-primary)">'+(__rEn2?'Lightness gap check (grayscale reference)':'明度差检查（转灰度参考）')+'</strong><div class="cs-ladder" id="csLadder"></div></div>' +
+      '<div style="margin-top:14px"><strong style="font-size:14px;color:var(--text-primary)">'+(__rEn2?'WCAG 2.1 contrast check':'WCAG 2.1 对比度校验')+'</strong><div class="cs-scroll"><table class="cs-tbl" id="csWcag"></table></div><div id="csWcagVerdict"></div></div>' +
       verdict +
       '<div class="cs-copyrow">' +
-      '<button class="btn btn-primary" id="csCopyHex">复制 HEX</button>' +
-      '<button class="btn" id="csCopyCss">复制 CSS 变量</button>' +
-      '<button class="btn" id="csCopyJson">复制 JSON</button>' +
-      '<button class="btn" id="csExport">导出 PNG 预览</button>' +
-      '<button class="btn" id="csExportCsv">⬇️ 导出对比度 CSV</button>' +
-      '</div>';if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h6;
+      '<button class="btn btn-primary" id="csCopyHex">'+(__rEn2?'Copy HEX':'复制 HEX')+'</button>' +
+      '<button class="btn" id="csCopyCss">'+(__rEn2?'Copy CSS variables':'复制 CSS 变量')+'</button>' +
+      '<button class="btn" id="csCopyJson">'+(__rEn2?'Copy JSON':'复制 JSON')+'</button>' +
+      '<button class="btn" id="csExport">'+(__rEn2?'Export PNG preview':'导出 PNG 预览')+'</button>' +
+      '<button class="btn" id="csExportCsv">'+(__rEn2?'⬇️ Export contrast CSV':'⬇️ 导出对比度 CSV')+'</button>' +
+      '</div>';;if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h6;
 
     drawCanvas(seq);
     renderLadder(seq);
