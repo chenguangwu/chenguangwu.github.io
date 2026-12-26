@@ -359,7 +359,10 @@ function solarToLunar(y, m, d){
   return {year: lunarYear, month: lunarMonth, day: lunarDay, isLeap: isLeap};
 }
 
+function __calEnNow(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}return /^en/i.test(document.documentElement.lang||'');})();}
+const SOLAR_TERMS_EN=['Minor Cold','Major Cold','Start of Spring','Rain Water','Awakening of Insects','Spring Equinox','Pure Brightness','Grain Rain','Start of Summer','Grain Buds','Grain in Ear','Summer Solstice','Minor Heat','Major Heat','Start of Autumn','End of Heat','White Dew','Autumn Equinox','Cold Dew','Frost Descent','Start of Winter','Minor Snow','Major Snow','Winter Solstice'];
 function lunarText(l){
+  if(__calEnNow()){return (l.isLeap?'leap ':'')+l.month+'/'+l.day;}
   // 农历日文本（特殊处理初一显示月名）
   if(l.day === 1){
     return (l.isLeap ? '闰' : '') + lunarMonths[l.month - 1] + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"mo":"月");
@@ -386,13 +389,18 @@ function getSolarTermsForMonth(year, month){
   const idx2 = idx1 + 1;
   const d1 = solarTermDay(year, idx1);
   const d2 = solarTermDay(year, idx2);
-  result[d1] = SOLAR_TERMS[idx1];
-  result[d2] = SOLAR_TERMS[idx2];
+  var __t=__calEnNow()?SOLAR_TERMS_EN:SOLAR_TERMS;
+  result[d1] = __t[idx1];
+  result[d2] = __t[idx2];
   return result;
 }
 
 // 节假日（公历）
 function getSolarHoliday(month, day){
+  var __h=__solarHolidayZh(month,day); if(!__h)return null; if(!__calEnNow())return __h; return SOLAR_HOL_EN[__h]||__h;
+}
+const SOLAR_HOL_EN={'元旦':'New Year\u2019s Day','情人节':'Valentine\u2019s Day','妇女节':'Women\u2019s Day','植树节':'Arbor Day','愚人节':'April Fools\u2019 Day','劳动节':'Labor Day','青年节':'Youth Day','儿童节':'Children\u2019s Day','建党节':'CPC Founding Day','建军节':'Army Day','教师节':'Teachers\u2019 Day','国庆节':'National Day','圣诞节':'Christmas'};
+function __solarHolidayZh(month, day){
   const m = month, d = day;
   if(m===1 && d===1) return '元旦';
   if(m===2 && d===14) return '情人节';
@@ -414,6 +422,10 @@ function getSolarHoliday(month, day){
 
 // 节假日（农历）
 function getLunarHoliday(l){
+  var __h=__lunarHolidayZh(l); if(!__h)return null; if(!__calEnNow())return __h; return LUNAR_HOL_EN[__h]||__h;
+}
+const LUNAR_HOL_EN={'春节':'Spring Festival','元宵节':'Lantern Festival','端午节':'Dragon Boat Festival','七夕节':'Qixi Festival','中元节':'Zhongyuan Festival','中秋节':'Mid-Autumn Festival','重阳节':'Double Ninth Festival','腊八节':'Laba Festival','除夕':'Chinese New Year\u2019s Eve'};
+function __lunarHolidayZh(l){
   if(l.isLeap) return null;
   if(l.month===1 && l.day===1) return '春节';
   if(l.month===1 && l.day===15) return '元宵节';
@@ -437,7 +449,7 @@ function initSelectors(){
   const ySel = document.getElementById('yearSel');
   for(let y = 1900; y <= 2100; y++){
     const opt = document.createElement('option');
-    opt.value = y; opt.textContent = y + '年';
+    opt.value = y; opt.textContent = y + (__calEnNow()?'': '年');
     ySel.appendChild(opt);
   }
   const mSel = document.getElementById('monthSel');
@@ -459,7 +471,7 @@ function render(){
   WEEKDAYS.forEach((w, i) => {
     const el = document.createElement('div');
     el.className = 'head' + ((i === 0 || i === 6) ? ' weekend' : '');
-    el.textContent = '周' + w;
+    el.textContent = __calEnNow()?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i]:('周' + w);
     grid.appendChild(el);
   });
 
@@ -508,19 +520,19 @@ function makeCell(y, m, d, other){
       if(termsMap[d]){
         lunar = termsMap[d];
         lClass = 'term';
-        tag = '<span class="tag term">节气</span>';
+        tag = '<span class="tag term">'+(__calEnNow()?'Term':'节气')+'</span>';
       }
       const lHol = getLunarHoliday(l);
       if(lHol){
         lunar = lHol;
         lClass = 'holiday';
-        tag = '<span class="tag">节</span>';
+        tag = '<span class="tag">'+(__calEnNow()?'Holiday':'节')+'</span>';
       }
       const sHol = getSolarHoliday(m, d);
       if(sHol){
         lunar = sHol;
         lClass = 'holiday';
-        tag = '<span class="tag">节</span>';
+        tag = '<span class="tag">'+(__calEnNow()?'Holiday':'节')+'</span>';
       }
     } else {
       lunar = '';
@@ -543,20 +555,20 @@ function showDetail(y, m, d){
       const ltext = (l.isLeap ? '闰' : '') + lunarMonths[l.month - 1] + '月' + lunarDays[l.day - 1];
       html += __calEn ? `<p>Lunar calendar: ${l.year}, month ${l.month}${l.isLeap ? ' (leap month)' : ''}, day ${l.day}</p>` : `<p>农历：${l.year} 年 ${ltext}（${l.isLeap ? '闰月' : '常月'}）</p>`;
       const termsMap = getSolarTermsForMonth(y, m);
-      if(termsMap[d]) html += `<p>节气：<strong style="color:var(--success)">${termsMap[d]}</strong></p>`;
+      if(termsMap[d]) html += __calEn?'`<p>Solar term: <strong style="color:var(--success)">`+termsMap[d]+`</strong></p>`':'<p>节气：<strong style="color:var(--success)">'+termsMap[d]+'</strong></p>';
       const lHol = getLunarHoliday(l);
-      if(lHol) html += `<p>农历节日：<strong style="color:var(--danger)">${lHol}</strong></p>`;
+      if(lHol) html += __calEn?'<p>Lunar festival: <strong style="color:var(--danger)">'+lHol+'</strong></p>':'<p>农历节日：<strong style="color:var(--danger)">'+lHol+'</strong></p>';
     } else {
-      html += `<p style="color:var(--text-muted)">农历数据仅支持 1900-2100 年</p>`;
+      html += __calEn?'<p style="color:var(--text-muted)">Lunar data only covers 1900-2100.</p>':'<p style="color:var(--text-muted)">农历数据仅支持 1900-2100 年</p>';
     }
-  } catch(e){ html += '<p style="color:var(--danger)">农历计算出错</p>'; }
+  } catch(e){ html += __calEn?'<p style="color:var(--danger)">Lunar calculation error</p>':'<p style="color:var(--danger)">农历计算出错</p>'; }
   const sHol = getSolarHoliday(m, d);
-  if(sHol) html += `<p>公历节日：<strong style="color:var(--danger)">${sHol}</strong></p>`;
+  if(sHol) html += __calEn?'<p>Gregorian holiday: <strong style="color:var(--danger)">'+sHol+'</strong></p>':'<p>公历节日：<strong style="color:var(--danger)">'+sHol+'</strong></p>';
   const today0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const diff = Math.round((date - today0) / 86400000);
-  if(diff === 0) html += '<p style="color:var(--primary)"><strong>就是今天</strong></p>';
-  else if(diff > 0) html += `<p>距今还有 <strong>${diff}</strong> 天</p>`;
-  else html += `<p>已过去 <strong>${-diff}</strong> 天</p>`;
+  if(diff === 0) html += __calEn?'<p style="color:var(--primary)"><strong>Today</strong></p>':'<p style="color:var(--primary)"><strong>就是今天</strong></p>';
+  else if(diff > 0) html += __calEn?'<p><strong>'+diff+'</strong> days from now</p>':'<p>距今还有 <strong>'+diff+'</strong> 天</p>';
+  else html += __calEn?'<p><strong>'+(-diff)+'</strong> days ago</p>':'<p>已过去 <strong>'+(-diff)+'</strong> 天</p>';
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('dayDetail').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('dayDetail').innerHTML=__h2;
 }
 
