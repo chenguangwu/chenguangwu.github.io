@@ -516,18 +516,24 @@ function delLog(id) {
 
 function renderLawns() {
   var list = document.getElementById('lawnList');
-  if (!lawns.length) { list.innerHTML='<div class="empty">暂无草坪，请先添加</div>'; return; }
+  var en = (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');})();
+  var T = function(a,b){return en?b:a;};
+  var TN = {mow:'Mow', fertilize:'Fertilize', water:'Water', aerate:'Aerate', weed:'Weed'};
+  var UN = {'已超期':'Overdue','明天到期':'Due tomorrow','即将到期':'Due soon','今日到期':'Due today','今天到期':'Due today','正常':'On track'};
+  var CL = {'北半球温带':'northern temperate','南半球温带':'southern temperate','热带/无休眠季':'tropical (no dormancy)'};
+  if (!lawns.length) { list.innerHTML='<div class="empty">'+T('暂无草坪，请先添加','No lawns yet. Add a lawn first.')+'</div>'; return; }
   var html = '';
   lawns.forEach(function(lawn) {
-    var typeName = lawn.type === 'warm' ? '暖季型' : '冷季型';
+    var typeName = en ? (lawn.type === 'warm' ? 'Warm-season' : 'Cool-season') : (lawn.type === 'warm' ? '暖季型' : '冷季型');
     html += '<div style="background:var(--card-bg);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;">';
     html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">';
     html += '<span style="font-weight:600;font-size:16px;color:var(--heading);">🌿 ' + ToolBox.escHtml(lawn.name) + '</span>';
     html += '<span class="type-badge">' + typeName + '</span>';
     html += '</div>';
-    // tasks
+    var clim = en ? (CL[climateLabel()] || climateLabel()) : climateLabel();
     Object.keys(TASKS).forEach(function(taskId) {
       var task = TASKS[taskId];
+      var tname = en ? (TN[taskId] || task.name) : task.name;
       var freq = getTaskFreq(taskId, lawn);
       var paused = isPausedTask(taskId);
       if(paused){
@@ -535,29 +541,31 @@ function renderLawns() {
         var resumeTxt=resume?fmtDate(resume):'—';
         var resumeDays=resume?getDaysUntil(resume):null;
         var last0=getLastLog(lawn.id,taskId);
-        html += '<div class="task-card"><div class="task-head"><span class="task-name">'+task.icon+' '+task.name+'</span><span class="urgency-badge urgency-ok">休眠期暂停</span></div><div class="task-meta">周期：推荐 '+freq+' 天 · 当前按'+climateLabel()+'休眠假设暂停，休眠期内不安排修剪/施肥</div><div class="task-info"><span>上次：<b>'+(last0?last0.date:'未记录')+'</b></span><span>预计恢复：<b>'+resumeTxt+'</b>'+(resumeDays!=null?'（'+resumeDays+' 天后）':'')+'</span></div><div class="task-meta">恢复日按休眠季结束次日（北半球 3 月 1 日 / 南半球 9 月 1 日）计算，届时按实际生长情况重新确定首次养护日期。</div></div>';
+        html += '<div class="task-card"><div class="task-head"><span class="task-name">'+task.icon+' '+tname+'</span><span class="urgency-badge urgency-ok">'+T('休眠期暂停','Paused for dormancy')+'</span></div><div class="task-meta">'+T('周期：推荐 '+freq+' 天 · 当前按'+clim+'休眠假设暂停，休眠期内不安排修剪/施肥','Interval: '+freq+' days recommended · paused under '+clim+' dormancy assumption; no mowing or fertilizing during dormancy')+'</div><div class="task-info"><span>'+T('上次：','Last: ')+'<b>'+(last0?last0.date:T('未记录','Not recorded'))+'</b></span><span>'+T('预计恢复：','Expected resume: ')+'<b>'+resumeTxt+'</b>'+(resumeDays!=null?T('（'+resumeDays+' 天后）',' (in '+resumeDays+' days)'):'')+'</span></div><div class="task-meta">'+T('恢复日按休眠季结束次日（北半球 3 月 1 日 / 南半球 9 月 1 日）计算，届时按实际周期重新排期。','Resume date is the day after dormancy ends (March 1 in the north / September 1 in the south); tasks are rescheduled from there.')+'</div></div>';
         return;
       }
       var next = getNextDate(lawn, taskId);
       if (!next || isNaN(next.getTime())) {
-        html += '<div class="task-card"><div class="task-head"><span class="task-name">' + task.icon + ' ' + task.name + '</span><span class="urgency-badge urgency-over">日期无效</span></div><div class="task-info"><span>开始日期或记录日期无效，请重新设置草坪开始日期。</span></div></div>';
+        html += '<div class="task-card"><div class="task-head"><span class="task-name">' + task.icon + ' ' + tname + '</span><span class="urgency-badge urgency-over">'+T('日期无效','Invalid date')+'</span></div><div class="task-info"><span>'+T('开始日期或记录日期无效，请重新设置草坪开始日期。','The start or last-log date is invalid. Reset the lawn start date.')+'</span></div></div>';
         return;
       }
       var days = getDaysUntil(next);
       var last = getLastLog(lawn.id, taskId);
       var urgency = getUrgency(days);
-      var dayText = days < 0 ? '已超期' + Math.abs(days) + '天' : (days === 0 ? '今天到期' : days + '天');
+      var ulab = en ? (UN[urgency.label] || (days<0?'Overdue':days===0?'Due today':'Upcoming')) : urgency.label;
+      var dayText = days < 0 ? T('已超期 '+Math.abs(days)+' 天','Overdue by '+Math.abs(days)+' days') : (days === 0 ? T('今天到期','Due today') : T(days+' 天','in '+days+' days'));
+      var desc = en ? ({mow:'Cool-season growing season: 7 days / warm-season: 10 days',fertilize:'Cool-season: mainly spring and fall / warm-season: mainly summer',water:'Deep watering; let the top layer dry between waterings',aerate:'1–2 times per year in spring and fall',weed:'Remove weeds regularly to keep the lawn clean'}[taskId]||task.desc) : task.desc;
       html += '<div class="task-card">';
-      html += '<div class="task-head"><span class="task-name">' + task.icon + ' ' + task.name + '</span><span class="urgency-badge urgency-' + urgency.level + '">' + urgency.label + '</span></div>';
-      html += '<div class="task-meta">周期：' + freq + '天 · ' + task.desc + '</div>';
+      html += '<div class="task-head"><span class="task-name">' + task.icon + ' ' + tname + '</span><span class="urgency-badge urgency-' + urgency.level + '">' + ulab + '</span></div>';
+      html += '<div class="task-meta">'+T('周期：','Interval: ')+freq+T('天 · ',' days · ')+desc+'</div>';
       html += '<div class="task-info">';
-      html += '<span>上次：<b>' + (last ? last.date : '未记录') + '</b></span>';
-      html += '<span>下次：<b>' + fmtDate(next) + '</b></span>';
+      html += '<span>'+T('上次：','Last: ')+'<b>' + (last ? last.date : T('未记录','Not recorded')) + '</b></span>';
+      html += '<span>'+T('下次：','Next: ')+'<b>' + fmtDate(next) + '</b></span>';
       html += '</div>';
-      html += '<div class="countdown-box"><span class="days" style="color:' + urgency.color + ';">' + dayText + '</span><span style="color:var(--text-secondary);">' + (days < 0 ? '建议尽快处理' : (days === 0 ? '今天应处理' : '距下次' + task.name)) + '</span><button class="mini-btn" style="margin-left:auto;" onclick="quickLog(' + lawn.id + ',\'' + taskId + '\')">✅ 完成</button></div>';
+      html += '<div class="countdown-box"><span class="days" style="color:' + urgency.color + ';">' + dayText + '</span><span style="color:var(--text-secondary);">' + (days < 0 ? T('建议尽快处理','Handle as soon as possible') : (days === 0 ? T('今天应处理','Handle today') : T('距下次'+task.name,'Until next '+tname))) + '</span><button class="mini-btn" style="margin-left:auto;" onclick="quickLog(' + lawn.id + ',\'' + taskId + '\')">✅ '+T('完成','Done')+'</button></div>';
       html += '</div>';
     });
-    html += '<div style="margin-top:8px;"><button class="mini-btn" onclick="delLawn(' + lawn.id + ')" style="color:var(--danger);">删除草坪</button></div>';
+    html += '<div style="margin-top:8px;"><button class="mini-btn" onclick="delLawn(' + lawn.id + ')" style="color:var(--danger);">'+T('删除草坪','Delete lawn')+'</button></div>';
     html += '</div>';
   });
   list.innerHTML=html;
