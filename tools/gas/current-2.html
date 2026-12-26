@@ -104,7 +104,8 @@
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 
-<script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
+<script>
+function __ecEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');})();}/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
 </head>
 <body>
@@ -205,26 +206,28 @@ function calc(){
   var iTotal=A*iDen/1000;
   if(!isFinite(iTotal)){document.getElementById('res').innerHTML='<div class="tip-box tip-warn">计算结果非有限，请检查输入范围。</div>';lastResult='';return;}
   var status,cls;
-  if(pot<=protPot-0.05){status='低于所选参考电位（需专业判断）';cls='grade-fail';}
-  else if(pot>protPot+0.05){status='未达所选参考电位（需专业判断）';cls='grade-pass';}
-  else{status='接近所选参考电位（需专业判断）';cls='grade-good';}
+  var E=__ecEn();
+  if(pot<=protPot-0.05){status=E?'More negative than selected reference potential (professional judgment required)':'低于所选参考电位（需专业判断）';cls='grade-fail';}
+  else if(pot>protPot+0.05){status=E?'Less negative than selected reference potential (professional judgment required)':'未达所选参考电位（需专业判断）';cls='grade-pass';}
+  else{status=E?'Close to selected reference potential (professional judgment required)':'接近所选参考电位（需专业判断）';cls='grade-good';}
   var anodeRec;
-  if(rho<20){anodeRec='高电位镁/锌合金阳极（类型参考）';}
-  else if(rho<50){anodeRec='镁合金或锌合金阳极（类型参考）';}
-  else if(rho<100){anodeRec='锌合金或外加电流（类型参考）';}
-  else{anodeRec='外加电流优先考虑（类型参考）';}
+  if(rho<20){anodeRec=E?'High-potential magnesium/zinc alloy anode (type reference)':'高电位镁/锌合金阳极（类型参考）';}
+  else if(rho<50){anodeRec=E?'Magnesium or zinc alloy anode (type reference)':'镁合金或锌合金阳极（类型参考）';}
+  else if(rho<100){anodeRec=E?'Zinc alloy or impressed current (type reference)':'锌合金或外加电流（类型参考）';}
+  else{anodeRec=E?'Impressed current preferred (type reference)':'外加电流优先考虑（类型参考）';}
   var matName={steel:'碳钢',castiron:'铸铁',ss:'不锈钢'}[mat];
+  var matNameEn={steel:'Carbon steel',castiron:'Cast iron',ss:'Stainless steel'}[mat];
   var cards=[
-    {n:iDen,l:'电流密度参考 (mA/m²)'},
+    {n:iDen,l:E?'Reference current density (mA/m²)':'电流密度参考 (mA/m²)'},
     {n:iTotal.toFixed(2),l:'总保护电流 (A)'},
-    {n:protPot.toFixed(2)+' V',l:matName+'参考电位（非判定阈值）'},
-    {n:'<span class="grade-tag '+cls+'">'+status+'</span>',l:'电位参考对比'}
+    {n:protPot.toFixed(2)+' V',l:(E?matNameEn:matName)+(E?' reference potential (not a decision threshold)':'参考电位（非判定阈值）')},
+    {n:'<span class="grade-tag '+cls+'">'+status+'</span>',l:E?'Potential reference comparison':'电位参考对比'}
   ];
-  var html=grid(cards)+'<div class="ref-card" style="margin-top:10px;"><h4>阳极类型参考（非工程选型）</h4><p>'+anodeRec+'；按土壤电阻率粗略分档，未计算接地电阻、阳极数量/寿命、输出电流与埋设条件。</p></div>';
-  html+='<div class="tip-box tip-info" style="margin-top:8px;">参考电位 '+protPot.toFixed(2)+' V 为常见阴极保护判据参考值之一，未注明参比电极、通断电状态、IR 降、极化时间、涂层、管材、温度与氧含量；不能仅凭单一电位读数直接判定保护/过保护状态，也无“过保护（<-1.2V）导致涂层剥离”的自动结论。电流密度 '+iDen+' mA/m² 为土壤电阻率分档假设，未考虑涂层状况、裸露率与设计寿命；实际设计须由腐蚀防护专业人员按现行标准与现场测试确定。</div>';
+  var html=grid(cards)+'<div class="ref-card" style="margin-top:10px;"><h4>'+(E?'Anode type reference (not engineering selection)':'阳极类型参考（非工程选型）')+'</h4><p>'+anodeRec+(E?'; rough bands by soil resistivity only. Ground resistance, anode count/life, output current and burial conditions are not calculated.':'；按土壤电阻率粗略分档，未计算接地电阻、阳极数量/寿命、输出电流与埋设条件。')+'</p></div>';
+  html+=(E?('<div class="tip-box tip-info" style="margin-top:8px;">The reference potential '+protPot.toFixed(2)+' V is one common cathodic-protection criterion reference and does not specify reference electrode, on/off state, IR drop, polarization time, coating, pipe material, temperature or oxygen. A single potential reading cannot directly determine protected/overprotected status, and this page does not conclude that overprotection (<-1.2 V) causes coating disbondment. The current density '+iDen+' mA/m² is a soil-resistivity band assumption ignoring coating condition, bare area and design life; actual design must be determined by corrosion professionals per current standards and field tests.</div>'):('<div class="tip-box tip-info" style="margin-top:8px;">参考电位 '+protPot.toFixed(2)+' V 为常见阴极保护判据参考值之一，未注明参比电极、通断电状态、IR 降、极化时间、涂层、管材、温度与氧含量；不能仅凭单一电位读数直接判定保护/过保护状态，也无“过保护（<-1.2V）导致涂层剥离”的自动结论。电流密度 '+iDen+' mA/m² 为土壤电阻率分档假设，未考虑涂层状况、裸露率与设计寿命；实际设计须由腐蚀防护专业人员按现行标准与现场测试确定。</div>'));
   document.getElementById('res').innerHTML=html;
-  lastResult=matName+' 总保护电流'+iTotal.toFixed(2)+'A '+status;
-  saveHistory(matName+' ρ='+rho+'Ω·m A='+A+'m² I='+iTotal.toFixed(2)+'A');
+  lastResult=(E?matNameEn:matName)+(E?' total protection current ':' 总保护电流')+iTotal.toFixed(2)+'A '+status;
+  saveHistory((E?matNameEn:matName)+' ρ='+rho+'Ω·m A='+A+'m² I='+iTotal.toFixed(2)+'A');
 }
 
 var lastResult='';
