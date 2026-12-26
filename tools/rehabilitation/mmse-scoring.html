@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 
-<script src="/js/tool-page-runtime.js" defer></script>
+<script src="/js/tool-page-runtime.js" defer>
+</script>
 <!-- TOOLBOX-TOOL-RUNTIME -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -113,6 +114,9 @@
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
+<script>
+function __ecEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');})();}
+</script>
 </head>
 <body>
 <h1 class="sr-only">认知障碍(MMSE)量表自动计分器</h1>
@@ -384,10 +388,11 @@ function calcScore() {
     sectionScores.push(sScore);
   });
 
+  var E=__ecEn();
   var eduSel = document.getElementById('eduLevel');
   var edu = eduSel ? eduSel.value : 'college';
   var eduCut = edu === 'illiterate' ? 17 : (edu === 'primary' ? 20 : 24);
-  var eduLabel = edu === 'illiterate' ? '文盲（界值 ≤17）' : (edu === 'primary' ? '小学（界值 ≤20）' : '初中及以上（界值 ≤24）');
+  var eduLabel = E?(edu==='illiterate'?'Illiterate (cutoff ≤17)':(edu==='primary'?'Primary school (cutoff ≤20)':'Middle school or above (cutoff ≤24)')):(edu === 'illiterate' ? '文盲（界值 ≤17）' : (edu === 'primary' ? '小学（界值 ≤20）' : '初中及以上（界值 ≤24）'));
 
   var level, color, advice;
   if (total >= 27) { level = '认知功能正常'; color = '#065F46'; advice = '认知功能正常，建议定期复查'; }
@@ -396,24 +401,27 @@ function calcScore() {
   else if (total >= 11) { level = '中度认知障碍'; color = '#92400E'; advice = '中度认知障碍，日常生活需部分协助，建议药物治疗+认知训练'; }
   else { level = '重度认知障碍'; color = '#B91C1C'; advice = '重度认知障碍，日常生活需全面照顾，建议多学科治疗和护理'; }
 
-  __EMR_S={t:total, lv:level, adv:advice, sec:sectionScores.slice(), edu:eduLabel, cut:eduCut};
+  var __mmEn={'认知功能正常':'Normal cognition','未达认知障碍界值（教育校正）':'Below impairment cutoff (education-adjusted)','轻度认知障碍':'Mild cognitive impairment','中度认知障碍':'Moderate cognitive impairment','重度认知障碍':'Severe cognitive impairment'};
+  var __advEn={'认知功能正常，建议定期复查':'Normal cognitive function; regular follow-up recommended','轻度认知障碍':'Possible mild cognitive impairment (MCI); further neuropsychological assessment and cognitive training recommended','中度认知障碍':'Moderate cognitive impairment; partial daily assistance, medication + cognitive training recommended','重度认知障碍':'Severe cognitive impairment; full daily care, multidisciplinary treatment and nursing recommended'};
+  var levelTxt=E?(__mmEn[level]||level):level;var adviceTxt=E?(level==='未达认知障碍界值（教育校正）'?'Below the education-adjusted cutoff; review education, hearing and mood; further assessment such as MoCA if memory decline is reported':(__advEn[level]||advice)):advice;
+  __EMR_S={t:total, lv:levelTxt, adv:adviceTxt, sec:sectionScores.slice(), edu:eduLabel, cut:eduCut};
   var html = '<div style="text-align:center;margin-bottom:12px;">';
   html += '<div style="font-size:48px;font-weight:700;color:' + color + ';">' + total + '</div>';
-  html += '<div style="font-size:14px;color:var(--text-muted);">/ 30分</div>';
+  html += '<div style="font-size:14px;color:var(--text-muted);">'+(E?'/ 30 points':'/ 30分')+'</div>';
   html += '</div>';
-  html += '<p><strong>评估结果：</strong><span class="grade-tag" style="background:' + color + '22;color:' + color + ';">' + level + '</span></p>';
-  html += '<p style="font-size:12.5px;color:var(--text-muted);">受教育程度校正：' + eduLabel + '，本次划界分 ≤' + eduCut + ' 分提示认知障碍（≥27 分仍判正常）</p>';
+  html += '<p><strong>'+(E?'Result: ':'评估结果：')+'</strong><span class="grade-tag" style="background:' + color + '22;color:' + color + ';">' + levelTxt + '</span></p>';
+  html += '<p style="font-size:12.5px;color:var(--text-muted);">'+(E?('Education adjustment: '+eduLabel+'; cutoff ≤'+eduCut+' indicates cognitive impairment (≥27 still classified as normal)'):('受教育程度校正：' + eduLabel + '，本次划界分 ≤' + eduCut + ' 分提示认知障碍（≥27 分仍判正常）'))+'</p>';
 
-  html += '<p style="margin-top:8px;"><strong>各领域得分：</strong></p>';
+  html += '<p style="margin-top:8px;"><strong>'+(E?'Domain scores: ':'各领域得分：')+'</strong></p>';
   var maxScores = [10, 3, 5, 3, 9];
-  var sectionNames = ['定向力', '记忆力', '注意力/计算', '回忆力', '语言力'];
+  var sectionNames = E?['Orientation', 'Memory', 'Attention/Calculation', 'Recall', 'Language']:['定向力', '记忆力', '注意力/计算', '回忆力', '语言力'];
   sectionScores.forEach(function(s, i) {
     var pct = maxScores[i] > 0 ? (s / maxScores[i] * 100) : 0;
     html += '<div class="bar-row"><span class="bar-lbl">' + sectionNames[i] + '</span><div class="bar-bg"><div class="bar-fill" style="width:' + pct + '%;">' + s + '/' + maxScores[i] + '</div></div></div>';
   });
 
-  html += '<div class="tip-box tip-info" style="margin-top:8px;"><strong>康复建议：</strong>' + advice + '</div>';
-  html += '<div class="tip-box tip-warn" style="margin-top:8px;">本量表为筛查工具，不能替代专业诊断。建议结合临床检查、影像学检查和其他评估工具综合判断。</div>';
+  html += '<div class="tip-box tip-info" style="margin-top:8px;"><strong>'+(E?'Recommendations: ':'康复建议：')+'</strong>' + adviceTxt + '</div>';
+  html += '<div class="tip-box tip-warn" style="margin-top:8px;">'+(E?'This scale is a screening tool and cannot replace professional diagnosis. Combine with clinical examination, imaging, and other assessment tools.':'本量表为筛查工具，不能替代专业诊断。建议结合临床检查、影像学检查和其他评估工具综合判断。')+'</div>';
 
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h2;
 }
