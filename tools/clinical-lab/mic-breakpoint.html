@@ -335,31 +335,32 @@ var BP = {
   ]
 };
 
+function __bpEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function __bpMicCheck(raw){
   var s=String(raw==null?'':raw).trim();
   if(s==='')return {ok:false,empty:true,val:NaN,kind:'',msg:''};
   var m=s.match(/^(≤|<=|<|≥|>=|>)?\s*([0-9]+(?:\.[0-9]+)?)$/);
-  if(!m) return {ok:false,val:NaN,kind:'',msg:'请输入数值或带 ≤/≥ 的测值（如 0.5、≤0.25、≥4）；当前输入“'+s+'”无效'};
+  if(!m) return {ok:false,val:NaN,kind:'',msg:__bpEn()?('Enter a number or a value with ≤/≥ (e.g. 0.5, ≤0.25, ≥4); current input "'+s+'" is invalid'):('请输入数值或带 ≤/≥ 的测值（如 0.5、≤0.25、≥4）；当前输入“'+s+'”无效')};
   var v=parseFloat(m[2]);
-  if(!isFinite(v)||v<=0)return {ok:false,val:NaN,kind:'',msg:'MIC 须为正数；当前输入“'+s+'”无效'};
+  if(!isFinite(v)||v<=0)return {ok:false,val:NaN,kind:'',msg:__bpEn()?('MIC must be a positive number; current input "'+s+'" is invalid'):('MIC 须为正数；当前输入“'+s+'”无效')};
   var kind=m[1]==='≤'||m[1]==='<='||m[1]==='<'?'le':(m[1]==='≥'||m[1]==='>='||m[1]==='>'?'ge':'exact');
   if(kind==='exact'){
     var lg=Math.log(v)/Math.LN2, kExp=Math.round(lg), d=Math.abs(lg-kExp);
-    if(d>0.12)return {ok:false,val:v,kind:'',msg:'精确 MIC 应为 2 倍稀释系列（0.125、0.25、0.5、1、2、4…）；当前“'+s+'”不在系列内，可改用 ≤/≥ 表达实际检验范围'};
+    if(d>0.12)return {ok:false,val:v,kind:'',msg:__bpEn()?('An exact MIC should be in a two-fold dilution series (0.125, 0.25, 0.5, 1, 2, 4...); "'+s+'" is not in the series. Use ≤/≥ to express the tested range.'):('精确 MIC 应为 2 倍稀释系列（0.125、0.25、0.5、1、2、4…）；当前“'+s+'”不在系列内，可改用 ≤/≥ 表达实际检验范围')};
     // 近似输入统一归一到最接近的 2 倍稀释系列值后再与折点比较，避免近似容差跨越折点边界
     v=Math.pow(2,kExp);
   }
   return {ok:true,val:v,kind:kind,msg:''};
 }
 function __bpJudge(chk,s,r){
-  if(!chk||typeof chk!=='object')return {code:'',text:'未输入'};
+  if(!chk||typeof chk!=='object')return {code:'',text:(__bpEn()?'Not entered':'未输入')};
   if(!chk.ok) return {code:'',text:'未输入'};
   var hasS=(s!=='-'),hasR=(r!=='-');
   if(chk.kind==='exact'){
-    if(hasS&&chk.val<=s) return {code:'S',text:'S 敏感'};
-    if(hasR&&chk.val>=r) return {code:'R',text:'R 耐药'};
-    if(hasS&&hasR) return {code:'I',text:'I 中介'};
-    return {code:'?',text:'未判定（仅单侧折点）'};
+    if(hasS&&chk.val<=s) return {code:'S',text:(__bpEn()?'S susceptible':'S 敏感')};
+    if(hasR&&chk.val>=r) return {code:'R',text:(__bpEn()?'R resistant':'R 耐药')};
+    if(hasS&&hasR) return {code:'I',text:(__bpEn()?'I intermediate':'I 中介')};
+    return {code:'?',text:(__bpEn()?'Undetermined (single breakpoint only)':'未判定（仅单侧折点）')};
   }
   if(chk.kind==='le'){
     // 测值为上限（≤v）：仅当上限本身 ≤ S 折点才可判 S；上限落在 R 侧或跨区间时不得据上限反推耐药，判未判定并提示不确定区间。

@@ -431,13 +431,15 @@ function __pcrQcProblems(){
   if(!nFilled||!pFilled) problems.push('质控未完成：请填写阴性对照 Ct（≥0，0 表示无扩增）与阳性对照 Ct（>0），再判断质控是否通过。');
   return problems;
 }
+function __pcrEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function calcQuant(){
+  var __en=__pcrEn();
   // 质控不合格或未完成时不出定量浓度，标准曲线仅在质控可接受前提下用于未知样本。
   var __qc=__pcrQcProblems();
-  if(__qc.length){document.getElementById('quantResult').innerHTML='<div class="tip-box tip-error"><strong>质控不合格或未完成</strong><br>'+__qc.join('<br>')+'<br>不输出未知样本定量浓度，请复核对照质控后重测。</div>';return;}
+  if(__qc.length){document.getElementById('quantResult').innerHTML='<div class="tip-box tip-error"><strong>'+(__en?'QC failed or incomplete':'质控不合格或未完成')+'</strong><br>'+__qc.join('<br>')+'<br>'+(__en?'No quantitative concentration is reported for the unknown sample; review the control QC and retest.':'不输出未知样本定量浓度，请复核对照质控后重测。')+'</div>';return;}
   // linear regression: Ct = slope * log10(conc) + intercept
   var pts = stdPoints.filter(function(p){return isFinite(p.conc)&&isFinite(p.ct)&&p.conc>0&&p.ct>0;});
-  if(pts.length<3){const __h3='<div class="result-box">至少需要 3 个有效标准品（不同浓度）；少于 3 个不拟合标准曲线。</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('quantResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('quantResult').innerHTML=__h3;return;}
+  if(pts.length<3){const __h3='<div class="result-box">'+(__en?'At least 3 valid standards at different concentrations are required; fewer than 3 points will not fit a standard curve.':'至少需要 3 个有效标准品（不同浓度）；少于 3 个不拟合标准曲线。')+'</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('quantResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('quantResult').innerHTML=__h3;return;}
   var n=pts.length;
   var sx=0, sy=0, sxy=0, sxx=0;
   pts.forEach(function(p){
@@ -446,10 +448,10 @@ function calcQuant(){
     sx+=x; sy+=y; sxy+=x*y; sxx+=x*x;
   });
   if(new Set(pts.map(function(p){return Math.log10(p.conc);})).size<3){
-    document.getElementById('quantResult').innerHTML='<div class="result-box">标准品至少覆盖 3 个不同浓度；浓度重复时无法可靠拟合，不出定量结果。</div>';
+    document.getElementById('quantResult').innerHTML='<div class="result-box">'+(__en?'Standards must cover at least 3 different concentrations; duplicate concentrations cannot be fitted reliably, so no quantitative result is reported.':'标准品至少覆盖 3 个不同浓度；浓度重复时无法可靠拟合，不出定量结果。')+'</div>';
     return;
   }
-  var den=(n*sxx-sx*sx); if(Math.abs(den)<1e-12){document.getElementById('quantResult').innerHTML='<div class="result-box">标准品浓度退化，无法拟合；请检查输入。</div>';return;}
+  var den=(n*sxx-sx*sx); if(Math.abs(den)<1e-12){document.getElementById('quantResult').innerHTML='<div class="result-box">'+(__en?'Standard concentrations are degenerate and cannot be fitted; check the inputs.':'标准品浓度退化，无法拟合；请检查输入。')+'</div>';return;}
   var slope=(n*sxy - sx*sy)/den;
   var intercept=(sy - slope*sx)/n;
   var sse=0, sst=0, ybar=sy/n; pts.forEach(function(p){var yh=slope*Math.log10(p.conc)+intercept; sse+=Math.pow(p.ct-yh,2); sst+=Math.pow(p.ct-ybar,2);});
@@ -458,20 +460,20 @@ function calcQuant(){
   var eff = slope!==0 ? (Math.pow(10, -1/slope)-1)*100 : 0;
   
 
-  var html='<h3 style="margin-bottom:8px;">标准曲线</h3>';
+  var html='<h3 style="margin-bottom:8px;">'+(__en?'Standard curve':'标准曲线')+'</h3>';
   html += '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">'+slope.toFixed(3)+'</div><div class="lbl">斜率</div></div>';
-  html += '<div class="stat-card"><div class="val">'+intercept.toFixed(2)+'</div><div class="lbl">截距</div></div>';
-  html += '<div class="stat-card"><div class="val">'+eff.toFixed(1)+'%</div><div class="lbl">扩增效率</div></div>';
-  html += '<div class="stat-card"><div class="val">'+r2.toFixed(3)+'</div><div class="lbl">R²（实测）</div></div>';
+  html += '<div class="stat-card"><div class="val">'+slope.toFixed(3)+'</div><div class="lbl">'+(__en?'Slope':'斜率')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+intercept.toFixed(2)+'</div><div class="lbl">'+(__en?'Intercept':'截距')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+eff.toFixed(1)+'%</div><div class="lbl">'+(__en?'Amplification efficiency':'扩增效率')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+r2.toFixed(3)+'</div><div class="lbl">'+(__en?'R² (observed)':'R²（实测）')+'</div></div>';
   html += '</div>';
 
-  var effStatus = (eff>=90 && eff<=110)?'效率在90-110%':eff<90?'效率<90%，反应受抑制或稀释误差':'效率>110%，提示非特异扩增或标准品误差';
+  var effStatus = __en ? ((eff>=90 && eff<=110)?'Efficiency 90-110%':eff<90?'Efficiency <90%; reaction inhibited or dilution error':'Efficiency >110%; suggests nonspecific amplification or standard error') : ((eff>=90 && eff<=110)?'效率在90-110%':eff<90?'效率<90%，反应受抑制或稀释误差':'效率>110%，提示非特异扩增或标准品误差');
   var fitOk=(r2>=0.98&&slope<0&&slope>-3.6&&eff>=90&&eff<=110);
   var effColor = (eff>=90&&eff<=110)?'#065F46':'#92400E';
-  html += '<div class="result-box"><p>标准曲线方程：Ct = '+slope.toFixed(3)+' × log(浓度) + '+intercept.toFixed(2)+'</p>';
-  html += '<p>扩增效率：<strong style="color:'+effColor+';">'+eff.toFixed(1)+'%</strong> ('+effStatus+')</p>';
-  html += '<p style="font-size:12px;color:var(--text-muted);">理想斜率约 -3.32（100% 效率）；本页要求 R² ≥0.98、斜率为负且不过陡、扩增效率 90–110%。'+(fitOk?'':' <strong style="color:var(--danger)">当前拟合质量不足，未知样本不出定量结论。</strong>')+'</p></div>';
+  html += '<div class="result-box"><p>'+(__en?'Standard curve equation: Ct = ':'标准曲线方程：Ct = ')+slope.toFixed(3)+' × log('+(__en?'concentration':'浓度')+') + '+intercept.toFixed(2)+'</p>';
+  html += '<p>'+(__en?'Amplification efficiency: ':'扩增效率：')+'<strong style="color:'+effColor+';">'+eff.toFixed(1)+'%</strong> ('+effStatus+')</p>';
+  html += '<p style="font-size:12px;color:var(--text-muted);">'+(__en?'Ideal slope is about -3.32 (100% efficiency); this page requires R² ≥0.98, a negative but not overly steep slope, and efficiency 90–110%.':'理想斜率约 -3.32（100% 效率）；本页要求 R² ≥0.98、斜率为负且不过陡、扩增效率 90–110%。')+(fitOk?'':' <strong style="color:var(--danger)">'+(__en?'Current fit quality is insufficient; no quantitative conclusion for unknown samples.':'当前拟合质量不足，未知样本不出定量结论。')+'</strong>')+'</p></div>';
 
   // SVG curve
   var w=440, h=200, pad=40;
@@ -497,17 +499,17 @@ function calcQuant(){
   // unknown sample
   var unkCt=parseFloat(document.getElementById('unknownCt').value);
   if(!isNaN(unkCt) && slope!==0){
-    if(!fitOk){ html += '<div class="tip-box tip-error">标准曲线拟合质量不足（R²='+r2.toFixed(3)+'、斜率='+slope.toFixed(3)+'、效率='+eff.toFixed(1)+'%），不输出未知样本定量值。</div>'; }
+    if(!fitOk){ html += '<div class="tip-box tip-error">'+(__en?('Insufficient standard curve fit (R²='+r2.toFixed(3)+', slope='+slope.toFixed(3)+', efficiency='+eff.toFixed(1)+'%); no quantitative value is reported for the unknown sample.'):('标准曲线拟合质量不足（R²='+r2.toFixed(3)+'、斜率='+slope.toFixed(3)+'、效率='+eff.toFixed(1)+'%），不输出未知样本定量值。'))+'</div>'; }
     else {
       var logConc=(unkCt-intercept)/slope; var conc=Math.pow(10,logConc);
       var xmin=Math.min.apply(null,pts.map(function(p){return Math.log10(p.conc);}));
       var xmax=Math.max.apply(null,pts.map(function(p){return Math.log10(p.conc);}));
       var extrap=(logConc<xmin||logConc>xmax);
       var unit=(document.getElementById('stdUnit')||{}).value||'copies/μL';
-      html += '<div class="result-box" style="border-left:4px solid var(--primary);"><p>未知样本 Ct = <strong>'+unkCt+'</strong></p>';
-      html += '<p>计算浓度 = 10^(('+unkCt+'-'+intercept.toFixed(2)+')/'+slope.toFixed(3)+') = <strong style="color:var(--primary);font-size:18px;">'+conc.toExponential(3)+'</strong> '+unit+'</p>';
-      if(extrap) html += '<p style="color:var(--danger);font-size:12px;">该 Ct 落在标准曲线覆盖范围之外，属于外推，定量不可靠；请增加相应浓度标准品或缩小报告范围。</p>';
-      html += '<p style="font-size:12px;color:var(--text-muted);">浓度单位取自所选单位；标准品浓度须与样本报告同一单位、同一稀释体系。</p></div>';
+      html += '<div class="result-box" style="border-left:4px solid var(--primary);"><p>'+(__en?'Unknown sample Ct = ':'未知样本 Ct = ')+'<strong>'+unkCt+'</strong></p>';
+      html += '<p>'+(__en?'Calculated concentration = ':'计算浓度 = ')+'10^(('+unkCt+'-'+intercept.toFixed(2)+')/'+slope.toFixed(3)+') = <strong style="color:var(--primary);font-size:18px;">'+conc.toExponential(3)+'</strong> '+unit+'</p>';
+      if(extrap) html += '<p style="color:var(--danger);font-size:12px;">'+(__en?'This Ct falls outside the standard curve range and is extrapolated, so quantitation is unreliable; add appropriate standard concentrations or narrow the reportable range.':'该 Ct 落在标准曲线覆盖范围之外，属于外推，定量不可靠；请增加相应浓度标准品或缩小报告范围。')+'</p>';
+      html += '<p style="font-size:12px;color:var(--text-muted);">'+(__en?'Concentration uses the selected unit; standards must use the same unit and dilution scheme as the sample report.':'浓度单位取自所选单位；标准品浓度须与样本报告同一单位、同一稀释体系。')+'</p></div>';
     }
   }
 

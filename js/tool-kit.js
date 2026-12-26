@@ -1002,9 +1002,30 @@
     var X = function (val) { return c.pad.l + c.iw * (L(clamp(val)) - a) / (bb - a); };
 
     var h = cfg.height || 126;
+    var _title = cfg.title || (isEn() ? 'Reference range' : '参考区间标尺');
+    if (isEn() && /[\u4e00-\u9fff]/.test(_title)) {
+      _title = String(_title)
+        .replace(/空腹血糖/g, 'Fasting blood glucose')
+        .replace(/餐后2h血糖/g, '2h postprandial glucose')
+        .replace(/2h 血糖/g, '2h blood glucose')
+        .replace(/脑脊液压力/g, 'CSF pressure')
+        .replace(/脑脊液蛋白/g, 'CSF protein')
+        .replace(/精子浓度/g, 'Sperm concentration')
+        .replace(/前向运动/g, 'progressive motility')
+        .replace(/尿比重/g, 'Urine specific gravity')
+        .replace(/尿液 pH/g, 'Urine pH')
+        .replace(/动脉血 pH/g, 'Arterial blood pH')
+        .replace(/血糖/g, 'Blood glucose')
+        .replace(/比值/g, 'Ratio')
+        .replace(/因子/g, 'Factor')
+        .replace(/目标区间/g, 'Target range')
+        .replace(/判读标尺/g, 'interpretation scale')
+        .replace(/标尺/g, 'scale');
+      if (/[\u4e00-\u9fff]/.test(_title)) _title = 'Reference range';
+    }
     var c = canvas(host, {
       height: h,
-      title: cfg.title || (isEn() ? 'Reference range' : '参考区间标尺'),
+      title: _title,
       padding: { t: 34, r: 22, b: 38, l: 22 }
     });
     var trackY = c.pad.t + 20, trackH = 30;
