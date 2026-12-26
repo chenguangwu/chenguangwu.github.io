@@ -320,6 +320,7 @@ function onAircraftChange(){
 }
 
 function __fuelEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+function __aeroErrEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function calc(){
   var calcBy=document.getElementById('calcBy').value;
   document.getElementById('distRow').style.display=calcBy==='distance'?'flex':'none';
@@ -327,22 +328,22 @@ function calc(){
   var raw=function(id){return String(document.getElementById(id).value).trim();};
   var burn=Number(raw('burnRate')), taxi=Number(raw('taxiFuel')), reserve=Number(raw('reserveMin'));
   var factor=Number(raw('tripFactor')), speed=Number(raw('cruiseSpeed'));
-  var errs=[];
-  if(raw('burnRate')===''||!isFinite(burn)||burn<=0) errs.push('巡航耗油率须为正数（kg/h）');
-  if(raw('taxiFuel')===''||!isFinite(taxi)||taxi<0) errs.push('滑行油量须为非负数（0 kg 合法）');
-  if(raw('reserveMin')===''||!isFinite(reserve)||reserve<0) errs.push('备份油时间须为非负数（0 分钟合法）');
-  if(raw('tripFactor')===''||!isFinite(factor)||factor<0.9||factor>1.2) errs.push('航段油系数须在 0.9–1.2');
+  var en=__fuelEn();var errs=[];
+  if(raw('burnRate')===''||!isFinite(burn)||burn<=0) errs.push(en?'Cruise fuel flow must be positive (kg/h).':'巡航耗油率须为正数（kg/h）');
+  if(raw('taxiFuel')===''||!isFinite(taxi)||taxi<0) errs.push(en?'Taxi fuel must be non-negative (0 kg is valid).':'滑行油量须为非负数（0 kg 合法）');
+  if(raw('reserveMin')===''||!isFinite(reserve)||reserve<0) errs.push(en?'Reserve fuel time must be non-negative (0 min is valid).':'备份油时间须为非负数（0 分钟合法）');
+  if(raw('tripFactor')===''||!isFinite(factor)||factor<0.9||factor>1.2) errs.push(en?'Sector fuel factor must be between 0.9 and 1.2.':'航段油系数须在 0.9–1.2');
   var distance=0, flightHours=0;
   if(calcBy==='distance'){
     distance=Number(raw('distance'));
-    if(raw('distance')===''||!isFinite(distance)||distance<=0) errs.push('飞行距离须为正数');
-    if(raw('cruiseSpeed')===''||!isFinite(speed)||speed<=0) errs.push('按距离计算时平均地速须为正数');
+    if(raw('distance')===''||!isFinite(distance)||distance<=0) errs.push(en?'Flight distance must be positive.':'飞行距离须为正数');
+    if(raw('cruiseSpeed')===''||!isFinite(speed)||speed<=0) errs.push(en?'Average ground speed must be positive when calculating by distance.':'按距离计算时平均地速须为正数');
   }else{
     flightHours=Number(raw('flightHours'));
-    if(raw('flightHours')===''||!isFinite(flightHours)||flightHours<0) errs.push('飞行时间须为非负数（0 h 合法）');
-    if(raw('cruiseSpeed')===''||!isFinite(speed)||speed<=0) errs.push('按时间模式估算距离时，平均地速须为正数');
+    if(raw('flightHours')===''||!isFinite(flightHours)||flightHours<0) errs.push(en?'Flight time must be non-negative (0 h is valid).':'飞行时间须为非负数（0 h 合法）');
+    if(raw('cruiseSpeed')===''||!isFinite(speed)||speed<=0) errs.push(en?'Average ground speed must be positive when estimating distance by time.':'按时间模式估算距离时，平均地速须为正数');
   }
-  if(errs.length){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请先修正：'+errs.join('；')+'。</p>');return;}
+  if(errs.length){ToolBox.setResult('result','<p style="color:var(--danger)">'+(en?'⚠ Please correct: ':'⚠ 请先修正：')+errs.join(en?'; ':'；')+(en?'.':'。')+'</p>');return;}
   if(calcBy==='distance') flightHours=distance/speed;
 
   var tripFuel=burn*flightHours*factor;

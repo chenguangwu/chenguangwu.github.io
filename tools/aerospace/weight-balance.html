@@ -323,27 +323,28 @@ function getLoads(){
   return loads;
 }
 
+function __aeroErrEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function calc(){
   var raw=function(id){return String(document.getElementById(id).value).trim();};
   var oew=Number(raw('oew')), oewArm=Number(raw('oewArm')), cgFwd=Number(raw('cgFwd')), cgAft=Number(raw('cgAft'));
   var maxRaw=raw('maxWeight'), maxWeight=Number(maxRaw), phase=document.getElementById('phase').value;
   var loads=getLoads();
-  var errs=[];
-  if(raw('oew')===''||!isFinite(oew)||oew<=0) errs.push('使用空机重量须为正数');
-  if(raw('oewArm')===''||!isFinite(oewArm)) errs.push('空机重心力臂不能为空，须为有效数字（0 m 也须显式填写）');
-  if(raw('cgFwd')===''||!isFinite(cgFwd)) errs.push('重心前限不能为空');
-  if(raw('cgAft')===''||!isFinite(cgAft)) errs.push('重心后限不能为空');
-  if(!errs.length && !(cgAft>cgFwd)) errs.push('重心后限必须大于前限');
-  if(maxRaw!==''&&(!isFinite(maxWeight)||maxWeight<=0)) errs.push('若填写最大允许重量，须为正数；也可留空不做超重判断');
+  var en=__aeroErrEn();var errs=[];
+  if(raw('oew')===''||!isFinite(oew)||oew<=0) errs.push(en?'Operating empty weight must be positive.':'使用空机重量须为正数');
+  if(raw('oewArm')===''||!isFinite(oewArm)) errs.push(en?'Empty-weight CG arm is required and must be a valid number (0 m must be entered explicitly).':'空机重心力臂不能为空，须为有效数字（0 m 也须显式填写）');
+  if(raw('cgFwd')===''||!isFinite(cgFwd)) errs.push(en?'Forward CG limit is required.':'重心前限不能为空');
+  if(raw('cgAft')===''||!isFinite(cgAft)) errs.push(en?'Aft CG limit is required.':'重心后限不能为空');
+  if(!errs.length && !(cgAft>cgFwd)) errs.push(en?'Aft CG limit must be greater than the forward limit.':'重心后限必须大于前限');
+  if(maxRaw!==''&&(!isFinite(maxWeight)||maxWeight<=0)) errs.push(en?'If maximum allowable weight is entered, it must be positive; leave it blank to skip overweight checks.':'若填写最大允许重量，须为正数；也可留空不做超重判断');
   var activeLoads=[], loadWeight=0;
   loads.forEach(function(l,i){
     if(l.weightRaw===''&&l.armRaw==='') return;
-    if(l.weightRaw===''||!isFinite(l.weight)||l.weight<0) errs.push('载荷行 '+(i+1)+' 的重量须为非负数；未使用的行请同时留空重量与力臂');
-    if(l.armRaw===''||!isFinite(l.arm)) errs.push('载荷行 '+(i+1)+' 有力矩计算时必须填写力臂（0 m 也须显式填写）');
+    if(l.weightRaw===''||!isFinite(l.weight)||l.weight<0) errs.push(en?'Load row '+(i+1)+' weight must be non-negative; leave both weight and arm blank for unused rows.':'载荷行 '+(i+1)+' 的重量须为非负数；未使用的行请同时留空重量与力臂');
+    if(l.armRaw===''||!isFinite(l.arm)) errs.push(en?'Load row '+(i+1)+' requires an arm when a moment is calculated (0 m must be entered explicitly).':'载荷行 '+(i+1)+' 有力矩计算时必须填写力臂（0 m 也须显式填写）');
     if(isFinite(l.weight)&&l.weight>0){activeLoads.push(l);loadWeight+=l.weight;}
   });
-  if(!errs.length && loadWeight<=0) errs.push('至少需要一项正重量载荷');
-  if(errs.length){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请先修正：'+errs.join('；')+'。</p>');return;}
+  if(!errs.length && loadWeight<=0) errs.push(en?'At least one positive weight load is required.':'至少需要一项正重量载荷');
+  if(errs.length){ToolBox.setResult('result','<p style="color:var(--danger)">'+(en?'⚠ Please correct: ':'⚠ 请先修正：')+errs.join(en?'; ':'；')+(en?'.':'。')+'</p>');return;}
 
   // 空机力矩
   var totalWeight = oew;
