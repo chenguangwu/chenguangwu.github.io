@@ -266,7 +266,9 @@
 </div>
 </div>
 <script>
+function __a26En(){return (function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})();}
 function calc(){
+  var en=__a26En(); function T(z,e){return en?e:z;}
   function raw(id){var e=document.getElementById(id);return e?String(e.value||'').trim():'';}
   var req=['capital','bizYears','revenue','debtRatio','capacity','passRate','complaint','onTime','coopYears','thA','thB','thC'];
   var missing=req.filter(function(id){return raw(id)==='';});
@@ -274,81 +276,74 @@ function calc(){
     document.getElementById('res').innerHTML='<p style="color:var(--danger)">'+msg+'</p>';
     var rb=document.querySelector('#resRefBar');if(rb)rb.innerHTML='';
   }
-  if(missing.length){clearAll('⚠ 待评估：请补全全部字段后再评分（缺失：'+missing.join('、')+'）；留空不等于 0。');return;}
+  if(missing.length){clearAll(T('⚠ 待评估：请补全全部字段后再评分（缺失：','⚠ Not yet assessed: complete all fields before scoring (missing: ')+missing.join(T('、',', '))+T('）；留空不等于 0。','); blank does not equal 0.'));return;}
   var capital=Number(raw('capital')),bizYears=Number(raw('bizYears')),revenue=Number(raw('revenue')),debtRatio=Number(raw('debtRatio')),capacity=Number(raw('capacity')),passRate=Number(raw('passRate')),complaint=Number(raw('complaint')),onTime=Number(raw('onTime')),coopYears=Number(raw('coopYears'));
   var certLevel=parseInt(document.getElementById('certLevel').value,10), iso=parseInt(document.getElementById('iso').value,10), credit=parseInt(document.getElementById('credit').value,10), equip=parseInt(document.getElementById('equip').value,10);
   var thA=Number(raw('thA')),thB=Number(raw('thB')),thC=Number(raw('thC'));
   if(![capital,bizYears,revenue,debtRatio,capacity,passRate,complaint,onTime,coopYears,thA,thB,thC].every(isFinite)){
-    clearAll('数值字段须为有限数值');return;
+    clearAll(T('数值字段须为有限数值','Numeric fields must be finite numbers'));return;
   }
   if(capital<0||bizYears<0||revenue<0||capacity<0||coopYears<0){
-    clearAll('注册资本、营收、年限与产能满足率须为 ≥0 的数值；0 可填 0');return;
+    clearAll(T('注册资本、营收、年限与产能满足率须为 ≥0 的数值；0 可填 0','Registered capital, revenue, years, capacity utilization, pass rate, complaint rate and on-time rate must be ≥ 0; 0 is allowed; values must be finite numbers'));return;
   }
   if(debtRatio<0||debtRatio>100||passRate<0||passRate>100||complaint<0||complaint>100||onTime<0||onTime>100){
-    clearAll('资产负债率、出货合格率、客诉率与准时率须在 0–100%');return;
+    clearAll(T('资产负债率、出货合格率、客诉率与准时率须在 0–100%','Debt ratio, shipment pass rate, complaint rate and on-time rate must be between 0 and 100%'));return;
   }
   if(!(thA>thB&&thB>thC&&thC>=0&&thA<=100)){
-    clearAll('阈值须满足 0 ≤ 合格线 < 优选线 < 战略线 ≤ 100');return;
+    clearAll(T('阈值须满足 0 ≤ 合格线 < 优选线 < 战略线 ≤ 100','Thresholds must satisfy 0 ≤ qualified < preferred < strategic ≤ 100'));return;
   }
 
-  /* 资质得分 */
   var capScore=Math.min(capital/1000*40,40)+Math.min(bizYears/10*20,20)+(certLevel/5*20)+(iso/5*20);
   capScore=Math.min(capScore,100);
-  /* 财务得分 */
   var revScore=Math.min(revenue/5000*30,30);
   var debtScore=debtRatio<=30?30:debtRatio<=50?25:debtRatio<=70?15:debtRatio<=85?8:0;
   var finScore=revScore+debtScore+(credit/5*40);
   finScore=Math.min(finScore,100);
-  /* 产能得分 */
   var capRateScore=capacity>=150?40:capacity>=120?32:capacity>=100?25:capacity>=80?15:5;
   var prodScore=capRateScore+(equip/5*60);
   prodScore=Math.min(prodScore,100);
-  /* 质量得分 */
   var qScore=Math.min(passRate/100*60,60)+Math.max(40-complaint*10,0);
   qScore=Math.min(qScore,100);
-  /* 供货得分 */
   var dScore=Math.min(onTime/100*60,60)+Math.min(coopYears/5*40,40);
   dScore=Math.min(dScore,100);
 
   var total=Math.round((capScore+finScore+prodScore+qScore+dScore)/5);
 
-  /* 惩罚项 */
   var penalty='';
-  if(debtRatio>70){total-=10;penalty='资产负债率过高（>70%）扣10分；';}
-  if(iso===1){total-=10;penalty+='无ISO认证扣10分；';}
+  if(debtRatio>70){total-=10;penalty+=T('资产负债率过高（>70%）扣10分；','Debt ratio too high (>70%): deduct 10 points; ');}
+  if(iso===1){total-=10;penalty+=T('无ISO认证扣10分；','No ISO certification: deduct 10 points; ');}
 
-  /* 参考分级（阈值可配置） */
   var level,color,advice;
-  if(total>=thA){level='战略供应商（参考）';color='var(--success)';advice='仅供参考：可进入长期合作复核；最终准入须核验证据与制度。';}
-  else if(total>=thB){level='优选供应商（参考）';color='#1D4ED8';advice='仅供参考：可进入扩大份额复核；最终准入须核验证据与制度。';}
-  else if(total>=thC){level='合格供应商（参考）';color='var(--warning)';advice='仅供参考：基本达到示例阈值，建议限制份额并跟踪改进；须人工复核。';}
-  else{level='低于合格线（参考）';color='var(--danger)';advice='仅供参考：低于示例合格线，建议补充证据或暂不纳入；不能仅凭本页淘汰。';}
+  if(total>=thA){level=T('战略供应商（参考）','Strategic supplier (reference)');color='var(--success)';advice=T('仅供参考：可进入长期合作复核；最终准入须核验证据与制度。','For reference only: may proceed to long-term cooperation review; final admission requires verification of evidence and rules.');}
+  else if(total>=thB){level=T('优选供应商（参考）','Preferred supplier (reference)');color='#1D4ED8';advice=T('仅供参考：可进入扩大份额复核；最终准入须核验证据与制度。','For reference only: may proceed to share-expansion review; final admission requires verification of evidence and rules.');}
+  else if(total>=thC){level=T('合格供应商（参考）','Qualified supplier (reference)');color='var(--warning)';advice=T('仅供参考：基本达到示例阈值，建议限制份额并跟踪改进；须人工复核。','For reference only: basically meets the example threshold; consider limiting share and tracking improvement; manual review is required.');}
+  else{level=T('低于合格线（参考）','Below qualified line (reference)');color='var(--danger)';advice=T('仅供参考：低于示例合格线，建议补充证据或暂不纳入；不能仅凭本页淘汰。','For reference only: below the example qualified line; consider requesting more evidence or excluding for now; do not reject based on this page alone.');}
 
   var dims=[
-    {name:'企业资质',score:capScore,detail:'注册资本'+capital+'万/资质'+certLevel+'级/ISO'+(iso>=3?'有':'无')},
-    {name:'财务状况',score:finScore,detail:'营收'+revenue+'万/负债率'+debtRatio+'%/信用'+['','BB','BBB','A','AA','AAA'][credit]},
-    {name:'生产能力',score:prodScore,detail:'产能满足率'+capacity+'%/设备'+equip+'级'},
-    {name:'质量体系',score:qScore,detail:'合格率'+passRate+'%/客诉率'+complaint+'%'},
-    {name:'供货记录',score:dScore,detail:'准时率'+onTime+'%/合作'+coopYears+'年'}
+    {name:T('企业资质','Company qualifications'),score:capScore,detail:T('注册资本','Registered capital ')+capital+T('万/资质','0k CNY / qualification level ')+certLevel+T('级/ISO',' / ISO: ')+(iso>=3?T('有','yes'):T('无','no'))},
+    {name:T('财务状况','Financial condition'),score:finScore,detail:T('营收','Revenue ')+revenue+T('万/负债率','0k CNY / debt ratio ')+debtRatio+'%/'+T('信用','credit ')+['','BB','BBB','A','AA','AAA'][credit]},
+    {name:T('生产能力','Production capacity'),score:prodScore,detail:T('产能满足率','Capacity fulfillment ')+capacity+'%/'+T('设备','equipment level ')+equip},
+    {name:T('质量体系','Quality system'),score:qScore,detail:T('合格率','Pass rate ')+passRate+'%/'+T('客诉率','complaint rate ')+complaint+'%'},
+    {name:T('供货记录','Supply record'),score:dScore,detail:T('准时率','On-time rate ')+onTime+'%/'+T('合作','cooperation ')+coopYears+T('年',' years')}
   ];
 
   var html='<div class="data-grid">';
-  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+total+'</div><div class="label">准入评分（示例模型）</div></div>';
-  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+level+'</div><div class="label">参考分级</div></div>';
-  html+='<div class="data-card"><div class="num">'+(total>=thC?'建议复核':'需补充证据')+'</div><div class="label">复核建议</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+total+'</div><div class="label">'+T('准入评分（示例模型）','Admission score (example model)')+'</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+level+'</div><div class="label">'+T('参考分级','Reference grade')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+(total>=thC?T('建议复核','Review recommended'):T('需补充证据','More evidence needed'))+'</div><div class="label">'+T('复核建议','Review recommendation')+'</div></div>';
   html+='</div>';
   html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+Math.max(0,Math.min(total,100))+'%;background:'+color+';"></div></div>';
-  html+='<table style="margin-top:10px;"><thead><tr><th>评估维度</th><th>得分</th><th>明细</th><th>状态</th></tr></thead><tbody>';
+  html+='<table style="margin-top:10px;"><thead><tr><th>'+T('评估维度','Dimension')+'</th><th>'+T('得分','Score')+'</th><th>'+T('明细','Details')+'</th><th>'+T('状态','Status')+'</th></tr></thead><tbody>';
   dims.forEach(function(d){
-    var st=d.score>=80?'<span style="color:var(--success);">优</span>':d.score>=60?'<span style="color:#1D4ED8;">良</span>':'<span style="color:var(--danger);">差</span>';
+    var st=d.score>=80?'<span style="color:var(--success);">'+T('优','Excellent')+'</span>':d.score>=60?'<span style="color:#1D4ED8;">'+T('良','Good')+'</span>':'<span style="color:var(--danger);">'+T('差','Poor')+'</span>';
     html+='<tr><td>'+d.name+'</td><td style="font-weight:600;">'+Math.round(d.score)+'</td><td style="font-size:13px;">'+d.detail+'</td><td>'+st+'</td></tr>';
   });
   html+='</tbody></table>';
-  if(penalty){html+='<div class="tip-box tip-warn" style="margin-top:8px;"><strong>扣分项：</strong>'+penalty+'</div>';}
-  html+='<div class="tip-box '+(total>=thB?'tip-success':total>=thC?'tip-warn':'tip-error')+'" style="margin-top:8px;"><strong>复核提示：</strong>'+advice+'</div>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">阈值 '+thA+'/'+thB+'/'+thC+' 仅为可配置示例，不是法规或行业强制标准；本页评分模型不能替代准入审查。</p>';
-  const __g1=html;try{ if(typeof total==='number'&&isFinite(total)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:total,unit:'',bands:[{"lo":thA,"hi":null,"label":{"zh":"战略（示例）","en":"Strategic (example)"},"color":"var(--success)"},{"lo":thB,"hi":thA,"label":{"zh":"优选（示例）","en":"Preferred (example)"},"color":"#1D4ED8"},{"lo":thC,"hi":thB,"label":{"zh":"合格（示例）","en":"Qualified (example)"},"color":"var(--warning)"},{"lo":null,"hi":thC,"label":{"zh":"低于合格线（示例）","en":"Below threshold (example)"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
-  document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  if(penalty){html+='<div class="tip-box tip-warn" style="margin-top:8px;"><strong>'+T('扣分项：','Deductions: ')+'</strong>'+penalty+'</div>';}
+  html+='<div class="tip-box '+(total>=thB?'tip-success':total>=thC?'tip-warn':'tip-error')+'" style="margin-top:8px;"><strong>'+T('复核提示：','Review note: ')+'</strong>'+advice+'</div>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+T('阈值 ','Thresholds ')+thA+'/'+thB+'/'+thC+T(' 仅为可配置示例，不是法规或行业强制标准；本页评分模型不能替代准入审查。',' are configurable examples only, not mandatory regulations or industry standards; this scoring model cannot replace admission review.')+'</p>';
+  try{ if(typeof total==='number'&&isFinite(total)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:total,unit:'',bands:[{"lo":thA,"hi":null,"label":{"zh":"战略（示例）","en":"Strategic (example)"},"color":"var(--success)"},{"lo":thB,"hi":thA,"label":{"zh":"优选（示例）","en":"Preferred (example)"},"color":"#1D4ED8"},{"lo":thC,"hi":thB,"label":{"zh":"合格（示例）","en":"Qualified (example)"},"color":"var(--warning)"},{"lo":null,"hi":thC,"label":{"zh":"低于合格","en":"Below qualified"},"color":"var(--danger)"}]}); } }catch(e){}
+  document.getElementById('res').innerHTML=html;
 }
 
 function copyResult(){

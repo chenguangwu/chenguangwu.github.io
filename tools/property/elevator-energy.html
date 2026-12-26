@@ -300,20 +300,23 @@ function calc(){
 __elevLast=null;
 var box=document.getElementById('result');
 if(!box)return;
-var en=/lang=en/i.test(location.search)||((document.documentElement.getAttribute('lang')||'').indexOf('en')===0);
+var en=(function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})();
 function T(z,e){return en?e:z;}
 var REQ=['liftCount','floors','floorHeight','power','loadRate','tripsPerDay','tripFloors','idleHours','idlePower','price','speed','startStop','regen'];
 function allBlank(){return REQ.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';});}
-if(allBlank()){box.innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(allBlank()){box.innerHTML='<p style="color:var(--danger)">'+T('⚠ 请填写必要的输入参数后再计算','⚠ Please fill in the required input parameters before calculating')+'</p>';return;}
 var errs=[],d={};
 function read(k){var e=document.getElementById(k);if(!e)return{blank:true};var raw=String(e.value).trim();if(raw==='')return{blank:true};return{blank:false,v:Number(raw)};}
+var LBL={
+ '楼层数（层）':'Number of floors (floors)','电梯数量（台）':'Number of elevators (units)','层高（米）':'Floor height (m)','额定功率（kW）':'Rated power (kW)','平均载重率（%）':'Average load rate (%)','每日运行次数（次/台）':'Daily trips (trips/unit)','平均每次运行楼层（层）':'Average floors per trip (floors)','每日待机时长（小时）':'Daily standby hours (hours)','待机功率（kW）':'Standby power (kW)','电价（元/kWh）':'Electricity price (CNY/kWh)','实际平均速度（m/s）':'Actual average speed (m/s)','启停附加能耗（%）':'Start-stop extra energy (%)','再生能量回收（%）':'Regenerative energy recovery (%)'};
 function chk(k,label,min,max,intg,allowZero){
   var r=read(k);
-  if(r.blank){errs.push(label+'：请填写');return null;}
-  if(!isFinite(r.v)){errs.push(label+'：必须为有效数字');return null;}
-  if(!allowZero&&r.v===0){errs.push(label+'：必须大于 0');return null;}
-  if(r.v<min||r.v>max){errs.push(label+'：应在 '+min+'–'+max+' 之间');return null;}
-  if(intg&&Math.floor(r.v)!==r.v){errs.push(label+'：必须为整数');return null;}
+  var nm=en?(LBL[label]||label):label;
+  if(r.blank){errs.push(en?(nm+': required'):(label+'：请填写'));return null;}
+  if(!isFinite(r.v)){errs.push(en?(nm+': must be a valid number'):(label+'：必须为有效数字'));return null;}
+  if(!allowZero&&r.v===0){errs.push(en?(nm+': must be greater than 0'):(label+'：必须大于 0'));return null;}
+  if(r.v<min||r.v>max){errs.push(en?(nm+': must be between '+min+' and '+max):(label+'：应在 '+min+'–'+max+' 之间'));return null;}
+  if(intg&&Math.floor(r.v)!==r.v){errs.push(en?(nm+': must be an integer'):(label+'：必须为整数'));return null;}
   d[k]=r.v;return r.v;
 }
 var floors=chk('floors','楼层数（层）',2,200,true,false);
@@ -329,14 +332,14 @@ chk('price','电价（元/kWh）',0,10,false,true);
 chk('speed','实际平均速度（m/s）',0.1,10,false,false);
 chk('startStop','启停附加能耗（%）',0,100,false,true);
 chk('regen','再生能量回收（%）',0,50,false,true);
-if(floors&&tripFloors&&tripFloors>floors-1){errs.push('平均每次运行楼层：不得超过 '+(floors-1)+' 层（楼层数 '+floors+' − 1）');}
+if(floors&&tripFloors&&tripFloors>floors-1){errs.push(en?('Average floors per trip cannot exceed '+(floors-1)+' (number of floors '+floors+' − 1)'):('平均每次运行楼层：不得超过 '+(floors-1)+' 层（楼层数 '+floors+' − 1）'));}
 var meterR=read('meterMonthly'),meter=null;
-if(!meterR.blank){if(!isFinite(meterR.v)||meterR.v<0){errs.push('实测月电表读数：必须为不小于 0 的数值，或留空');}else{meter=meterR.v;}}
-if(errs.length){box.innerHTML='<div class="info-box" style="border-left:4px solid var(--danger);"><strong>输入存在 '+errs.length+' 处错误，未生成结论：</strong><br>'+errs.map(function(x){return ToolBox.escHtml(x);}).join('<br>')+'<br><span style="font-size:12px;">请修正对应字段后重新估算；空值与 0 已分别处理。</span></div>';return;}
+if(!meterR.blank){if(!isFinite(meterR.v)||meterR.v<0){errs.push(T('实测月电表读数：必须为不小于 0 的数值，或留空','Actual monthly meter reading: must be a number not less than 0, or leave blank'));}else{meter=meterR.v;}}
+if(errs.length){box.innerHTML='<div class="info-box" style="border-left:4px solid var(--danger);"><strong>'+T('输入存在 '+errs.length+' 处错误，未生成结论：','Input has '+errs.length+' error(s); no conclusion generated:')+'</strong><br>'+errs.map(function(x){return ToolBox.escHtml(x);}).join('<br>')+'<br><span style="font-size:12px;">'+T('请修正对应字段后重新估算；空值与 0 已分别处理。','Fix the affected fields and estimate again; blank and 0 are handled separately.')+'</span></div>';return;}
 var distPerTrip=d.tripFloors*d.floorHeight;
 var timePerTrip=distPerTrip/d.speed/3600;
 var runHours=d.tripsPerDay*timePerTrip;
-if(runHours+d.idleHours>24){box.innerHTML='<div class="info-box" style="border-left:4px solid var(--danger);">运行时长约 '+runHours.toFixed(2)+' h + 待机 '+d.idleHours+' h 超过 24 h，请核对每日运行次数、平均跨层、速度或待机时长。</div>';return;}
+if(runHours+d.idleHours>24){box.innerHTML='<div class="info-box" style="border-left:4px solid var(--danger);">'+T('运行时长约 '+runHours.toFixed(2)+' h + 待机 '+d.idleHours+' h 超过 24 h，请核对每日运行次数、平均跨层、速度或待机时长。','Run time about '+runHours.toFixed(2)+' h + standby '+d.idleHours+' h exceeds 24 h; check daily trips, average floors crossed, speed or standby hours.')+'</div>';return;}
 var loadFactor=0.3+0.7*d.loadRate/100;
 var effFactor=loadFactor*(1+d.startStop/100)*(1-d.regen/100);
 var runEnergyPerLift=d.power*effFactor*timePerTrip*d.tripsPerDay;

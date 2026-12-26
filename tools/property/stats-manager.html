@@ -225,29 +225,31 @@
 </div>
 <script>
 function fmt(n,d){d=d==null?2:d;return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function __smEn(){return (function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})();}
 function calc(){
+  const en=__smEn(); function T(z,e){return en?e:z;}
   const res=document.getElementById("res");
   function __num(id,label,opt){
     opt=opt||{};
     const el=document.getElementById(id);
-    const raw=el?String(el.value).trim():"";
-    if(raw==="")throw new Error("请填写「"+label+"」（0 为有效值）。");
+    const raw=el?String(el.value).trim():'';
+    if(raw==='')throw new Error(T('请填写「'+label+'」（0 为有效值）。','Please fill in "'+label+'" (0 is a valid value).'));
     const v=parseFloat(raw);
-    if(!isFinite(v))throw new Error("「"+label+"」请输入有效数字。");
-    if(opt.int&&Math.abs(Math.round(v)-v)>1e-9)throw new Error("「"+label+"」必须为整数。");
-    if(v<opt.min)throw new Error("「"+label+"」不能小于 "+opt.min+"。");
-    if(opt.max!==undefined&&v>opt.max)throw new Error("「"+label+"」不能大于 "+opt.max+"。");
+    if(!isFinite(v))throw new Error(T('「'+label+'」请输入有效数字。','"'+label+'" must be a valid number.'));
+    if(opt.int&&Math.abs(Math.round(v)-v)>1e-9)throw new Error(T('「'+label+'」必须为整数。','"'+label+'" must be an integer.'));
+    if(v<opt.min)throw new Error(T('「'+label+'」不能小于 '+opt.min+'。','"'+label+'" cannot be less than '+opt.min+'.'));
+    if(opt.max!==undefined&&v>opt.max)throw new Error(T('「'+label+'」不能大于 '+opt.max+'。','"'+label+'" cannot be greater than '+opt.max+'.'));
     return v;
   }
   try{
-    const tot=__num("tot","总车位数",{int:true,min:1});
-    const rc=__num("rent_cnt","包月车位数",{int:true,min:0,max:tot});
-    const vs=__num("visits","当日临停车次",{int:true,min:0});
-    const du=__num("dur","平均停放时长（h）",{min:0,max:24});
-    const pr=__num("price","临停单价（元/h）",{min:0});
-    const fee=__num("rent_fee","包月单价（元/月）",{min:0});
-    const days=__num("days","统计天数",{int:true,min:1});
-    if(rc>tot)throw new Error("包月车位数（"+fmt(rc,0)+"）超过总车位数（"+fmt(tot,0)+"），请核对录入。");
+    const tot=__num("tot",T("总车位数","Total parking spaces"),{int:true,min:1});
+    const rc=__num("rent_cnt",T("包月车位数","Monthly-rent spaces"),{int:true,min:0,max:tot});
+    const vs=__num("visits",T("当日临停车次","Temporary parking visits today"),{int:true,min:0});
+    const du=__num("dur",T("平均停放时长（h）","Average parking duration (h)"),{min:0,max:24});
+    const pr=__num("price",T("临停单价（元/h）","Temporary parking rate (CNY/h)"),{min:0});
+    const fee=__num("rent_fee",T("包月单价（元/月）","Monthly rent rate (CNY/month)"),{min:0});
+    const days=__num("days",T("统计天数","Days counted"),{int:true,min:1});
+    if(rc>tot)throw new Error(T("包月车位数（"+fmt(rc,0)+"）超过总车位数（"+fmt(tot,0)+"），请核对录入。","Monthly-rent spaces ("+fmt(rc,0)+") exceed total spaces ("+fmt(tot,0)+"); please check the input."));
     const tmpSpace=tot-rc;
     const onsite=vs*du/24;
     const occRaw=(rc+onsite)/tot*100;
@@ -259,21 +261,23 @@ function calc(){
     const monTotal=monTmp+monRent;
     const perSpace=monTotal/days*30/tot;
     let warns=[];
-    if(tmpSpace===0&&vs>0)warns.push("临停可用车位为 0，但录入了 "+fmt(vs,0)+" 车次；周转率不适用，请核对包月车位与临停车次。");
-    if(onsite>tmpSpace&&tmpSpace>=0)warns.push("日均临停在场 "+fmt(onsite)+" 辆已超过临停可用 "+fmt(tmpSpace,0)+" 个；占用率按容量封顶 100%，请核对车次、时长或临停能力。");
-    let html='<p>总车位：<strong>'+fmt(tot,0)+'</strong> 个　其中包月 <strong>'+fmt(rc,0)+'</strong>、临停可用 <strong>'+fmt(tmpSpace,0)+'</strong> 个</p>';
-    html+='<p><span style="color:var(--primary);">临停位周转率：<strong>'+(turn===null?"不适用":fmt(turn))+'</strong>'+(turn===null?"（临停可用车位为 0）":" 次/位·日")+'</span></p>';
-    html+='<p>日均临停：<strong>'+fmt(vs,0)+'</strong> 车次　平均在场：<strong>'+fmt(onsite)+'</strong> 辆</p>';
-    html+='<p>车位占用率：<strong>'+fmt(occ)+'%</strong>'+(occRaw>100?'（按容量封顶，原值 '+fmt(occRaw)+'%）':'')+'</p><hr>';
-    html+='<p>临停日均收入：<strong>'+fmt(dayIncome)+'</strong> 元（'+fmt(pr)+' 元/时）</p>';
-    html+='<p>预计 '+fmt(days,0)+' 天临停收入：<strong>'+fmt(monTmp)+'</strong> 元　同期租金收入：<strong>'+fmt(monRent)+'</strong> 元</p>';
-    html+='<p><span style="color:var(--primary);">'+fmt(days,0)+' 天总收入：<strong>'+fmt(monTotal)+'</strong> 元</span></p>';
-    html+='<p>单车位月均产出（按 30 天折算）：<strong>'+fmt(perSpace)+'</strong> 元</p>';
+    if(tmpSpace===0&&vs>0)warns.push(T("临停可用车位为 0，但录入了 "+fmt(vs,0)+" 车次；周转率不适用，请核对包月车位与临停车次。","Temporary-parking capacity is 0, but "+fmt(vs,0)+" visits were entered; turnover is not applicable, please check monthly-rent spaces and visit count."));
+    if(onsite>tmpSpace&&tmpSpace>=0)warns.push(T("日均临停在场 "+fmt(onsite)+" 辆已超过临停可用 "+fmt(tmpSpace,0)+" 个；占用率按容量封顶 100%，请核对车次、时长或临停能力。","Average on-site temporary vehicles "+fmt(onsite)+" exceed available temporary spaces "+fmt(tmpSpace,0)+"; occupancy is capped at 100%, please check visits, duration or temporary capacity."));
+    const YU=T(' 元',' CNY');
+    let html='<p>'+T('总车位：','Total spaces: ')+'<strong>'+fmt(tot,0)+'</strong> '+T('个　其中包月 ',' (monthly rent ')+'<strong>'+fmt(rc,0)+'</strong>'+T('、临停可用 ','; available for temporary parking ')+'<strong>'+fmt(tmpSpace,0)+'</strong>'+T(' 个',' spaces)')+'</p>';
+    html+='<p><span style="color:var(--primary);">'+T('临停位周转率：','Temporary-space turnover: ')+'<strong>'+(turn===null?T("不适用","N/A"):fmt(turn))+'</strong>'+(turn===null?T("（临停可用车位为 0）"," (no temporary-parking spaces available)"):T(" 次/位·日"," visits/space·day"))+'</span></p>';
+    html+='<p>'+T('日均临停：','Daily average temporary visits: ')+'<strong>'+fmt(vs,0)+'</strong> '+T('车次　平均在场：',' visits; average on site: ')+'<strong>'+fmt(onsite)+'</strong> '+T('辆',' vehicles')+'</p>';
+    html+='<p>'+T('车位占用率：','Space occupancy rate: ')+'<strong>'+fmt(occ)+'%</strong>'+(occRaw>100?T('（按容量封顶，原值 '+fmt(occRaw)+'%）',' (capped at capacity; raw value '+fmt(occRaw)+'%)'):'')+'</p><hr>';
+    html+='<p>'+T('临停日均收入：','Daily average temporary parking revenue: ')+'<strong>'+fmt(dayIncome)+YU+'</strong>'+T('（',' (')+fmt(pr)+T(' 元/时）',' CNY/hour)')+'</p>';
+    html+='<p>'+T('预计 '+fmt(days,0)+' 天临停收入：','Estimated temporary parking revenue for '+fmt(days,0)+' days: ')+'<strong>'+fmt(monTmp)+YU+'</strong>'+T('　同期租金收入：','; rental revenue for the same period: ')+'<strong>'+fmt(monRent)+YU+'</strong></p>';
+    html+='<p><span style="color:var(--primary);">'+T(fmt(days,0)+' 天总收入：',fmt(days,0)+'-day total revenue: ')+'<strong>'+fmt(monTotal)+YU+'</strong></span></p>';
+    html+='<p>'+T('单车位月均产出（按 30 天折算）：','Average monthly output per space (scaled to 30 days): ')+'<strong>'+fmt(perSpace)+YU+'</strong></p>';
     if(warns.length)html+='<div class="info-box" style="margin-top:10px;">⚠ '+warns.join("<br>⚠ ")+'</div>';
-    html+='<div class="info-box" style="margin-top:10px;">估算口径：包月车位按全时占用；临停收入按统计天数线性外推（默认 30 天）；不含免费时段、封顶与优惠。峰值占用无法由日均数据推断。</div>';
+    html+='<div class="info-box" style="margin-top:10px;">'+T('估算口径：包月车位按全时占用；临停收入按统计天数线性外推（默认 30 天）；不含免费时段、封顶与优惠。峰值占用无法由日均数据推断。','Estimation basis: monthly-rent spaces are assumed occupied at all times; temporary parking revenue is extrapolated linearly over the counted days (default 30 days); free periods, caps and discounts are excluded. Peak occupancy cannot be inferred from daily averages.')+'</div>';
     res.innerHTML=html;
   }catch(e){res.innerHTML='<div class="info-box">'+e.message+'</div>';}
 }
+
 calc();function copyResult(){ToolBox.copyText(document.getElementById("res").innerText);}
 </script>
 

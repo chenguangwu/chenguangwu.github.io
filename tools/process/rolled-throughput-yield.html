@@ -331,25 +331,28 @@ function __rtySetValues(vals){
   while(ins.length<vals.length){var last=ins[ins.length-1];var wrap=last.parentNode.cloneNode(true);var n=ins.length+1;var inp=wrap.querySelector('input');inp.id='y'+n;inp.value='100';var lab=wrap.querySelector('label');lab.setAttribute('for','y'+n);var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();lab.textContent=(en?'Process '+n+' first-pass yield (%)':'工序'+n+'一次通过率 (%)');rows.appendChild(wrap);ins=__rtyInputs();}
   ins.forEach(function(inp,i){inp.value=String(vals[i]);});
 }
+function __rtyEn(){return (function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})();}
 function calcTool(){
+  var en=__rtyEn(); function T(z,e){return en?e:z;}
   var ins=__rtyInputs(); var vals=[]; var bad=false;
   function __rtyBad(msg){ToolBox.setResult('result','<p style="color:var(--danger)">'+msg+'</p>');var tb=document.getElementById('rolled_throughput_yieldTable');if(tb)tb.innerHTML='';}
-  if(!ins.length){__rtyBad('至少保留一道工序');return;}
+  if(!ins.length){__rtyBad(T('至少保留一道工序','Keep at least one process step'));return;}
   ins.forEach(function(inp){var v=parseFloat(inp.value);if(!isFinite(v)||v<0||v>100){bad=true;}vals.push(v);});
-  if(bad){__rtyBad('每道工序的一次通过率须为 0–100% 的有限数值，请检查输入。');return;}
+  if(bad){__rtyBad(T('每道工序的一次通过率须为 0–100% 的有限数值，请检查输入。','Each process step first-pass yield must be a finite number from 0 to 100%; please check the input.'));return;}
   var n=vals.length; var prod=vals.reduce(function(a,v){return a*v/100;},1);
   var arith=vals.reduce(function(a,v){return a+(100-v);},0)/n;
   var equiv=(1-Math.pow(prod,1/n))*100;
-  var __g2=dataGrid([
+  ToolBox.setResult('result',dataGrid([
     [(prod*100).toFixed(2),'RTY (%)'],
-    [prod.toFixed(6),'RTY (小数)'],
-    [(100-prod*100).toFixed(2), '总不良率 (%)'],
-    [equiv.toFixed(2), '等效几何平均单工序不良率 (%)'],
-    [arith.toFixed(2), '算术平均单工序不良率 (%)'],
-    [String(n), '参与串联工序数'],
-    ['几何口径由 RTY 开 n 次方反推；算术口径为各工序不良率简单平均','口径说明']
-  ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+    [prod.toFixed(6),T('RTY (小数)','RTY (decimal)')],
+    [(100-prod*100).toFixed(2), T('总不良率 (%)','Total defect rate (%)')],
+    [equiv.toFixed(2), T('等效几何平均单工序不良率 (%)','Equivalent geometric-mean single-step defect rate (%)')],
+    [arith.toFixed(2), T('算术平均单工序不良率 (%)','Arithmetic-mean single-step defect rate (%)')],
+    [String(n), T('参与串联工序数','Number of serial process steps')],
+    [T('几何口径由 RTY 开 n 次方反推；算术口径为各工序不良率简单平均','Geometric basis is back-calculated from the n-th root of RTY; arithmetic basis is the simple average of step defect rates'),T('口径说明','Basis note')]
+  ]));
 }
+
 function resetForm(){__rtySetValues(['98','97','99']);calcTool();}
 calcTool();
 
@@ -361,7 +364,7 @@ function __rolled_throughput_yieldExtras(){
     var ins=__rtyInputs(); if(!ins.length) return;
     var vals=[], bad=false;
     ins.forEach(function(inp){var v=parseFloat(inp.value);if(!isFinite(v)||v<0||v>100)bad=true;vals.push(v);});
-    if(bad){var __t=document.getElementById('rolled_throughput_yieldTable'); if(__t) __t.innerHTML='<p style="color:var(--danger);">输入无效，未生成明细</p>'; return;}
+    if(bad){var __t=document.getElementById('rolled_throughput_yieldTable'); if(__t) __t.innerHTML='<p style="color:var(--danger);">'+(__rtyEn()?'Invalid input; no details generated':'输入无效，未生成明细')+'</p>'; return;}
     var n=vals.length, prod=vals.reduce(function(a,v){return a*v/100;},1);
     var arith=vals.reduce(function(a,v){return a+(100-v);},0)/n;
     var equiv=(1-Math.pow(prod,1/n))*100;

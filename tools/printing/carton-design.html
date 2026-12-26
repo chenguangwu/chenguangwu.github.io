@@ -301,9 +301,10 @@ function switchMode(mode, btn){
 }
 
 var __cdCurrent=null;
-var __cdEn=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}return false;})();
+function __cdEn(){return (function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})();}
 function calcSize(){
   __cdCurrent=null;
+  const __en=__cdEn(); const T=(z,e)=>__en?e:z;
   const L = parseFloat(document.getElementById('len').value) || 0;
   const W = parseFloat(document.getElementById('wid').value) || 0;
   const H = parseFloat(document.getElementById('hei').value) || 0;
@@ -313,57 +314,58 @@ function calcSize(){
   const glue = Number(glueRaw), margin = Number(marginRaw);
 
   if(glueRaw===''||!isFinite(glue)||glue<0||marginRaw===''||!isFinite(margin)||margin<0){
-    document.getElementById('resultSize').innerHTML='<p style="color:var(--danger);">粘口与余量须为 ≥0 的有限数值；0 可填 0，不能留空</p>';
+    document.getElementById('resultSize').innerHTML='<p style="color:var(--danger);">'+T('粘口与余量须为 ≥0 的有限数值；0 可填 0，不能留空','Glue flap and margin must be finite values ≥ 0; 0 is allowed, but they cannot be blank')+'</p>';
     return;
   }
   if(L <= 0 || W <= 0 || H <= 0 || thick <= 0){
-    const __h0='<p style="color:var(--danger);">请输入合理尺寸，纸板厚须大于 0</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('resultSize').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultSize').innerHTML=__h0;
+    document.getElementById('resultSize').innerHTML='<p style="color:var(--danger);">'+T('请输入合理尺寸，纸板厚须大于 0','Please enter valid dimensions; board thickness must be greater than 0')+'</p>';
     return;
   }
   if(thick >= Math.min(L, W, H) / 2){
-    document.getElementById('resultSize').innerHTML='<p style="color:var(--danger);">纸板厚须小于最小外尺寸的一半，否则内尺寸会≤0</p>';
+    document.getElementById('resultSize').innerHTML='<p style="color:var(--danger);">'+T('纸板厚须小于最小外尺寸的一半，否则内尺寸会≤0','Board thickness must be less than half of the smallest outside dimension; otherwise inside dimensions are ≤ 0')+'</p>';
     return;
   }
 
   const inL = L - 2 * thick, inW = W - 2 * thick, inH = H - 2 * thick;
   const volume = inL * inW * inH / 1000; // mL
   const edges = 12;
-  const creases = 7; // 标准管式折叠盒压痕数
+  const creases = 7;
   const unfoldL = 2 * (inL + inW) + glue;
   const unfoldW = inH + inW + margin;
 
   const __h1=`
     <div class="data-grid">
-      <div class="data-card"><div class="num">${fmt(volume)}</div><div class="label">容积（mL）</div></div>
-      <div class="data-card"><div class="num">${fmt(inL)}×${fmt(inW)}×${fmt(inH)}</div><div class="label">内尺寸（mm）</div></div>
-      <div class="data-card"><div class="num">${creases}</div><div class="label">压痕线数</div></div>
-      <div class="data-card"><div class="num">${fmt(unfoldL)}×${fmt(unfoldW)}</div><div class="label">展开尺寸（mm）</div></div>
+      <div class="data-card"><div class="num">${fmt(volume)}</div><div class="label">${T('容积（mL）','Volume (mL)')}</div></div>
+      <div class="data-card"><div class="num">${fmt(inL)}×${fmt(inW)}×${fmt(inH)}</div><div class="label">${T('内尺寸（mm）','Inside dims (mm)')}</div></div>
+      <div class="data-card"><div class="num">${creases}</div><div class="label">${T('压痕线数','Crease lines')}</div></div>
+      <div class="data-card"><div class="num">${fmt(unfoldL)}×${fmt(unfoldW)}</div><div class="label">${T('展开尺寸（mm）','Unfolded size (mm)')}</div></div>
     </div>
     <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    <p>外尺寸 ${L}×${W}×${H} mm，纸板厚 ${thick} mm</p>
-    <p>内尺寸：<strong>${fmt(inL)} × ${fmt(inW)} × ${fmt(inH)} mm</strong></p>
-    <p>容积：<strong style="color:var(--primary);">${fmt(volume)} mL</strong>（${fmt(volume/1000)} L）</p>
-    <p>棱数 ${edges}，示例压痕线 ${creases} 条（简化管式盒示例，不是可生产刀线坐标）</p>
-    <p>粘口 ${fmt(glue)} mm，修边/折弯余量 ${fmt(margin)} mm；展开尺寸为外接坯料估算。</p>
-    <p style="font-size:12px;color:var(--text-muted);">本页不提供压痕坐标、插舌、自动锁底或材料折弯补偿；不同盒型必须按结构图与刀模厂确认，不能直接用于开刀模。</p>
-  `;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('resultSize').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}
+    <p>${T('外尺寸','Outside dims')} ${L}×${W}×${H} mm, ${T('纸板厚','board thickness')} ${thick} mm</p>
+    <p>${T('内尺寸：','Inside dims: ')}<strong>${fmt(inL)} × ${fmt(inW)} × ${fmt(inH)} mm</strong></p>
+    <p>${T('容积：','Volume: ')}<strong style="color:var(--primary);">${fmt(volume)} mL</strong>${T('（',' (')}${fmt(volume/1000)} L${T('）',')')}</p>
+    <p>${T('棱数','Edges')} ${edges}${T('，示例压痕线 ','; example crease lines ')}${creases}${T(' 条（简化管式盒示例，不是可生产刀线坐标）',' (simplified tube-box example, not production dieline coordinates)')}</p>
+    <p>${T('粘口','Glue flap')} ${fmt(glue)} mm${T('，修边/折弯余量 ','; trim/fold margin ')}${fmt(margin)} mm${T('；展开尺寸为外接坯料估算。','; unfolded size is a bounding blank estimate.')}</p>
+    <p style="font-size:12px;color:var(--text-muted);">${T('本页不提供压痕坐标、插舌、自动锁底或材料折弯补偿；不同盒型必须按结构图与刀模厂确认，不能直接用于开刀模。','This page does not provide crease coordinates, tuck flaps, auto-lock bottoms or material bend compensation; different box styles must be confirmed against structural drawings and with the die maker, and this cannot be used directly to make dies.')}</p>
+  `;
   __cdCurrent=[
-    ['模式','外尺寸→容积'],
-    ['外尺寸(mm)',L+'×'+W+'×'+H],
-    ['纸板厚(mm)',String(thick)],
-    ['内尺寸(mm)',fmt(inL)+'×'+fmt(inW)+'×'+fmt(inH)],
-    ['容积(mL)',fmt(volume)],
-    ['容积(L)',fmt(volume/1000)],
-    ['压痕线数',String(creases)],
-    ['展开尺寸(mm)',fmt(unfoldL)+'×'+fmt(unfoldW)],
-    ['粘口(mm)',fmt(glue)],
-    ['余量(mm)',fmt(margin)]
+    [T('模式','Mode'),T('外尺寸→容积','Outside dims → volume')],
+    [T('外尺寸(mm)','Outside dims (mm)'),L+'×'+W+'×'+H],
+    [T('纸板厚(mm)','Board thickness (mm)'),String(thick)],
+    [T('内尺寸(mm)','Inside dims (mm)'),fmt(inL)+'×'+fmt(inW)+'×'+fmt(inH)],
+    [T('容积(mL)','Volume (mL)'),fmt(volume)],
+    [T('容积(L)','Volume (L)'),fmt(volume/1000)],
+    [T('压痕线数','Crease lines'),String(creases)],
+    [T('展开尺寸(mm)','Unfolded size (mm)'),fmt(unfoldL)+'×'+fmt(unfoldW)],
+    [T('粘口(mm)','Glue flap (mm)'),fmt(glue)],
+    [T('余量(mm)','Margin (mm)'),fmt(margin)]
   ];
   document.getElementById('resultSize').innerHTML=__h1;
 }
 
 function calcVol(){
   __cdCurrent=null;
+  const __en=__cdEn(); const T=(z,e)=>__en?e:z;
   const volumeRaw = document.getElementById('volume').value.trim();
   const ratioRaw = document.getElementById('ratio').value.trim();
   const hwRatioRaw = document.getElementById('hwRatio').value.trim();
@@ -374,24 +376,22 @@ function calcVol(){
   const glue = Number(glueRaw), margin = Number(marginRaw);
 
   if(glueRaw===''||!isFinite(glue)||glue<0||marginRaw===''||!isFinite(margin)||margin<0){
-    document.getElementById('resultVol').innerHTML='<p style="color:var(--danger);">粘口与余量须为 ≥0 的有限数值；0 可填 0，不能留空</p>';
+    document.getElementById('resultVol').innerHTML='<p style="color:var(--danger);">'+T('粘口与余量须为 ≥0 的有限数值；0 可填 0，不能留空','Glue flap and margin must be finite values ≥ 0; 0 is allowed, but they cannot be blank')+'</p>';
     return;
   }
   if(volumeRaw===''||!isFinite(volume)||volume <= 0){
-    const __h2='<p style="color:var(--danger);">请输入合理容积</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('resultVol').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultVol').innerHTML=__h2;
+    document.getElementById('resultVol').innerHTML='<p style="color:var(--danger);">'+T('请输入合理容积','Please enter a valid volume')+'</p>';
     return;
   }
   if(!isFinite(ratio) || ratio <= 0 || !isFinite(hwRatio) || hwRatio <= 0){
-    document.getElementById('resultVol').innerHTML='<p style="color:var(--danger);">长宽比、高宽比须大于 0</p>';
+    document.getElementById('resultVol').innerHTML='<p style="color:var(--danger);">'+T('长宽比、高宽比须大于 0','Length/width ratio and height/width ratio must be greater than 0')+'</p>';
     return;
   }
   if(thickRaw===''||!isFinite(thick)||thick<=0){
-    document.getElementById('resultVol').innerHTML='<p style="color:var(--danger);">纸板厚须大于 0；留空请补填有效厚度，厚度填 0 不适用</p>';
+    document.getElementById('resultVol').innerHTML='<p style="color:var(--danger);">'+T('纸板厚须大于 0；留空请补填有效厚度，厚度填 0 不适用','Board thickness must be greater than 0; if blank, enter a valid thickness; a thickness of 0 is not applicable')+'</p>';
     return;
   }
 
-  // V = L*W*H = (r*W)*W*(hwr*W) = r*hwr*W³
-  // W = (V / (r*hwr))^(1/3)，单位 mm，容积 mL=cm³ → mm³ = mL*1000
   const vMm3 = volume * 1000;
   const W = Math.cbrt(vMm3 / (ratio * hwRatio));
   const L = ratio * W;
@@ -402,25 +402,25 @@ function calcVol(){
 
   const __h3=`
     <div class="data-grid">
-      <div class="data-card"><div class="num">${fmt(L)}×${fmt(W)}×${fmt(H)}</div><div class="label">${__cdEn?'Inside dims (mm)':'内尺寸（mm）'}</div></div>
-      <div class="data-card"><div class="num">${fmt(outL)}×${fmt(outW)}×${fmt(outH)}</div><div class="label">${__cdEn?'Outside dims (mm)':'外尺寸（mm）'}</div></div>
-      <div class="data-card"><div class="num">${fmt(volume)}</div><div class="label">${__cdEn?'Volume (mL)':'容积（mL）'}</div></div>
-      <div class="data-card"><div class="num">${fmt(unfoldL)}×${fmt(unfoldW)}</div><div class="label">${__cdEn?'Unfolded size (mm)':'展开尺寸（mm）'}</div></div>
+      <div class="data-card"><div class="num">${fmt(L)}×${fmt(W)}×${fmt(H)}</div><div class="label">${T('内尺寸（mm）','Inside dims (mm)')}</div></div>
+      <div class="data-card"><div class="num">${fmt(outL)}×${fmt(outW)}×${fmt(outH)}</div><div class="label">${T('外尺寸（mm）','Outside dims (mm)')}</div></div>
+      <div class="data-card"><div class="num">${fmt(volume)}</div><div class="label">${T('容积（mL）','Volume (mL)')}</div></div>
+      <div class="data-card"><div class="num">${fmt(unfoldL)}×${fmt(unfoldW)}</div><div class="label">${T('展开尺寸（mm）','Unfolded size (mm)')}</div></div>
     </div>
     <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    <p>${__cdEn?('From volume '+volume+' mL, length/width ratio '+ratio+', height/width ratio '+hwRatio+' (reverse-calculated)'):('按容积 '+volume+' mL，长宽比 '+ratio+'，高宽比 '+hwRatio+' 反算')}</p>
-    <p>${__cdEn?'Recommended inside dims: ':'推荐内尺寸：'}<strong style="color:var(--primary);">${fmt(L)} × ${fmt(W)} × ${fmt(H)} mm</strong></p>
-    <p>${__cdEn?('Outside dims (including board thickness '+thick+' mm): '):('外尺寸（含纸板厚 '+thick+' mm）：')}<strong>${fmt(outL)} × ${fmt(outW)} × ${fmt(outH)} mm</strong></p>
-  `;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('resultVol').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}
+    <p>${T('按容积 ','From volume ')}${volume} mL${T('，长宽比 ','; length/width ratio ')}${ratio}${T('，高宽比 ','; height/width ratio ')}${hwRatio}${T(' 反算',' (reverse-calculated)')}</p>
+    <p>${T('推荐内尺寸：','Recommended inside dims: ')}<strong style="color:var(--primary);">${fmt(L)} × ${fmt(W)} × ${fmt(H)} mm</strong></p>
+    <p>${T('外尺寸（含纸板厚 ','Outside dims (including board thickness ')}${thick} mm${T('）：','): ')}<strong>${fmt(outL)} × ${fmt(outW)} × ${fmt(outH)} mm</strong></p>
+  `;
   __cdCurrent=[
-    ['模式','容积→内尺寸'],
-    ['容积(mL)',String(volume)],
-    ['长宽比',String(ratio)],
-    ['高宽比',String(hwRatio)],
-    ['纸板厚(mm)',String(thick)],
-    ['推荐内尺寸(mm)',fmt(L)+'×'+fmt(W)+'×'+fmt(H)],
-    ['外尺寸(mm)',fmt(outL)+'×'+fmt(outW)+'×'+fmt(outH)],
-    ['展开尺寸(mm)',fmt(unfoldL)+'×'+fmt(unfoldW)]
+    [T('模式','Mode'),T('容积→内尺寸','Volume → inside dims')],
+    [T('容积(mL)','Volume (mL)'),String(volume)],
+    [T('长宽比','Length/width ratio'),String(ratio)],
+    [T('高宽比','Height/width ratio'),String(hwRatio)],
+    [T('纸板厚(mm)','Board thickness (mm)'),String(thick)],
+    [T('推荐内尺寸(mm)','Recommended inside dims (mm)'),fmt(L)+'×'+fmt(W)+'×'+fmt(H)],
+    [T('外尺寸(mm)','Outside dims (mm)'),fmt(outL)+'×'+fmt(outW)+'×'+fmt(outH)],
+    [T('展开尺寸(mm)','Unfolded size (mm)'),fmt(unfoldL)+'×'+fmt(unfoldW)]
   ];
   document.getElementById('resultVol').innerHTML=__h3;
 }

@@ -237,31 +237,34 @@
 function fmt(n,d){d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function calc(){
+  var en=(function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})(); function T(z,e){return en?e:z;}
   function raw(id){return String(document.getElementById(id).value||'').trim();}
   var Q=Number(raw('Q')), oldP=Number(raw('oldP')), newP=Number(raw('newP')), N=Number(raw('N')), inv=Number(raw('inv'));
   if(['Q','oldP','newP','N','inv'].some(function(id){return raw(id)==='';})||![Q,oldP,newP,N,inv].every(isFinite)){
-    document.getElementById('res').innerHTML='<p>数量、原单价、新单价、年采购次数与投入均须填写有效数值；确实为 0 请明确填 0</p>';return;
+    document.getElementById('res').innerHTML='<p>'+T('数量、原单价、新单价、年采购次数与投入均须填写有效数值；确实为 0 请明确填 0','Quantity, old unit price, new unit price, annual purchase count and investment must all be valid numbers; if a value really is 0, enter 0 explicitly')+'</p>';return;
   }
-  if(Q<=0||oldP<=0){document.getElementById('res').innerHTML='<p>采购数量与原单价需大于 0。</p>';return;}
-  if(newP<0||inv<0||N<0){document.getElementById('res').innerHTML='<p>新单价、投入与年采购次数须为 ≥0；次数须为整数。</p>';return;}
-  if(!Number.isInteger(N)){document.getElementById('res').innerHTML='<p>年采购次数须为整数（可为 0）。</p>';return;}
+  if(Q<=0||oldP<=0){document.getElementById('res').innerHTML='<p>'+T('采购数量与原单价需大于 0。','Purchase quantity and old unit price must be greater than 0.')+'</p>';return;}
+  if(newP<0||inv<0||N<0){document.getElementById('res').innerHTML='<p>'+T('新单价、投入与年采购次数须为 ≥0；次数须为整数。','New unit price, investment and annual purchase count must be ≥ 0; the count must be an integer.')+'</p>';return;}
+  if(!Number.isInteger(N)){document.getElementById('res').innerHTML='<p>'+T('年采购次数须为整数（可为 0）。','Annual purchase count must be an integer (0 is allowed).')+'</p>';return;}
   var oldAmt=oldP*Q,newAmt=newP*Q,saveOnce=(oldP-newP)*Q,saveRate=(oldP-newP)/oldP*100;
   var yearSave=saveOnce*N,netYear=yearSave-inv;
-  var html='<p>原采购金额：<strong>'+fmt(oldAmt)+' 元</strong></p><p>新采购金额：<strong>'+fmt(newAmt)+' 元</strong></p><p>单次节约额：<strong style="color:var(--primary);">'+fmt(saveOnce)+' 元</strong></p><p>节约率：<strong>'+fmt(saveRate)+'%</strong></p><p>年节约额：<strong>'+fmt(yearSave)+' 元</strong></p><p>净年节约（扣投入）：<strong>'+fmt(netYear)+' 元</strong></p>';
+  var U=T(' 元',' CNY');
+  var html='<p>'+T('原采购金额：','Original purchase amount: ')+'<strong>'+fmt(oldAmt)+U+'</strong></p><p>'+T('新采购金额：','New purchase amount: ')+'<strong>'+fmt(newAmt)+U+'</strong></p><p>'+T('单次节约额：','Savings per order: ')+'<strong style="color:var(--primary);">'+fmt(saveOnce)+U+'</strong></p><p>'+T('节约率：','Savings rate: ')+'<strong>'+fmt(saveRate)+'%</strong></p><p>'+T('年节约额：','Annual savings: ')+'<strong>'+fmt(yearSave)+U+'</strong></p><p>'+T('净年节约（扣投入）：','Net annual savings (after investment): ')+'<strong>'+fmt(netYear)+U+'</strong></p>';
   if(saveOnce<=0){
     if(inv===0){
-      html+='<p>回收期：<strong>无需回收</strong>（无正节约，且投入为 0；涨价或持平不产生节约）。</p>';
+      html+='<p>'+T('回收期：','Payback: ')+'<strong>'+T('无需回收','No payback needed')+'</strong>'+T('（无正节约，且投入为 0；涨价或持平不产生节约）。',' (no positive savings and investment is 0; a price increase or no change produces no savings).')+'</p>';
     }else{
-      html+='<p>回收期：<strong style="color:var(--danger);">无法回收</strong>（单次节约 '+fmt(saveOnce)+' 元，无正节约，投入 '+fmt(inv)+' 元无法靠节约收回）。</p>';
+      html+='<p>'+T('回收期：','Payback: ')+'<strong style="color:var(--danger);">'+T('无法回收','Cannot be recovered')+'</strong>'+T('（单次节约 ',' (savings per order ')+fmt(saveOnce)+T(' 元，无正节约，投入 ',' CNY; no positive savings, so the investment of ')+fmt(inv)+T(' 元无法靠节约收回）。',' CNY cannot be recovered through savings).')+'</p>';
     }
   }else if(N===0){
-    html+='<p>回收期：<strong>无法按年计算</strong>（年采购次数为 0；单次节约 '+fmt(saveOnce)+' 元，需按实际采购频次另算）。</p>';
+    html+='<p>'+T('回收期：','Payback: ')+'<strong>'+T('无法按年计算','Cannot be calculated annually')+'</strong>'+T('（年采购次数为 0；单次节约 ',' (annual purchase count is 0; savings per order ')+fmt(saveOnce)+T(' 元，需按实际采购频次另算）。',' CNY must be assessed using the actual purchase frequency).')+'</p>';
   }else{
     var payback=inv/saveOnce,paybackYr=inv/yearSave;
-    html+='<p>投资回收期：<strong>'+fmt(payback,2)+' 次 / '+fmt(paybackYr,2)+' 年</strong></p>';
+    html+='<p>'+T('投资回收期：','Investment payback: ')+'<strong>'+fmt(payback,2)+T(' 次 / ',' orders / ')+fmt(paybackYr,2)+T(' 年',' years')+'</strong></p>';
   }
-  const __g1=html;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  document.getElementById('res').innerHTML=html;
 }
+
 calc();
 function copyResult(){ToolBox.copyText(document.getElementById('res').innerText);}
 </script>

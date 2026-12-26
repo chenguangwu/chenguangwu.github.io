@@ -219,18 +219,20 @@
 </div>
 <script>
 function fmt(n){return n.toLocaleString('zh-CN');}
+function __stqEn(){return (function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})();}
 function calc(){
+  var en=__stqEn(); function T(z,e){return en?e:z;}
   function raw(id){return String(document.getElementById(id).value||'').trim();}
   const total=Number(raw("total")), ontime=Number(raw("ontime")), qualified=Number(raw("qualified"));
   if(['total','ontime','qualified'].some(id=>raw(id)==='')){
-    document.getElementById("res").innerHTML='<p>总批次、准时批次、合格批次均须填写；确实为 0 请明确填 0</p>';return;
+    document.getElementById("res").innerHTML='<p>'+T('总批次、准时批次、合格批次均须填写；确实为 0 请明确填 0','Total batches, on-time batches and qualified batches must all be filled in; if a value really is 0, enter 0 explicitly')+'</p>';return;
   }
   if(![total,ontime,qualified].every(v=>isFinite(v)&&Number.isInteger(v)&&v>=0)){
-    document.getElementById("res").innerHTML='<p>批次数须为非负整数，不能填小数</p>';return;
+    document.getElementById("res").innerHTML='<p>'+T('批次数须为非负整数，不能填小数','Batch counts must be non-negative integers; decimals are not allowed')+'</p>';return;
   }
-  if(!(total>0)){document.getElementById("res").innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>Total batches must be greater than 0</p>":"<p>总批次需大于 0</p>");return;}
+  if(!(total>0)){document.getElementById("res").innerHTML='<p>'+T('总批次需大于 0','Total batches must be greater than 0')+'</p>';return;}
   if(ontime>total||qualified>total){
-    document.getElementById("res").innerHTML='<p>准时、合格批次均不得超过总批次</p>';return;
+    document.getElementById("res").innerHTML='<p>'+T('准时、合格批次均不得超过总批次','On-time and qualified batches cannot exceed total batches')+'</p>';return;
   }
   const onRate=ontime/total*100,qRate=qualified/total*100;
   const bothRaw=raw("both");
@@ -238,23 +240,25 @@ function calc(){
   if(bothRaw!==''){
     const b=Number(bothRaw);
     if(!isFinite(b)||!Number.isInteger(b)||b<0||b>total){
-      document.getElementById("res").innerHTML='<p>实测交集须为 0–总批次之间的整数</p>';return;
+      document.getElementById("res").innerHTML='<p>'+T('实测交集须为 0–总批次之间的整数','The measured intersection must be an integer between 0 and the total batch count')+'</p>';return;
     }
     const low=Math.max(0,ontime+qualified-total), high=Math.min(ontime,qualified);
     if(b<low||b>high){
-      document.getElementById("res").innerHTML='<p>交集不成立：实测准时且合格应在 <strong>'+low+'–'+high+'</strong> 批之间；请核对是否重复计数</p>';return;
+      document.getElementById("res").innerHTML='<p>'+T('交集不成立：实测准时且合格应在 ','Intersection invalid: measured on-time AND qualified must be between ')+'<strong>'+low+'–'+high+'</strong> '+T('批之间；请核对是否重复计数',' batches; check for double counting')+'</p>';return;
     }
     bothRate=b/total*100;measured=true;
-    bothLine='<p>准时且合格（实测交集）：<strong style="color:var(--primary);">'+bothRate.toFixed(2)+'%</strong></p>';
+    bothLine='<p>'+T('准时且合格（实测交集）：','On-time and qualified (measured intersection): ')+'<strong style="color:var(--primary);">'+bothRate.toFixed(2)+'%</strong></p>';
   }else{
     bothRate=onRate*qRate/100;
-    bothLine='<p>准时且合格（独立假设估算）：<strong>'+bothRate.toFixed(2)+'%</strong></p><p style="font-size:12px;color:var(--text-muted);">该值假设准时与质量合格相互独立，仅作缺省估算；有实测交集时请填写实测值。</p>';
+    bothLine='<p>'+T('准时且合格（独立假设估算）：','On-time and qualified (independence assumption estimate): ')+'<strong>'+bothRate.toFixed(2)+'%</strong></p><p style="font-size:12px;color:var(--text-muted);">'+T('该值假设准时与质量合格相互独立，仅作缺省估算；有实测交集时请填写实测值。','This value assumes on-time delivery and quality qualification are independent and is only a fallback estimate; if a measured intersection exists, enter the measured value.')+'</p>';
   }
-  const __g2=`<p>准时到货率：<strong style="color:var(--primary);">${onRate.toFixed(2)}%</strong></p>`+
-    `<p>质量合格率：<strong style="color:var(--primary);">${qRate.toFixed(2)}%</strong></p>`+
+  const html='<p>'+T('准时到货率：','On-time delivery rate: ')+'<strong style="color:var(--primary);">'+onRate.toFixed(2)+'%</strong></p>'+
+    '<p>'+T('质量合格率：','Quality qualification rate: ')+'<strong style="color:var(--primary);">'+qRate.toFixed(2)+'%</strong></p>'+
     bothLine+
-    `<p style="margin-top:8px;color:var(--text-muted);">准时 ${fmt(ontime)} · 合格 ${fmt(qualified)} / 共 ${fmt(total)} 批${measured?' · 实测交集 '+fmt(Number(bothRaw))+' 批':''}</p>`;document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    '<p style="margin-top:8px;color:var(--text-muted);">'+T('准时 ','On time ')+fmt(ontime)+T(' · 合格 ',' · Qualified ')+fmt(qualified)+T(' / 共 ',' / Total ')+fmt(total)+T(' 批',' batches')+(measured?T(' · 实测交集 ',' · Measured intersection ')+fmt(Number(bothRaw))+T(' 批',' batches'):'')+'</p>';
+  document.getElementById("res").innerHTML=html;
 }
+
 calc();
 function copyResult(){ToolBox.copyText(document.getElementById("res").innerText);}
 </script>

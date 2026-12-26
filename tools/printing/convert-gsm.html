@@ -219,7 +219,9 @@
 <script>
 function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 var __cgValid=false;
+function __cgEn(){return (function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})();}
 function calc(){
+  var en=__cgEn(); function T(z,e){return en?e:z;}
   var gsmEl=document.getElementById("gsm"),rhoEl=document.getElementById("rho"),thEl=document.getElementById("thick");
   var gsmRaw=gsmEl.value.trim(),rhoRaw=rhoEl.value.trim(),thRaw=thEl.value.trim();
   var gsm=+gsmRaw,rho=+rhoRaw,th=+thRaw;
@@ -229,44 +231,45 @@ function calc(){
   setInvalid(gsmEl,gsmBad);setInvalid(rhoEl,rhoBad);setInvalid(thEl,thBad);
   if(gsmBad||rhoBad||thBad||(gsmRaw===""&&thRaw==="")){
     var msgs=[];
-    if(gsmRaw===""&&thRaw==="")msgs.push("定量 GSM 与厚度 t 至少填写一项：填 GSM 可算厚度，填厚度可按紧度反算 GSM");
-    if(gsmBad)msgs.push("定量 GSM 需为大于 0 的数值（g/m²），或留空改由厚度反算");
-    if(rhoBad)msgs.push("纸张紧度 ρ 需填写 0.3–2.0 的数值（g/cm³，常见纸种约 0.6–1.1）");
-    if(thBad)msgs.push("厚度 t 需为大于 0 的数值（mm），或留空只做 GSM→厚度换算");
+    if(gsmRaw===""&&thRaw==="")msgs.push(T("定量 GSM 与厚度 t 至少填写一项：填 GSM 可算厚度，填厚度可按紧度反算 GSM","Enter at least one of grammage GSM and thickness t: enter GSM to calculate thickness, or enter thickness to back-calculate GSM from density"));
+    if(gsmBad)msgs.push(T("定量 GSM 需为大于 0 的数值（g/m²），或留空改由厚度反算","Grammage GSM must be a number greater than 0 (g/m²), or leave blank to back-calculate from thickness"));
+    if(rhoBad)msgs.push(T("纸张紧度 ρ 需填写 0.3–2.0 的数值（g/cm³，常见纸种约 0.6–1.1）","Paper density ρ must be a number from 0.3 to 2.0 (g/cm³; common papers are about 0.6–1.1)"));
+    if(thBad)msgs.push(T("厚度 t 需为大于 0 的数值（mm），或留空只做 GSM→厚度换算","Thickness t must be a number greater than 0 (mm), or leave blank to only convert GSM to thickness"));
     __cgValid=false;
-    document.getElementById("res").innerHTML='<p style="color:var(--danger,#B91C1C);font-size:14px;">'+msgs.join("；")+'</p>';
+    document.getElementById("res").innerHTML='<p style="color:var(--danger,#B91C1C);font-size:14px;">'+msgs.join(T("；","; "))+'</p>';
     return;
   }
   var hasGsm=gsmRaw!=="";
   var hasTh=thRaw!=="";
-  var g2=hasTh?1000*rho*th:null;          // 由厚度与紧度反算的定量
-  var t=hasGsm?gsm/(1000*rho):th;         // 由定量与紧度推算的厚度
-  var bulk=hasTh?(th/((hasGsm?gsm:g2)/1000)):null; // 实测松厚度：厚度 / 定量
+  var g2=hasTh?1000*rho*th:null;
+  var t=hasGsm?gsm/(1000*rho):th;
+  var bulk=hasTh?(th/((hasGsm?gsm:g2)/1000)):null;
   var theoryBulk=1/rho;
   var effGsm=hasGsm?gsm:g2;
-  var REF=[["轻型纸",0.55,0.70],["胶版纸",0.75,0.90],["铜版纸",0.95,1.15],["白卡纸",0.85,1.05]];
+  var REF=[[T("轻型纸","Lightweight paper"),0.55,0.70],[T("胶版纸","Offset paper"),0.75,0.90],[T("铜版纸","Coated art paper"),0.95,1.15],[T("白卡纸","White card"),0.85,1.05]];
   var st=REF.map(function(r){var hit=(rho>=r[1]&&rho<=r[2])?" style='background:var(--primary-light,#eef2ff)'":"";return "<tr"+hit+"><td>"+r[0]+"</td><td>"+r[1]+" ~ "+r[2]+"</td></tr>";}).join("");
-  var title=hasGsm?("厚度 "+t.toFixed(4)+" mm"):("定量 "+g2.toFixed(2)+" g/m²");
+  var title=hasGsm?(T("厚度 ","Thickness ")+t.toFixed(4)+" mm"):(T("定量 ","Grammage ")+g2.toFixed(2)+" g/m²");
   var rows="";
-  if(hasGsm)rows+="<tr><td>GSM → 厚度（由定量与紧度）</td><td><strong>"+t.toFixed(4)+" mm（"+(t*1000).toFixed(1)+" μm）</strong></td></tr>";
+  if(hasGsm)rows+="<tr><td>"+T("GSM → 厚度（由定量与紧度）","GSM → thickness (from grammage and density)")+"</td><td><strong>"+t.toFixed(4)+" mm"+T("（"," (")+(t*1000).toFixed(1)+" μm"+T("）",")")+"</strong></td></tr>";
   if(hasTh){
-    rows+="<tr><td>厚度 → GSM（由厚度与紧度反算）</td><td><strong>"+g2.toFixed(2)+" g/m²</strong></td></tr>";
-    rows+="<tr><td>实测松厚度 bulk = t ÷ 定量</td><td><strong>"+bulk.toFixed(3)+" cm³/g</strong></td></tr>";
-    rows+="<tr><td>理论松厚度 1/ρ</td><td><strong>"+theoryBulk.toFixed(3)+" cm³/g</strong></td></tr>";
+    rows+="<tr><td>"+T("厚度 → GSM（由厚度与紧度反算）","Thickness → GSM (back-calculated from thickness and density)")+"</td><td><strong>"+g2.toFixed(2)+" g/m²</strong></td></tr>";
+    rows+="<tr><td>"+T("实测松厚度 bulk = t ÷ 定量","Measured bulk = t ÷ grammage")+"</td><td><strong>"+bulk.toFixed(3)+" cm³/g</strong></td></tr>";
+    rows+="<tr><td>"+T("理论松厚度 1/ρ","Theoretical bulk 1/ρ")+"</td><td><strong>"+theoryBulk.toFixed(3)+" cm³/g</strong></td></tr>";
   }else{
-    rows+="<tr><td>厚度 → GSM</td><td>未填厚度，跳过该方向</td></tr>";
+    rows+="<tr><td>"+T("厚度 → GSM","Thickness → GSM")+"</td><td>"+T("未填厚度，跳过该方向","Thickness not entered; this direction is skipped")+"</td></tr>";
   }
   var mismatch="";
   if(hasGsm&&hasTh){
     var diff=Math.abs(bulk-theoryBulk)/theoryBulk*100;
-    mismatch="<p style='font-size:12px;color:"+(diff>5?"var(--danger,#B91C1C)":"var(--text-muted)")+";margin-top:8px'>实测松厚度与 1/ρ "+(diff>5?"相差较大":"基本一致")+"（差异 "+diff.toFixed(1)+"%）。两者不一致通常说明输入 GSM、厚度或紧度并非同一批次/同一测试条件，请以实测数据为准。</p>";
+    mismatch="<p style='font-size:12px;color:"+(diff>5?"var(--danger,#B91C1C)":"var(--text-muted)")+";margin-top:8px'>"+T("实测松厚度与 1/ρ ","Measured bulk and 1/ρ ")+(diff>5?T("相差较大","differ notably"):T("基本一致","are broadly consistent"))+T("（差异 "," (difference ")+diff.toFixed(1)+"%"+T("）。两者不一致通常说明输入 GSM、厚度或紧度并非同一批次/同一测试条件，请以实测数据为准。",". A mismatch usually means the entered GSM, thickness or density do not come from the same batch or test conditions; rely on measured data.")+"</p>";
   }
-  rows+="<tr><td>单张 A4（210×297 mm，0.06237 m²）质量</td><td><strong>"+(effGsm*0.06237).toFixed(4)+" g</strong></td></tr>";
-  rows+="<tr><td>令重（500 张全开 1 m²）</td><td><strong>"+(effGsm*500/1000).toFixed(2)+" kg</strong></td></tr>";
-  var h="<p style='font-size:22px;color:var(--primary);'><strong>"+title+"</strong></p><table style='width:100%;font-size:13px;margin-top:8px'><tr><th align=left>项目</th><th align=left>数值</th></tr>"+rows+"</table>"+mismatch+"<p style='font-size:12px;color:var(--text-muted);margin-top:10px'>换算关系：厚度 t = GSM ÷ (1000 × ρ)；GSM = 1000 × ρ × t。常见纸张紧度（高亮为当前所属）</p><table style='width:100%;font-size:12px'><tr><th align=left>纸种</th><th align=left>紧度 g/cm³</th></tr>"+st+"</table>";
+  rows+="<tr><td>"+T("单张 A4（210×297 mm，0.06237 m²）质量","Single A4 sheet (210×297 mm, 0.06237 m²) mass")+"</td><td><strong>"+(effGsm*0.06237).toFixed(4)+" g</strong></td></tr>";
+  rows+="<tr><td>"+T("令重（500 张全开 1 m²）","Ream weight (500 full sheets of 1 m²)")+"</td><td><strong>"+(effGsm*500/1000).toFixed(2)+" kg</strong></td></tr>";
+  var h="<p style='font-size:22px;color:var(--primary);'><strong>"+title+"</strong></p><table style='width:100%;font-size:13px;margin-top:8px'><tr><th align=left>"+T("项目","Item")+"</th><th align=left>"+T("数值","Value")+"</th></tr>"+rows+"</table>"+mismatch+"<p style='font-size:12px;color:var(--text-muted);margin-top:10px'>"+T("换算关系：厚度 t = GSM ÷ (1000 × ρ)；GSM = 1000 × ρ × t。常见纸张紧度（高亮为当前所属）","Conversion: thickness t = GSM ÷ (1000 × ρ); GSM = 1000 × ρ × t. Common paper densities (current range highlighted)")+"</p><table style='width:100%;font-size:12px'><tr><th align=left>"+T("纸种","Paper type")+"</th><th align=left>"+T("紧度 g/cm³","Density g/cm³")+"</th></tr>"+st+"</table>";
   __cgValid=true;
   document.getElementById("res").innerHTML=h;
 }
+
 function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
 </script>
 
