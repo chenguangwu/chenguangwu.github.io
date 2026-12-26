@@ -256,7 +256,7 @@ function renderHistory(){
     list.forEach(function(h,i){
       var v=h.v||{};
       html+='<div class="history-item" style="cursor:pointer" onclick="restoreHistory('+i+')">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">搜索 '+(v.pSearch||'-')+' · CTR '+(v.pCtr||'-')+'% · 评分 '+(v.pRating||'-')+'</div></div>'+
+        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+((function(){try{if(/[?&]lang=en-US/i.test(location.search||''))return true;if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})()?('Search '+(v.pSearch||'-')+' · CTR '+(v.pCtr||'-')+'% · Rating '+(v.pRating||'-')):('搜索 '+(v.pSearch||'-')+' · CTR '+(v.pCtr||'-')+'% · 评分 '+(v.pRating||'-')))+'</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
     html+='</div>';
@@ -303,50 +303,51 @@ function calc(){
   if(v.pCvr>100)range.push('pCvr');
   if(v.pRating>5)range.push('pRating');
   if(v.pGate>100)range.push('pGate');
-  var NAME={pSearch:'月搜索量',pCtr:'点击率 CTR',pCvr:'转化率 CVR',pAov:'客单价',pRating:'商品评分',pReviews:'评价数',pSales:'月销量',pGate:'门槛分'};
+  var __en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+  var NAME=__en?{pSearch:'monthly search volume',pCtr:'CTR',pCvr:'CVR',pAov:'average order value',pRating:'product rating',pReviews:'review count',pSales:'monthly sales',pGate:'threshold score'}:{pSearch:'月搜索量',pCtr:'点击率 CTR',pCvr:'转化率 CVR',pAov:'客单价',pRating:'商品评分',pReviews:'评价数',pSales:'月销量',pGate:'门槛分'};
   if(missing.length||range.length){
     var msg='';
-    if(missing.length)msg+='未填写或非数字：'+missing.map(function(id){return NAME[id];}).join('、')+'。';
-    if(range.length)msg+='超出范围：'+range.map(function(id){return NAME[id];}).join('、')+'（CTR/CVR/门槛需 0–100，评分需 0–5，其余 ≥0）。';
+    if(missing.length)msg+=(__en?'Missing or non-numeric: ':'未填写或非数字：')+missing.map(function(id){return NAME[id];}).join(__en?', ':'、')+(__en?'.':'。');
+    if(range.length)msg+=(__en?'Out of range: ':'超出范围：')+range.map(function(id){return NAME[id];}).join(__en?', ':'、')+(__en?' (CTR/CVR/threshold must be 0–100, rating 0–5, others >=0).':'（CTR/CVR/门槛需 0–100，评分需 0–5，其余 ≥0）。');
     box.innerHTML='<div class="info-box" style="color:var(--danger)">⚠ '+msg+'</div>';
     return;
   }
   var factors=[
-    {name:'点击率 CTR',idx:clamp01(v.pCtr/8),w:30,val:v.pCtr.toFixed(1)+'%',base:'8%'},
-    {name:'点击转化率 CVR',idx:clamp01(v.pCvr/5),w:25,val:v.pCvr.toFixed(1)+'%',base:'5%'},
-    {name:'月销量',idx:clamp01(Math.log10(v.pSales+1)/Math.log10(3001)),w:20,val:v.pSales.toFixed(0),base:'3000'},
-    {name:'商品评分',idx:clamp01(v.pRating/5),w:15,val:v.pRating.toFixed(1),base:'5'},
-    {name:'累计评价数',idx:clamp01(Math.log10(v.pReviews+1)/Math.log10(5001)),w:10,val:v.pReviews.toFixed(0),base:'5000'}
+    {name:__en?'CTR':'点击率 CTR',idx:clamp01(v.pCtr/8),w:30,val:v.pCtr.toFixed(1)+'%',base:'8%'},
+    {name:__en?'CVR':'点击转化率 CVR',idx:clamp01(v.pCvr/5),w:25,val:v.pCvr.toFixed(1)+'%',base:'5%'},
+    {name:__en?'Monthly sales':'月销量',idx:clamp01(Math.log10(v.pSales+1)/Math.log10(3001)),w:20,val:v.pSales.toFixed(0),base:'3000'},
+    {name:__en?'Product rating':'商品评分',idx:clamp01(v.pRating/5),w:15,val:v.pRating.toFixed(1),base:'5'},
+    {name:__en?'Cumulative reviews':'累计评价数',idx:clamp01(Math.log10(v.pReviews+1)/Math.log10(5001)),w:10,val:v.pReviews.toFixed(0),base:'5000'}
   ];
   var score=factors.reduce(function(s,f){return s+f.idx*f.w;},0);
   var weakest=factors.slice().sort(function(a,b){return a.idx*a.w - b.idx*b.w;})[0];
   var clicks=v.pSearch*v.pCtr/100, orders=clicks*v.pCvr/100, gmv=orders*v.pAov;
   var gap=v.pGate-score;
-  var verdict=score>=v.pGate?'达到门槛分':(score>=v.pGate*0.8?'接近门槛（差距在 20% 内）':'明显低于门槛');
+  var verdict=__en?(score>=v.pGate?'Reaches threshold':(score>=v.pGate*0.8?'Near threshold (within 20%)':'Significantly below threshold')):(score>=v.pGate?'达到门槛分':(score>=v.pGate*0.8?'接近门槛（差距在 20% 内）':'明显低于门槛'));
   var html='<div class="data-grid">'+
-    '<div class="data-card"><div class="num" style="color:'+(score>=v.pGate?'#065F46':'#FF6B35')+'">'+score.toFixed(1)+'</div><div class="label">综合排序分（满分 100）</div></div>'+
-    '<div class="data-card"><div class="num">'+(gap>0?gap.toFixed(1):'已达标')+'</div><div class="label">距门槛差距</div></div>'+
-    '<div class="data-card"><div class="num">'+clicks.toFixed(0)+'</div><div class="label">预估点击（次/月）</div></div>'+
-    '<div class="data-card"><div class="num">'+orders.toFixed(1)+'</div><div class="label">预估订单（单/月）</div></div>'+
-    '<div class="data-card"><div class="num">¥'+gmv.toFixed(0)+'</div><div class="label">预估 GMV（元/月）</div></div>'+
-    '<div class="data-card"><div class="num" style="font-size:1.1em">'+verdict+'</div><div class="label">竞争力判读</div></div>'+
+    '<div class="data-card"><div class="num" style="color:'+(score>=v.pGate?'#065F46':'#FF6B35')+'">'+score.toFixed(1)+'</div><div class="label">'+(__en?'Composite ranking score (out of 100)':'综合排序分（满分 100）')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(gap>0?gap.toFixed(1):(__en?'Met':'已达标'))+'</div><div class="label">'+(__en?'Gap to threshold':'距门槛差距')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+clicks.toFixed(0)+'</div><div class="label">'+(__en?'Est. clicks (per month)':'预估点击（次/月）')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+orders.toFixed(1)+'</div><div class="label">'+(__en?'Est. orders (per month)':'预估订单（单/月）')+'</div></div>'+
+    '<div class="data-card"><div class="num">¥'+gmv.toFixed(0)+'</div><div class="label">'+(__en?'Est. GMV (CNY/month)':'预估 GMV（元/月）')+'</div></div>'+
+    '<div class="data-card"><div class="num" style="font-size:1.1em">'+verdict+'</div><div class="label">'+(__en?'Competitiveness assessment':'竞争力判读')+'</div></div>'+
     '</div>';
   html+='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;"><thead><tr>'+
-    '<th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);">因子</th>'+
-    '<th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);">当前值</th>'+
-    '<th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);">基准值</th>'+
-    '<th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);">得分 / 满分</th>'+
-    '<th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);">短板</th></tr></thead><tbody>';
+    '<th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);">'+(__en?'Factor':'因子')+'</th>'+
+    '<th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);">'+(__en?'Current value':'当前值')+'</th>'+
+    '<th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);">'+(__en?'Benchmark':'基准值')+'</th>'+
+    '<th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);">'+(__en?'Score / max':'得分 / 满分')+'</th>'+
+    '<th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);">'+(__en?'Weakest':'短板')+'</th></tr></thead><tbody>';
   factors.forEach(function(f){
     var isWeak=(f===weakest);
     html+='<tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);">'+f.name+'</td>'+
       '<td style="padding:6px 8px;border-bottom:1px solid var(--border);">'+f.val+'</td>'+
       '<td style="padding:6px 8px;border-bottom:1px solid var(--border);">'+f.base+'</td>'+
       '<td style="padding:6px 8px;border-bottom:1px solid var(--border);">'+(f.idx*f.w).toFixed(1)+' / '+f.w+'</td>'+
-      '<td style="padding:6px 8px;border-bottom:1px solid var(--border);">'+(isWeak?'← 短板':'')+'</td></tr>';
+      '<td style="padding:6px 8px;border-bottom:1px solid var(--border);">'+(isWeak?(__en?'← Weakest':'← 短板'):'')+'</td></tr>';
   });
   html+='</tbody></table>';
-  html+='<p style="font-size:12px;color:var(--text-muted);">该分数为归一化加权启发式估算，与平台真实排序无关；预估点击/订单/GMV 由 CTR、CVR、客单价线性外推。</p>';
+  html+='<p style="font-size:12px;color:var(--text-muted);">'+(__en?'This score is a normalized weighted heuristic estimate and is unrelated to actual platform ranking; estimated clicks/orders/GMV are linearly extrapolated from CTR, CVR, and average order value.':'该分数为归一化加权启发式估算，与平台真实排序无关；预估点击/订单/GMV 由 CTR、CVR、客单价线性外推。')+'</p>';
   box.innerHTML=html;
   saveHistory();
 }
