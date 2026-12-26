@@ -221,16 +221,17 @@ var HKEY='tb_commission_history';
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function fmt(n,d){if(!isFinite(n))return '-';d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
+  var en=(function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})(); function T(z,e){return en?e:z;}
   var amountRaw=document.getElementById('amount').value.trim();
   var rateRaw=document.getElementById('rate').value.trim();
   var split=document.getElementById('split').value;
   var customRaw=document.getElementById('customPct').value.trim();
-  if(amountRaw===''||rateRaw===''){document.getElementById('res').innerHTML='<div class="info-box"><strong>请填写金额（万元）与佣金比例（%）后再计算。</strong></div>';return;}
-  if(split==='custom'&&customRaw===''){document.getElementById('res').innerHTML='<div class="info-box"><strong>请填写买方/租客承担比例（0–100%）后再计算。</strong></div>';return;}
+  if(amountRaw===''||rateRaw===''){document.getElementById('res').innerHTML='<div class="info-box"><strong>'+T('请填写金额（万元）与佣金比例（%）后再计算。','Please enter the transaction amount (10,000 CNY) and commission rate (%) before calculating.')+'</strong></div>';return;}
+  if(split==='custom'&&customRaw===''){document.getElementById('res').innerHTML='<div class="info-box"><strong>'+T('请填写买方/租客承担比例（0–100%）后再计算。','Please enter the buyer/tenant share (0–100%) before calculating.')+'</strong></div>';return;}
   var amount=num('amount')*10000,rate=num('rate')/100,service=num('serviceFee');
   var type=document.getElementById('type').value;
   var custom=num('customPct')/100;
-  if(amount<0||rate<0||service<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的金额与比例。</p>';return;}
+  if(amount<0||rate<0||service<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+T('请输入有效的金额与比例。','Please enter valid amounts and rates.')+'</p>';return;}
 
   var commission=Math.round(amount*rate*100)/100;
   var serviceC=Math.round(service*100)/100;
@@ -244,38 +245,40 @@ function calc(){
   buyerPct=Math.max(0,Math.min(1,buyerPct));
   var sellerPct=1-buyerPct;
 
-  var labelA=type==='sale'?'买方':'租客';
-  var labelB=type==='sale'?'卖方':'房东';
+  var labelA=type==='sale'?T('买方','Buyer'):T('租客','Tenant');
+  var labelB=type==='sale'?T('卖方','Seller'):T('房东','Landlord');
   // 分摊到分：先定总额和买方/租客应付，再以总额减该项得到另一端，保证展示的两端金额之和恒等于展示总额。
   var buyerAmt=Math.round(total*buyerPct*100)/100;
   var sellerAmt=Math.round((total-buyerAmt)*100)/100;
+  var unit=en?' CNY':' 元';
 
   var cards='<div class="stat-grid">'+
-    '<div class="stat-card"><div class="val">'+fmt(total,2)+'</div><div class="lbl">中介费合计（元）</div></div>'+
-    '<div class="stat-card"><div class="val">'+fmt(commission,2)+'</div><div class="lbl">佣金（元）</div></div>'+
-    '<div class="stat-card"><div class="val">'+fmt(serviceC,2)+'</div><div class="lbl">服务费（元）</div></div>'+
-    '<div class="stat-card"><div class="val">'+fmt(amount>0?total/amount*100:NaN,2)+'%</div><div class="lbl">综合费率</div></div>'+
+    '<div class="stat-card"><div class="val">'+fmt(total,2)+'</div><div class="lbl">'+T('中介费合计（元）','Total agency fee (CNY)')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+fmt(commission,2)+'</div><div class="lbl">'+T('佣金（元）','Commission (CNY)')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+fmt(serviceC,2)+'</div><div class="lbl">'+T('服务费（元）','Service fee (CNY)')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+fmt(amount>0?total/amount*100:NaN,2)+'%</div><div class="lbl">'+T('综合费率','All-in rate')+'</div></div>'+
     '</div>';
 
   var rows=[
-    ['成交金额',fmt(amount,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),''],
-    ['佣金比例',fmt(rate*100,1)+'%',''],
-    ['佣金',fmt(commission,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),''],
-    ['固定服务费',fmt(serviceC,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),''],
-    ['费用合计',fmt(total,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),''],
-    [labelA+'承担',fmt(buyerAmt,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'占比 '+fmt(buyerPct*100,0)+'%'],
-    [labelB+'承担',fmt(sellerAmt,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"),'占比 '+fmt(sellerPct*100,0)+'%']
+    [T('成交金额','Transaction amount'),fmt(amount,2)+unit,''],
+    [T('佣金比例','Commission rate'),fmt(rate*100,1)+'%',''],
+    [T('佣金','Commission'),fmt(commission,2)+unit,''],
+    [T('固定服务费','Fixed service fee'),fmt(serviceC,2)+unit,''],
+    [T('费用合计','Total fee'),fmt(total,2)+unit,''],
+    [labelA+T('承担',' share'),fmt(buyerAmt,2)+unit,T('占比 ','Share ')+fmt(buyerPct*100,0)+'%'],
+    [labelB+T('承担',' share'),fmt(sellerAmt,2)+unit,T('占比 ','Share ')+fmt(sellerPct*100,0)+'%']
   ];
-  var tbl=ToolBox.createTable(['项目',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Value":"数值"),'说明'],rows);
+  var tbl=ToolBox.createTable([T('项目','Item'),T('数值','Value'),T('说明','Notes')],rows);
 
   const __g2=cards+
-    '<h3 style="margin-top:12px;">📋 费用分摊明细</h3>'+tbl+
+    '<h3 style="margin-top:12px;">'+T('📋 费用分摊明细','📋 Fee sharing breakdown')+'</h3>'+tbl+
     '<div class="result-box" style="margin-top:8px;">'+
-    '<p>'+labelA+'承担 <strong>'+fmt(buyerAmt,2)+' 元</strong>，'+labelB+'承担 <strong>'+fmt(sellerAmt,2)+' 元</strong>。</p>'+
-    '<p style="color:var(--text-muted);font-size:12px;">综合费率 = 总费用 ÷ 成交金额，供横向比较不同中介方案。</p>'+
+    '<p>'+labelA+T('承担 ',' pays ')+'<strong>'+fmt(buyerAmt,2)+unit+'</strong>'+T('，','; ')+labelB+T('承担 ',' pays ')+'<strong>'+fmt(sellerAmt,2)+unit+'</strong>'+T('。','.')+'</p>'+
+    '<p style="color:var(--text-muted);font-size:12px;">'+T('综合费率 = 总费用 ÷ 成交金额，供横向比较不同中介方案。','All-in rate = total fee ÷ transaction amount, for comparing agency fee plans.')+'</p>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory({amount:amount/10000,rate:rate*100,service:service,type:type,split:split});
 }
+
 function copyRes(){var el=document.getElementById('res');var t=el?(el.innerText!=null?el.innerText:(el.textContent||'')):'';if(!t.trim()){ToolBox.showToast(i18nText(), 'warning');return;}ToolBox.copyText(t);}
 function resetAll(){
   document.getElementById('amount').value=200;document.getElementById('rate').value=2;

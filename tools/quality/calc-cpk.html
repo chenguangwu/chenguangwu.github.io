@@ -317,7 +317,15 @@ function withinStd(arr){
   return mrBar / 1.128;
 }
 
-function rate(cp){
+function __qcpkEn(){return (function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})();}
+function rate(cp,en){
+  if(en){
+    if(cp >= 2.0) return { tag: 'Excellent', cls: 'grade-excellent' };
+    if(cp >= 1.67) return { tag: 'Superior', cls: 'grade-excellent' };
+    if(cp >= 1.33) return { tag: 'Capable', cls: 'grade-good' };
+    if(cp >= 1.0)  return { tag: 'Insufficient', cls: 'grade-pass' };
+    return { tag: 'Severely insufficient', cls: 'grade-fail' };
+  }
   if(cp >= 2.0) return { tag: '卓越', cls: 'grade-excellent' };
   if(cp >= 1.67) return { tag: '优秀', cls: 'grade-excellent' };
   if(cp >= 1.33) return { tag: '合格', cls: 'grade-good' };
@@ -326,6 +334,7 @@ function rate(cp){
 }
 
 function calc(){
+  var en=__qcpkEn(); function T(z,e){return en?e:z;}
   var res = document.getElementById('res');
   var usl, lsl, mu, sigmaWithin, sigmaOverall, useRaw = false;
 
@@ -340,7 +349,7 @@ function calc(){
     lsl = parseFloat(document.getElementById('lsl_d').value);
     var data = parseData(document.getElementById('rawData').value);
     if(data.length < 2){
-      res.innerHTML='<p style="color:var(--text-muted);">请输入至少2个数据点</p>';
+      res.innerHTML='<p style="color:var(--text-muted);">'+T('请输入至少2个数据点','Please enter at least 2 data points')+'</p>';
       return;
     }
     mu = mean(data);
@@ -350,15 +359,15 @@ function calc(){
   }
 
   if([usl, lsl, mu, sigmaWithin].some(function(v){ return isNaN(v); })){
-    res.innerHTML='<p style="color:var(--text-muted);">请填写完整参数</p>';
+    res.innerHTML='<p style="color:var(--text-muted);">'+T('请填写完整参数','Please fill in all parameters')+'</p>';
     return;
   }
   if(sigmaWithin <= 0 || sigmaOverall <= 0){
-    res.innerHTML='<p style="color:var(--danger);">标准差须大于0</p>';
+    res.innerHTML='<p style="color:var(--danger);">'+T('标准差须大于0','Standard deviation must be greater than 0')+'</p>';
     return;
   }
   if(usl <= lsl){
-    res.innerHTML='<p style="color:var(--danger);">USL 应大于 LSL</p>';
+    res.innerHTML='<p style="color:var(--danger);">'+T('USL 应大于 LSL','USL must be greater than LSL')+'</p>';
     return;
   }
 
@@ -379,7 +388,7 @@ function calc(){
   var ppm = ppmAbove(zUSL) + ppmAbove(zLSL);
   if(ppm > 1e6) ppm = 1e6;
 
-  var r = rate(Cpk);
+  var r = rate(Cpk,en);
   var svg = buildCurve(usl, lsl, mu, so);
 
   const __g5='<div class="data-grid">' +
@@ -388,24 +397,24 @@ function calc(){
       '<div class="cpk-stat"><div class="sub">Pp</div><div class="big">' + fmt(Pp,3) + '</div></div>' +
       '<div class="cpk-stat"><div class="sub">Ppk</div><div class="big">' + fmt(Ppk,3) + '</div></div>' +
     '</div>' +
-    '<div style="text-align:center;margin-top:12px;">过程能力评级（按Cpk）：<span class="grade-tag ' + r.cls + '">' + r.tag + '</span></div>' +
-    (useRaw ? '<p style="margin-top:10px;font-size:13px;">'+(__ecEn()?'Data count n =':'数据量 n =')+' <strong>' + (useRaw ? parseData(document.getElementById('rawData').value).length : '') + '</strong>　|　'+(__ecEn()?'Mean μ =':'均值 μ =')+' <strong>' + fmt(mu,4) + '</strong>　|　'+(__ecEn()?'Overall σ =':'整体σ =')+' <strong>' + fmt(so,4) + '</strong>　|　'+(__ecEn()?'Within σ =':'组内σ =')+' <strong>' + fmt(sw,4) + '</strong></p>' : '') +
-    '<h3 style="margin-top:14px;">详细指标</h3>' +
-    ToolBox.createTable(['指标','公式',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Value":"数值")], [
-      ['Cp', '(USL−LSL)/(6σ组内)', fmt(Cp,4)],
+    '<div style="text-align:center;margin-top:12px;">'+T('过程能力评级（按Cpk）：','Process capability rating (by Cpk): ')+'<span class="grade-tag ' + r.cls + '">' + r.tag + '</span></div>' +
+    (useRaw ? '<p style="margin-top:10px;font-size:13px;">'+T('数据量 n =','Data count n =')+' <strong>' + parseData(document.getElementById('rawData').value).length + '</strong>　|　'+T('均值 μ =','Mean μ =')+' <strong>' + fmt(mu,4) + '</strong>　|　'+T('整体σ =','Overall σ =')+' <strong>' + fmt(so,4) + '</strong>　|　'+T('组内σ =','Within σ =')+' <strong>' + fmt(sw,4) + '</strong></p>' : '') +
+    '<h3 style="margin-top:14px;">'+T('详细指标','Detailed metrics')+'</h3>' +
+    ToolBox.createTable([T('指标','Metric'),T('公式','Formula'),T('数值','Value')], [
+      ['Cp', T('(USL−LSL)/(6σ组内)','(USL−LSL)/(6σwithin)'), fmt(Cp,4)],
       ['Cpk', 'min(Cpu,Cpl)', fmt(Cpk,4)],
-      ['Cpu 上限能力', '(USL−μ)/(3σ组内)', fmt(Cpu,4)],
-      ['Cpl 下限能力', '(μ−LSL)/(3σ组内)', fmt(Cpl,4)],
-      ['Pp', '(USL−LSL)/(6σ整体)', fmt(Pp,4)],
+      [T('Cpu 上限能力','Cpu upper capability'), T('(USL−μ)/(3σ组内)','(USL−μ)/(3σwithin)'), fmt(Cpu,4)],
+      [T('Cpl 下限能力','Cpl lower capability'), T('(μ−LSL)/(3σ组内)','(μ−LSL)/(3σwithin)'), fmt(Cpl,4)],
+      ['Pp', T('(USL−LSL)/(6σ整体)','(USL−LSL)/(6σoverall)'), fmt(Pp,4)],
       ['Ppk', 'min(Ppu,Ppl)', fmt(Ppk,4)],
-      ['预估缺陷率 ppm', '正态尾部估算', fmt(ppm,0) + ' ppm']
+      [T('预估缺陷率 ppm','Estimated defect rate ppm'), T('正态尾部估算','Normal-tail estimate'), fmt(ppm,0) + ' ppm']
     ]) +
     '<div class="chart-wrap">' +
-      '<div style="font-size:13px;font-weight:600;margin-bottom:8px;">正态分布与规格限</div>' +
+      '<div style="font-size:13px;font-weight:600;margin-bottom:8px;">'+T('正态分布与规格限','Normal distribution and specification limits')+'</div>' +
       svg +
       '<div class="legend">' +
-        '<span><i style="background:#FF6B35;"></i>分布曲线</span>' +
-        '<span><i style="background:#065F46;"></i>均值 μ</span>' +
+        '<span><i style="background:#FF6B35;"></i>'+T('分布曲线','Distribution curve')+'</span>' +
+        '<span><i style="background:#065F46;"></i>'+T('均值 μ','Mean μ')+'</span>' +
         '<span><i style="background:#B91C1C;"></i>USL</span>' +
         '<span><i style="background:#B91C1C;"></i>LSL</span>' +
       '</div>' +

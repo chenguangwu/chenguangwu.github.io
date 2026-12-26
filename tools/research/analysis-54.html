@@ -195,6 +195,7 @@ Interview 3|price sensitivity|transport inconvenience">访谈1,价格敏感,服�
 <script>
 function __cpResEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function __cpResT(zh,en){return __cpResEn()?en:zh;}
+function T(z,e){return __cpResEn()?e:z;}
 
 function v(id){var e=document.getElementById(id);return e?e.value.trim():'';}
 function fmtN(n){if(!isFinite(n))return '-';var a=Math.abs(n);var d=(a>0&&a<1)?4:(a>=100?0:2);return n.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
@@ -233,19 +234,21 @@ function splitFields(line,no,errors){
     }
     if(afterClose){
       if(/\s/.test(c))continue;
-      errors.push('第 '+no+' 行双引号结束后还有多余字符；请用分隔符分开或删去引号');return null;
+      errors.push(T('第 ','Row ')+no+T(' 行双引号结束后还有多余字符；请用分隔符分开或删去引号',': extra characters after the closing quote; separate with a delimiter or remove the quote'));return null;
     }
     cur+=c;
   }
   if(esc){cur+='\\';}
-  if(q){errors.push('第 '+no+' 行双引号未闭合；文本内双引号请写成两个 ""');return null;}
+  if(q){errors.push(T('第 ','Row ')+no+T(' 行双引号未闭合；文本内双引号请写成两个 ""',': unclosed double quote; write an inner double quote as two ""'));return null;}
   fields.push(cur.trim());
   return fields;
 }
 function calc(){
+  var en=__cpResEn();
+  if(en){var ta=document.getElementById('data');if(ta&&ta.value.indexOf('访谈1,价格敏感,服务不足')>-1){ta.value=ta.value.replace(/访谈/g,'Interview ').replace(/观察/g,'Observation ').replace(/价格敏感/g,'price sensitivity').replace(/服务不足/g,'service gap').replace(/交通不便/g,'transport inconvenience').replace(/环境好/g,'good environment');}}
   var rows=parseRows(v('data'));
   var res=document.getElementById('res');
-  if(!rows.length){res.innerHTML='<p>请至少录入 1 条资料；每行格式为「资料文本,主题1,主题2,…」，也可用 | 分隔。</p>';return;}
+  if(!rows.length){res.innerHTML='<p>'+T('请至少录入 1 条资料；每行格式为「资料文本,主题1,主题2,…」，也可用 | 分隔。','Please enter at least one item; each line uses "text,theme1,theme2,…", or separate with |.')+'</p>';return;}
   var errors=[],parsed=[];
   for(var i=0;i<rows.length;i++){
     var p=splitFields(rows[i],i+1,errors);
@@ -253,9 +256,9 @@ function calc(){
     parsed.push({line:i+1,text:p[0],themes:p.slice(1)});
   }
   var missingText=parsed.filter(function(x){return !x.text;});
-  if(missingText.length)errors.push('第 '+missingText.map(function(x){return x.line;}).join('、')+' 行缺少资料文本（逗号/竖线前为空）');
+  if(missingText.length)errors.push(T('第 ','Row ')+missingText.map(function(x){return x.line;}).join(T('、',', '))+T(' 行缺少资料文本（逗号/竖线前为空）',': missing source text (empty before the comma or pipe)'));
   if(errors.length){
-    res.innerHTML='<p style="color:var(--danger)">资料格式有误，未统计。请修正以下行：</p><ul style="color:var(--danger);font-size:13px;">'+errors.slice(0,8).map(function(e){return '<li>'+esc(e)+'</li>';}).join('')+'</ul>'+(errors.length>8?'<p style="color:var(--danger);font-size:13px;">另有 '+(errors.length-8)+' 处未列出。</p>':'');return;
+    res.innerHTML='<p style="color:var(--danger)">'+T('资料格式有误，未统计。请修正以下行：','Invalid data format; not counted. Please fix these rows:')+'</p><ul style="color:var(--danger);font-size:13px;">'+errors.slice(0,8).map(function(e){return '<li>'+esc(e)+'</li>';}).join('')+'</ul>'+(errors.length>8?'<p style="color:var(--danger);font-size:13px;">'+T('另有 ','And ')+(errors.length-8)+T(' 处未列出。',' more not listed.')+'</p>':'');return;
   }
   var n=0,coded=0,uncoded=0,totalCodes=0,stableThemes=0,dupThemes=0;
   var freq=Object.create(null);var seen=Object.create(null);var lastNew=0;var win=5;var sat=false;
@@ -266,7 +269,7 @@ function calc(){
     for(var u=0;u<themes.length;u++){ if(uniq.indexOf(themes[u])<0) uniq.push(themes[u]); else dupThemes++; }
     themes=uniq;
     if(themes.length){coded++;totalCodes+=themes.length;}
-    else {uncoded++; lastNew=0; continue;} // 未编码行不参与饱和窗口累积
+    else {uncoded++; lastNew=0; continue;}
     var newInRow=false;
     for(var k=0;k<themes.length;k++){
       var t=themes[k];
@@ -275,29 +278,29 @@ function calc(){
     }
     if(newInRow)lastNew=0;else lastNew++;
   }
-  if(!n){res.innerHTML='<p>没有有效资料行，未计算。</p>';return;}
-  // 饱和度须建立在「确有编码」且窗口内每行都有主题的基础上
+  if(!n){res.innerHTML='<p>'+T('没有有效资料行，未计算。','No valid data rows; not calculated.')+'</p>';return;}
   if(coded>0&&n>=win&&lastNew>=win)sat=true;
   var entries=Object.keys(freq).map(function(t){return {t:t,c:freq[t]};});
   entries.sort(function(a,b){return b.c-a.c;});
   for(var m=0;m<entries.length;m++){if(entries[m].c>=3)stableThemes++;}
   var cov=(coded/n*100);
   var density=(totalCodes/n);
-  var h='<h3>编码与主题分析</h3>';
-  h+='<p>资料条目：'+n+' 条，已编码：'+coded+' 条（覆盖率 '+cov.toFixed(1)+'%）</p>';
-  h+='<p>总编码数：'+totalCodes+'，平均每条目主题数：'+density.toFixed(2)+'</p>';
-  h+='<p>出现≥3次的主题（自定义频次提示）：'+stableThemes+' 个</p>';
-  if(uncoded)h+='<p style="color:var(--danger);">⚠ 有 '+uncoded+' 条资料只有正文、未填写任何主题，已计入条目但未编码；这不等于“资料为空”，请补主题或确认该条确实无编码。</p>';
-  if(dupThemes)h+='<p style="color:var(--text-muted);font-size:12px;">已自动忽略 '+dupThemes+' 个行内重复主题。</p>';
-  if(sat)h+='<p>近 '+win+' 条均含主题且未出现新主题；这是探索性提示，不能判定饱和或停止抽样。</p>';
-  else if(coded===0)h+='<p style="color:var(--warning);">尚未编码任何主题，覆盖率与主题频次都没有内容可分析。</p>';
-  h+='<div class="tip-box tip-warn" style="margin-top:8px;">⚠ 正文含逗号、顿号或分号时，未加引号/未转义仍会被当成分隔符。请用双引号包住正文、反斜杠转义，或改用竖线 | 分隔；工具无法自动判断一句话里的标点是正文还是主题边界。</div>';
-  h+='<h3>主题频次 Top10</h3><table class="tb-table"><tr><th>主题</th><th>频次</th></tr>';
+  var h='<h3>'+T('编码与主题分析','Coding and theme analysis')+'</h3>';
+  h+='<p>'+T('资料条目：','Data items: ')+n+T(' 条，已编码：','; coded: ')+coded+T(' 条（覆盖率 ',' (coverage ')+cov.toFixed(1)+T('%）','%)')+'</p>';
+  h+='<p>'+T('总编码数：','Total codes: ')+totalCodes+T('，平均每条目主题数：','; mean themes per item: ')+density.toFixed(2)+'</p>';
+  h+='<p>'+T('出现≥3次的主题（自定义频次提示）：','Themes appearing ≥3 times (custom frequency alert): ')+stableThemes+T(' 个','')+'</p>';
+  if(uncoded)h+='<p style="color:var(--danger);">'+T('⚠ 有 '+uncoded+' 条资料只有正文、未填写任何主题，已计入条目但未编码；这不等于“资料为空”，请补主题或确认该条确实无编码。','⚠ '+uncoded+' item(s) have source text but no themes; they are counted as items but not coded. This does not mean the item is empty; add themes or confirm it truly has none.')+'</p>';
+  if(dupThemes)h+='<p style="color:var(--text-muted);font-size:12px;">'+T('已自动忽略 '+dupThemes+' 个行内重复主题。',dupThemes+' duplicate theme(s) within a row were ignored.')+'</p>';
+  if(sat)h+='<p>'+T('近 '+win+' 条均含主题且未出现新主题；这是探索性提示，不能判定饱和或停止抽样。','The last '+win+' items all contain themes and no new theme appeared; this is an exploratory signal, not proof of saturation or a reason to stop sampling.')+'</p>';
+  else if(coded===0)h+='<p style="color:var(--warning);">'+T('尚未编码任何主题，覆盖率与主题频次都没有内容可分析。','No themes coded yet; there is nothing to analyze for coverage or theme frequency.')+'</p>';
+  h+='<div class="tip-box tip-warn" style="margin-top:8px;">'+T('⚠ 正文含逗号、顿号或分号时，未加引号/未转义仍会被当成分隔符。请用双引号包住正文、反斜杠转义，或改用竖线 | 分隔；工具无法自动判断一句话里的标点是正文还是主题边界。','⚠ Commas, enumeration commas or semicolons in source text are still treated as delimiters unless quoted or escaped. Wrap the text in double quotes, escape with a backslash, or use | separators; the tool cannot automatically tell punctuation inside a sentence from a theme boundary.')+'</div>';
+  h+='<h3>'+T('主题频次 Top10','Top 10 theme frequencies')+'</h3><table class="tb-table"><tr><th>'+T('主题','Theme')+'</th><th>'+T('频次','Frequency')+'</th></tr>';
   var top=entries.slice(0,10);
   for(var q=0;q<top.length;q++)h+='<tr><td>'+esc(top[q].t)+'</td><td>'+top[q].c+'</td></tr>';
   h+='</table>';
   const __g2=h;res.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
+
 function copyRes(){
   var el=document.getElementById('res');
   if(!el) return;
@@ -425,7 +428,7 @@ function __analysis_54Time(t){
 }
 function __analysis_54Render(keys,rk,en){
     try{
-        var arr=TBKit.history.list().slice(0,10);
+        var arr=TBKit.history.list(); if(en){arr=arr.filter(function(it){return !/[\u4e00-\u9fff]/.test(JSON.stringify(it.d||{}));});} arr=arr.slice(0,10);
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__analysis_54Time(it.t)];

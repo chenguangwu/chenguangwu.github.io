@@ -201,17 +201,19 @@
 var HKEY='tb_sample_quota_history';
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function fmt(n,d){if(!isFinite(n))return '-';d=d==null?2:d;return n.toLocaleString('zh-CN',{maximumFractionDigits:d});}
+function __c97En(){return (function(){try{if(typeof TBKit!=="undefined"&&TBKit.util&&typeof TBKit.util.isEn==="function"&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=="undefined"&&typeof I18n.get==="function"&&/^en/i.test(String(I18n.get()||"")))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||""))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||"");}catch(e){return false;}})();}
 function parseStrata(){
+  var en=__c97En(); function T(z,e){return en?e:z;}
   var raw=document.getElementById('strata').value;
   var arr=[],errors=[];
   raw.split(/\n/).forEach(function(l,idx){
     var line=l.trim(); if(!line) return;
     var parts=line.split(/[,，]/).map(function(x){return x.trim();});
-    if(parts.length<2){errors.push('第 '+(idx+1)+' 行缺少逗号，应为「层名,规模」');return;}
-    if(parts.length>2){errors.push('第 '+(idx+1)+' 行有 '+parts.length+' 个字段，应为「层名,规模」两列；多余字段「'+parts.slice(2).join('、')+'」不会被静默忽略，请删除或改用明确的分隔规则');return;}
-    if(!parts[0]){errors.push('第 '+(idx+1)+' 行层名为空');return;}
+    if(parts.length<2){errors.push(T('第 ','Row ')+(idx+1)+T(' 行缺少逗号，应为「层名,规模」',': missing comma; expected "stratum name,size"'));return;}
+    if(parts.length>2){errors.push(T('第 ','Row ')+(idx+1)+T(' 行有 ',' has ')+parts.length+T(' 个字段，应为「层名,规模」两列；多余字段「',' fields; expected two columns "stratum name,size". Extra field(s) "')+parts.slice(2).join(T('、',', '))+T('」不会被静默忽略，请删除或改用明确的分隔规则','" will not be silently ignored; remove them or use an explicit delimiter rule'));return;}
+    if(!parts[0]){errors.push(T('第 ','Row ')+(idx+1)+T(' 行层名为空',': stratum name is empty'));return;}
     var size=parts[1];
-    if(!/^\d+$/.test(size)||!(Number(size)>0)){errors.push('第 '+(idx+1)+' 行层规模「'+size+'」必须为正整数');return;}
+    if(!/^\d+$/.test(size)||!(Number(size)>0)){errors.push(T('第 ','Row ')+(idx+1)+T(' 行层规模「',': stratum size "')+size+T('」必须为正整数','" must be a positive integer'));return;}
     arr.push({name:parts[0],size:Number(size),line:idx+1});
   });
   return {rows:arr,errors:errors};
@@ -223,33 +225,34 @@ function readNum(id){
   var v=Number(t); return {empty:false,value:isFinite(v)?v:null,bad:!isFinite(v)};
 }
 function calc(){
+  var en=__c97En(); function T(z,e){return en?e:z;}
   var res=document.getElementById('res');
   var zEl=document.getElementById('conf'); var z=Number(zEl.value);
   var pR=readNum('p'),eR=readNum('e'),nR=readNum('n'),NR=readNum('N');
   var infinite=document.getElementById('infinite').checked;
   function fail(msg){res.innerHTML='<p style="color:var(--danger)">'+msg+'</p>';}
-  if(pR.empty||eR.empty||nR.empty){fail('请填写预期比例 p、目标误差 e 和实际样本量 n；0 不是“未填写”。');return;}
-  if(pR.bad||pR.value<=0||pR.value>=100){fail('「预期比例 p」必须在 0–100% 之间（不含 0 和 100）。');return;}
-  if(eR.bad||eR.value<=0||eR.value>=100){fail('「目标误差 e」必须在 0–100% 之间（不含端点）。');return;}
-  if(nR.bad||nR.value<1||Math.floor(nR.value)!==nR.value){fail('「实际样本量 n」必须是 ≥1 的整数，不能是小数。');return;}
+  if(pR.empty||eR.empty||nR.empty){fail(T('请填写预期比例 p、目标误差 e 和实际样本量 n；0 不是“未填写”。','Please enter expected proportion p, margin of error e and actual sample size n; 0 is not "blank".'));return;}
+  if(pR.bad||pR.value<=0||pR.value>=100){fail(T('「预期比例 p」必须在 0–100% 之间（不含 0 和 100）。','Expected proportion p must be between 0 and 100% (exclusive).'));return;}
+  if(eR.bad||eR.value<=0||eR.value>=100){fail(T('「目标误差 e」必须在 0–100% 之间（不含端点）。','Margin of error e must be between 0 and 100% (exclusive).'));return;}
+  if(nR.bad||nR.value<1||Math.floor(nR.value)!==nR.value){fail(T('「实际样本量 n」必须是 ≥1 的整数，不能是小数。','Actual sample size n must be an integer ≥1; decimals are not allowed.'));return;}
   var p=pR.value/100,e=eR.value/100,n=nR.value;
   if(!infinite){
     if(NR.empty){
-      infinite=true; // 未勾选且 N 为空：按页面说明视为无限总体
+      infinite=true;
     }else if(NR.bad||NR.value<1||Math.floor(NR.value)!==NR.value){
-      fail('有限总体规模 N 必须是 >0 的整数；负数、0 或小数不能当作无限总体。');return;
+      fail(T('有限总体规模 N 必须是 >0 的整数；负数、0 或小数不能当作无限总体。','Finite population size N must be an integer >0; negative numbers, 0 or decimals are not treated as infinite population.'));return;
     }
   }
   var N=infinite?null:NR.value;
-  if(!infinite && n>N){fail('有限总体下实际样本量 n 不能超过总体规模 N（'+fmt(N,0)+'）。');return;}
+  if(!infinite && n>N){fail(T('有限总体下实际样本量 n 不能超过总体规模 N（','For a finite population, actual sample size n cannot exceed population size N (')+fmt(N,0)+T('）。',').'));return;}
   var strataRes=parseStrata();
   if(strataRes.errors.length){
-    res.innerHTML='<p style="color:var(--danger)">分层数据有误，未计算。请修正以下行：</p><ul style="color:var(--danger);font-size:13px;">'+strataRes.errors.slice(0,8).map(function(x){return '<li>'+ToolBox.escHtml(x)+'</li>';}).join('')+'</ul>'+(strataRes.errors.length>8?'<p style="color:var(--danger);font-size:13px;">另有 '+(strataRes.errors.length-8)+' 行未列出。</p>':'');return;
+    res.innerHTML='<p style="color:var(--danger)">'+T('分层数据有误，未计算。请修正以下行：','Invalid stratum data; not calculated. Please fix these rows:')+'</p><ul style="color:var(--danger);font-size:13px;">'+strataRes.errors.slice(0,8).map(function(x){return '<li>'+ToolBox.escHtml(x)+'</li>';}).join('')+'</ul>'+(strataRes.errors.length>8?'<p style="color:var(--danger);font-size:13px;">'+T('另有 ','And ')+(strataRes.errors.length-8)+T(' 行未列出。',' more row(s) not listed.')+'</p>':'');return;
   }
   var strata=strataRes.rows;
   var totalStrata=strata.reduce(function(a,x){return a+x.size;},0);
-  if(strata.length && n>totalStrata){fail('实际样本量 n='+fmt(n,0)+' 大于分层规模合计 '+fmt(totalStrata,0)+'，无法按层配额。');return;}
-  if(!infinite && strata.length && totalStrata>N){fail('分层规模合计 '+fmt(totalStrata,0)+' 大于总体规模 N='+fmt(N,0)+'，口径矛盾。');return;}
+  if(strata.length && n>totalStrata){fail(T('实际样本量 n=','Actual sample size n=')+fmt(n,0)+T(' 大于分层规模合计 ',' exceeds total stratum size ')+fmt(totalStrata,0)+T('，无法按层配额。','; proportional stratum allocation is not possible.'));return;}
+  if(!infinite && strata.length && totalStrata>N){fail(T('分层规模合计 ','Total stratum size ')+fmt(totalStrata,0)+T(' 大于总体规模 N=',' exceeds population size N=')+fmt(N,0)+T('，口径矛盾。','; the inputs are inconsistent.'));return;}
   var n0=(z*z)*p*(1-p)/(e*e);
   var nReq=infinite?Math.ceil(n0):Math.ceil(n0/(1+(n0-1)/N));
   var se=Math.sqrt(p*(1-p)/n);
@@ -265,7 +268,6 @@ function calc(){
       remainders.push({i:i,rem:q-base,size:x.size,line:x.line});
     });
     var need=n-allocated;
-    // 最大余数法：余数降序，其次层规模降序，再按输入顺序；逐项 +1
     remainders.sort(function(a,b){return b.rem-a.rem||b.size-a.size||a.line-b.line;});
     for(var ri=0;ri<need;ri++){alloc[remainders[ri%remainders.length].i]+=1;}
     var totalAlloc=alloc.reduce(function(a,b){return a+b;},0);
@@ -273,32 +275,33 @@ function calc(){
     strata.forEach(function(x,i){
       rows.push([ToolBox.escHtml(x.name),fmt(x.size,0),fmt(x.size/totalStrata*100,1)+'%',fmt(alloc[i],0),fmt(alloc[i]/n*100,1)+'%']);
     });
-    rows.push(['合计',fmt(totalStrata,0),'100%',fmt(totalAlloc,0),'100%']);
-    strataHtml='<h3 style="margin-top:14px;">🗂️ 分层比例配额分配</h3>'+
-      '<p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">按最大余数法分配 n='+fmt(n,0)+'（分层合计 '+fmt(totalStrata,0)+'）：先取整数下限，剩余 '+need+' 个名额按余数从大到小分配；余数相同按层规模大→小、输入顺序前→后。每层配额均为非负整数，合计严格等于 n。</p>'+
-      ToolBox.createTable(['层','规模',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Share":"占比"),'分配样本 n_i','样本占比'],rows);
+    rows.push([T('合计','Total'),fmt(totalStrata,0),'100%',fmt(totalAlloc,0),'100%']);
+    strataHtml='<h3 style="margin-top:14px;">'+T('🗂️ 分层比例配额分配','🗂️ Proportional stratum allocation')+'</h3>'+
+      '<p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">'+T('按最大余数法分配 n=','Allocating n=')+fmt(n,0)+T('（分层合计 ',' (stratum total ')+fmt(totalStrata,0)+T('）：先取整数下限，剩余 ','): take integer floors first, then assign the remaining ')+need+T(' 个名额按余数从大到小分配；余数相同按层规模大→小、输入顺序前→后。每层配额均为非负整数，合计严格等于 n。',' seats by largest remainder; ties go to larger stratum size, then earlier input order. Each stratum gets a non-negative integer and the allocations sum exactly to n.')+'</p>'+
+      ToolBox.createTable([T('层','Stratum'),T('规模','Size'),T('占比','Share'),T('分配样本 n_i','Allocated n_i'),T('样本占比','Sample share')],rows);
   }
   var cards='<div class="stat-grid">'+
-    '<div class="stat-card"><div class="val">'+fmt(nReq,0)+'</div><div class="lbl">所需样本量（满足±'+fmt(e*100,1)+'%）</div></div>'+
-    '<div class="stat-card"><div class="val">'+fmt(eActual*100,2)+'%</div><div class="lbl">实际抽样误差（n='+fmt(n,0)+'）</div></div>'+
-    '<div class="stat-card"><div class="val">'+fmt(n0,0)+'</div><div class="lbl">无限总体 n₀</div></div>'+
-    '<div class="stat-card"><div class="val">'+(infinite?'∞':fmt(N,0))+'</div><div class="lbl">总体规模 N</div></div>'+
+    '<div class="stat-card"><div class="val">'+fmt(nReq,0)+'</div><div class="lbl">'+T('所需样本量（满足±','Required sample size (within ±')+fmt(e*100,1)+T('%）','%)')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+fmt(eActual*100,2)+'%</div><div class="lbl">'+T('实际抽样误差（n=','Actual sampling error (n=')+fmt(n,0)+'）</div></div>'+
+    '<div class="stat-card"><div class="val">'+fmt(n0,0)+'</div><div class="lbl">'+T('无限总体 n₀','Infinite population n₀')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+(infinite?'∞':fmt(N,0))+'</div><div class="lbl">'+T('总体规模 N','Population size N')+'</div></div>'+
     '</div>';
   var confTxt=document.querySelector('#conf option:checked').text;
-  var meet=eActual<=e?'<span style="color:var(--success);">满足目标误差</span>':'<span style="color:var(--warning);">超过目标误差，需扩大样本</span>';
-  var gap=n>=nReq?'样本量充足，超出最低需求 '+fmt(n-nReq,0)+' 份':'样本不足，缺口 '+fmt(nReq-n,0)+' 份';
+  var meet=eActual<=e?'<span style="color:var(--success);">'+T('满足目标误差','Meets target margin of error')+'</span>':'<span style="color:var(--warning);">'+T('超过目标误差，需扩大样本','Exceeds target margin of error; increase sample size')+'</span>';
+  var gap=n>=nReq?T('样本量充足，超出最低需求 ','Sample size is sufficient; exceeds minimum requirement by ')+fmt(n-nReq,0)+T(' 份','') : T('样本不足，缺口 ','Insufficient sample; short by ')+fmt(nReq-n,0)+T(' 份','');
   var h=cards+strataHtml+
     '<div class="result-box" style="margin-top:8px;">'+
-    '<p>参数：'+confTxt+'（Z='+fmt(z,3)+'），p='+fmt(p*100,0)+'%，'+(infinite?'无限总体（N 留空或勾选）':'N='+fmt(N,0))+'。</p>'+
-    '<p>实际样本 n='+fmt(n,0)+' 的抽样误差为 ±'+fmt(eActual*100,2)+'%，'+meet+'。</p>'+
-    '<p style="color:var(--text-muted);font-size:12px;">💡 '+gap+'。'+(!infinite && n===N?'这是普查，抽样误差为零；其他误差仍可能存在。':'无限总体近似下，误差与样本量平方根成反比。')+'</p>'+
+    '<p>'+T('参数：','Parameters: ')+(en?'confidence level':confTxt)+T('（Z=',' (Z=')+fmt(z,3)+T('），p=','), p=')+fmt(p*100,0)+T('%，','%, ')+(infinite?T('无限总体（N 留空或勾选）','infinite population (N blank or checked)'):'N='+fmt(N,0))+'。</p>'+
+    '<p>'+T('实际样本 n=','At actual sample n=')+fmt(n,0)+T(' 的抽样误差为 ±',' the sampling error is ±')+fmt(eActual*100,2)+T('%，','%, ')+meet+T('。','.')+'</p>'+
+    '<p style="color:var(--text-muted);font-size:12px;">💡 '+gap+T('。','. ')+(!infinite && n===N?T('这是普查，抽样误差为零；其他误差仍可能存在。','This is a census, so sampling error is zero; other errors may still exist.'):T('无限总体近似下，误差与样本量平方根成反比。','Under the infinite-population approximation, error is inversely proportional to the square root of sample size.'))+'</p>'+
     '</div>';
   if(!infinite&&strata.length&&totalStrata!==N){
-    h+='<div class="tip-box tip-warn">⚠ 分层规模合计 '+fmt(totalStrata,0)+' 与总体 N='+fmt(N,0)+' 不一致：配额按分层合计计算，请确认分层是否覆盖全部总体。'+(totalStrata<N?'未覆盖部分未分配配额。':'')+'</div>';
+    h+='<div class="tip-box tip-warn">'+T('⚠ 分层规模合计 '+fmt(totalStrata,0)+' 与总体 N='+fmt(N,0)+' 不一致：配额按分层合计计算，请确认分层是否覆盖全部总体。'+(totalStrata<N?'未覆盖部分未分配配额。':''),'⚠ Total stratum size '+fmt(totalStrata,0)+' does not match population N='+fmt(N,0)+': allocation is based on the stratum total. Confirm that strata cover the whole population.'+(totalStrata<N?' Uncovered portion receives no allocation.':''))+'</div>';
   }
   res.innerHTML=h;
   saveHistory({N:infinite?0:N,z:z,p:p*100,e:e*100,n:n,infinite:infinite});
 }
+
 function copyRes(){var t=document.getElementById('res').innerText;if(!t.trim()){ToolBox.showToast(i18nText(), 'warning');return;}ToolBox.copyText(t);}
 function resetAll(){
   document.getElementById('N').value=10000;document.getElementById('conf').value='1.96';
