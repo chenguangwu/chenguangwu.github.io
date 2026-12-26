@@ -112,6 +112,11 @@
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
+<script>
+function __ecEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');})();}
+function __htSoak(s){if(!__ecEn())return s;return String(s||'').replace(/分钟（约 ([^）]+) 小时）/,'min (about $1 h)').replace(/分钟/g,'min');}
+function __htLabel(s){if(!__ecEn())return s;var m={'20钢':'20 steel','45钢':'45 steel','40Cr':'40Cr','退火':'Annealing','正火':'Normalizing','淬火':'Quenching','回火':'Tempering'};return m[s]||s;}
+</script>
 </head>
 <body>
 <h1 class="sr-only">热处理（自动化/控温/记录）</h1>
@@ -465,7 +470,7 @@ function createJob(){
     note:''
   };
   document.getElementById('currentCard').style.display='';
-  document.getElementById('jobTag').textContent=steel+' · '+proc+' · '+th+'mm';
+  document.getElementById('jobTag').textContent=__htLabel(steel)+' · '+__htLabel(proc)+' · '+th+'mm';
   renderCurrent();
   ToolBox.showToast(__htT('已新建作业 ','New job created: ')+current.id);
 }
@@ -526,11 +531,11 @@ function renderCurrent(){
   var maxT=0,minT=Infinity,sum=0;
   current.readings.forEach(function(r){if(r.v>maxT)maxT=r.v;if(r.v<minT)minT=r.v;sum+=r.v;});
   var avg=current.readings.length?(sum/current.readings.length).toFixed(1):'—';
-  const __h3=cs('目标温度',current.target+' ℃')+
-    cs('记录次数',current.readings.length+' 次')+
-    cs('实测均温',avg+' ℃')+
-    cs('最高温度',(current.readings.length?maxT+'℃':'—'));if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('jobStat').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('jobStat').innerHTML=__h3;
-  document.getElementById('soakInfo').textContent='保温时间：'+current.soaking;
+  const __h3=cs(__ecEn()?'Target temperature':'目标温度',current.target+' ℃')+
+    cs(__ecEn()?'Reading count':'记录次数',current.readings.length+(__ecEn()?' readings':' 次'))+
+    cs(__ecEn()?'Average measured temperature':'实测均温',avg+' ℃')+
+    cs(__ecEn()?'Maximum temperature':'最高温度',(current.readings.length?maxT+'℃':'—'));if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('jobStat').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('jobStat').innerHTML=__h3;
+  document.getElementById('soakInfo').textContent=(__ecEn()?'Soaking time: ':'保温时间：')+__htSoak(current.soaking);
   drawCurve();
   renderReadings();
 }
@@ -554,7 +559,7 @@ function drawCurve(){
   // target band
   var yT=y(target);
   parts.push('<line x1="'+padL+'" y1="'+yT+'" x2="'+(W-padR)+'" y2="'+yT+'" stroke="var(--success)" stroke-dasharray="5,4" stroke-width="1.5"/>');
-  parts.push('<text x="'+(padL+4)+'" y="'+(yT-4)+'" fill="var(--success)" font-size="11">目标 '+target+'℃</text>');
+  parts.push('<text x="'+(padL+4)+'" y="'+(yT-4)+'" fill="var(--success)" font-size="11">'+(__ecEn()?'Target ':'目标 ')+target+'℃</text>');
   // axis labels
   parts.push('<text x="6" y="'+(padT+10)+'" fill="var(--text-muted)" font-size="10">'+tMax.toFixed(0)+'℃</text>');
   parts.push('<text x="6" y="'+(H-padB)+'" fill="var(--text-muted)" font-size="10">'+tMin.toFixed(0)+'℃</text>');
@@ -577,7 +582,7 @@ function drawCurve(){
 function renderReadings(){
   var box=document.getElementById('readings');
   if(!current.readings.length){const __h5='<p style="color:var(--text-muted);padding:8px 0;">暂无温度记录</p>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h5;return;}
-  var h='<div class="reading-row" style="color:var(--text-muted);font-size:12px;"><span>时间</span><span>温度(℃)</span><span>偏差</span><span class="col-note">备注</span><span class="col-del"></span></div>';
+  var h='<div class="reading-row" style="color:var(--text-muted);font-size:12px;"><span>'+(__ecEn()?'Time':'时间')+'</span><span>'+(__ecEn()?'Temperature (℃)':'温度(℃)')+'</span><span>'+(__ecEn()?'Deviation':'偏差')+'</span><span class="col-note">'+(__ecEn()?'Note':'备注')+'</span><span class="col-del"></span></div>';
   current.readings.forEach(function(r,i){
     var dev=r.v-current.target;
     var devColor=Math.abs(dev)>current.target*0.05?'var(--danger)':'var(--success)';
@@ -593,14 +598,14 @@ function delReading(i){current.readings.splice(i,1);renderCurrent();}
 function renderList(){
   var box=document.getElementById('jobList');
   if(!records.length){const __h7='<div class="history-empty">暂无历史记录</div>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h7;return;}
-  var h='';
+  var E=__ecEn();var h='';
   records.forEach(function(j,idx){
     var maxT=0;
     j.readings.forEach(function(r){if(r.v>maxT)maxT=r.v;});
     h+='<div class="history-item" onclick="loadJob('+idx+')">'+
       '<div class="time">'+fmtTime(j.start)+' · '+j.id+'</div>'+
-      '<div class="summary">'+ToolBox.escHtml(j.steel)+' · '+j.process+' · 目标 '+j.target+'℃ · 厚度 '+j.thickness+'mm</div>'+
-      '<div class="detail">记录 '+j.readings.length+' 次 · 保温 '+j.soaking+' · 最高 '+maxT+'℃</div>'+
+      '<div class="summary">'+ToolBox.escHtml(__htLabel(j.steel))+' · '+__htLabel(j.process)+' · '+(E?'Target ':'目标 ')+j.target+'℃ · '+(E?'Thickness ':'厚度 ')+j.thickness+'mm</div>'+
+      '<div class="detail">'+(E?'Records ':'记录 ')+j.readings.length+(E?' · Soaking ':' 次 · 保温 ')+__htSoak(j.soaking)+(E?' · Max ':' · 最高 ')+maxT+'℃</div>'+
       '<div style="text-align:right;"><button class="del-btn" onclick="event.stopPropagation();delJob('+idx+')">删除</button></div>'+
       '</div>';
   });
@@ -613,7 +618,7 @@ function loadJob(idx){
   document.getElementById('thickness').value=current.thickness;
   document.getElementById('targetTemp').value=current.target;
   document.getElementById('currentCard').style.display='';
-  document.getElementById('jobTag').textContent=current.steel+' · '+current.process+' · '+current.thickness+'mm';
+  document.getElementById('jobTag').textContent=__htLabel(current.steel)+' · '+__htLabel(current.process)+' · '+current.thickness+'mm';
   renderCurrent();
   ToolBox.showToast(__htT('已载入 ','Loaded: ')+current.id);
 }
