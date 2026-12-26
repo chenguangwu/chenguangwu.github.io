@@ -274,14 +274,15 @@ var times=[]; // keystroke timestamps
 var lastVal='';
 var __typingComposing=false;
 var __typingPositionReset=false;
+function __typingEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function setTypingNote(msg){ var el=document.getElementById('typingNote'); if(el) el.textContent=msg||''; }
-function onCompositionStart(){ __typingComposing=true; setTypingNote('输入法正在组合；组合过程中的中间文本不计入击键时间戳。'); }
+function onCompositionStart(){ __typingComposing=true; setTypingNote(__typingEn()?'Input method composition in progress; intermediate text is not counted as keystroke timestamps.':'输入法正在组合；组合过程中的中间文本不计入击键时间戳。'); }
 function onCompositionEnd(){
   __typingComposing=false;
   times=[];
   var v=document.getElementById('typeInput').value;
   lastVal=v;
-  setTypingNote('输入法组合上屏的字符可能没有逐字击键时间戳，不计入 WPM/节奏样本；速度只按可直接计时的拉丁击键估算。');
+  setTypingNote(__typingEn()?'Characters committed by an input method may lack per-keystroke timestamps and are excluded from WPM/rhythm samples; speed is estimated only from directly timed Latin keystrokes.':'输入法组合上屏的字符可能没有逐字击键时间戳，不计入 WPM/节奏样本；速度只按可直接计时的拉丁击键估算。');
   onInput();
 }
 function onBeforeInput(e){
@@ -290,13 +291,15 @@ function onBeforeInput(e){
   var ranged=t && typeof t.selectionStart==='number' && t.selectionStart!==t.selectionEnd;
   if(ranged && (type.indexOf('delete')>=0 || type.indexOf('insertFromPaste')>=0 || type.indexOf('insertReplacementText')>=0)){
     times=[]; __typingPositionReset=true;
-    setTypingNote('检测到选区删除/替换：旧击键与剩余字符的对应关系已失效，计时样本已重置，请从当前文本重新连续输入；被替换文本不计入速度。');
+    setTypingNote(__typingEn()?'Selection delete/replace detected: old keystrokes no longer align with the remaining text, so the timing samples were reset. Type the current text continuously again; replaced text is excluded from speed.':'检测到选区删除/替换：旧击键与剩余字符的对应关系已失效，计时样本已重置，请从当前文本重新连续输入；被替换文本不计入速度。');
   } else if(type==='insertFromPaste'){
-    __typingPositionReset=true; setTypingNote('粘贴文本没有逐字击键时间戳，不计入 WPM/节奏样本。');
+    __typingPositionReset=true; setTypingNote(__typingEn()?'Pasted text has no per-keystroke timestamps and is excluded from WPM/rhythm samples.':'粘贴文本没有逐字击键时间戳，不计入 WPM/节奏样本。');
   }
 }
 function newSample(){
-  document.getElementById('sample').textContent=samples[Math.floor(Math.random()*samples.length)];
+  var __list=__typingEn()?samples.filter(function(x){return !/[\u4e00-\u9fff]/.test(x);}):samples;
+  if(!__list.length)__list=samples;
+  document.getElementById('sample').textContent=__list[Math.floor(Math.random()*__list.length)];
   clearAll();
 }
 var NAV_KEYS=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End','PageUp','PageDown','Delete','Escape','Enter','Insert','NumLock','ScrollLock','Pause'];
