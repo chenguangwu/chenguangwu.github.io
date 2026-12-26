@@ -855,7 +855,7 @@ const CASES = [
 },
 {
   "slug": "travel/packing-list",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var ok=h.indexOf('class=\"checkbox ')>=0&&h.indexOf('aria-pressed=')>=0&&h.indexOf('class=\"delete-btn\"')>=0&&h.indexOf('aria-label=\"删除')>=0&&h.indexOf('<div class=\"checkbox')<0;document.getElementById('__tbProbe').textContent='PKGKEY '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var ok=h.indexOf('class=\"checkbox ')>=0&&h.indexOf('aria-pressed=')>=0&&h.indexOf('class=\"delete-btn\"')>=0&&h.indexOf('aria-label=\"${__pkEn()?')>=0&&h.indexOf('ToolBox.escHtml(item.name)')>=0&&h.indexOf('<div class=\"checkbox')<0;document.getElementById('__tbProbe').textContent='PKGKEY '+(ok?'OK':'BAD');"],
   "expect": ["PKGKEY OK"],
   "ref": "C片 勾选/删除原为 onclick div/span，缺原生语义与键盘支持。勾选改为 button + aria-pressed，删除改为 button + 物品名 aria-label；本轮补 data-act/cat/item 与 renderList(focusSpec) 重绘后焦点恢复：勾选回原按钮，删除回同位置下一项或分类添加输入框。真机 Puppeteer 已验证连续勾选/删除焦点保留。"
 },
