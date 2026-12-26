@@ -259,20 +259,22 @@ var SCALES=[10,20,50,100,150,200,500,1000,2000];
 var curScale=100;
 function $(id){return document.getElementById(id);}
 function switchTab(t){document.querySelectorAll('.tab-btn').forEach(function(b,i){var T=['calc','guide','ref','history'];b.classList.toggle('active',T[i]===t);});document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});$('tab-'+t).classList.add('active');if(t==='history')renderHistory();}
-function renderScales(){const __g1=SCALES.map(function(s){return '<div class="scale-btn '+(s===curScale?'active':'')+'" onclick="selectScale('+s+')">1:'+s+'</div>';}).join('')+'<div class="scale-btn '+(SCALES.indexOf(curScale)<0?'active':'')+'" onclick="selectCustomScale()">自定义</div>';$('scaleGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
+function renderScales(){const __g1=SCALES.map(function(s){return '<div class="scale-btn '+(s===curScale?'active':'')+'" onclick="selectScale('+s+')">1:'+s+'</div>';}).join('')+'<div class="scale-btn '+(SCALES.indexOf(curScale)<0?'active':'')+'" onclick="selectCustomScale()">'+(__msg235En()?'Custom':'自定义')+'</div>';$('scaleGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
 function selectScale(s){curScale=s;$('customScale').value=s;renderScales();calc();}
-function selectCustomScale(){var v=parseFloat($('customScale').value);var t=String($('customScale').value).trim();if(t===''||!isFinite(v)||v<1||!Number.isInteger(v)){curScale=NaN;var __e='<p style="color:var(--danger);font-size:13px;">⚠ 自定义比例分母须为不小于 1 的整数。</p>';$('result').innerHTML=__e;renderScales();return;}curScale=v;renderScales();calc();}
+function selectCustomScale(){var v=parseFloat($('customScale').value);var t=String($('customScale').value).trim();if(t===''||!isFinite(v)||v<1||!Number.isInteger(v)){curScale=NaN;var __e='<p style="color:var(--danger);font-size:13px;">'+(__msg235En()?'⚠ Custom scale denominator must be an integer ≥1.':'⚠ 自定义比例分母须为不小于 1 的整数。')+'</p>';$('result').innerHTML=__e;renderScales();return;}curScale=v;renderScales();calc();}
 function renderScaleTable(){var uses={10:'详图、节点大样',20:'详图、大样图',50:'建筑详图',100:((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Building plan/elevation/section":"建筑平立剖"),150:((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Building plan/elevation/section":"建筑平立剖"),200:'较大建筑平立剖',500:'总平面图',1000:'总平面图、区域图',2000:'总体规划'};const __g2=SCALES.map(function(s){return '<tr><td><strong>1:'+s+'</strong></td><td>'+(s)+'mm = '+(s/1000)+'m</td><td>'+(uses[s]||'--')+'</td></tr>';}).join('');$('scaleTable').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));}
 var __bpValid=false;
 function calc(){
+var __en=__msg235En();
 var dir=$('direction').value;var raw=String($('distance').value==null?'':$('distance').value).trim();var dist=parseFloat(raw);var unit=$('unit').value;
 var noun=dir==='d2r'?'图纸':'实际';
-var lbl=document.getElementById('distLabel');if(lbl)lbl.textContent=noun+'距离';
+var nounEn=dir==='d2r'?'drawing':'actual';
+var lbl=document.getElementById('distLabel');if(lbl)lbl.textContent=__en?(dir==='d2r'?'Drawing distance':'Actual distance'):(dir==='d2r'?'图纸距离':'实际距离');
 __bpValid=false;
 ['blueprint_toolTable','blueprint_toolDiff','blueprint_toolChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
-if(raw===''){$('result').innerHTML='<p style="color:var(--danger);font-size:13px;">⚠ 请填写'+noun+'距离。</p>';return;}
-if(!isFinite(dist)||dist<=0){$('result').innerHTML='<p style="color:var(--danger);font-size:13px;">⚠ '+noun+'距离须为大于 0 的有效数值。</p>';return;}
-if(!(Number.isFinite(curScale)&&curScale>=1&&Number.isInteger(curScale))){var __s='<p style="color:var(--danger);font-size:13px;">⚠ 比例尺分母须为不小于 1 的整数。</p>';$('result').innerHTML=__s;return;}
+if(raw===''){$('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+(__en?'⚠ Enter the '+nounEn+' distance.':'⚠ 请填写'+noun+'距离。')+'</p>';return;}
+if(!isFinite(dist)||dist<=0){$('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+(__en?'⚠ The '+nounEn+' distance must be a valid number greater than 0.':'⚠ '+noun+'距离须为大于 0 的有效数值。')+'</p>';return;}
+if(!(Number.isFinite(curScale)&&curScale>=1&&Number.isInteger(curScale))){var __s='<p style="color:var(--danger);font-size:13px;">'+(__en?'⚠ Scale denominator must be an integer ≥1.':'⚠ 比例尺分母须为不小于 1 的整数。')+'</p>';$('result').innerHTML=__s;return;}
 var mmVal=toMm(dist,unit);var resultMm=0;
 if(dir==='d2r'){resultMm=mmVal*curScale;}else{resultMm=mmVal/curScale;}
 var cadUnit=$('cadUnit')?$('cadUnit').value:'m';
@@ -281,18 +283,18 @@ var cadVal=cadUnit==='m'?actualMm/1000:(cadUnit==='cm'?actualMm/10:actualMm);
 var areaScale=curScale*curScale;
 var paperSize=$('paper').value;var paperDim={'A0':[841,1189],'A1':[594,841],'A2':[420,594],'A3':[297,420],'A4':[210,297]}[paperSize];
 var maxActualW=paperDim[0]*curScale/1000;var maxActualH=paperDim[1]*curScale/1000;
-const __g3='<h3 style="text-align:center;margin-bottom:12px;">🔄 1:'+curScale+' 换算结果</h3>'+
+const __g3='<h3 style="text-align:center;margin-bottom:12px;">🔄 1:'+curScale+(__en?' conversion result':' 换算结果')+'</h3>'+
 '<div class="data-grid">'+
-'<div class="data-card"><div class="num">'+formatLen(resultMm)+'</div><div class="label">'+(dir==='d2r'?'实际距离':'图纸距离')+'</div></div>'+
-'<div class="data-card"><div class="num">'+(areaScale/10000).toFixed(2)+'</div><div class="label">面积比例(万倍)</div></div>'+
-'<div class="data-card"><div class="num">'+maxActualW.toFixed(1)+'×'+maxActualH.toFixed(1)+'</div><div class="label">'+paperSize+'图幅可容纳(m)</div></div>'+
+'<div class="data-card"><div class="num">'+formatLen(resultMm)+'</div><div class="label">'+(__en?(dir==='d2r'?'Actual distance':'Drawing distance'):(dir==='d2r'?'实际距离':'图纸距离'))+'</div></div>'+
+'<div class="data-card"><div class="num">'+(areaScale/10000).toFixed(2)+'</div><div class="label">'+(__en?'Area ratio (×10k)':'面积比例(万倍)')+'</div></div>'+
+'<div class="data-card"><div class="num">'+maxActualW.toFixed(1)+'×'+maxActualH.toFixed(1)+'</div><div class="label">'+(__en?paperSize+' sheet capacity (m)':paperSize+'图幅可容纳(m)')+'</div></div>'+
 '</div>'+
-'<div class="ref-card" style="margin-top:12px;"><h4>📄 多单位换算</h4>'+
-'<p>• 毫米：<strong>'+resultMm.toFixed(2)+'</strong> mm</p>'+
-'<p>• 厘米：<strong>'+(resultMm/10).toFixed(2)+'</strong> cm</p>'+
-'<p>• 米：<strong>'+(resultMm/1000).toFixed(3)+'</strong> m</p>'+
-'<p>• 千米：<strong>'+(resultMm/1000000).toFixed(4)+'</strong> km</p>'+
-'<p>• CAD 模型长度（按 1:1 建模，'+cadUnit+'）：<strong>'+cadVal.toFixed(cadUnit==='m'?3:2)+'</strong> '+cadUnit+'</p>'+
+'<div class="ref-card" style="margin-top:12px;"><h4>📄 '+(__en?'Multi-unit conversion':'多单位换算')+'</h4>'+
+'<p>• '+(__en?'Millimeters':'毫米')+'：<strong>'+resultMm.toFixed(2)+'</strong> mm</p>'+
+'<p>• '+(__en?'Centimeters':'厘米')+'：<strong>'+(resultMm/10).toFixed(2)+'</strong> cm</p>'+
+'<p>• '+(__en?'Meters':'米')+'：<strong>'+(resultMm/1000).toFixed(3)+'</strong> m</p>'+
+'<p>• '+(__en?'Kilometers':'千米')+'：<strong>'+(resultMm/1000000).toFixed(4)+'</strong> km</p>'+
+'<p>• '+(__en?'CAD model length (modeled 1:1, '+cadUnit+'): ':'CAD 模型长度（按 1:1 建模，'+cadUnit+'）：')+'<strong>'+cadVal.toFixed(cadUnit==='m'?3:2)+'</strong> '+cadUnit+'</p>'+
 '</div>';$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 __bpValid=true;return true;
 }

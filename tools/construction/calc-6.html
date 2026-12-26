@@ -211,28 +211,29 @@ function getParams(){
   var alt=readNum('altitude'),oh=readNum('overhang'),wh=readNum('winH');
   var oEl=document.getElementById('orient');
   var orient=parseFloat(oEl.value);
-  var oTxt=oEl.options[oEl.selectedIndex].text;
+  var oTxt=oEl.options[oEl.selectedIndex].text;if((function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})()){var __om={'南向':'South-facing','东南 / 西南':'Southeast / Southwest','东向 / 西向':'East / West','北向':'North-facing'};oTxt=__om[oTxt]||oTxt;}
   var valid=!alt.empty&&!alt.bad&&!oh.empty&&!oh.bad&&!wh.empty&&!wh.bad&&alt.v>=0&&alt.v<=90&&oh.v>=0&&wh.v>0;
   return {alt:alt.v,oh:oh.v,wh:wh.v,orient:orient,oTxt:oTxt,valid:valid,missing:alt.empty||oh.empty||wh.empty};
 }
 function calc(){
+  var __en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   var p=getParams();
-  if(!p.valid){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(p.missing?'请填写太阳高度角、挑出长度与窗高；空值不能按 0 处理。':'高度角 0-90°，挑出与窗高须为非负数，窗高大于 0')+'</p>';return;}
+  if(!p.valid){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(__en?(p.missing?'Fill in solar altitude, overhang and window height; blank is not treated as 0.':'Altitude must be 0–90°; overhang and window height must be non-negative, with window height >0'):(p.missing?'请填写太阳高度角、挑出长度与窗高；空值不能按 0 处理。':'高度角 0-90°，挑出与窗高须为非负数，窗高大于 0'))+'</p>';return;}
   var proj=p.oh*Math.tan(p.alt*Math.PI/180);
   var cover=Math.min(1,proj/p.wh);
   var eff=cover*p.orient;
   var sc=1-eff;
-  lastResult='遮阳系数计算结果\n窗户朝向：'+p.oTxt+'（修正 '+p.orient+'）\n太阳高度角：'+p.alt+'°\n遮阳板挑出：'+p.oh+' m\n窗高：'+p.wh+' m\n投影高度：'+proj.toFixed(3)+' m\n遮挡率：'+(cover*100).toFixed(1)+'%\n遮阳效率：'+(eff*100).toFixed(1)+'%\n综合遮阳系数：'+sc.toFixed(3);
+  lastResult=(__en?'Shading coefficient result\nOrientation: '+p.oTxt+' (factor '+p.orient+')\nSolar altitude: '+p.alt+'°\nOverhang: '+p.oh+' m\nWindow height: '+p.wh+' m\nProjection height: '+proj.toFixed(3)+' m\nCoverage: '+(cover*100).toFixed(1)+'%\nShading efficiency: '+(eff*100).toFixed(1)+'%\nCombined shading coefficient: '+sc.toFixed(3):'遮阳系数计算结果\n窗户朝向：'+p.oTxt+'（修正 '+p.orient+'）\n太阳高度角：'+p.alt+'°\n遮阳板挑出：'+p.oh+' m\n窗高：'+p.wh+' m\n投影高度：'+proj.toFixed(3)+' m\n遮挡率：'+(cover*100).toFixed(1)+'%\n遮阳效率：'+(eff*100).toFixed(1)+'%\n综合遮阳系数：'+sc.toFixed(3));
   var html='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+proj.toFixed(3)+'</div><div class="label">投影高度 (m)</div></div>'+
-    '<div class="data-card"><div class="num">'+(cover*100).toFixed(1)+'%</div><div class="label">遮挡率</div></div>'+
-    '<div class="data-card"><div class="num">'+(eff*100).toFixed(1)+'%</div><div class="label">遮阳效率</div></div>'+
-    '<div class="data-card"><div class="num">'+sc.toFixed(3)+'</div><div class="label">综合遮阳系数</div></div>'+
+    '<div class="data-card"><div class="num">'+proj.toFixed(3)+'</div><div class="label">'+(__en?'Projection height (m)':'投影高度 (m)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(cover*100).toFixed(1)+'%</div><div class="label">'+(__en?'Coverage':'遮挡率')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(eff*100).toFixed(1)+'%</div><div class="label">'+(__en?'Shading efficiency':'遮阳效率')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+sc.toFixed(3)+'</div><div class="label">'+(__en?'Combined shading coefficient':'综合遮阳系数')+'</div></div>'+
     '</div>';
-  html+='<p style="margin-top:8px;">挑出 '+p.oh+'m × tan('+p.alt+'°) = 投影 <strong>'+proj.toFixed(3)+'m</strong>，窗高 '+p.wh+'m，遮挡率 <strong>'+(cover*100).toFixed(1)+'%</strong>。</p>';
-  html+='<p>朝向修正 <strong>'+p.orient+'</strong>（'+p.oTxt+'），遮阳效率 <strong style="color:var(--primary);">'+(eff*100).toFixed(1)+'%</strong>，综合遮阳系数 <strong style="color:var(--primary);">'+sc.toFixed(3)+'</strong>（剩余得热比例）。</p>';
-  if(sc>0.8){html+='<p style="font-size:12px;color:var(--warning);">⚠️ 遮阳系数偏高，遮挡效果有限，建议加大挑出长度或调整朝向。</p>';}
-  else if(sc<0.4){html+='<p style="font-size:12px;color:var(--success);">✓ 遮阳效果良好，可有效降低太阳辐射得热。</p>';}
+  html+='<p style="margin-top:8px;">'+(__en?'Overhang '+p.oh+'m × tan('+p.alt+'°) = projection <strong>'+proj.toFixed(3)+'m</strong>, window height '+p.wh+'m, coverage <strong>'+(cover*100).toFixed(1)+'%</strong>.':'挑出 '+p.oh+'m × tan('+p.alt+'°) = 投影 <strong>'+proj.toFixed(3)+'m</strong>，窗高 '+p.wh+'m，遮挡率 <strong>'+(cover*100).toFixed(1)+'%</strong>。')+'</p>';
+  html+='<p>'+(__en?'Orientation factor ':'朝向修正 ')+'<strong>'+p.orient+'</strong>'+(__en?' ('+p.oTxt+'), shading efficiency ':'（'+p.oTxt+'），遮阳效率 ')+'<strong style="color:var(--primary);">'+(eff*100).toFixed(1)+'%</strong>'+(__en?', combined shading coefficient ':'，综合遮阳系数 ')+'<strong style="color:var(--primary);">'+sc.toFixed(3)+'</strong>'+(__en?' (remaining heat-gain fraction).':'（剩余得热比例）。')+'</p>';
+  if(sc>0.8){html+='<p style="font-size:12px;color:var(--warning);">'+(__en?'⚠️ Shading coefficient is high; shading is limited. Increase the overhang or adjust orientation.':'⚠️ 遮阳系数偏高，遮挡效果有限，建议加大挑出长度或调整朝向。')+'</p>';}
+  else if(sc<0.4){html+='<p style="font-size:12px;color:var(--success);">'+(__en?'✓ Good shading effect; effectively reduces solar heat gain.':'✓ 遮阳效果良好，可有效降低太阳辐射得热。')+'</p>';}
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){

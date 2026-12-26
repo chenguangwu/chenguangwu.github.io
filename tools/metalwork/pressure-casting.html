@@ -218,12 +218,13 @@ var METHODS = {
   'lowpressure': { name: '低压铸造', minWall: 2, maxWeight: 200, precision: 'CT6-CT9', surface: 'Ra 3.2-12.5μm', cost: '中高', batch: 'mass', materials: ['aluminum','iron'] }
 };
 function calc() {
+  var __en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   var W = parseFloat(document.getElementById('weight').value);
   var t = parseFloat(document.getElementById('wall').value);
   var mat = document.getElementById('material').value;
   var batch = document.getElementById('batch').value;
-  if (isNaN(W) || W <= 0) { lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效铸件重量</p>'; return; }
-  if (isNaN(t) || t <= 0) { lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效壁厚</p>'; return; }
+  if (isNaN(W) || W <= 0) { lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(__en?'Enter a valid casting weight':'请输入有效铸件重量')+'</p>'; return; }
+  if (isNaN(t) || t <= 0) { lastResult=''; document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(__en?'Enter a valid wall thickness':'请输入有效壁厚')+'</p>'; return; }
   var matched = [];
   Object.keys(METHODS).forEach(function(key) {
     var m = METHODS[key];
@@ -235,39 +236,40 @@ function calc() {
     matched.push({ key: key, m: m });
   });
   if (matched.length === 0) {
-    document.getElementById('res').innerHTML='<div class="tip-box tip-warn">⚠️ 当前条件下暂无理想铸造方法，建议调整壁厚或材料</div>';
-    lastResult = '暂无理想铸造方法';
-    saveHistory('无匹配 | W' + W + 'kg t' + t + 'mm ' + MAT_NAME[mat], { weight: String(W), wall: String(t), material: mat, batch: batch });
+    document.getElementById('res').innerHTML='<div class="tip-box tip-warn">'+(__en?'⚠️ No ideal casting method under these conditions; consider adjusting wall thickness or material.':'⚠️ 当前条件下暂无理想铸造方法，建议调整壁厚或材料')+'</div>';
+    lastResult = __en?'No ideal casting method':'暂无理想铸造方法';
+    saveHistory((__en?'No match | W':'无匹配 | W') + W + 'kg t' + t + 'mm ' + (__en?({'iron':'Cast iron (HT/QT)','steel':'Cast steel','aluminum':'Aluminum alloy','copper':'Copper alloy','zinc':'Zinc alloy'}[mat]||mat):MAT_NAME[mat]), { weight: String(W), wall: String(t), material: mat, batch: batch });
     return;
   }
   var primary = matched[0];
+  var __mnEn={'sand':'Sand casting','metal':'Permanent mold casting','invest':'Investment casting (lost wax)','die':'Die casting'};var __costEn={'低':'Low','中':'Medium','高':'High'};var __matEn={'iron':'Cast iron (HT/QT)','steel':'Cast steel','aluminum':'Aluminum alloy','copper':'Copper alloy','zinc':'Zinc alloy'};
   var html = '<div class="data-grid">' +
-    '<div class="data-card"><div class="num" style="font-size:16px;">' + primary.m.name + '</div><div class="label">推荐方法</div></div>' +
-    '<div class="data-card"><div class="num">' + primary.m.minWall + '</div><div class="label">最小壁厚 (mm)</div></div>' +
-    '<div class="data-card"><div class="num" style="font-size:14px;">' + primary.m.precision + '</div><div class="label">尺寸精度</div></div>' +
-    '<div class="data-card"><div class="num" style="font-size:14px;">' + primary.m.cost + '</div><div class="label">模具成本</div></div>' +
+    '<div class="data-card"><div class="num" style="font-size:16px;">' + (__en?__mnEn[primary.key]||primary.m.name:primary.m.name) + '</div><div class="label">'+(__en?'Recommended method':'推荐方法')+'</div></div>' +
+    '<div class="data-card"><div class="num">' + primary.m.minWall + '</div><div class="label">'+(__en?'Min wall thickness (mm)':'最小壁厚 (mm)')+'</div></div>' +
+    '<div class="data-card"><div class="num" style="font-size:14px;">' + primary.m.precision + '</div><div class="label">'+(__en?'Dimensional accuracy':'尺寸精度')+'</div></div>' +
+    '<div class="data-card"><div class="num" style="font-size:14px;">' + (__en?__costEn[primary.m.cost]||primary.m.cost:primary.m.cost) + '</div><div class="label">'+(__en?'Tooling cost':'模具成本')+'</div></div>' +
     '</div>';
-  html += '<div class="ref-card" style="margin-top:12px;"><span class="grade-tag grade-excellent">首选方案：' + primary.m.name + '</span>';
+  html += '<div class="ref-card" style="margin-top:12px;"><span class="grade-tag grade-excellent">'+(__en?'Preferred option: ':'首选方案：') + (__en?__mnEn[primary.key]||primary.m.name:primary.m.name) + '</span>';
   html += '<table style="margin-top:10px;"><tbody>';
-  html += '<tr><th style="width:35%;">适用材料</th><td>' + primary.m.materials.map(function(m){ return MAT_NAME[m]; }).join('、') + '</td></tr>';
-  html += '<tr><th>最小壁厚</th><td>' + primary.m.minWall + ' mm</td></tr>';
-  html += '<tr><th>最大重量</th><td>' + primary.m.maxWeight + ' kg</td></tr>';
-  html += '<tr><th>尺寸精度</th><td>' + primary.m.precision + '</td></tr>';
-  html += '<tr><th>表面粗糙度</th><td>' + primary.m.surface + '</td></tr>';
-  html += '<tr><th>模具成本</th><td>' + primary.m.cost + '</td></tr>';
-  html += '<tr><th>适用批量</th><td>' + (primary.m.batch === 'any' ? '单件~大批量' : primary.m.batch === 'mass' ? '大批量' : '中批量以上') + '</td></tr>';
+  html += '<tr><th style="width:35%;">'+(__en?'Applicable materials':'适用材料')+'</th><td>' + primary.m.materials.map(function(m){ return __en?__matEn[m]||m:MAT_NAME[m]; }).join(__en?', ':'、') + '</td></tr>';
+  html += '<tr><th>'+(__en?'Min wall thickness':'最小壁厚')+'</th><td>' + primary.m.minWall + ' mm</td></tr>';
+  html += '<tr><th>'+(__en?'Max weight':'最大重量')+'</th><td>' + primary.m.maxWeight + ' kg</td></tr>';
+  html += '<tr><th>'+(__en?'Dimensional accuracy':'尺寸精度')+'</th><td>' + primary.m.precision + '</td></tr>';
+  html += '<tr><th>'+(__en?'Surface roughness':'表面粗糙度')+'</th><td>' + primary.m.surface + '</td></tr>';
+  html += '<tr><th>'+(__en?'Tooling cost':'模具成本')+'</th><td>' + (__en?__costEn[primary.m.cost]||primary.m.cost:primary.m.cost) + '</td></tr>';
+  html += '<tr><th>'+(__en?'Batch size':'适用批量')+'</th><td>' + (__en?(primary.m.batch === 'any' ? 'Single part to mass production' : primary.m.batch === 'mass' ? 'Mass production' : 'Medium batch and above'):(primary.m.batch === 'any' ? '单件~大批量' : primary.m.batch === 'mass' ? '大批量' : '中批量以上')) + '</td></tr>';
   html += '</tbody></table></div>';
   if (matched.length > 1) {
-    html += '<div class="ref-card"><h4>其他可选方法</h4><table><thead><tr><th>方法</th><th>精度</th><th>表面</th><th>成本</th></tr></thead><tbody>';
+    html += '<div class="ref-card"><h4>'+(__en?'Other options':'其他可选方法')+'</h4><table><thead><tr><th>'+(__en?'Method':'方法')+'</th><th>'+(__en?'Accuracy':'精度')+'</th><th>'+(__en?'Surface':'表面')+'</th><th>'+(__en?'Cost':'成本')+'</th></tr></thead><tbody>';
     matched.slice(1).forEach(function(item) {
-      html += '<tr><td>' + item.m.name + '</td><td>' + item.m.precision + '</td><td>' + item.m.surface + '</td><td>' + item.m.cost + '</td></tr>';
+      html += '<tr><td>' + (__en?__mnEn[item.key]||item.m.name:item.m.name) + '</td><td>' + item.m.precision + '</td><td>' + item.m.surface + '</td><td>' + (__en?__costEn[item.m.cost]||item.m.cost:item.m.cost) + '</td></tr>';
     });
     html += '</tbody></table></div>';
   }
-  html += '<div class="tip-box tip-info">📌 铸铁件优先砂型铸造；铝合金薄壁大批量优先压铸；高精度小件优先熔模铸造</div>';
+  html += __en?'<div class="tip-box tip-info">📌 For cast iron, prefer sand casting; for thin-wall aluminum at high volume, prefer die casting; for small high-precision parts, prefer investment casting.</div>':'<div class="tip-box tip-info">📌 铸铁件优先砂型铸造；铝合金薄壁大批量优先压铸；高精度小件优先熔模铸造</div>';
   const __g4=html;document.getElementById('res').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   lastResult = document.getElementById('res').innerText;
-  saveHistory(primary.m.name + ' | W' + W + 'kg t' + t + 'mm ' + MAT_NAME[mat], { weight: String(W), wall: String(t), material: mat, batch: batch });
+  saveHistory((__en?__mnEn[primary.key]||primary.m.name:primary.m.name) + ' | W' + W + 'kg t' + t + 'mm ' + (__en?__matEn[mat]||mat:MAT_NAME[mat]), { weight: String(W), wall: String(t), material: mat, batch: batch });
 }
 function copyRes() {
   if (!lastResult || !lastResult.trim()) { ToolBox.showToast(i18nText(), 'warning'); return; }

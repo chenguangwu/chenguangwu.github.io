@@ -340,45 +340,46 @@ function setMode(m, btn){
 }
 
 function calc(){
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())?true:(/[?&]lang=en-US/i.test(location.search||''));
   var fRaw=String(document.getElementById('power').value).trim();
   var F = parseFloat(fRaw);
   var base = document.getElementById('base').value;
-  if(fRaw===''||!isFinite(F)){ ToolBox.setResult('result','<p style="color:var(--danger);">请填写镜片度数 F（可为 0），空值不参与计算。</p>'); return; }
-  if(F === 0 && mode === 'decent'){ ToolBox.setResult('result', '<p style="color:var(--danger);">移心模式需要非 0 镜度；0 D 无法由移心产生棱镜。</p>'); return; }
+  if(fRaw===''||!isFinite(F)){ ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Enter lens power F (may be 0); blank is not calculated.':'请填写镜片度数 F（可为 0），空值不参与计算。')+'</p>'); return; }
+  if(F === 0 && mode === 'decent'){ ToolBox.setResult('result', '<p style="color:var(--danger);">'+(__en?'Decentration mode needs non-zero power; 0 D cannot produce prism by decentration.':'移心模式需要非 0 镜度；0 D 无法由移心产生棱镜。')+'</p>'); return; }
 
   var html = '';
   if(mode === 'decent'){
     var pRaw=String(document.getElementById('prism').value).trim();
     var P = parseFloat(pRaw);
-    if(pRaw===''||!isFinite(P)){ ToolBox.setResult('result','<p style="color:var(--danger);">请填写所需棱镜 P（Δ），空值不参与计算。</p>'); return; }
-    if(P<0){ ToolBox.setResult('result','<p style="color:var(--danger);">棱镜度 P 为非负幅值，不能为负；如需反向棱镜请改用基底方向选择。</p>'); return; }
-    if(P===0){ ToolBox.setResult('result','<p style="color:var(--danger);">棱镜为 0Δ，无需移心，无基底方向。</p>'); return; }
+    if(pRaw===''||!isFinite(P)){ ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Enter required prism P (Δ); blank is not calculated.':'请填写所需棱镜 P（Δ），空值不参与计算。')+'</p>'); return; }
+    if(P<0){ ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Prism magnitude P is non-negative; select the opposite base direction if reverse prism is needed.':'棱镜度 P 为非负幅值，不能为负；如需反向棱镜请改用基底方向选择。')+'</p>'); return; }
+    if(P===0){ ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Prism is 0Δ; no decentration and no base direction.':'棱镜为 0Δ，无需移心，无基底方向。')+'</p>'); return; }
     var c = P / Math.abs(F); // cm
     var cMm = c * 10;
     // direction: positive lens moves toward base; negative moves opposite
     var isPos = F > 0;
     var moveDir;
-    var baseDirText = {BI:'鼻侧',BO:'颞侧',BU:'上方',BD:'下方'}[base];
-    var oppDirText = {BI:'颞侧',BO:'鼻侧',BU:'下方',BD:'上方'}[base];
+    var baseDirText = __en?{BI:'nasal',BO:'temporal',BU:'up',BD:'down'}[base]:{BI:'鼻侧',BO:'颞侧',BU:'上方',BD:'下方'}[base];
+    var oppDirText = __en?{BI:'temporal',BO:'nasal',BU:'down',BD:'up'}[base]:{BI:'颞侧',BO:'鼻侧',BU:'下方',BD:'上方'}[base];
     moveDir = isPos ? baseDirText : oppDirText;
 
     html += '<div class="data-grid">';
-    html += '<div class="data-card"><div class="num">'+cMm.toFixed(2)+'</div><div class="label">移心量(mm)</div></div>';
-    html += '<div class="data-card"><div class="num">'+P.toFixed(2)+'</div><div class="label">棱镜度(Δ)</div></div>';
-    html += '<div class="data-card"><div class="num" style="font-size:14px;">'+base+'</div><div class="label">基底方向</div></div>';
+    html += '<div class="data-card"><div class="num">'+cMm.toFixed(2)+'</div><div class="label">'+(__en?'Decentration (mm)':'移心量(mm)')+'</div></div>';
+    html += '<div class="data-card"><div class="num">'+P.toFixed(2)+'</div><div class="label">'+(__en?'Prism (Δ)':'棱镜度(Δ)')+'</div></div>';
+    html += '<div class="data-card"><div class="num" style="font-size:14px;">'+base+'</div><div class="label">'+(__en?'Base direction':'基底方向')+'</div></div>';
     html += '</div>';
-    html += '<div class="tip-box tip-success">度数 '+(isPos?'+':'')+F.toFixed(2)+'D '+(isPos?'正镜':'负镜')+'，需将光学中心向<strong>'+moveDir+'</strong>移心 <strong>'+cMm.toFixed(2)+'mm</strong>，可产生 '+P.toFixed(2)+'Δ '+base+' 棱镜。</div>';
+    html += '<div class="tip-box tip-success">'+(__en?'Power ':'度数 ')+(isPos?'+':'')+F.toFixed(2)+'D '+(__en?(isPos?'positive lens':'negative lens'):(isPos?'正镜':'负镜'))+(__en?', move the optical center ':'，需将光学中心向')+'<strong>'+moveDir+'</strong>'+(__en?' by ':'移心 ')+'<strong>'+cMm.toFixed(2)+'mm</strong>'+(__en?' to produce ':'，可产生 ')+P.toFixed(2)+'Δ '+base+(__en?' prism.':' 棱镜。')+'</div>';
     if(P > 4){
-      html += '<div class="tip-box tip-warn">棱镜度较大('+P+'Δ)，移心量偏多，建议直接加工棱镜以保证光学质量。</div>';
+      html += '<div class="tip-box tip-warn">'+(__en?'Large prism ('+P+'Δ) requires substantial decentration; consider grinding the prism directly to ensure optical quality.':'棱镜度较大('+P+'Δ)，移心量偏多，建议直接加工棱镜以保证光学质量。')+'</div>';
     }
   } else {
     var dRaw=String(document.getElementById('decent').value).trim();
     var cRaw=parseFloat(dRaw);
-    if(dRaw===''||!isFinite(cRaw)){ ToolBox.setResult('result','<p style="color:var(--danger);">请填写移心量 c（mm），空值不参与计算。</p>'); return; }
-    if(cRaw<0){ ToolBox.setResult('result','<p style="color:var(--danger);">移心量 c 为非负幅值，不能为负；方向由基底/移心方向选择给出。</p>'); return; }
+    if(dRaw===''||!isFinite(cRaw)){ ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Enter decentration c (mm); blank is not calculated.':'请填写移心量 c（mm），空值不参与计算。')+'</p>'); return; }
+    if(cRaw<0){ ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Decentration c is non-negative; direction comes from the base/decentration selector.':'移心量 c 为非负幅值，不能为负；方向由基底/移心方向选择给出。')+'</p>'); return; }
     var c = cRaw / 10; // cm
     var P = c * Math.abs(F);
-    if(P===0){ ToolBox.setResult('result','<p style="color:var(--danger);">诱导棱镜为 0Δ（零镜度或零移心），无基底方向。</p>'); return; }
+    if(P===0){ ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Induced prism is 0Δ (zero power or zero decentration); no base direction.':'诱导棱镜为 0Δ（零镜度或零移心），无基底方向。')+'</p>'); return; }
     var isPos = F > 0;
     var inducedBase;
     // positive lens: prism base toward decentration direction; negative: opposite
@@ -387,11 +388,11 @@ function calc(){
     inducedBase = isPos ? decDir : {BI:'BO',BO:'BI',BU:'BD',BD:'BU'}[decDir];
 
     html += '<div class="data-grid">';
-    html += '<div class="data-card"><div class="num">'+P.toFixed(2)+'</div><div class="label">诱导棱镜(Δ)</div></div>';
-    html += '<div class="data-card"><div class="num" style="font-size:14px;">'+inducedBase+'</div><div class="label">诱导基底</div></div>';
-    html += '<div class="data-card"><div class="num">'+(c*10).toFixed(2)+'</div><div class="label">移心量(mm)</div></div>';
+    html += '<div class="data-card"><div class="num">'+P.toFixed(2)+'</div><div class="label">'+(__en?'Induced prism (Δ)':'诱导棱镜(Δ)')+'</div></div>';
+    html += '<div class="data-card"><div class="num" style="font-size:14px;">'+inducedBase+'</div><div class="label">'+(__en?'Induced base':'诱导基底')+'</div></div>';
+    html += '<div class="data-card"><div class="num">'+(c*10).toFixed(2)+'</div><div class="label">'+(__en?'Decentration (mm)':'移心量(mm)')+'</div></div>';
     html += '</div>';
-    html += '<div class="tip-box tip-success">度数 '+(isPos?'+':'')+F.toFixed(2)+'D，向 '+({BI:'鼻侧',BO:'颞侧',BU:'上方',BD:'下方'}[decDir])+' 移心 '+(c*10).toFixed(2)+'mm，诱导 '+P.toFixed(2)+'Δ '+inducedBase+' 棱镜。</div>';
+    html += '<div class="tip-box tip-success">'+(__en?'Power ':'度数 ')+(isPos?'+':'')+F.toFixed(2)+'D'+(__en?', towards ':'，向 ')+(__en?{BI:'nasal',BO:'temporal',BU:'up',BD:'down'}[decDir]:{BI:'鼻侧',BO:'颞侧',BU:'上方',BD:'下方'}[decDir])+(__en?' by ':' 移心 ')+(c*10).toFixed(2)+'mm'+(__en?' induces ':'，诱导 ')+P.toFixed(2)+'Δ '+inducedBase+(__en?' prism.':' 棱镜。')+'</div>';
   }
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
