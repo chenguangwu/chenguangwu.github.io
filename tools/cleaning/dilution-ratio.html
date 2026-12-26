@@ -322,14 +322,14 @@ function __ecEn(){return (function(){try{if(typeof TBKit!=='undefined'&&TBKit.ut
 
 <script>
 var PRESETS = [
-  {id:'floor_light', name:'日常地面清洁', ratio:100, icon:'🧹'},
-  {id:'floor_heavy', name:'重垢地面清洁', ratio:40, icon:'🧽'},
-  {id:'carpet', name:'地毯清洗', ratio:30, icon:'🧶'},
-  {id:'glass', name:'玻璃清洁', ratio:80, icon:'🪟'},
-  {id:'toilet', name:'卫生间消毒示例（须按标签浓度计算，非消毒承诺）', ratio:150, icon:'🚽', disinfect:true},
-  {id:'kitchen', name:'厨房除油', ratio:25, icon:'🍳'},
-  {id:'dish', name:'餐具浸泡消毒示例（须按标签浓度计算，非消毒承诺）', ratio:300, icon:'🍽️', disinfect:true},
-  {id:'wall', name:'墙面清洁', ratio:60, icon:'🏠'}
+  {id:'floor_light', name:'日常地面清洁', nameEn:'Routine floor cleaning', ratio:100, icon:'🧹'},
+  {id:'floor_heavy', name:'重垢地面清洁', nameEn:'Heavy-duty floor cleaning', ratio:40, icon:'🧽'},
+  {id:'carpet', name:'地毯清洗', nameEn:'Carpet cleaning', ratio:30, icon:'🧶'},
+  {id:'glass', name:'玻璃清洁', nameEn:'Glass cleaning', ratio:80, icon:'🪟'},
+  {id:'toilet', name:'卫生间消毒示例（须按标签浓度计算，非消毒承诺）', nameEn:'Restroom disinfection example (calculate from label concentration; not a disinfection claim)', ratio:150, icon:'🚽', disinfect:true},
+  {id:'kitchen', name:'厨房除油', nameEn:'Kitchen degreasing', ratio:25, icon:'🍳'},
+  {id:'dish', name:'餐具浸泡消毒示例（须按标签浓度计算，非消毒承诺）', nameEn:'Dish soaking disinfection example (calculate from label concentration; not a disinfection claim)', ratio:300, icon:'🍽️', disinfect:true},
+  {id:'wall', name:'墙面清洁', nameEn:'Wall cleaning', ratio:60, icon:'🏠'}
 ];
 var currentMode = 'preset';
 var currentPreset = 'floor_light';
@@ -354,6 +354,7 @@ var __DL_LABELS = {
   item:['项目','Item'], value:['数值','Value']
 };
 function __dl(k){ var row=__DL_LABELS[k]; if(!row) return k; return row[__dlIsEn()?1:0]; }
+function __dlPresetName(p){ return __dlIsEn()?(p.nameEn||p.name):p.name; }
 
 function setMode(m,btn){
   currentMode = m;
@@ -421,7 +422,7 @@ function calc(){
     var p = PRESETS.find(function(x){return x.id === currentPreset;}) || PRESETS[0];
     ratioN = p.ratio;
     totalVol = Number(document.getElementById('totalVolP').value.trim());
-    pName = p.icon + ' ' + p.name;
+    pName = p.icon + ' ' + __dlPresetName(p);
     if(document.getElementById('totalVolP').value.trim()===''||!isFinite(totalVol)||totalVol<=0){__lastResult=null;document.getElementById('bigResult').innerHTML='<div class="lbl">⚠ 请填写大于 0 的稀释液总量。</div>';document.getElementById('ratioGrid').innerHTML='';return;}
     if(p.disinfect && !isFinite(targetConc)){
       __lastResult=null;
@@ -443,7 +444,7 @@ function calc(){
     waterVol=totalVol-originalVol;
     ratioN=totalVol/originalVol-1;
     ratioText='1 : '+fmtRatio(ratioN);
-    pName=pName+' · 原液 '+conc+'% · 目标 '+targetConc+'%';
+    pName=pName+(__dlIsEn()?' · stock '+conc+'% · target '+targetConc+'%':' · 原液 '+conc+'% · 目标 '+targetConc+'%');
   } else {
     originalVol=totalVol/(1+ratioN);
     waterVol=totalVol-originalVol;
@@ -578,10 +579,11 @@ function __dilution_ratioSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
-    out['模式']=(currentMode==='preset'?'预设用途':'自定义比例');
+    var __dlEn=__dlIsEn();
+    out[__dlEn?'Mode':'模式']=__dlEn?(currentMode==='preset'?'Preset':'Custom'):(currentMode==='preset'?'预设用途':'自定义比例');
     out['__mode']=currentMode;
     var p=PRESETS.find(function(x){return x.id===currentPreset;})||PRESETS[0];
-    out['用途/配方']=p.name;
+    out[__dlEn?'Use / Formula':'用途/配方']=__dlPresetName(p);
     out['__presetId']=p.id;
     return out;
 }
@@ -621,8 +623,8 @@ function __dilution_ratioRender(keys,rk,en){
                     if(k===rk||k==='__tbScore') continue;
                     if(k==='__mode'){currentMode=rec[k]==='custom'?'custom':'preset';continue;}
                     if(k==='__presetId'){var pi=PRESETS.find(function(x){return x.id===rec[k];});if(pi)currentPreset=pi.id;continue;}
-                    if(k==='模式'){currentMode=(rec[k]==='预设用途'?'preset':'custom');continue;}
-                    if(k==='用途/配方'){var pp=PRESETS.find(function(x){return x.name===rec[k];});if(pp)currentPreset=pp.id;continue;}
+                    if(k==='模式'||k==='Mode'){currentMode=((rec[k]==='预设用途'||rec[k]==='Preset')?'preset':'custom');continue;}
+                    if(k==='用途/配方'||k==='Use / Formula'){var pp=PRESETS.find(function(x){return x.name===rec[k]||x.nameEn===rec[k];});if(pp)currentPreset=pp.id;continue;}
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
