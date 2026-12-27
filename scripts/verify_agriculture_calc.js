@@ -2346,6 +2346,12 @@ const CASES = [
 {"slug":"agriculture/gdd-calculator","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var ok=(__gddIsEn()===true);document.getElementById('__tbProbe').textContent='GDD '+(ok?'OK':'BAD');"],"expect":["GDD OK"],"ref":"第226批：英文态农业工具提示英文；GDD。"},
 {"slug":"agriculture/greenhouse-ventilation","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var ok=(__ghvT('当前没有有效计算结果，请先修正尺寸与通风参数后再复制','No valid result yet; fix the dimensions and ventilation parameters before copying')==='No valid result yet; fix the dimensions and ventilation parameters before copying');document.getElementById('__tbProbe').textContent='GHV '+(ok?'OK':'BAD');"],"expect":["GHV OK"],"ref":"第226批：英文态农业工具提示英文；GHV。"},
 {"slug":"agriculture/countdown-4","clicks":["document.documentElement.lang='en';if(typeof TBKit==='undefined')window.TBKit={util:{isEn:function(){return true;}}};else TBKit.util.isEn=function(){return true;};var ok1=typeof __agRemT==='function'&&__agRemT('导出失败，请重试','Export failed; try again')==='Export failed; try again';document.documentElement.lang='zh-CN';if(TBKit)TBKit.util.isEn=function(){return false;};var ok2=typeof __agRemT==='function'&&__agRemT('导出失败，请重试','Export failed; try again')==='导出失败，请重试';document.getElementById('__tbProbe').textContent='AG230 '+(ok1&&ok2?'OK':'BAD');"],"expect":["AG230 OK"],"ref":"第230批：英文/中文态农业提示分支切换。"}
+,{
+  slug: "agriculture/calculator-calc-ratio",
+  clicks: ["var ok=npkRatioOf(1,1e-13,0)==='10000000000000:1:0'&&npkRatioOf(1,0.0004,0)==='2500:1:0'&&npkRatioOf(120,60,90)==='4:2:3'&&npkRatioApprox===false;document.getElementById('__tbProbe').textContent='NPKBIG '+(ok?'OK':'BAD');"],
+  expect: ["NPKBIG OK"],
+  ref: "养分比例用 BigInt 精确展开十进制/科学计数法后约分，1e-13 等非零需求不再被固定小数位截成 0，且不再误标近似；常规 120:60:90 仍为 4:2:3。"
+}
 ];;
 
 // ---------------------------------------------------------------- main

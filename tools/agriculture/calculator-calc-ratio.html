@@ -275,19 +275,28 @@ function decimals(x){
   if(em){var frac=(s.split(/e/i)[0].split('.')[1]||'').length;return Math.max(0,parseInt(em[2],10)*(em[1]==='-'?1:-1)+frac);}
   var i=s.indexOf('.');return i<0?0:s.length-i-1;
 }
-function npkRatioOf(n,p,k){
-  // 按输入小数位精确放大后约分：1 与 0.0004 → 10000:4 → 2500:1:0，不再按固定 1000 截断
-  var vals=[n,p,k];
-  var d=Math.max(decimals(n),decimals(p),decimals(k));
-  npkRatioApprox=false;
-  if(d>12){d=12;npkRatioApprox=true;} // 保留 1e-7 量级非零养分，避免舍成 0 显示 "1:0:0"
-  var scale=Math.pow(10,d);
-  var ints=vals.map(function(v){return Math.round(v*scale);});
-  var pos=ints.filter(function(v){return v>0;});
-  if(!pos.length)return '0:0:0';
-  var g=pos.reduce(function(a,b){return gcd(a,b);});
-  return ints.map(function(v){return v/g;}).join(':');
+function __npkDec(v){
+  var s=String(v).trim();
+  var m=s.match(/^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i);
+  if(!m)return {d:0n,s:0};
+  var frac=m[2]||'', exp=m[3]?parseInt(m[3],10):0;
+  return {d:BigInt(m[1]+frac), s:exp-frac.length};
 }
+function __npkPow10(n){var r=1n;for(var i=0;i<n;i++)r*=10n;return r;}
+function __npkGcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b){var t=b;b=a%b;a=t;}return a||1n;}
+function npkRatioOf(n,p,k){
+  // 以 BigInt 精确展开十进制（含科学计数法）后约分：任意合法非零需求都不会被固定小数位舍成 0
+  var vals=[__npkDec(n),__npkDec(p),__npkDec(k)];
+  var minS=Math.min(vals[0].s,vals[1].s,vals[2].s);
+  var common=minS<0?-minS:0;
+  var ints=vals.map(function(o){var e=o.s+common;return e>=0?o.d*__npkPow10(e):o.d;});
+  npkRatioApprox=false;
+  var pos=ints.filter(function(v){return v>0n;});
+  if(!pos.length)return '0:0:0';
+  var g=pos.reduce(function(a,b){return __npkGcd(a,b);});
+  return ints.map(function(v){return (v/g).toString();}).join(':');
+}
+
 function copyRes(){
   var text=document.getElementById('res').innerText;
   if(!text||text.trim()===''){ToolBox.showToast(i18nText('toast.copy_target_missing'),'warning');return;}
