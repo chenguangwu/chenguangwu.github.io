@@ -1101,6 +1101,13 @@ const CASES = [
   ,{"slug":"meteorology/calc-84","inputs":{"lat":"60","doy":"355","n":"10","cap":"5","eff":"0.8"},"expect":["超过该日可照时数","未做截断"],"ref":"第594批：北纬 60° 第 355 日可照时数很短，n=10 应报错，不再静默截为 1。"},
   {"slug":"meteorology/calc-84","inputs":{"lat":"35","doy":"200","n":"7","cap":"6","eff":"0.8"},"expect":["月情景外推","年情景外推","每天都像所选日期"],"ref":"第594批：月/年结果必须标注为每日相同情景外推。"},
   {"slug":"meteorology/analysis-31","clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/meteorology/analysis-31.html','utf8');var ok=h.indexOf('气候（预测/距平/异常）分析')<0&&h.indexOf('历史基准对比')>=0&&h.indexOf('climate prediction')<0&&h.indexOf('这个页面会预测未来气候吗')>=0&&h.indexOf('不做未来预测')>=0;document.getElementById('__tbProbe').textContent='METNOPRED '+(ok?'OK':'BAD');"],"expect":["METNOPRED OK"],"ref":"复核失败：标题/SEO 与正文明确为历史基准对比而非预测，移除预测措辞并补充基准期/样本/偏态适用条件 FAQ。"},
+{
+  slug: "meteorology/precipitation-calc",
+  clicks: ["var ok=grade1h(0).n==='无降水'&&grade1h(2.49).n==='小雨'&&grade1h(2.5).n==='中雨'&&grade1h(8).n==='大雨'&&grade1h(16).n==='暴雨'&&grade1h(50).n==='大暴雨'&&grade1h(100).n==='特大暴雨';document.getElementById('__tbProbe').textContent='WPGRADE '+(ok?'OK':'BAD');"],
+  expect: ["WPGRADE OK"],
+  ref: "统一小时雨强参考分级边界：0 无降水、<2.5 小雨、2.5 中雨、8 大雨、16 暴雨、50 大暴雨、100 特大暴雨；与 precipitation-rate 保持一致，旧 calc 阈值 32/70 会失败。"
+}
+
 ];
 async function main() {
   const only = process.argv.slice(2);
