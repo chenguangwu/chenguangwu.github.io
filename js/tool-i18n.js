@@ -359,6 +359,29 @@
     return null;
   }
 
+  function guardPhraseTr(key) {
+    if (/^请填写「(.+)」后再计算。$/.test(key)) {
+      return 'Please fill in the required field and calculate again.';
+    } else if (/^⚠ 「(.+)」是本计算的分母，不能为 0。$/.test(key)) {
+      return '⚠ This input is used as a denominator and must not be zero.';
+    } else if (/^「(.+)」不能为负数。$/.test(key)) {
+      return 'This input must not be negative.';
+    } else if (/^「(.+)」须大于 0。$/.test(key)) {
+      return 'This input must be greater than 0.';
+    } else if (/^「(.+)」须为合法数值。$/.test(key)) {
+      return 'This input must be a valid number.';
+    } else if (/^第 \d+ 项「(.+)」不是合法数值。$/.test(key)) {
+      return 'That item is not a valid number.';
+    } else if (/^第 \d+ 项不能为负数（不确定度分量非负）。$/.test(key)) {
+      return 'That item must not be negative (uncertainty components are non-negative).';
+    } else if (/^第 \d+ 项为空：.+$/.test(key)) {
+      return 'That item is empty: fill in every uncertainty component.';
+    } else if (key === '⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。') {
+      return '⚠ Inputs cannot all be zero: at least one non-zero value is required.';
+    }
+    return null;
+  }
+
   var BODY_CHANGED = [];
   function replaceTextNodeCore(el, core, tr) {
     var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
@@ -429,6 +452,7 @@
           }
         }
         if (!tr) tr = translateNumUnits(txt);
+        if (!tr) tr = guardPhraseTr(txt);
         if (!tr) {
           var patTr = patternPhraseTr(txt);
           if (patTr) {
@@ -1485,27 +1509,7 @@
         }
       }
       if (!out) {
-        // 批量生成的输入守卫提示带动态字段名，无法穷举进字典；英文态用通用句式兜底，
-        // 避免 813 个工具的结果区在英文界面弹出中文提示。字段名不译也比中英混排好。
-        if (/^请填写「(.+)」后再计算。$/.test(key)) {
-          out = 'Please fill in the required field and calculate again.';
-        } else if (/^⚠ 「(.+)」是本计算的分母，不能为 0。$/.test(key)) {
-          out = '⚠ This input is used as a denominator and must not be zero.';
-        } else if (/^「(.+)」不能为负数。$/.test(key)) {
-          out = 'This input must not be negative.';
-        } else if (/^「(.+)」须大于 0。$/.test(key)) {
-          out = 'This input must be greater than 0.';
-        } else if (/^「(.+)」须为合法数值。$/.test(key)) {
-          out = 'This input must be a valid number.';
-        } else if (/^第 \d+ 项「(.+)」不是合法数值。$/.test(key)) {
-          out = 'That item is not a valid number.';
-        } else if (/^第 \d+ 项不能为负数（不确定度分量非负）。$/.test(key)) {
-          out = 'That item must not be negative (uncertainty components are non-negative).';
-        } else if (/^第 \d+ 项为空：.+$/.test(key)) {
-          out = 'That item is empty: fill in every uncertainty component.';
-        } else if (key === '⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。') {
-          out = '⚠ Inputs cannot all be zero: at least one non-zero value is required.';
-        }
+        out = guardPhraseTr(key);
       }
       if (!out) {
         // 动态结果标签也可能是「📊 平均速度」这类带图标文本；文本节点本身含 emoji 时

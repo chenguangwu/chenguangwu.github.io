@@ -153,7 +153,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__naimoxingpinggujisuanExport()">导出明细 CSV</button></div><div class="result-box" id="res"></div> <div id="naimoxingpinggujisuanTable"></div> <div id="naimoxingpinggujisuanDiff"></div> <div id="naimoxingpinggujisuanChart"></div> <div id="naimoxingpinggujisuanHist"></div>
-    <div class="info-box">💡 Archard 方程与单位链：V = K·F·s/H（K 无量纲、H 取 MPa、F 取 N、s 取 mm ⇒ V 为 mm³）；折算到单位面积即磨深 d = K·P·s/H（P 为 N/mm²）。本页输出比磨损率 k = 1000·K/H（mm³/N·m），每米磨深 hₛ = k·P（mm/m），瞬时磨深率 hₛ·v（mm/s），×3600 得 mm/h、×1000 得 1000h 磨深。注意：用摩擦系数推导 K 的 1e-4μ² 仅为演示趋势，真实 K 须按 ASTM G99 销盘试验（或同工况台架）测定，并区分材料配对、润滑与表面粗糙度；本页假设恒定压力、无磨屑第三体、无温度软化。</div>
+    <div class="info-box" data-zh="💡 Archard 方程与单位链：V = K·F·s/H（K 无量纲、H 取 MPa、F 取 N、s 取 mm ⇒ V 为 mm³）；折算到单位面积即磨深 d = K·P·s/H（P 为 N/mm²）。本页输出比磨损率 k = 1000·K/H（mm³/N·m），每米磨深 hₛ = k·P（mm/m），瞬时磨深率 hₛ·v（mm/s），×3600 得 mm/h、×1000 得 1000h 磨深。注意：用摩擦系数推导 K 的 1e-4μ² 仅为演示趋势，真实 K 须按 ASTM G99 销盘试验（或同工况台架）测定，并区分材料配对、润滑与表面粗糙度；本页假设恒定压力、无磨屑第三体、无温度软化。">💡 Archard equation and unit chain: V = K·F·s/H (K dimensionless, H in MPa, F in N, s in mm ⇒ V in mm³); per unit area this gives wear depth d = K·P·s/H (P in N/mm²). This page reports specific wear rate k = 1000·K/H (mm³/N·m), wear depth per meter hₛ = k·P (mm/m), instantaneous depth rate hₛ·v (mm/s), ×3600 for mm/h and ×1000 for the 1000 h wear depth. Note: deriving K from friction via 1e-4μ² is only a demo trend; the real K must be measured by an ASTM G99 pin-on-disc test (or a rig under the same conditions), accounting for the material pair, lubrication and surface roughness. This page assumes constant pressure, no third-body debris and no thermal softening.</div>
 <!-- Formula & Standard References -->
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -242,19 +242,18 @@ function getNum(id){
 }
 function calc(){
   lastResult='';
+  var en=__msg242En();
   var hrc=getNum('v0'),mu=getNum('v1'),P=getNum('v2'),v=getNum('v3');
   if(!hrc||!mu||!P||!v){
-    document.getElementById('res').innerHTML='<p style="color:var(--text-muted);">请输入有效的参数</p>';
+    document.getElementById('res').innerHTML='<p style="color:var(--text-muted);">'+(en?'Please enter valid parameters':'请输入有效的参数')+'</p>';
     return;
   }
   var hv=hrcToHV(hrc);
   var H=hv*9.81;
   var kRaw=String(document.getElementById('vK').value||'').trim();
   var K=kRaw===''?1e-4*mu*mu:parseFloat(kRaw);
-  if(!(K>0)){document.getElementById('res').innerHTML='<p style="color:var(--danger);">磨损系数 K 须为大于 0 的试验值（mm³/N·m）；留空才使用演示式 1e-4μ²。</p>';return;}
+  if(!(K>0)){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(en?'Wear coefficient K must be a test value greater than 0 (mm³/N·m); only leave it blank to use the demo formula 1e-4μ².':'磨损系数 K 须为大于 0 的试验值（mm³/N·m）；留空才使用演示式 1e-4μ²。')+'</p>';return;}
   var kDemo=kRaw==='';
-  // 统一口径：输入 K 为无量纲 Archard 系数；比磨损率 k = 1000·K/H（mm³/N·m，H 用 MPa）。
-  // 每米滑动磨深 = k·P（P 为 N/mm²，s=1 m ⇒ mm），此前漏掉 1000 倍换算导致磨深偏小三个数量级。
   var Ws=1000*K/H;
   var wearDepthPerMeter=Ws*P;
   var wearDepthPerSec=wearDepthPerMeter*v;
@@ -262,11 +261,11 @@ function calc(){
   var wearDepthPer1000h=wearDepthPerHour*1000;
   var wearVolRate=Ws*P*v*3600;
   var grade,gradeColor;
-  if(Ws<1e-7){grade='A - 极低磨损（示例档）';gradeColor='#065F46';}
-  else if(Ws<1e-6){grade='B - 低磨损（示例档）';gradeColor='#0EA5E9';}
-  else if(Ws<1e-5){grade='C - 中等磨损（示例档）';gradeColor='#92400E';}
-  else if(Ws<1e-4){grade='D - 高磨损（示例档）';gradeColor='#B91C1C';}
-  else{grade='E - 严重磨损（示例档）';gradeColor='#B91C1C';}
+  if(Ws<1e-7){grade=en?'A - Very low wear (demo band)':'A - 极低磨损（示例档）';gradeColor='#065F46';}
+  else if(Ws<1e-6){grade=en?'B - Low wear (demo band)':'B - 低磨损（示例档）';gradeColor='#0EA5E9';}
+  else if(Ws<1e-5){grade=en?'C - Moderate wear (demo band)':'C - 中等磨损（示例档）';gradeColor='#92400E';}
+  else if(Ws<1e-4){grade=en?'D - High wear (demo band)':'D - 高磨损（示例档）';gradeColor='#B91C1C';}
+  else{grade=en?'E - Severe wear (demo band)':'E - 严重磨损（示例档）';gradeColor='#B91C1C';}
   function fmtSci(n){
     if(n===0)return '0';
     var exp=Math.floor(Math.log10(Math.abs(n)));
@@ -274,34 +273,34 @@ function calc(){
     return mant.toFixed(2)+'×10⁻'+(-exp)+' ';
   }
   var html='<div class="data-grid">'+
-    '<div class="data-card"><div class="num" style="color:'+gradeColor+';font-size:22px;">'+grade+'</div><div class="label">耐磨等级</div></div>'+
-    '<div class="data-card"><div class="num" style="color:#7C3AED;">'+fmtSci(Ws)+'</div><div class="label">比磨损率 k (mm³/N·m)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmtSci(wearDepthPerMeter)+'</div><div class="label">每米滑动距离磨深 hₛ (mm/m)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmtSci(wearDepthPerSec)+'</div><div class="label">磨损深度率 (mm/s)</div></div>'+
-    '<div class="data-card"><div class="num">'+wearDepthPerHour.toFixed(4)+'</div><div class="label">磨损深度率 (mm/h)</div></div>'+
+    '<div class="data-card"><div class="num" style="color:'+gradeColor+';font-size:22px;">'+grade+'</div><div class="label">'+(en?'Wear grade':'耐磨等级')+'</div></div>'+
+    '<div class="data-card"><div class="num" style="color:#7C3AED;">'+fmtSci(Ws)+'</div><div class="label">'+(en?'Specific wear rate k (mm³/N·m)':'比磨损率 k (mm³/N·m)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+fmtSci(wearDepthPerMeter)+'</div><div class="label">'+(en?'Wear depth per meter hₛ (mm/m)':'每米滑动距离磨深 hₛ (mm/m)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+fmtSci(wearDepthPerSec)+'</div><div class="label">'+(en?'Wear depth rate (mm/s)':'磨损深度率 (mm/s)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+wearDepthPerHour.toFixed(4)+'</div><div class="label">'+(en?'Wear depth rate (mm/h)':'磨损深度率 (mm/h)')+'</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+wearDepthPer1000h.toFixed(2)+'</div><div class="label">1000h 磨损深度 (mm)</div></div>'+
-    '<div class="data-card"><div class="num">'+hv.toFixed(0)+'</div><div class="label">维氏硬度 HV</div></div>'+
-    '<div class="data-card"><div class="num">'+H.toFixed(0)+'</div><div class="label">硬度 H (MPa)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmtSci(K)+'</div><div class="label">Archard 系数 K（无量纲）'+((kRaw==='')?'（演示估算 1e-4μ²）':'（试验输入）')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+wearDepthPer1000h.toFixed(2)+'</div><div class="label">'+(en?'1000 h wear depth (mm)':'1000h 磨损深度 (mm)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+hv.toFixed(0)+'</div><div class="label">'+(en?'Vickers hardness HV':'维氏硬度 HV')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+H.toFixed(0)+'</div><div class="label">'+(en?'Hardness H (MPa)':'硬度 H (MPa)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+fmtSci(K)+'</div><div class="label">'+(en?'Archard coefficient K (dimensionless)':'Archard 系数 K（无量纲）')+(kDemo?(en?' (demo estimate 1e-4μ²)':'（演示估算 1e-4μ²）'):(en?' (test input)':'（试验输入）'))+'</div></div>'+
     '</div>';
-    if(kDemo){html+='<div class="tip-box" style="margin-top:8px;">磨损系数 K 使用演示式 1e-4μ² 估算，未经材料配副、润滑与工况标定；工程判定请改填销盘/台架试验测得的 K。</div>';}
+    if(kDemo){html+='<div class="tip-box" style="margin-top:8px;">'+(en?'Wear coefficient K uses the demo formula 1e-4μ² and is not calibrated for the material pair, lubrication or operating conditions; for engineering assessment, enter K measured by pin-on-disk or bench tests.':'磨损系数 K 使用演示式 1e-4μ² 估算，未经材料配副、润滑与工况标定；工程判定请改填销盘/台架试验测得的 K。')+'</div>';}
   if(wearDepthPer1000h>=1){
-    html+='<div style="margin-top:12px;padding:12px 16px;border-radius:12px;background:rgba(239,68,68,0.10);color:var(--danger);font-weight:600;font-size:14px;">⚠️ 警告：1000 小时磨损深度达 '+wearDepthPer1000h.toFixed(2)+' mm，磨损严重，建议提升材料硬度或降低接触压力/滑动速度</div>';
+    html+='<div style="margin-top:12px;padding:12px 16px;border-radius:12px;background:rgba(239,68,68,0.10);color:var(--danger);font-weight:600;font-size:14px;">'+(en?'⚠️ Warning: 1000-hour wear depth reaches '+wearDepthPer1000h.toFixed(2)+' mm; wear is severe. Consider increasing material hardness or reducing contact pressure / sliding speed.':'⚠️ 警告：1000 小时磨损深度达 '+wearDepthPer1000h.toFixed(2)+' mm，磨损严重，建议提升材料硬度或降低接触压力/滑动速度')+'</div>';
   }else if(wearDepthPer1000h>=0.1){
-    html+='<div style="margin-top:12px;padding:12px 16px;border-radius:12px;background:rgba(245,158,11,0.10);color:var(--warning);font-weight:600;font-size:14px;">ℹ️ 提示：1000 小时磨损深度为 '+wearDepthPer1000h.toFixed(2)+' mm，需定期检查磨损情况</div>';
+    html+='<div style="margin-top:12px;padding:12px 16px;border-radius:12px;background:rgba(245,158,11,0.10);color:var(--warning);font-weight:600;font-size:14px;">'+(en?'ℹ️ Note: 1000-hour wear depth is '+wearDepthPer1000h.toFixed(2)+' mm; inspect wear regularly.':'ℹ️ 提示：1000 小时磨损深度为 '+wearDepthPer1000h.toFixed(2)+' mm，需定期检查磨损情况')+'</div>';
   }else{
-    html+='<div style="margin-top:12px;padding:12px 16px;border-radius:12px;background:rgba(16,185,129,0.10);color:var(--success);font-weight:600;font-size:14px;">示例估算：1000 小时磨损深度为 '+wearDepthPer1000h.toFixed(2)+' mm；分级只依据本页阈值，不代表工程验收或寿命保证</div>';
+    html+='<div style="margin-top:12px;padding:12px 16px;border-radius:12px;background:rgba(16,185,129,0.10);color:var(--success);font-weight:600;font-size:14px;">'+(en?'Demo estimate: 1000-hour wear depth is '+wearDepthPer1000h.toFixed(2)+' mm; grades are based only on this page\'s thresholds and do not represent engineering acceptance or a life guarantee.':'示例估算：1000 小时磨损深度为 '+wearDepthPer1000h.toFixed(2)+' mm；分级只依据本页阈值，不代表工程验收或寿命保证')+'</div>';
   }
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='耐磨性评估计算\n'+
-    '材料硬度: '+hrc+' HRC → '+hv.toFixed(0)+' HV → '+H.toFixed(0)+' MPa\n'+
-    '磨损系数来源: '+(kDemo?'演示式 1e-4μ²（未标定）':'试验输入')+'\n摩擦系数: '+mu+'\n接触压力: '+P+' MPa\n滑动速度: '+v+' m/s\n'+
-    '磨损系数 K: '+fmtSci(K)+'\n比磨损率 Ws: '+fmtSci(Ws)+' mm³/N·m\n'+
-    '每米滑动距离磨深: '+fmtSci(wearDepthPerMeter)+' mm/m\n'+
-    '磨损深度率: '+fmtSci(wearDepthPerSec)+' mm/s = '+wearDepthPerHour.toFixed(4)+' mm/h\n'+
-    '1000h磨损深度: '+wearDepthPer1000h.toFixed(2)+' mm\n耐磨等级: '+grade;
+  lastResult=(en?'Wear resistance assessment\n':'耐磨性评估计算\n')+
+    (en?'Material hardness: ':'材料硬度: ')+hrc+' HRC → '+hv.toFixed(0)+' HV → '+H.toFixed(0)+' MPa\n'+
+    (en?'Wear coefficient source: ':'磨损系数来源: ')+(kDemo?(en?'demo formula 1e-4μ² (uncalibrated)':'演示式 1e-4μ²（未标定）'):(en?'test input':'试验输入'))+'\n'+(en?'Friction coefficient: ':'摩擦系数: ')+mu+'\n'+(en?'Contact pressure: ':'接触压力: ')+P+' MPa\n'+(en?'Sliding speed: ':'滑动速度: ')+v+' m/s\n'+
+    (en?'Wear coefficient K: ':'磨损系数 K: ')+fmtSci(K)+'\n'+(en?'Specific wear rate Ws: ':'比磨损率 Ws: ')+fmtSci(Ws)+' mm³/N·m\n'+
+    (en?'Wear depth per meter: ':'每米滑动距离磨深: ')+fmtSci(wearDepthPerMeter)+' mm/m\n'+
+    (en?'Wear depth rate: ':'磨损深度率: ')+fmtSci(wearDepthPerSec)+' mm/s = '+wearDepthPerHour.toFixed(4)+' mm/h\n'+
+    (en?'1000 h wear depth: ':'1000h磨损深度: ')+wearDepthPer1000h.toFixed(2)+' mm\n'+(en?'Wear grade: ':'耐磨等级: ')+grade;
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}
