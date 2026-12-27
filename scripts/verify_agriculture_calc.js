@@ -2365,6 +2365,22 @@ const CASES = [
   expect: ["NPKBIG OK"],
   ref: "养分比例用 BigInt 精确展开十进制/科学计数法后约分，1e-13 等非零需求不再被固定小数位截成 0，且不再误标近似；常规 120:60:90 仍为 4:2:3。"
 }
+,{
+  slug: "agriculture/greenhouse-rolling-time",
+  inputs: { inTemp: "26", outTemp: "26", targetTemp: "26", humidity: "95", cropMaxTemp: "35", timePeriod: "noon", windLevel: "5" },
+  "dumpIds": ["__tbProbe"],
+  clicks: ["document.documentElement.lang='en-US';if(typeof TBKit!=='undefined'&&TBKit.util)TBKit.util.isEn=function(){return true;};calc();var txt=String(document.getElementById('result').innerHTML||'');var ok=/Roll up film/.test(txt)&&/Temperature 26/.test(txt)&&/leeward/.test(txt)&&!/[\\u4e00-\\u9fff]/.test(txt);document.getElementById('__tbProbe').textContent='GHEN '+(ok?'OK':'BAD');"],
+  expect: ["GHEN OK"],
+  ref: "英文态动态结果直接输出英文动作标题/原因/排湿建议，且不依赖运行时词典二次替换（此前 result 整块重写后仍残留中文）。"
+},
+{
+  slug: "agriculture/calculator-calc-ratio",
+  inputs: { nNeed: "120", pNeed: "60", kNeed: "90", area: "1", price: "0" },
+  "dumpIds": ["__tbProbe"],
+  clicks: ["document.documentElement.lang='en-US';if(typeof TBKit!=='undefined'&&TBKit.util)TBKit.util.isEn=function(){return true;};calc();var el=document.getElementById('res');var hb=document.getElementById('historyBox');var all=String((el&&el.innerHTML)||'')+String((hb&&hb.innerHTML)||'');var ok=/Nitrogen fertilizer/.test(all)&&/Total fertilizer/.test(all)&&/Estimated cost/.test(all)&&!/[\\u4e00-\\u9fff]/.test(all);document.getElementById('__tbProbe').textContent='RATEN '+(ok?'OK':'BAD');"],
+  expect: ["RATEN OK"],
+  ref: "英文态配肥结果卡片与历史列表直接输出英文，不残留中文标签（此前动态重算后中文标签未本地化）。"
+}
 ];;
 
 // ---------------------------------------------------------------- main
