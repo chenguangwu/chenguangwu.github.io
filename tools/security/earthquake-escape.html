@@ -408,22 +408,23 @@
   'use strict';
 
   var HOUSE_TYPES = [
-    { id:'apartment', name:'高层公寓', icon:'🏢', desc:'钢筋混凝土高层住宅' },
-    { id:'multi', name:'多层住宅', icon:'🏚️', desc:'6层以下砖混/框架结构' },
-    { id:'house', name:'独栋/别墅', icon:'🏠', desc:'低层独立住宅' },
-    { id:'dorm', name:'宿舍/合租', icon:'🛏️', desc:'集体宿舍或合租房' },
-    { id:'office', name:'办公场所', icon:'💼', desc:'写字楼/办公区域' },
-    { id:'school', name:'学校教室', icon:'🏫', desc:'教学场所' }
+    { id:'apartment', name:'高层公寓', nameEn:'Apartment (high-rise)', icon:'🏢', desc:'钢筋混凝土高层住宅' },
+    { id:'multi', name:'多层住宅', nameEn:'Multi-story home', icon:'🏚️', desc:'6层以下砖混/框架结构' },
+    { id:'house', name:'独栋/别墅', nameEn:'Single house / villa', icon:'🏠', desc:'低层独立住宅' },
+    { id:'dorm', name:'宿舍/合租', nameEn:'Dormitory / shared flat', icon:'🛏️', desc:'集体宿舍或合租房' },
+    { id:'office', name:'办公场所', nameEn:'Office', icon:'💼', desc:'写字楼/办公区域' },
+    { id:'school', name:'学校教室', nameEn:'Classroom', icon:'🏫', desc:'教学场所' }
   ];
 
   var selectedHouse = 'apartment';
 
   function renderHouseTypes(){
+    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
     var html = '';
     HOUSE_TYPES.forEach(function(h){
       html += '<div class="house-type' + (h.id===selectedHouse?' selected':'') + '" onclick="selectHouse(\''+h.id+'\')">'
         + '<div class="ht-icon">'+h.icon+'</div>'
-        + '<div class="ht-name">'+ToolBox.escHtml(h.name)+'</div>'
+        + '<div class="ht-name">'+ToolBox.escHtml(en?h.nameEn:h.name)+'</div>'
         + '</div>';
     });
     const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('houseGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('houseGrid').innerHTML=__h0;
@@ -551,14 +552,95 @@
     { icon:'🏘️', title:'前往避难场所', desc:'到政府设立的应急避难场所（学校操场、公园、体育馆等）登记安置' }
   ];
 
-  window.generatePlan = function(){
-    var floor = document.getElementById('floorSelect').value;
-    var steps = ESCAPE_PLANS[selectedHouse] || ESCAPE_PLANS.apartment;
+  var ESCAPE_PLANS_EN = {
+    apartment: [
+      { title:'Shelter in place immediately', desc:'On high floors, do not try to run outside. Quickly shelter in a small room such as the bathroom or storage room, or under a sturdy table. Stay away from balconies, windows and exterior walls.' },
+      { title:'Drop, cover, hold on', desc:'Drop down or lie low to lower your center of gravity; protect your head with a pillow or cushion; hold a sturdy table or bed leg to stay stable.' },
+      { title:'Evacuate after shaking stops', desc:'After the main shock, use the stairs (never the elevator) to go down quickly. Protect your head and watch for aftershocks and falling objects.' },
+      { title:'Go to an open shelter', desc:'Once outside, go to an open area such as the community plaza or park. Stay away from tall buildings, billboards and utility poles.' },
+      { title:'Check injuries and seek help', desc:'Check yourself and family for injuries; call emergency services (120/119). Do not re-enter the building until officials confirm it is safe.' }
+    ],
+    multi: [
+      { title:'Quickly decide evacuation direction', desc:'Low-rise homes may try to evacuate within the golden 12 seconds. Floors 1-3: take the stairs first; floor 4+: shelter in place.' },
+      { title:'Shelter nearby or evacuate', desc:'If evacuating, protect your head with a pillow or backpack and go down the stairs quickly. If there is no time, shelter under sturdy furniture or in a load-bearing wall corner.' },
+      { title:'Avoid hazardous areas', desc:'While evacuating, stay away from balconies, cantilevered parts and stair corners. Old brick-concrete buildings may shed precast slabs.' },
+      { title:'Reach a safe area', desc:'Evacuate to the residential courtyard or an open street area, away from buildings (keep at least 1.5 times the building height away).' },
+      { title:'Wait for official notice', desc:'Do not go back inside for belongings. Follow official earthquake information and safety guidance, and cooperate with evacuation arrangements.' }
+    ],
+    house: [
+      { title:'Evacuate outdoors immediately', desc:'In a low-rise detached house, run to open ground outdoors first. Make sure the door opens freely so a deformed frame does not trap you.' },
+      { title:'Protect your head and move quickly', desc:'Cover your head with both hands or a pillow; move quickly but do not run; watch your footing.' },
+      { title:'Stay away from buildings', desc:'Once outside, stay away from the house (at least the height of the building) to avoid collapsing walls and falling tiles.' },
+      { title:'Avoid hazards', desc:'Stay away from walls, chimneys, large trees, utility poles, transformers and other objects that may fall.' },
+      { title:'Check house structure', desc:'After shaking stops, inspect the house from outside for cracks or tilting. Do not enter until it is confirmed safe.' }
+    ],
+    dorm: [
+      { title:'Get off the bed quickly', desc:'Do not stop for belongings; leave the bed immediately. Bunk-bed students should come down first and avoid trampling.' },
+      { title:'Shelter in a sturdy spot', desc:'Shelter under a desk or in the triangular space between the bed and wall. Stay away from windows, wardrobes and hanging objects.' },
+      { title:'Protect your head', desc:'Protect your head and neck with a pillow, quilt or both hands. Hold a sturdy object to stay stable.' },
+      { title:'Evacuate in order', desc:'After shaking stops, leave the dormitory along the evacuation route in order. Use stairs, never elevators; do not push or crowd.' },
+      { title:'Gather at the playground', desc:'Gather at an open area such as the playground and take roll call. Help injured classmates and wait for rescue and official notice.' }
+    ],
+    office: [
+      { title:'Shelter in place', desc:'Quickly get under an office desk, away from glass partitions, filing cabinets and ceiling lamps. Do not rush to the exit and cause a stampede.' },
+      { title:'Protect your head', desc:'Protect your head with a briefcase, cushion or both hands. Hold the desk leg to stay stable, with your back to windows.' },
+      { title:'Evacuate in order after shaking', desc:'After the main shock, take the emergency stairs down along the evacuation route. Help colleagues; do not crowd.' },
+      { title:'Do not use elevators', desc:'Elevators may lose power or malfunction; always use the fire stairs. Watch for falling objects and broken glass.' },
+      { title:'Reach the assembly point', desc:'Go to the company\'s designated emergency assembly point (usually a plaza downstairs), take roll call and wait for further instructions.' }
+    ],
+    school: [
+      { title:'Shelter in the classroom', desc:'Quickly get under a desk, hold your head with both hands and grip the desk leg. Do not run in panic; follow the teacher\'s instructions.' },
+      { title:'Stay away from windows and walls', desc:'Avoid windows, glass, exterior walls and hanging objects (ceiling fans, projectors). Do not linger in stairwells.' },
+      { title:'Evacuate in order', desc:'After shaking stops, evacuate class by class in order. Front rows leave first; do not push or turn back; protect your head.' },
+      { title:'Gather at the playground', desc:'Go to an open area such as the playground and assemble by class for roll call. Stay away from teaching buildings, walls and large trees.' },
+      { title:'Take roll call and reassure', desc:'Teachers take roll call and report missing or injured students. Reassure students and wait for parents or official notice.' }
+    ]
+  };
+  var SAFE_ZONES_EN = {
+    common: [
+      { icon:'🚽', title:'Bathroom / small room', desc:'Small space with many pipes and relatively sturdy structure; the best indoor shelter' },
+      { icon:'🪑', title:'Under sturdy furniture', desc:'Sturdy tables and beds can form a survival space' },
+      { icon:'🧱', title:'Load-bearing wall corner', desc:'Where load-bearing walls meet is stronger; crouch and protect your head' },
+      { icon:'🏃', title:'Open outdoor area', desc:'Plazas, playgrounds and parks away from buildings' }
+    ],
+    apartment: [
+      { icon:'🚿', title:'Bathroom', desc:'Has water pipes for support and is small; first choice for shelter' },
+      { icon:'🗄️', title:'Storage room', desc:'Small room with few objects and sturdy structure' }
+    ],
+    house: [
+      { icon:'🌳', title:'Courtyard open space', desc:'Open area in the middle of the yard away from the house' },
+      { icon:'🚗', title:'Driveway outside garage', desc:'Open outdoor passage away from the building' }
+    ]
+  };
+  var DANGER_ZONES_EN = [
+    { icon:'🪟', title:'Windows and glass doors', desc:'Broken glass can cause severe cuts' },
+    { icon:'🪜', title:'Stairwells', desc:'Weak structure, prone to collapse, and running can cause stampedes' },
+    { icon:'🚛', title:'Balconies and cantilevered structures', desc:'Non-load-bearing structures may break and fall during an earthquake' },
+    { icon:'📚', title:'Tall wardrobes / bookshelves', desc:'May tip over and cause injury; secure them in advance' },
+    { icon:'🔌', title:'Kitchen', desc:'Gas pipes, appliances and knives pose fire and injury risks' },
+    { icon:'🏗️', title:'Exterior walls and parapets', desc:'Exterior wall tiles and decorations may fall' },
+    { icon:'🛗', title:'Elevators', desc:'May lose power and trap people; strictly forbidden' }
+  ];
+  var SHELTER_TIPS_EN = [
+    { icon:'🎒', title:'Carry an emergency kit', desc:'Take your family emergency kit when evacuating (water, food, medicine, flashlight, whistle, ID)' },
+    { icon:'🚫', title:'Do not re-enter buildings', desc:'Aftershocks can occur at any time; do not go back inside for belongings until it is confirmed safe' },
+    { icon:'📱', title:'Save phone battery', desc:'Use text messages instead of calls to report you are safe; save battery for rescue notices' },
+    { icon:'💧', title:'Ration drinking water', desc:'If water is cut off, use stored water sparingly and prioritize drinking' },
+    { icon:'🆘', title:'Signal if trapped', desc:'Tap pipes or walls in a rhythmic pattern; do not shout loudly to avoid inhaling dust' },
+    { icon:'🩹', title:'Self-rescue and mutual aid', desc:'Stop bleeding and bandage wounds; if buried, clear the mouth and nose first to ensure breathing; do not pull forcibly' },
+    { icon:'📢', title:'Follow official information', desc:'Use a radio or phone to follow earthquake information and shelter guidance from authorities' },
+    { icon:'🏘️', title:'Go to a shelter site', desc:'Register at government-designated emergency shelters (school playgrounds, parks, gyms, etc.)' }
+  ];
 
-    // 高楼层公寓特殊提示
+  window.generatePlan = function(){
+    var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+    var floor = document.getElementById('floorSelect').value;
+    var steps = en ? (ESCAPE_PLANS_EN[selectedHouse] || ESCAPE_PLANS_EN.apartment) : (ESCAPE_PLANS[selectedHouse] || ESCAPE_PLANS.apartment);
+
     if(selectedHouse === 'apartment' && floor === 'high'){
       steps = steps.slice();
-      steps[0] = { title:'就地避险（勿尝试下楼）', desc:'高楼层来不及下楼逃生，立即就近避险是最好的选择。躲到卫生间或小开间，远离窗户和外墙。' };
+      steps[0] = en ? { title:'Shelter in place now (do not try to go downstairs)', desc:'On high floors there is no time to run downstairs; sheltering nearby immediately is the best choice. Go to the bathroom or a small room, away from windows and exterior walls.' }
+        : { title:'就地避险（勿尝试下楼）', desc:'高楼层来不及下楼逃生，立即就近避险是最好的选择。躲到卫生间或小开间，远离窗户和外墙。' };
     }
 
     var html = '';
@@ -570,11 +652,12 @@
         + '<div class="es-desc">'+ToolBox.escHtml(s.desc)+'</div>'
         + '</div></div>';
     });
-    const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('escapeSteps').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('escapeSteps').innerHTML=__h1;
+    const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('escapeSteps').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'The result contains invalid values; please check that inputs are valid positive numbers.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('escapeSteps').innerHTML=__h1;
     document.getElementById('planCard').style.display = 'block';
 
-    // 避险区域
-    var safeList = (SAFE_ZONES[selectedHouse] || []).concat(SAFE_ZONES.common);
+    var sz = en ? (SAFE_ZONES_EN[selectedHouse] || []) : (SAFE_ZONES[selectedHouse] || []);
+    var szc = en ? SAFE_ZONES_EN.common : SAFE_ZONES.common;
+    var safeList = sz.concat(szc);
     var safeHtml = '';
     safeList.forEach(function(z){
       safeHtml += '<div class="danger-zone dz-safe">'
@@ -582,21 +665,22 @@
         + '<div><strong>'+ToolBox.escHtml(z.title)+'</strong> — '+ToolBox.escHtml(z.desc)+'</div>'
         + '</div>';
     });
-    const __h2=safeHtml;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('safeZones').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('safeZones').innerHTML=__h2;
+    const __h2=safeHtml;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('safeZones').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'The result contains invalid values; please check that inputs are valid positive numbers.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('safeZones').innerHTML=__h2;
 
+    var dangerList = en ? DANGER_ZONES_EN : DANGER_ZONES;
     var dangerHtml = '';
-    DANGER_ZONES.forEach(function(z){
+    dangerList.forEach(function(z){
       dangerHtml += '<div class="danger-zone dz-avoid">'
         + '<span class="dz-icon">'+z.icon+'</span>'
         + '<div><strong>'+ToolBox.escHtml(z.title)+'</strong> — '+ToolBox.escHtml(z.desc)+'</div>'
         + '</div>';
     });
-    const __h3=dangerHtml;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('dangerZones').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('dangerZones').innerHTML=__h3;
+    const __h3=dangerHtml;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('dangerZones').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'The result contains invalid values; please check that inputs are valid positive numbers.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('dangerZones').innerHTML=__h3;
     document.getElementById('zoneCard').style.display = 'block';
 
-    // 避难要点
+    var tipsList = en ? SHELTER_TIPS_EN : SHELTER_TIPS;
     var shelterHtml = '';
-    SHELTER_TIPS.forEach(function(t){
+    tipsList.forEach(function(t){
       shelterHtml += '<div class="shelter-card">'
         + '<div class="sc-head">'
         + '<span class="sc-icon">'+t.icon+'</span>'
@@ -605,7 +689,7 @@
         + '<div class="sc-desc">'+ToolBox.escHtml(t.desc)+'</div>'
         + '</div>';
     });
-    const __h4=shelterHtml;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('shelterTips').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('shelterTips').innerHTML=__h4;
+    const __h4=shelterHtml;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('shelterTips').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'The result contains invalid values; please check that inputs are valid positive numbers.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('shelterTips').innerHTML=__h4;
     document.getElementById('shelterCard').style.display = 'block';
 
     ToolBox.showToast(i18nText(), 'success');
