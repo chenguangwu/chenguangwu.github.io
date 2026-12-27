@@ -276,6 +276,7 @@
 </div>
 
 <script>
+function __rnEn(){try{return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en-US/i.test(location.search||'')||/^en/i.test(document.documentElement.lang||'');}catch(e){return false;}}
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function escH(s){var d=document.createElement('div');const __g1=s==null?'':String(s);d.textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));return d.innerHTML;}
 function fmtMoney(n){return n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});}
@@ -284,17 +285,23 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 // 必须是「脚本顶层 var」（浏览器里顶层 var 即挂 window；写在 calcTool() 内部则不可见）
 var _genNames=[];
 var copyNames=function(){
-  if(!_genNames||!_genNames.length){ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Generate a name first":"请先生成姓名"));return;}
-  ToolBox.copyText(_genNames.join('、'),'姓名已复制','复制失败');
+  var en=__rnEn();
+  if(!_genNames||!_genNames.length){ToolBox.showToast((en?"Generate a name first":"请先生成姓名"));return;}
+  ToolBox.copyText(_genNames.join(en?', ':'、'),en?'Names copied':'姓名已复制',en?'Copy failed':'复制失败');
 };
 function calcTool(){
+   const en=__rnEn();
    const gender=document.getElementById('gender').value;
    const chars=document.getElementById('chars').value;
    const count=parseInt(document.getElementById('count').value)||10;
    const surnames=['王','李','张','刘','陈','杨','赵','黄','周','吴','徐','孙','胡','朱','高','林','何','郭','马','罗','梁','宋','郑','谢','韩','唐','冯','于','董','萧','程','曹','袁','邓','许','傅','沈','曾','彭','吕','苏','卢','蒋','蔡','贾','丁','魏','薛','叶','阎','余','潘','杜','戴','夏','钟','汪','田','任','姜','范','方','石','姚','谭','廖','邹','熊','金','陆','郝','孔','白','崔','康','毛','邱','秦','江','史','顾','侯','邵','孟','龙','万','段','雷','钱','汤','尹','黎','易','常','武','乔','贺','赖','龚','文'];
+   const surnamesEn=['Smith','Johnson','Williams','Brown','Jones','Garcia','Miller','Davis','Wilson','Anderson','Taylor','Thomas','Moore','Martin','Lee','Clark','Lewis','Walker','Hall','Allen'];
    const maleChars=['伟','强','磊','军','洋','勇','杰','涛','明','超','刚','平','辉','鹏','华','飞','宇','浩','凯','健','俊','峰','亮','波','斌','晨','龙','松','鑫','博'];
+   const maleCharsEn=['James','John','Robert','Michael','William','David','Richard','Joseph','Daniel','Matthew','Andrew','Ethan','Noah','Liam','Lucas','Henry','Owen','Jack','Ryan','Leo'];
    const femaleChars=['芳','娜','敏','静','丽','艳','娟','燕','婷','雪','琳','颖','玲','英','红','霞','萍','凤','玉','秀','香','月','梅','慧','兰','清','欢','萱','欣','怡'];
+   const femaleCharsEn=['Mary','Emma','Olivia','Sophia','Ava','Isabella','Mia','Charlotte','Amelia','Harper','Evelyn','Grace','Lily','Chloe','Ella','Emily','Hannah','Natalie','Zoe','Lucy'];
    const neutralChars=['子','文','思','嘉','悦','然','辰','轩','安','乐','晨','涵','宁','泽','瑞','熙','铭','航','霖'];
+   const neutralCharsEn=['Alex','Jordan','Taylor','Casey','Riley','Avery','Morgan','Quinn','Jamie','Robin','Skyler','Rowan','Parker','Cameron','Dakota','Reese','Sage','Blake','Emery','Finley'];
    const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
    // 三字名第二字必须来自当前所选性别字池、且与首字不同：先在池内排除首字再抽；
    // 仅当过滤后字池为空（字池只剩首字）才回退允许重复，不再改抽中性字池。
@@ -304,24 +311,29 @@ function calcTool(){
    };
    const names=[];
    for(let i=0;i<count;i++){
-     const s=pick(surnames);
-     const pool=gender==='male'?maleChars:gender==='female'?femaleChars:neutralChars.concat(maleChars,femaleChars);
+     const s=pick(en?surnamesEn:surnames);
+     const mPool=en?maleCharsEn:maleChars, fPool=en?femaleCharsEn:femaleChars, nPool=en?neutralCharsEn:neutralChars;
+     const pool=gender==='male'?mPool:gender==='female'?fPool:nPool.concat(mPool,fPool);
      let given;
-     if(chars==='3'){
+     if(chars==='3' && !en){
        const c1=pick(pool);
        given=c1+pickSecond(pool,c1);
+     } else if(en){
+       let g=pick(pool);
+       if(chars==='3'){ const second=pickSecond(pool,g); if(second!==g) g=g+' '+second; }
+       given=g;
      } else {
        given=pick(pool);
      }
-     names.push(s+given);
+     names.push(en?(given+' '+s):(s+given));
    }
    let html='<div data-i18n-ignore style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;">';
    names.forEach(function(nm){
      html+='<div style="background:var(--result-bg);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;font-size:15px;font-weight:600;">'+nm+'</div>';
    });
    html+='</div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">'+
-     '<button type="button" class="btn" onclick="calcTool()">换一批</button>'+
-     '<button type="button" class="btn primary" onclick="copyNames()">复制全部</button></div>';
+     '<button type="button" class="btn" onclick="calcTool()">'+(en?'Generate again':'换一批')+'</button>'+
+     '<button type="button" class="btn primary" onclick="copyNames()">'+(en?'Copy all':'复制全部')+'</button></div>';
    _genNames=names;
    const __g2=html;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));}
 function resetForm(){document.getElementById('gender').selectedIndex=0;

@@ -238,7 +238,9 @@
 <script>
 function fmt(n,d){d=d==null?2:d;return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function __pdEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}}
 function calc(){
+  const isEn=__pdEn();
   const box=document.getElementById("res");
   const text=document.getElementById("text").value||'';
   const kwRaw=document.getElementById("kw").value||'';
@@ -246,10 +248,10 @@ function calc(){
   const charAll=text.length;
   const charNoSpace=text.replace(/\s/g,'').length;
   const cn=(text.match(/[\u4e00-\u9fa5]/g)||[]).length;
-  const en=(text.match(/[A-Za-z]+/g)||[]).length;
-  const words=cn+en;
-  if(!text.trim()){box.innerHTML='<p>请粘贴需要检查的稿件正文。</p>';return;}
-  if(!words){box.innerHTML='<p>正文中未检出中英文字符，请检查内容。</p>';return;}
+  const enWords=(text.match(/[A-Za-z]+/g)||[]).length;
+  const words=cn+enWords;
+  if(!text.trim()){box.innerHTML='<p>'+(isEn?'Please paste the article body to check.':'请粘贴需要检查的稿件正文。')+'</p>';return;}
+  if(!words){box.innerHTML='<p>'+(isEn?'No Chinese or English characters detected in the text. Please check the content.':'正文中未检出中英文字符，请检查内容。')+'</p>';return;}
   const mode=document.getElementById('matchMode').value;
   const warn=Math.max(0,parseFloat(document.getElementById('warnPct').value)||0);
   let list='';
@@ -263,18 +265,30 @@ function calc(){
       while(true){const i=lower.indexOf(lk,pos);if(i<0)break;cnt++;posList.push(Math.round((i+1)/text.length*100));ctx.push(text.slice(Math.max(0,i-18),Math.min(text.length,i+lk.length+18)));pos=i+lk.length;}
     }
     const dense=words?cnt/words*100:0;
-    var __pd1En=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}return /^en/i.test(document.documentElement.lang||'');})();let judge=cnt===0?(__pd1En?'Not present':'未出现'):(dense>warn?(__pd1En?'Exceeds the custom reference threshold; manual review recommended':'超过自设参考阈值，建议人工复核'):(__pd1En?'Within the custom reference threshold; still judge with readability in mind':'在自设参考阈值内，仍需结合可读性判断'));
-    const positions=cnt?('位置 '+posList.join('%、')+'%'):'—';
-    list+='<p><strong>'+esc(k)+'</strong>　出现 <strong>'+cnt+'</strong> 次　密度 <strong style="color:var(--primary);">'+fmt(dense,2)+'%</strong>　'+judge+'　<span class="muted">'+positions+'</span></p>';
-    if(ctx.length)list+='<p class="muted" style="font-size:12px;">'+((function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})()?'Excerpt: ':'片段：')+'<span data-i18n-ignore="1">'+ctx.slice(0,3).map(function(x){return '…'+esc(x)+'…';}).join('　')+'</span></p>';
+    let judge=cnt===0?(isEn?'Not present':'未出现'):(dense>warn?(isEn?'Exceeds the custom reference threshold; manual review recommended':'超过自设参考阈值，建议人工复核'):(isEn?'Within the custom reference threshold; still judge with readability in mind':'在自设参考阈值内，仍需结合可读性判断'));
+    const positions=cnt?((isEn?'Positions ':'位置 ')+posList.join(isEn?'%, ':'%、')+'%'):'—';
+    list+='<p><strong>'+esc(k)+'</strong>'+(isEn?' appears <strong>':'　出现 <strong>')+cnt+(isEn?'</strong> time(s)　density <strong style="color:var(--primary);">':'</strong> 次　密度 <strong style="color:var(--primary);">')+fmt(dense,2)+'%</strong>　'+judge+'　<span class="muted">'+positions+'</span></p>';
+    if(ctx.length)list+='<p class="muted" style="font-size:12px;">'+(isEn?'Excerpt: ':'片段：')+'<span data-i18n-ignore="1">'+ctx.slice(0,3).map(function(x){return '…'+esc(x)+'…';}).join(isEn?'   ':'　')+'</span></p>';
   });
-  if(!kws.length)list='<p class="muted">未填写关键词，请至少输入一个。</p>';
-  const __g3='<p>字符数（含空白）：<strong>'+fmt(charAll,0)+'</strong>　不含空白：<strong>'+fmt(charNoSpace,0)+'</strong></p>'
-   +'<p>中文字符数：<strong>'+fmt(cn,0)+'</strong>　英文单词数：<strong>'+fmt(en,0)+'</strong>　总词数：<strong style="color:var(--primary);">'+fmt(words,0)+'</strong></p>'
-   +list
-   +'<p class="muted">密度 = 关键词出现次数 ÷ 总词数（中文逐字 + 英文单词，中英混排需谨慎横向比较）。页面不提供普适 SEO 判定，只按自设阈值 '+warn+'% 提示人工复核；请结合平台规则、体裁与可读性判断。</p>';box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  if(!kws.length)list='<p class="muted">'+(isEn?'No keyword entered; please enter at least one.':'未填写关键词，请至少输入一个。')+'</p>';
+  const __g3=(isEn
+    ? '<p>Characters (with spaces): <strong>'+fmt(charAll,0)+'</strong>　Without spaces: <strong>'+fmt(charNoSpace,0)+'</strong></p>'
+      +'<p>Chinese characters: <strong>'+fmt(cn,0)+'</strong>　English words: <strong>'+fmt(enWords,0)+'</strong>　Total words: <strong style="color:var(--primary);">'+fmt(words,0)+'</strong></p>'
+      +list
+      +'<p class="muted">Density = keyword occurrences ÷ total words (Chinese characters counted individually plus English words; compare mixed text cautiously). This page does not provide a universal SEO verdict; it only flags manual review against the custom threshold of '+warn+'%. Judge with platform rules, genre and readability.</p>'
+    : '<p>字符数（含空白）：<strong>'+fmt(charAll,0)+'</strong>　不含空白：<strong>'+fmt(charNoSpace,0)+'</strong></p>'
+      +'<p>中文字符数：<strong>'+fmt(cn,0)+'</strong>　英文单词数：<strong>'+fmt(enWords,0)+'</strong>　总词数：<strong style="color:var(--primary);">'+fmt(words,0)+'</strong></p>'
+      +list
+      +'<p class="muted">密度 = 关键词出现次数 ÷ 总词数（中文逐字 + 英文单词，中英混排需谨慎横向比较）。页面不提供普适 SEO 判定，只按自设阈值 '+warn+'% 提示人工复核；请结合平台规则、体裁与可读性判断。</p>');
+  box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){ToolBox.copyText(document.getElementById("res").innerText);}
+(function(){
+  if(!__pdEn())return;
+  var ta=document.getElementById('text'),kw=document.getElementById('kw');
+  if(ta){ta.placeholder='Paste the press release body';if(/^\s*绿色低碳/.test(ta.value||'')){ta.value='Green manufacturing became a hot topic at this year\'s Two Sessions. Several manufacturers said green and low-carbon transformation has turned from a cost item into a source of competitiveness.\nIndustry experts believe the large-scale application of green low-carbon technologies will significantly reshape the supply chain in the next three years. Smart Manufacturing and digital factory were also frequently mentioned.';}}
+  if(kw&&/绿色低碳/.test(kw.value||''))kw.value='green manufacturing, Smart Manufacturing';
+})();
 calc();
 </script>
 

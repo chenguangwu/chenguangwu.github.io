@@ -230,13 +230,42 @@ var MODULES=[
     '校准数据记录并出具精度报告'
   ]}
 ];
+const MODULES_EN=[
+  {name:'I. Fault diagnosis',items:[
+    'Comprehensive pre-repair equipment inspection (electrical/mechanical/hydraulic/pneumatic)',
+    'Fault symptom recording and preliminary cause analysis',
+    'Use diagnostic instruments to pinpoint faults (multimeter/vibration meter/thermal imager)',
+    'Read fault codes and run system diagnostics (PLC/CNC)',
+    'Issue inspection report and obtain customer confirmation',
+    'Develop repair plan (method/duration/cost/risk)'
+  ]},
+  {name:'II. Parts replacement',items:[
+    '★Replacement part model/spec matches original or approved alternative',
+    'Replacement part has quality certificate/warranty',
+    'Critical fasteners tightened to torque specification and marked',
+    'Seals/wear parts replaced together (O-rings/bearings/filters)',
+    'Clean site after replacement and return old parts to customer',
+    'Replacement records archived (part number/batch/quantity/technician)'
+  ]},
+  {name:'III. Precision calibration',items:[
+    'No-load test run after repair (at least 30 minutes)',
+    '★Geometric accuracy calibration (guideway straightness/spindle runout/positioning accuracy)',
+    '★Functional test (axis motion/spindle speed/tool changer)',
+    'Machining accuracy verification (test piece machining/dimension measurement)',
+    'Safety protection test (emergency stop/limit switch/interlock)',
+    'Record calibration data and issue accuracy report'
+  ]}
+];
+function __mtEn(){try{return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en-US/i.test(location.search||'')||/^en/i.test(document.documentElement.lang||'');}catch(e){return false;}}
 (function(){
+  var en=__mtEn();
+  var mods=en?MODULES_EN:MODULES;
   var html='';
-  MODULES.forEach(function(m,mi){
+  mods.forEach(function(m,mi){
     html+='<h3 style="margin-top:14px;">'+m.name+'</h3>';
     m.items.forEach(function(it,ii){
       var id='m'+mi+'_'+ii;
-      html+='<div class="input-row"><div style="flex:3"><label>'+it+'</label></div><div style="flex:2"><select id="'+id+'" onchange="calc()"><option value="0">未执行（0分）</option><option value="1">部分执行（1分）</option><option value="2">完全执行（2分）</option></select></div></div>';
+      html+='<div class="input-row"><div style="flex:3"><label>'+it+'</label></div><div style="flex:2"><select id="'+id+'" onchange="calc()"><option value="0">'+(en?'Not performed (0)':'未执行（0分）')+'</option><option value="1">'+(en?'Partially performed (1)':'部分执行（1分）')+'</option><option value="2">'+(en?'Fully performed (2)':'完全执行（2分）')+'</option></select></div></div>';
     });
   });
   const __g1=html;document.getElementById('modules').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
@@ -292,15 +321,17 @@ function __maintExport(){
   }catch(e){}
 }
 function calc(){
+  var en=__mtEn();
+  var mods=en?MODULES_EN:MODULES;
   var totalScore=0,totalMax=0,gaps=[],modRows=[],criticalFail=false;
-  MODULES.forEach(function(m,mi){
+  mods.forEach(function(m,mi){
     var ms=0,mm=m.items.length*2;
     m.items.forEach(function(it,ii){
       var v=+document.getElementById('m'+mi+'_'+ii).value;
       ms+=v;totalScore+=v;
       if(v<2){
         var isCritical=it.indexOf('★')>=0;
-        gaps.push((isCritical?'★ ':'')+m.name.replace(/^[一二三]、/,'')+'：'+it.replace('★','')+'（'+(v===0?'未执行':'部分执行')+'）');
+        gaps.push((isCritical?'★ ':'')+m.name.replace(/^[一二三]、/,'')+(en?': ':'：')+it.replace('★','')+(en?' ('+(v===0?'Not performed':'Partially performed')+')':'（'+(v===0?'未执行':'部分执行')+'）'));
         if(isCritical && v===0) criticalFail=true;
       }
     });
@@ -309,14 +340,14 @@ function calc(){
   });
   var rate=Math.round(totalScore/totalMax*100);
   var level,color;
-  if(criticalFail){level='不合格（关键项未执行）';color='var(--danger)';rate=Math.min(rate,59);}
-  else if(rate>=90){level='优秀';color='var(--success)';}
-  else if(rate>=75){level='良好';color='#1D4ED8';}
-  else if(rate>=60){level='合格';color='var(--warning)';}
-  else{level='不合格';color='var(--danger)';}
-  var html='<p>维修服务质量评分：<strong style="font-size:28px;color:'+color+';">'+rate+'%</strong>　评级：<strong style="color:'+color+';">'+level+'</strong></p>';
+  if(criticalFail){level=en?'Fail (critical item not performed)':'不合格（关键项未执行）';color='var(--danger)';rate=Math.min(rate,59);}
+  else if(rate>=90){level=en?'Excellent':'优秀';color='var(--success)';}
+  else if(rate>=75){level=en?'Good':'良好';color='#1D4ED8';}
+  else if(rate>=60){level=en?'Pass':'合格';color='var(--warning)';}
+  else{level=en?'Fail':'不合格';color='var(--danger)';}
+  var html='<p>'+(en?'Maintenance service quality score: ':'维修服务质量评分：')+'<strong style="font-size:28px;color:'+color+';">'+rate+'%</strong>'+(en?'　Rating: ':'　评级：')+'<strong style="color:'+color+';">'+level+'</strong></p>';
   html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+rate+'%;background:'+color+';"></div></div>';
-  html+='<table style="margin-top:8px;"><thead><tr><th>模块</th><th>达标率</th><th>得分</th></tr></thead><tbody>';
+  html+='<table style="margin-top:8px;"><thead><tr><th>'+(en?'Module':'模块')+'</th><th>'+(en?'Pass rate':'达标率')+'</th><th>'+(en?'Score':'得分')+'</th></tr></thead><tbody>';
   modRows.forEach(function(r){
     var rc=r.rate>=90?'var(--success)':r.rate>=75?'#1D4ED8':r.rate>=60?'var(--warning)':'var(--danger)';
     html+='<tr><td>'+r.name+'</td><td style="color:'+rc+';">'+r.rate+'%</td><td>'+r.score+'/'+r.max+'</td></tr>';
@@ -324,9 +355,9 @@ function calc(){
   html+='</tbody></table>';
   if(gaps.length){
     var cls=criticalFail?'tip-error':'tip-warn';
-    html+='<div class="tip-box '+cls+'" style="margin-top:10px;"><strong>'+(criticalFail?'关键项未执行（★）：':'待改进项（')+(criticalFail?'':'')+gaps.length+'项）：</strong><br>'+gaps.slice(0,8).join('<br>')+(gaps.length>8?'<br>……等 '+gaps.length+' 项':'')+'</div>';
+    html+='<div class="tip-box '+cls+'" style="margin-top:10px;"><strong>'+(en?(criticalFail?'Critical items not performed (★): ':'Items to improve (')+gaps.length+(criticalFail?'':'')+'):</strong><br>':(criticalFail?'关键项未执行（★）：':'待改进项（')+gaps.length+'项）：</strong><br>')+gaps.slice(0,8).join('<br>')+(gaps.length>8?(en?'<br>… and '+(gaps.length-8)+' more ('+gaps.length+' total)':'<br>……等 '+gaps.length+' 项'):'')+'</div>';
   }else{
-    html+='<div class="tip-box tip-success" style="margin-top:10px;"><strong>维修服务优秀</strong>，故障检测、零部件更换、精度校准全流程规范执行，关键安全项全部通过，建议保持并持续改进。</div>';
+    html+='<div class="tip-box tip-success" style="margin-top:10px;"><strong>'+(en?'Excellent maintenance service':'维修服务优秀')+'</strong>'+(en?': fault diagnosis, parts replacement and precision calibration all follow standard procedures, and all critical safety items pass. Maintain and keep improving.':'，故障检测、零部件更换、精度校准全流程规范执行，关键安全项全部通过，建议保持并持续改进。')+'</div>';
   }
   const __g2=html;try{ if(typeof rate==='number'&&isFinite(rate)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:rate,unit:'',bands:[{"lo":90,"hi":null,"label":{"zh":"优秀","en":"Excellent"},"color":"var(--success)"},{"lo":75,"hi":90,"label":{"zh":"良好","en":"Good"},"color":"#1D4ED8"},{"lo":60,"hi":75,"label":{"zh":"合格","en":"Pass"},"color":"var(--warning)"},{"lo":null,"hi":60,"label":{"zh":"不合格","en":"Fail"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
