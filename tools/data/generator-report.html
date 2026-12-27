@@ -229,36 +229,38 @@ function loadSample() { REPORT_SAMPLE = true; document.getElementById('reportDet
 function clearDetails() { REPORT_SAMPLE = false; document.getElementById('reportDetails').value = ''; gen(); }
 function escRep(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function gen() {
-  const title = document.getElementById('reportTitle').value.trim() || '未命名报表';
+  const en = (function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+  const T = (zh, enText) => en ? enText : zh;
+  const title = document.getElementById('reportTitle').value.trim() || T('未命名报表', 'Untitled report');
   const raw = document.getElementById('reportDetails').value;
   const rows = [];
-  if (!raw.trim()) { document.getElementById('res').innerHTML = '<p style="color:var(--danger)">请粘贴或录入至少一行明细（格式：项目,数值）。</p>'; return; }
+  if (!raw.trim()) { document.getElementById('res').innerHTML = '<p style="color:var(--danger)">'+T('请粘贴或录入至少一行明细（格式：项目,数值）。','Paste or enter at least one detail line (format: item,value).')+'</p>'; return; }
   raw.split(/\r?\n/).forEach((line, i) => {
     if (!line.trim()) return;
     const parts = line.split(/[,，\t]/).map(s => s.trim());
     const name = parts[0] || '';
     const valRaw = parts[1] === undefined ? '' : parts[1];
-    if (!name) { rows.push({ error: '第 ' + (i + 1) + ' 行缺少项目名' }); return; }
-    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(valRaw)) { rows.push({ error: '第 ' + (i + 1) + ' 行数值「' + valRaw + '」不是完整数字' }); return; }
+    if (!name) { rows.push({ error: T('第 ' + (i + 1) + ' 行缺少项目名', 'Line ' + (i + 1) + ' is missing an item name') }); return; }
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(valRaw)) { rows.push({ error: T('第 ' + (i + 1) + ' 行数值「' + valRaw + '」不是完整数字', 'Line ' + (i + 1) + ' value "' + valRaw + '" is not a complete number') }); return; }
     const val = Number(valRaw);
-    if (!isFinite(val) || val < 0) { rows.push({ error: '第 ' + (i + 1) + ' 行数值必须是非负有限数字' }); return; }
+    if (!isFinite(val) || val < 0) { rows.push({ error: T('第 ' + (i + 1) + ' 行数值必须是非负有限数字', 'Line ' + (i + 1) + ' value must be a non-negative finite number') }); return; }
     rows.push({ name, val });
   });
   const bad = rows.find(r => r.error);
-  if (bad) { document.getElementById('res').innerHTML = '<p style="color:var(--danger)">' + escRep(bad.error) + '，请修正后再生成。</p>'; return; }
+  if (bad) { document.getElementById('res').innerHTML = '<p style="color:var(--danger)">' + escRep(bad.error) + T('，请修正后再生成。','. Fix it and generate again.') + '</p>'; return; }
   const total = rows.reduce((s, r) => s + r.val, 0);
-  if (!(total > 0)) { document.getElementById('res').innerHTML = '<p style="color:var(--danger)">明细数值合计必须大于 0，占比才有意义。</p>'; return; }
+  if (!(total > 0)) { document.getElementById('res').innerHTML = '<p style="color:var(--danger)">'+T('明细数值合计必须大于 0，占比才有意义。','The total of detail values must be greater than 0 for percentages to be meaningful.')+'</p>'; return; }
   const today = new Date();
   const dateTxt = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
   const cell = 'padding:6px 8px;border-bottom:1px solid var(--border-color);';
   let h = '<div class="result-box" style="border:1px solid var(--border-color);border-radius:8px;padding:12px;">';
   h += '<h3 style="margin:0 0 6px;">' + escRep(title) + '</h3>';
-  h += '<p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">生成日期 ' + dateTxt + ' · 数据来源：' + (REPORT_SAMPLE ? '示例数据（不代表真实业绩）' : '本地输入') + ' · 本页不自动发送</p>';
-  h += '<table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th style="text-align:left;' + cell + '">项目</th><th style="text-align:right;' + cell + '">数值</th><th style="text-align:right;' + cell + '">占比</th></tr></thead><tbody>';
+  h += '<p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">'+T('生成日期 ','Generated on ')+dateTxt+T(' · 数据来源：',' · Data source: ')+(REPORT_SAMPLE ? T('示例数据（不代表真实业绩）','sample data (not real performance)') : T('本地输入','local input'))+T(' · 本页不自动发送',' · Not sent automatically')+'</p>';
+  h += '<table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr><th style="text-align:left;'+cell+'">'+T('项目','Item')+'</th><th style="text-align:right;'+cell+'">'+T('数值','Value')+'</th><th style="text-align:right;'+cell+'">'+T('占比','Share')+'</th></tr></thead><tbody>';
   rows.forEach(r => { h += '<tr><td style="' + cell + '">' + escRep(r.name) + '</td><td style="text-align:right;' + cell + '">' + r.val + '</td><td style="text-align:right;' + cell + '">' + (r.val / total * 100).toFixed(1) + '%</td></tr>'; });
-  h += '</tbody><tfoot><tr><td style="' + cell + '"><strong>合计</strong></td><td style="text-align:right;' + cell + '"><strong>' + total + '</strong></td><td style="text-align:right;' + cell + '"><strong>100.0%</strong></td></tr></tfoot></table>';
-  h += '<p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">表格结构与数值均在浏览器本地生成；复制或导出后由你自行使用，不会自动发送给任何人。</p></div>';
-  const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h0;
+  h += '</tbody><tfoot><tr><td style="' + cell + '"><strong>'+T('合计','Total')+'</strong></td><td style="text-align:right;' + cell + '"><strong>' + total + '</strong></td><td style="text-align:right;' + cell + '"><strong>100.0%</strong></td></tr></tfoot></table>';
+  h += '<p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">'+T('表格结构与数值均在浏览器本地生成；复制或导出后由你自行使用，不会自动发送给任何人。','The table structure and values are generated locally in your browser; after copying or exporting, use them yourself. Nothing is sent automatically.')+'</p></div>';
+  const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">'+T('⚠ 计算结果含无效值，请检查输入是否为有效正数。','⚠ The result contains invalid values; check that the inputs are valid positive numbers.')+'</p>';return;}document.getElementById('res').innerHTML=__h0;
 }
 function copyRes() { ToolBox.copyText(document.getElementById('res').innerText); }
 gen();
