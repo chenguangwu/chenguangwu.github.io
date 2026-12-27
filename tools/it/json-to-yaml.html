@@ -373,6 +373,7 @@ function __numUnsafe(tok){
   if(/^\d+$/.test(tok) && tok.replace(/^0+/, '').length > 15) return true; // 超出安全整数
   return false;
 }
+function __jyIsEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function __convert(){
   var raw = document.getElementById('input').value;
   var data;
@@ -413,32 +414,32 @@ function doYaml(){
   if(r.collide){
     // 与内部数字占位符同名时无法无损还原，直接拒绝输出，避免把用户字符串静默改写成数字
     setOut(''); __yamlFresh = false;
-    setErr('❌ 无法无损转换：数据中存在与内部数字占位符相同的键或值，请重命名后重试');
+    setErr(__jyIsEn()?'❌ Lossless conversion failed: a key or value matches the internal numeric placeholder; rename it and retry.':'❌ 无法无损转换：数据中存在与内部数字占位符相同的键或值，请重命名后重试');
     return;
   }
   setOut(__renderYaml(r.data, false));
   __yamlFresh = true;
-  setErr(r.unsafe ? '⚠ 含超出安全整数范围或上/下溢的数值，已按原始词法保留，请人工核对量级' : '✅ 转换成功');
+  setErr(__jyIsEn()?(r.unsafe?'⚠ Number beyond safe integer range or overflow/underflow kept in original lexical form; verify its magnitude.':'✅ Converted'):(r.unsafe?'⚠ 含超出安全整数范围或上/下溢的数值，已按原始词法保留，请人工核对量级':'✅ 转换成功'));
 }
 function doMinYaml(){
   var r = __convert(); if(!r) return;
   if(r.collide){
     setOut(''); __yamlFresh = false;
-    setErr('❌ 无法无损转换：数据中存在与内部数字占位符相同的键或值，请重命名后重试');
+    setErr(__jyIsEn()?'❌ Lossless conversion failed: a key or value matches the internal numeric placeholder; rename it and retry.':'❌ 无法无损转换：数据中存在与内部数字占位符相同的键或值，请重命名后重试');
     return;
   }
   setOut(__renderYaml(r.data, true));
   __yamlFresh = true;
-  setErr(r.unsafe ? '⚠ 含超出安全整数范围或上/下溢的数值，已按原始词法保留，请人工核对量级' : '✅ 压缩转换');
+  setErr(__jyIsEn()?(r.unsafe?'⚠ Number beyond safe integer range or overflow/underflow kept in original lexical form; verify its magnitude.':'✅ Minified'):(r.unsafe?'⚠ 含超出安全整数范围或上/下溢的数值，已按原始词法保留，请人工核对量级':'✅ 压缩转换'));
 }
 function copyYaml(){
-  if(!__yamlFresh){ setErr('⚠ 当前没有可复制的有效结果，请先转换 JSON'); return; }
+  if(!__yamlFresh){ setErr(__jyIsEn()?'⚠ No valid result to copy; convert JSON first.':'⚠ 当前没有可复制的有效结果，请先转换 JSON'); return; }
   ToolBox.copyText(document.getElementById('output').textContent);
 }
 function loadSample(){document.getElementById('input').value = SAMPLE; doYaml();}
 function setOut(s){document.getElementById('output').textContent = s;}
 function setErr(s){const e = document.getElementById('err'); e.textContent = s || ''; e.className = 'err' + (s && s.startsWith('✅') ? ' ok' : '');}
-function clearAll(){document.getElementById('input').value = ''; setOut('等待转换...'); __yamlFresh = false; setErr('');}
+function clearAll(){document.getElementById('input').value = ''; setOut(__jyIsEn()?'Waiting for conversion...':'等待转换...'); __yamlFresh = false; setErr('');}
 function doValidate(){ doYaml(); }
 function getIndent(){const v=document.getElementById('indent').value;if(v==='tab')return '  ';return ' '.repeat(parseInt(v)||2);}
 function loadSample(){document.getElementById('input').value=SAMPLE;doYaml();}
