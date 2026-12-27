@@ -2381,6 +2381,13 @@ const CASES = [
   expect: ["RATEN OK"],
   ref: "英文态配肥结果卡片与历史列表直接输出英文，不残留中文标签（此前动态重算后中文标签未本地化）。"
 }
+,{
+  slug: "agriculture/calculator-calc-concentration",
+  clicks: ["document.documentElement.lang='en-US';if(typeof TBKit!=='undefined'&&TBKit.util)TBKit.util.isEn=function(){return true;};document.getElementById('ratio').value='0.5';calcByRatio();var bad=String(document.getElementById('res').innerHTML||'');document.getElementById('ratio').value='10';calcByRatio();var good=String(document.getElementById('res').innerHTML||'');var ok=bad.indexOf('Dilution factor must be greater than 1')>=0&&good.indexOf('Stock product (L)')>=0&&good.indexOf('Dilution factor')>=0&&bad.indexOf('稀释')<0&&good.indexOf('原药')<0;document.getElementById('__tbProbe').textContent='CONCEN '+(ok?'OK':'BAD');"],
+  dumpIds: ["__tbProbe"],
+  expect: ["CONCEN OK"],
+  ref: "英文态下倍数非法提示与倍数换算结果卡片都直接输出英文；修复前两处均整段中文（运行时词典未覆盖整块重写）。"
+}
 ];;
 
 // ---------------------------------------------------------------- main
