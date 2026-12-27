@@ -2387,6 +2387,22 @@ const CASES = [
   dumpIds: ["__tbProbe"],
   expect: ["CONCEN OK"],
   ref: "英文态下倍数非法提示与倍数换算结果卡片都直接输出英文；修复前两处均整段中文（运行时词典未覆盖整块重写）。"
+},
+{
+  slug: "agriculture/calculator-calc-ratio-1",
+  clicks: ["document.documentElement.lang='en-US';if(typeof TBKit!=='undefined'&&TBKit.util)TBKit.util.isEn=function(){return true;};document.getElementById('nutrient').value='Crude protein';document.getElementById('nameA').value='Soybean meal';document.getElementById('nameB').value='Corn';calc();var txt=String(document.getElementById('res').innerHTML||'');var ok=/Soybean meal share/.test(txt)&&/Crude protein content is about/.test(txt)&&/Blend check/.test(txt)&&!/[\u4e00-\u9fff]/.test(txt);document.getElementById('__tbProbe').textContent='RAT1EN '+(ok?'OK':'BAD');"],
+  dumpIds: ["__tbProbe"],
+  expect: ["RAT1EN OK"],
+  ref: "英文态默认原料名/营养成分为英文时，结果标题、与配比验证均直接输出英文，无中文残留。"
+},
+{
+  slug: "agriculture/machinery-efficiency",
+  inputs: { totalArea: "200", laborCost: "0", width0:"3", speed0:"6", eff0:"85", fuel0:"15", fuelPrice0:"8", width1:"2.5", speed1:"5", eff1:"80", fuel1:"12", fuelPrice1:"8", width2:"2", speed2:"4", eff2:"70", fuel2:"10", fuelPrice2:"8" },
+  dynInputs: true,
+  clicks: ["document.documentElement.lang='en-US';if(typeof TBKit!=='undefined'&&TBKit.util)TBKit.util.isEn=function(){return true;};renderMachines();calc();var txt=String(document.getElementById('result').innerHTML||'');var ok=/Large tractor/.test(txt)&&!/[\u4e00-\u9fff]/.test(txt);document.getElementById('__tbProbe').textContent='MACHEN '+(ok?'OK':'BAD');"],
+  dumpIds: ["__tbProbe"],
+  expect: ["MACHEN OK"],
+  ref: "英文态默认农机名称（Large tractor 等）与动态结果表格/建议均直接英文，无中文残留。"
 }
 ];;
 
