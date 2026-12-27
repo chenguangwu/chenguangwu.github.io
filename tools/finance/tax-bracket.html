@@ -295,23 +295,26 @@ function getBracket(income){
 }
 
 function calc(){
+  const en = !!(window.__tbIsEnNow && window.__tbIsEnNow());
   const raw = String(document.getElementById('income').value || '').trim();
   if(raw === ''){
-    document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">请输入应纳税所得额（可为 0）</p>';
+    document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">'+(en?'Enter taxable income (0 is allowed)':'请输入应纳税所得额（可为 0）')+'</p>';
     return;
   }
   const income = parseFloat(raw);
   if(!isFinite(income) || income < 0){
-    document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">请输入不小于 0 的应纳税所得额</p>';
+    document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">'+(en?'Enter a taxable income of 0 or more':'请输入不小于 0 的应纳税所得额')+'</p>';
     return;
   }
   if(income === 0){
-    document.getElementById('resultBox').innerHTML='<p>应纳税所得额：<strong>0.00</strong> 元</p><p>应缴税额：<strong style="color:var(--success);">0.00</strong> 元</p><p>适用档次：无（零应税所得不进入任何税率档）</p><p>平均税率：不适用（分母为 0）</p>';
+    document.getElementById('resultBox').innerHTML=en
+      ? '<p>Taxable income: <strong>0.00</strong> CNY</p><p>Tax payable: <strong style="color:var(--success);">0.00</strong> CNY</p><p>Applicable bracket: None (zero taxable income falls into no bracket)</p><p>Average tax rate: Not applicable (denominator is 0)</p>'
+      : '<p>应纳税所得额：<strong>0.00</strong> 元</p><p>应缴税额：<strong style="color:var(--success);">0.00</strong> 元</p><p>适用档次：无（零应税所得不进入任何税率档）</p><p>平均税率：不适用（分母为 0）</p>';
     return;
   }
   const b = getBracket(income);
   if(!b){
-    document.getElementById('resultBox').innerHTML='<p>应纳税所得额 ≤ 0，无需缴税</p>';
+    document.getElementById('resultBox').innerHTML='<p>'+(en?'Taxable income ≤ 0; no tax due':'应纳税所得额 ≤ 0，无需缴税')+'</p>';
     return;
   }
   const tax = income * b.rate - b.deduction;
@@ -327,11 +330,25 @@ function calc(){
     if(taxable > 0){
       const t = taxable * bracket.rate;
       totalTax += t;
-      detail += `<p>第 ${brackets.indexOf(bracket) + 1} 档：${fmt(taxable)} × ${(bracket.rate * 100).toFixed(0)}% = ${fmt(t)} 元</p>`;
+      detail += en
+        ? `<p>Bracket ${brackets.indexOf(bracket) + 1}: ${fmt(taxable)} × ${(bracket.rate * 100).toFixed(0)}% = ${fmt(t)} CNY</p>`
+        : `<p>第 ${brackets.indexOf(bracket) + 1} 档：${fmt(taxable)} × ${(bracket.rate * 100).toFixed(0)}% = ${fmt(t)} 元</p>`;
     }
     remaining -= taxable;
   }
-  const __g3=`
+  const __g3=en?`
+    <p>Taxable income: <strong>${fmt(income)}</strong> CNY</p>
+    <p>Applicable tax rate: <strong>${(b.rate * 100).toFixed(0)}%</strong></p>
+    <p>Quick deduction: <strong>${fmt(b.deduction)}</strong> CNY</p>
+    <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">
+    <p style="font-size:20px;color:var(--primary);">Tax payable: <strong>${fmt(tax)}</strong> CNY</p>
+    <p>Taxable income minus this estimated tax: <strong style="color:var(--success);">${fmt(afterTax)}</strong> CNY<br><span style="font-size:12px;color:var(--text-muted);">This is not take-home pay: taxable income is already net of deductions, and this page does not subtract social insurance, housing fund or special additional deductions. For take-home pay, use the Income Tax Calculator with full income and deductions to avoid double counting.</span></p>
+    <p>Effective tax rate: <strong>${effectiveRate.toFixed(2)}%</strong></p>
+    <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">
+    <p style="font-size:13px;color:var(--text-muted);">Bracket calculation details:</p>
+    ${detail}
+    <p style="font-size:12px;color:var(--text-muted);">Total tax payable: ${fmt(totalTax)} CNY</p>
+  `:`
     <p>应纳税所得额：<strong>${fmt(income)}</strong> 元</p>
     <p>适用税率：<strong>${(b.rate * 100).toFixed(0)}%</strong></p>
     <p>速算扣除数：<strong>${fmt(b.deduction)}</strong> 元</p>
@@ -482,7 +499,7 @@ function __tax_bracketExport(){
     try{
         var box=document.getElementById('resultBox');
         if(!box) return;
-        var rows=[['序号','结果明细']];
+        var rows=[(window.__tbIsEnNow&&window.__tbIsEnNow())?['No.','Result details']:['序号','结果明细']];
         var nodes=box.querySelectorAll('p, tr');
         for(var i=0;i<nodes.length;i++){
             var n=nodes[i], txt='';
