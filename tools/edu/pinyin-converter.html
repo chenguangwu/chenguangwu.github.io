@@ -399,7 +399,7 @@ const PINYIN_CHARS = {
   '呀':'ya','哇':'wa','呢':'ne','吧':'ba','吗':'ma','哦':'ò','嗯':'ǹg','哎':'āi','喂':'wèi','嗨':'hāi','哈':'hā','呵':'hē',
   '哼':'hng','咦':'yí','唉':'ài',
   // 补高频常用字（2026-11-18）：按单字最常用读音；多音词由 POLY_WORDS 整词消歧
-  '男':'nán','女':'nǚ','空':'kōng','车':'chē','觉':'jué','立':'lì','飞':'fēi','父':'fù','母':'mǔ','儿':'ér','爷':'yé','奶':'nǎi','叔':'shū','姨':'yí','足':'zú','日':'rì','星':'xīng','花':'huā','树':'shù','木':'mù','火':'huǒ','土':'tǔ','石':'shí','笑':'xiào','哭':'kū',
+  '男':'nán','女':'nǚ','空':'kōng','车':'chē','觉':'jué','立':'lì','飞':'fēi','父':'fù','母':'mǔ','儿':'ér','爷':'yé','奶':'nǎi','叔':'shū','姨':'yí','足':'zú','日':'rì','星':'xīng','花':'huā','树':'shù','木':'mù','火':'huǒ','土':'tǔ','石':'shí','拼':'pīn','笑':'xiào','哭':'kū',
 };
 
 // 词语级多音词表：整词优先（长词优先）匹配，用于覆盖单字默认音无法判定的读音
@@ -602,7 +602,7 @@ function setMode(mode, btn){
 
 function convert(){
   const input = String(document.getElementById('inputText').value || '');
-  const en=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();
+  const en=__pyEn();
   if(!input.trim()){
     window.__lastPinyinResult='';
     __lastConverted = {text:'', pinyin:''};
@@ -651,8 +651,14 @@ function convert(){
     lastWasSeparator = withSpace;
   });
 
+  if(en){ result = result.replace(/，/g, ', ').replace(/。/g, '. ').replace(/！/g, '!').replace(/？/g, '?').replace(/；/g, '; ').replace(/：/g, ': '); }
   const rate = hanziCount>0 ? ((convertedCount/hanziCount)*100).toFixed(0) : 0;
-  const __h0=`
+  const __h0 = en ? `
+    <span>Total characters: ${items.length}</span>
+    <span>Chinese characters: ${hanziCount}</span>
+    <span>Converted: ${convertedCount}</span>
+    <span>Coverage: ${rate}%</span>
+  ` : `
     <span>总字符：${items.length}</span>
     <span>汉字：${hanziCount}</span>
     <span>已转换：${convertedCount}</span>
@@ -663,9 +669,9 @@ function convert(){
   resultHtml += `<p style="font-size:18px;letter-spacing:1px;word-break:break-all;line-height:1.8;">${ToolBox.escHtml(result.trim())}</p>`;
 
   if(matchedWords.length>0){
-    resultHtml += '<p style="font-size:13px;color:var(--text-muted);margin-top:8px;">已按整词优先匹配：';
+    resultHtml += '<p style="font-size:13px;color:var(--text-muted);margin-top:8px;">'+(en?'Matched as whole words (word-first): ':'已按整词优先匹配：');
     resultHtml += matchedWords.map(function(w){
-      return `<span style="display:inline-block;padding:2px 8px;background:var(--result-bg);border-radius:4px;margin:2px;">${ToolBox.escHtml(w)} → ${ToolBox.escHtml((POLY_WORDS[w]||[]).join(' '))}</span>`;
+      return `<span style="display:inline-block;padding:2px 8px;background:var(--result-bg);border-radius:4px;margin:2px;">${en ? ToolBox.escHtml((POLY_WORDS[w]||[]).join(' ')) : (ToolBox.escHtml(w) + ' → ' + ToolBox.escHtml((POLY_WORDS[w]||[]).join(' ')))}</span>`;
     }).join('');
     resultHtml += '</p>';
   }
@@ -680,16 +686,29 @@ function convert(){
     const unresolvedSet = unmatchedChars.filter((c,i,a)=>a.indexOf(c)===i);
     const posCount = unmatchedChars.length;
     resultHtml += '<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">';
-    if(posCount>0){
-      resultHtml += '<p style="font-size:13px;font-weight:500;margin-bottom:8px;">⚠️ 包含多音字：有 '+posCount+' 处出现位置未命中词典（'+unresolvedSet.join('、')+'），已按单字默认音输出，请结合语境逐处核对；其余命中位置仍按整词优先。</p>';
-    }else{
-      resultHtml += '<p style="font-size:13px;font-weight:500;margin-bottom:8px;">⚠️ 包含多音字（本段所有出现位置均已按整词优先消歧；以下为该字常用读音）：</p>';
+    if(en){
+      if(posCount>0){
+        resultHtml += '<p style="font-size:13px;font-weight:500;margin-bottom:8px;">⚠️ Polyphonic characters: '+posCount+' occurrence(s) did not match the dictionary and use the default single-character reading; please verify in context. Other matched occurrences still use word-first disambiguation.</p>';
+      }else{
+        resultHtml += '<p style="font-size:13px;font-weight:500;margin-bottom:8px;">⚠️ Polyphonic characters (all occurrences in this text were disambiguated by whole-word priority; common readings listed below):</p>';
+      }
+    } else {
+      if(posCount>0){
+        resultHtml += '<p style="font-size:13px;font-weight:500;margin-bottom:8px;">⚠️ 包含多音字：有 '+posCount+' 处出现位置未命中词典（'+unresolvedSet.join('、')+'），已按单字默认音输出，请结合语境逐处核对；其余命中位置仍按整词优先。</p>';
+      }else{
+        resultHtml += '<p style="font-size:13px;font-weight:500;margin-bottom:8px;">⚠️ 包含多音字（本段所有出现位置均已按整词优先消歧；以下为该字常用读音）：</p>';
+      }
     }
-    polyChars.forEach(c=>{
+    polyChars.forEach(function(c, idx){
       const readings = polyphones[c].map(r=>r.pinyin).join(' / ');
       const hasMatch = matchedChars.indexOf(c)>=0, hasUnmatched = unmatchedChars.indexOf(c)>=0;
-      const note = hasUnmatched ? (hasMatch?'（部分出现未消歧，默认音）':'（未消歧，默认音）') : '';
-      resultHtml += `<span style="display:inline-block;padding:4px 8px;background:var(--result-bg);border-radius:4px;font-size:13px;margin:2px;"><strong>${c}</strong>：${readings}${note}</span>`;
+      if(en){
+        const note = hasUnmatched ? (hasMatch?' (partly unresolved; default reading)':' (unresolved; default reading)') : '';
+        resultHtml += `<span style="display:inline-block;padding:4px 8px;background:var(--result-bg);border-radius:4px;font-size:13px;margin:2px;"><strong>Character ${idx+1}</strong>: ${readings}${note}</span>`;
+      } else {
+        const note = hasUnmatched ? (hasMatch?'（部分出现未消歧，默认音）':'（未消歧，默认音）') : '';
+        resultHtml += `<span style="display:inline-block;padding:4px 8px;background:var(--result-bg);border-radius:4px;font-size:13px;margin:2px;"><strong>${c}</strong>：${readings}${note}</span>`;
+      }
     });
     resultHtml += '</div>';
   }
@@ -712,7 +731,7 @@ function commitHistory(){
 
 function copyResult(){
   const text = (window.__lastPinyinResult||'').trim();
-  const en=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();
+  const en=__pyEn();
   if(!text){ ToolBox.showToast ? ToolBox.showToast(en?'No pinyin result to copy':'暂无拼音结果可复制','info') : alert(en?'No pinyin result to copy':'暂无拼音结果可复制'); return; }
   ToolBox.copyText(text);
 }
