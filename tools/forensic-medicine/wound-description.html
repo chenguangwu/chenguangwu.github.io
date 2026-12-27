@@ -102,6 +102,7 @@
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
+<script>function __b24En(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}function __b24T(zh,en){return __b24En()?en:zh;}</script>
 </head>
 <body>
 <h1 class="sr-only">损伤(钝器锐器)特征描述器</h1>
@@ -365,68 +366,71 @@ function getWoundType() {
 }
 
 function analyze() {
+  var __en=__b24En();
   var type = getWoundType();
   document.getElementById('bluntOptions').style.display = type === 'blunt' ? '' : 'none';
   document.getElementById('sharpOptions').style.display = type === 'sharp' ? '' : 'none';
   document.getElementById('firearmOptions').style.display = type === 'firearm' ? '' : 'none';
 
-  var location = document.getElementById('location').value || '未指定';
+  var locationRaw = document.getElementById('location').value || (__en?'Unspecified':'未指定');
+  if(__en){var __locMap={'头部':'Head','面部':'Face','颈部':'Neck','胸部':'Chest','腹部':'Abdomen','背部':'Back','腰部':'Lower back','四肢':'Limbs','手部':'Hand','上肢':'Upper limb','下肢':'Lower limb','会阴':'Perineum'};if(__locMap[locationRaw]) locationRaw=__locMap[locationRaw];}
+  var location = locationRaw;
   var length = parseFloat(document.getElementById('length').value) || 0;
   var width = parseFloat(document.getElementById('width').value) || 0;
 
   if (length <= 0 || width <= 0) {
-    document.getElementById('result').innerHTML = '<div class="info-box"><strong>请填写创口长度与宽度（cm）后再生成描述。</strong></div>';
+    document.getElementById('result').innerHTML = '<div class="info-box"><strong>'+(__en?'Enter wound length and width (cm) before generating the description.':'请填写创口长度与宽度（cm）后再生成描述。')+'</strong></div>';
     return;
   }
 
   var typeNames = {
-    blunt: { name: '钝器伤', tag: 'tag-blunt' },
-    sharp: { name: '锐器伤', tag: 'tag-sharp' },
-    firearm: { name: '火器伤', tag: 'tag-firearm' }
+    blunt: { name: __en?'Blunt-force injury':'钝器伤', tag: 'tag-blunt' },
+    sharp: { name: __en?'Sharp-force injury':'锐器伤', tag: 'tag-sharp' },
+    firearm: { name: __en?'Firearm injury':'火器伤', tag: 'tag-firearm' }
   };
   var tn = typeNames[type];
+  function esc(s){return (typeof ToolBox!=='undefined'&&ToolBox.escHtml)?ToolBox.escHtml(s):String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
-  var html = '<h3>标准化损伤描述报告</h3>';
-  html += '<p>损伤类型：<span class="wound-type-tag ' + tn.tag + '">' + tn.name + '</span></p>';
-  html += '<div class="feature-row"><div class="feature-label">损伤部位</div><div class="feature-val">' + (typeof ToolBox!=='undefined'&&ToolBox.escHtml?ToolBox.escHtml(location):String(location).replace(/[&<>"']/g,function(s){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s];})) + '</div></div>';
-  html += '<div class="feature-row"><div class="feature-label">创口大小</div><div class="feature-val">' + length + ' cm × ' + width + ' cm</div></div>';
+  var html = '<h3>'+(__en?'Standardized injury description report':'标准化损伤描述报告')+'</h3>';
+  html += '<p>'+(__en?'Injury type: ':'损伤类型：')+'<span class="wound-type-tag ' + tn.tag + '">' + tn.name + '</span></p>';
+  html += '<div class="feature-row"><div class="feature-label">'+(__en?'Body site':'损伤部位')+'</div><div class="feature-val">' + esc(location) + '</div></div>';
+  html += '<div class="feature-row"><div class="feature-label">'+(__en?'Wound size':'创口大小')+'</div><div class="feature-val">' + length + ' cm × ' + width + ' cm</div></div>';
 
   if (type === 'blunt') {
-    var shapes = { stellate: '星芒状', linear: '线形', irregular: '不规则形', contusion: '挫伤（表皮未破裂）' };
-    var edges = { abraded: '创缘有挫伤带/擦伤带', torn: '创壁有组织间桥', sharp: '创缘较整齐' };
-    var weapons = { flat: '平面致伤物（砖块/木板等）', rod: '棒状致伤物（铁棍/木棒等）', stone: '不规则石块', fist: '拳脚打击', fall: '坠落碰撞地面' };
-    html += '<div class="feature-row"><div class="feature-label">创口形态</div><div class="feature-val">' + shapes[document.getElementById('bluntShape').value] + '</div></div>';
-    html += '<div class="feature-row"><div class="feature-label">创缘特征</div><div class="feature-val">' + edges[document.getElementById('bluntEdge').value] + '</div></div>';
-    html += '<div class="feature-row"><div class="feature-label">推断致伤物</div><div class="feature-val">' + weapons[document.getElementById('bluntWeapon').value] + '</div></div>';
-    html += '<div class="feature-row"><div class="feature-label">法医学意义</div><div class="feature-val">钝器伤特点为创缘不整、有组织间桥、常伴擦伤和皮下出血。致伤物作用面形态可在擦伤/挫伤上反映。</div></div>';
+    var shapes = __en?{ stellate:'Stellate', linear:'Linear', irregular:'Irregular', contusion:'Contusion (epidermis intact)' }:{ stellate:'星芒状', linear:'线形', irregular:'不规则形', contusion:'挫伤（表皮未破裂）' };
+    var edges = __en?{ abraded:'Abraded/bruised margins', torn:'Tissue bridges in wound wall', sharp:'Relatively regular margins' }:{ abraded:'创缘有挫伤带/擦伤带', torn:'创壁有组织间桥', sharp:'创缘较整齐' };
+    var weapons = __en?{ flat:'Flat impact object (brick/wooden board, etc.)', rod:'Rod-like object (iron bar/wooden stick, etc.)', stone:'Irregular stone', fist:'Fist or foot strike', fall:'Fall onto the ground' }:{ flat:'平面致伤物（砖块/木板等）', rod:'棒状致伤物（铁棍/木棒等）', stone:'不规则石块', fist:'拳脚打击', fall:'坠落碰撞地面' };
+    html += '<div class="feature-row"><div class="feature-label">'+(__en?'Wound shape':'创口形态')+'</div><div class="feature-val">' + shapes[document.getElementById('bluntShape').value] + '</div></div>';
+    html += '<div class="feature-row"><div class="feature-label">'+(__en?'Margin features':'创缘特征')+'</div><div class="feature-val">' + edges[document.getElementById('bluntEdge').value] + '</div></div>';
+    html += '<div class="feature-row"><div class="feature-label">'+(__en?'Inferred object':'推断致伤物')+'</div><div class="feature-val">' + weapons[document.getElementById('bluntWeapon').value] + '</div></div>';
+    html += '<div class="feature-row"><div class="feature-label">'+(__en?'Forensic significance':'法医学意义')+'</div><div class="feature-val">'+(__en?'Blunt-force injuries feature irregular margins, tissue bridges and often abrasion and subcutaneous hemorrhage. The shape of the contact surface may be reflected in abrasions/contusions.':'钝器伤特点为创缘不整、有组织间桥、常伴擦伤和皮下出血。致伤物作用面形态可在擦伤/挫伤上反映。')+'</div></div>';
   } else if (type === 'sharp') {
-    var stypes = { cut: '切创', stab: '刺创', chop: '砍创', slash: '剪创' };
-    var sShapes = { spindle: '梭形（纺锤形）', linear: '线形', gaping: '哆开裂口' };
-    var angles = { 'sharp-sharp': '双锐角（单刃锐器或双刃锐器）', 'sharp-blunt': '一锐一钝（单刃锐器，钝角为刀背侧）', 'blunt-blunt': '双钝角（需考虑其他可能）' };
-    html += '<div class="feature-row"><div class="feature-label">锐器类型</div><div class="feature-val">' + stypes[document.getElementById('sharpType').value] + '</div></div>';
-    html += '<div class="feature-row"><div class="feature-label">创口形态</div><div class="feature-val">' + sShapes[document.getElementById('sharpShape').value] + '</div></div>';
-    html += '<div class="feature-row"><div class="feature-label">创角特征</div><div class="feature-val">' + angles[document.getElementById('sharpAngle').value] + '</div></div>';
-    html += '<div class="feature-row"><div class="feature-label">法医学意义</div><div class="feature-val">锐器伤特点为创缘整齐、创角尖锐、无组织间桥、创壁光滑。创角特征可推断锐器为单刃或双刃。</div></div>';
+    var stypes = __en?{ cut:'Incised wound', stab:'Stab wound', chop:'Chop wound', slash:'Cut/scissor wound' }:{ cut:'切创', stab:'刺创', chop:'砍创', slash:'剪创' };
+    var sShapes = __en?{ spindle:'Spindle-shaped', linear:'Linear', gaping:'Gaping' }:{ spindle:'梭形（纺锤形）', linear:'线形', gaping:'哆开裂口' };
+    var angles = __en?{ 'sharp-sharp':'Both corners sharp (single- or double-edged sharp weapon)', 'sharp-blunt':'One sharp, one blunt corner (single-edged weapon; blunt corner is the spine side)', 'blunt-blunt':'Both corners blunt (consider other possibilities)' }:{ 'sharp-sharp':'双锐角（单刃锐器或双刃锐器）', 'sharp-blunt':'一锐一钝（单刃锐器，钝角为刀背侧）', 'blunt-blunt':'双钝角（需考虑其他可能）' };
+    html += '<div class="feature-row"><div class="feature-label">'+(__en?'Sharp weapon type':'锐器类型')+'</div><div class="feature-val">' + stypes[document.getElementById('sharpType').value] + '</div></div>';
+    html += '<div class="feature-row"><div class="feature-label">'+(__en?'Wound shape':'创口形态')+'</div><div class="feature-val">' + sShapes[document.getElementById('sharpShape').value] + '</div></div>';
+    html += '<div class="feature-row"><div class="feature-label">'+(__en?'Corner features':'创角特征')+'</div><div class="feature-val">' + angles[document.getElementById('sharpAngle').value] + '</div></div>';
+    html += '<div class="feature-row"><div class="feature-label">'+(__en?'Forensic significance':'法医学意义')+'</div><div class="feature-val">'+(__en?'Sharp-force injuries feature regular margins, sharp corners, no tissue bridges and smooth wound walls. Corner features help infer a single- or double-edged weapon.':'锐器伤特点为创缘整齐、创角尖锐、无组织间桥、创壁光滑。创角特征可推断锐器为单刃或双刃。')+'</div></div>';
   } else if (type === 'firearm') {
-    var ftypes = { entry: '射入口', exit: '射出口' };
-    var franges = { contact: '接触射击', close: '近距离射击（&lt;30cm）', medium: '中距离射击（30cm-1m）', distant: '远距离射击（&gt;1m）' };
-    html += '<div class="feature-row"><div class="feature-label">创口类型</div><div class="feature-val">' + ftypes[document.getElementById('firearmType').value] + '</div></div>';
-    html += '<div class="feature-row"><div class="feature-label">射击距离</div><div class="feature-val">' + franges[document.getElementById('firearmRange').value] + '</div></div>';
+    var ftypes = __en?{ entry:'Entry wound', exit:'Exit wound' }:{ entry:'射入口', exit:'射出口' };
+    var franges = __en?{ contact:'Contact shot', close:'Close-range shot (&lt;30 cm)', medium:'Medium-range shot (30 cm-1 m)', distant:'Distant shot (&gt;1 m)' }:{ contact:'接触射击', close:'近距离射击（&lt;30cm）', medium:'中距离射击（30cm-1m）', distant:'远距离射击（&gt;1m）' };
+    html += '<div class="feature-row"><div class="feature-label">'+(__en?'Wound type':'创口类型')+'</div><div class="feature-val">' + ftypes[document.getElementById('firearmType').value] + '</div></div>';
+    html += '<div class="feature-row"><div class="feature-label">'+(__en?'Shooting distance':'射击距离')+'</div><div class="feature-val">' + franges[document.getElementById('firearmRange').value] + '</div></div>';
     var ft = document.getElementById('firearmType').value;
     var fr = document.getElementById('firearmRange').value;
     if (ft === 'entry') {
-      var desc = '射入口特征：创口较小、圆形或椭圆形、边缘整齐、有挫伤带（擦拭轮/污垢轮）';
-      if (fr === 'contact') desc += '；接触射击可见枪口印痕和撕裂星芒创口、创口内可有火药颗粒';
-      else if (fr === 'close') desc += '；近距离射击可见火药颗粒沉积和灼伤痕迹';
-      html += '<div class="feature-row"><div class="feature-label">特征描述</div><div class="feature-val">' + desc + '</div></div>';
+      var desc = __en?'Entry wound features: smaller, round or oval, regular margins, with abrasion collar (wipe/dirt ring)':'射入口特征：创口较小、圆形或椭圆形、边缘整齐、有挫伤带（擦拭轮/污垢轮）';
+      if (fr === 'contact') desc += __en?'; contact shots may show muzzle imprint, stellate laceration and gunpowder granules inside the wound':'；接触射击可见枪口印痕和撕裂星芒创口、创口内可有火药颗粒';
+      else if (fr === 'close') desc += __en?'; close-range shots may show gunpowder deposition and singeing':'；近距离射击可见火药颗粒沉积和灼伤痕迹';
+      html += '<div class="feature-row"><div class="feature-label">'+(__en?'Feature description':'特征描述')+'</div><div class="feature-val">' + desc + '</div></div>';
     } else {
-      html += '<div class="feature-row"><div class="feature-label">特征描述</div><div class="feature-val">射出口特征：创口常大于射入口、边缘不规则、无挫伤带、无火药残留、组织外翻</div></div>';
+      html += '<div class="feature-row"><div class="feature-label">'+(__en?'Feature description':'特征描述')+'</div><div class="feature-val">'+(__en?'Exit wound features: usually larger than the entry wound, irregular margins, no abrasion collar, no gunpowder residue, everted tissue':'射出口特征：创口常大于射入口、边缘不规则、无挫伤带、无火药残留、组织外翻')+'</div></div>';
     }
   }
 
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
-
 function copyResult() {
   ToolBox.copyText(document.getElementById('result').innerText, i18nText('msg411'));
 }
@@ -517,6 +521,7 @@ function __wound_descriptionSnap(){
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
+        if(e.id==='location'&&typeof __b24En==='function'&&__b24En()&&{'头部':'Head','面部':'Face','颈部':'Neck','胸部':'Chest','腹部':'Abdomen','背部':'Back','腰部':'Lower back','四肢':'Limbs','手部':'Hand','上肢':'Upper limb','下肢':'Lower limb','会阴':'Perineum'}[v]) v={'头部':'Head','面部':'Face','颈部':'Neck','胸部':'Chest','腹部':'Abdomen','背部':'Back','腰部':'Lower back','四肢':'Limbs','手部':'Hand','上肢':'Upper limb','下肢':'Lower limb','会阴':'Perineum'}[v];
         if(v!==''&&v!=null) out[e.id]=v;
     }
     return out;
@@ -545,7 +550,7 @@ function __wound_descriptionRender(keys,rk,en){
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__wound_descriptionTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];if(en&&keys[i]==='location'&&{'头部':'Head','面部':'Face','颈部':'Neck','胸部':'Chest','腹部':'Abdomen','背部':'Back','腰部':'Lower back','四肢':'Limbs','手部':'Hand','上肢':'Upper limb','下肢':'Lower limb','会阴':'Perineum'}[v]) v={'头部':'Head','面部':'Face','颈部':'Neck','胸部':'Chest','腹部':'Abdomen','背部':'Back','腰部':'Lower back','四肢':'Limbs','手部':'Hand','上肢':'Upper limb','下肢':'Lower limb','会阴':'Perineum'}[v];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
