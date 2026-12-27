@@ -244,6 +244,8 @@
 </div>
 
 <script>
+function __ghEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}
+function __ghT(zh,en){return __ghEn()?en:zh;}
 function calc(){
   lastRollingText='';
   var inTemp = +document.getElementById('inTemp').value || 0;
@@ -260,118 +262,120 @@ function calc(){
   var __humRaw=String(document.getElementById('humidity').value).trim();
   var __maxRaw=String(document.getElementById('cropMaxTemp').value).trim();
   if(__inRaw==='' || __outRaw==='' || __targetRaw==='' || __humRaw==='' || __maxRaw===''){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写棚内温度、棚外温度、目标温度、湿度和作物耐温上限</p>';return;
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+__ghT('⚠ 请填写棚内温度、棚外温度、目标温度、湿度和作物耐温上限','⚠ Please fill in indoor temperature, outdoor temperature, target temperature, humidity and the crop upper temperature limit')+'</p>';return;
   }
   if(![inTemp,outTemp,targetTemp,humidity,cropMax].every(isFinite)||targetTemp<-20||targetTemp>60||outTemp<-20||outTemp>60||inTemp<-20||inTemp>60||cropMax<=0||cropMax>70||humidity<0||humidity>100||cropMax<=targetTemp){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 温度须在 -20–60℃，湿度 0–100%，作物耐温上限须大于目标温度且不超过 70℃。</p>';return;
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+__ghT('⚠ 温度须在 -20–60℃，湿度 0–100%，作物耐温上限须大于目标温度且不超过 70℃。','⚠ Temperatures must be within -20–60 °C, humidity 0–100%, and the crop upper temperature limit must exceed the target and not exceed 70 °C.')+'</p>';return;
   }
 
   var action = ''; // 'up'=卷膜放风, 'down'=放膜保温, 'maintain'=保持
   var urgency = 'info'; // success/info/warn/error
   var reason = '';
   var advice = '';
+  var perZh=({morning:'上午',noon:'中午',afternoon:'下午',night:'夜间'})[period];
+  var perEn=({morning:'morning',noon:'noon',afternoon:'afternoon',night:'night'})[period];
   var ventPurpose = ''; // 'cool'=降温, 'dehum'=排湿（避免排湿方案被室外高温时误改成室内降温）
 
   // 统一高温安全判定：任何时段超过耐温上限都必须先处理，不能被夜间保温分支漏掉
   if(inTemp > cropMax){
     action = 'up';
     urgency = 'error';
-    reason = '棚温'+inTemp+'℃已超过作物耐温上限'+cropMax+'℃（'+({morning:'上午',noon:'中午',afternoon:'下午',night:'夜间'}[period])+'），必须通风降温。';
+    reason = __ghT('棚温'+inTemp+'℃已超过作物耐温上限'+cropMax+'℃（'+perZh+'），必须通风降温。','Indoor '+inTemp+'°C exceeds the crop upper limit '+cropMax+'°C ('+perEn+'); ventilate and cool immediately.');
     ventPurpose = 'cool';
     advice = wind >= 5
-      ? '5级以上大风不得全开棚膜：先开背风侧或顶部小口，同时启用遮阳、风机/湿帘降温，持续监测棚温；若棚膜受风风险高，优先使用室内降温设备。'
-      : '立即卷膜通风，先卷顶部放风口再逐步加大；高温持续时配合遮阳网，并监测作物是否萎蔫。';
+      ? __ghT('5级以上大风不得全开棚膜：先开背风侧或顶部小口，同时启用遮阳、风机/湿帘降温，持续监测棚温；若棚膜受风风险高，优先使用室内降温设备。','With strong wind (level 5+), do not fully open the film: open the leeward side or top vent slightly, use shade and fan/pad cooling, and keep monitoring indoor temperature; if film damage risk is high, use indoor cooling equipment first.')
+      : __ghT('立即卷膜通风，先卷顶部放风口再逐步加大；高温持续时配合遮阳网，并监测作物是否萎蔫。','Roll up the film to ventilate now: open the top vent first and enlarge gradually; add shade netting if heat persists, and check crops for wilting.');
   } else if(period === 'morning'){
     if(inTemp > targetTemp + 3){
       action = 'up';
       urgency = 'warn';
-      reason = '棚温'+inTemp+'℃高于目标温度3℃以上，建议通风。';
+      reason = __ghT('棚温'+inTemp+'℃高于目标温度3℃以上，建议通风。','Indoor '+inTemp+'°C is more than 3°C above the target; ventilation is recommended.');
       ventPurpose = 'cool';
-      advice = '可卷膜通风，上午10点左右开始，先小后大。';
+      advice = __ghT('可卷膜通风，上午10点左右开始，先小后大。','You may roll up the film to ventilate, starting around 10:00 a.m., opening small first and then wider.');
     } else if(humidity > 85){
       action = 'up';
       urgency = 'warn';
-      reason = '湿度'+humidity+'%偏高，需通风排湿。';
+      reason = __ghT('湿度'+humidity+'%偏高，需通风排湿。','Humidity '+humidity+'% is high; ventilate to dehumidify.');
       ventPurpose = 'dehum';
-      advice = '小幅卷膜排湿，注意保温，通风30分钟后放下。';
+      advice = __ghT('小幅卷膜排湿，注意保温，通风30分钟后放下。','Roll up the film slightly to dehumidify, protect against heat loss, and close it after 30 minutes of ventilation.');
     } else {
       action = 'maintain';
       urgency = 'success';
-      reason = '温度'+inTemp+'℃适宜，湿度'+humidity+'%正常。';
-      advice = '保持当前状态，继续升温，暂不需卷膜。';
+      reason = __ghT('温度'+inTemp+'℃适宜，湿度'+humidity+'%正常。','Temperature '+inTemp+'°C is suitable and humidity '+humidity+'% is normal.');
+      advice = __ghT('保持当前状态，继续升温，暂不需卷膜。','Keep the current state, continue warming, and no film rolling is needed yet.');
     }
   } else if(period === 'noon'){
     if(inTemp > targetTemp + 5){
       action = 'up';
       urgency = 'warn';
-      reason = '棚温'+inTemp+'℃，需加大通风量。';
+      reason = __ghT('棚温'+inTemp+'℃，需加大通风量。','Indoor temperature is '+inTemp+'°C; increase ventilation.');
       ventPurpose = 'cool';
       advice = wind >= 5
-        ? '5级以上大风不得全开棚膜：只开背风侧或顶部小口，配合遮阳、风机/湿帘降温，持续监测棚温。'
-        : '卷膜至最大开口度，持续通风至温度回落。';
+        ? __ghT('5级以上大风不得全开棚膜：只开背风侧或顶部小口，配合遮阳、风机/湿帘降温，持续监测棚温。','With strong wind (level 5+), do not fully open the film: open only the leeward side or top vent slightly, use shade and fan/pad cooling, and keep monitoring indoor temperature.')
+        : __ghT('卷膜至最大开口度，持续通风至温度回落。','Roll the film to maximum opening and keep ventilating until the temperature drops.');
     } else {
       action = 'maintain';
       urgency = 'success';
-      reason = '温度在合理范围内。';
-      advice = '保持适度通风，注意观察温度变化。';
+      reason = __ghT('温度在合理范围内。','Temperature is within a reasonable range.');
+      advice = __ghT('保持适度通风，注意观察温度变化。','Keep moderate ventilation and watch for temperature changes.');
     }
   } else if(period === 'afternoon'){
     if(inTemp < targetTemp - 2){
       action = 'down';
       urgency = 'info';
-      reason = '棚温'+inTemp+'℃已低于目标温度，需保温。';
-      advice = '下午3-4点逐步放膜保温，防止夜温过低。';
+      reason = __ghT('棚温'+inTemp+'℃已低于目标温度，需保温。','Indoor temperature '+inTemp+'°C is below the target; retain heat.');
+      advice = __ghT('下午3-4点逐步放膜保温，防止夜温过低。','Lower the film gradually at 3–4 p.m. to retain heat and prevent overly low night temperatures.');
     } else if(inTemp > targetTemp + 3){
       action = 'up';
       urgency = 'warn';
-      reason = '棚温仍偏高'+inTemp+'℃，继续通风。';
+      reason = __ghT('棚温仍偏高'+inTemp+'℃，继续通风。','Indoor temperature is still high at '+inTemp+'°C; continue ventilating.');
       ventPurpose = 'cool';
-      advice = '保持通风，日落前1小时放下卷膜。';
+      advice = __ghT('保持通风，日落前1小时放下卷膜。','Keep ventilating and lower the film 1 hour before sunset.');
     } else {
       action = 'maintain';
       urgency = 'success';
-      reason = '温度接近目标，状态良好。';
-      advice = '日落前1小时准备放膜保温。';
+      reason = __ghT('温度接近目标，状态良好。','Temperature is close to the target; conditions are good.');
+      advice = __ghT('日落前1小时准备放膜保温。','Prepare to lower the film for heat retention 1 hour before sunset.');
     }
   } else { // night
     if(inTemp < 5){
       action = 'down';
       urgency = 'error';
-      reason = '夜间低温'+inTemp+'℃，需加强保温！';
-      advice = '确认卷膜已全部放下，加盖保温被/草帘，必要时加温。';
+      reason = __ghT('夜间低温'+inTemp+'℃，需加强保温！','Nighttime low of '+inTemp+'°C; strengthen insulation!');
+      advice = __ghT('确认卷膜已全部放下，加盖保温被/草帘，必要时加温。','Confirm the film is fully lowered, add thermal quilts/straw mats, and heat if necessary.');
     } else if(inTemp < targetTemp - 5){
       action = 'down';
       urgency = 'warn';
-      reason = '夜温'+inTemp+'℃偏低，需保温。';
-      advice = '确保卷膜放下，检查密封性，准备保温覆盖物。';
+      reason = __ghT('夜温'+inTemp+'℃偏低，需保温。','Night temperature '+inTemp+'°C is low; retain heat.');
+      advice = __ghT('确保卷膜放下，检查密封性，准备保温覆盖物。','Ensure the film is lowered, check seals, and prepare insulating covers.');
     } else {
       action = 'maintain';
       urgency = 'success';
-      reason = '夜温适宜'+inTemp+'℃。';
-      advice = '保持卷膜放下状态，正常保温。';
+      reason = __ghT('夜温适宜'+inTemp+'℃。','Night temperature '+inTemp+'°C is suitable.');
+      advice = __ghT('保持卷膜放下状态，正常保温。','Keep the film lowered and maintain normal insulation.');
     }
   }
 
   // 非早晨时段统一做高湿判定：温度优先，高湿仅追加短时排湿建议
   if(period !== 'morning' && humidity > 85){
     if(action === 'down'){
-      advice += ' 湿度偏高（'+humidity+'%），可在午后温度较高时短时通风排湿 15–30 分钟，避免棚内结露。';
+      advice += __ghT(' 湿度偏高（'+humidity+'%），可在午后温度较高时短时通风排湿 15–30 分钟，避免棚内结露。',' Humidity is high ('+humidity+'%); briefly ventilate for 15–30 minutes during the warmer afternoon to dehumidify and avoid condensation.');
     } else if(action === 'maintain'){
       action = 'up';
       urgency = 'warn';
-      reason = '温度'+inTemp+'℃在合理范围，但湿度'+humidity+'%偏高，需短时通风排湿。';
+      reason = __ghT('温度'+inTemp+'℃在合理范围，但湿度'+humidity+'%偏高，需短时通风排湿。','Temperature '+inTemp+'°C is within range, but humidity '+humidity+'% is high; ventilate briefly to dehumidify.');
       ventPurpose = 'dehum';
-      advice = '短时卷膜排湿 15–30 分钟，之后视温度回落情况放膜。';
+      advice = __ghT('短时卷膜排湿 15–30 分钟，之后视温度回落情况放膜。','Roll up the film briefly for 15–30 minutes to dehumidify, then lower it depending on how the temperature falls.');
     } else {
-      advice += ' 湿度偏高（'+humidity+'%），通风同时注意排湿，避免结露。';
+      advice += __ghT(' 湿度偏高（'+humidity+'%），通风同时注意排湿，避免结露。',' Humidity is high ('+humidity+'%); while ventilating, focus on removing moisture and avoiding condensation.');
     }
   }
 
   // 风速修正
   if(wind >= 5 && action === 'up'){
-    if(urgency!=='error' && advice.indexOf('背风侧')===-1) advice += ' 大风天气(5级以上)卷膜需谨慎，建议只开背风侧或顶部小口，避免大风损坏棚膜。';
+    if(urgency!=='error' && advice.indexOf('背风侧')===-1 && advice.indexOf('leeward')===-1) advice += __ghT(' 大风天气(5级以上)卷膜需谨慎，建议只开背风侧或顶部小口，避免大风损坏棚膜。',' Use caution when rolling film in strong wind (level 5+): open only the leeward side or top vent slightly to avoid film damage.');
   } else if(wind >= 4 && action === 'up' && urgency!=='error'){
-    advice += ' 风力较大(4级)，卷膜幅度减半，注意防风。';
+    advice += __ghT(' 风力较大(4级)，卷膜幅度减半，注意防风。',' Wind is moderate-strong (level 4); halve the opening and guard against wind.');
   }
 
   // 室外条件修正：外温不低于棚内时自然通风降温有限
@@ -379,20 +383,20 @@ function calc(){
   if(action === 'up' && ventPurpose !== 'dehum' && outTemp >= inTemp - 1){
     if(wind>=5 || inTemp>cropMax || urgency==='error'){
       action='indoor';
-      advice = '棚外温度('+outTemp+'℃)已接近或高于棚内('+inTemp+'℃)，自然通风无法有效降温且会引入热风：关闭棚膜或仅保留背风侧极小应急缝，优先启用遮阳、风机/湿帘等室内降温，持续监测棚温与作物状态。';
+      advice = __ghT('棚外温度('+outTemp+'℃)已接近或高于棚内('+inTemp+'℃)，自然通风无法有效降温且会引入热风：关闭棚膜或仅保留背风侧极小应急缝，优先启用遮阳、风机/湿帘等室内降温，持续监测棚温与作物状态。','Outside temperature ('+outTemp+'°C) is close to or above indoor ('+inTemp+'°C); natural ventilation cannot cool effectively and brings hot air in: close the film or leave only a tiny leeward emergency gap, use shade/fan/pad indoor cooling first, and keep monitoring indoor temperature and crops.');
     } else {
-      advice = '棚外温度('+outTemp+'℃)已接近或高于棚内('+inTemp+'℃)，自然通风降温效果有限：如需排湿只短时开背风侧小缝并立即观察棚温，若棚温不降应关闭棚膜，改用遮阳、风机/湿帘等室内降温，避免引入热风。';
+      advice = __ghT('棚外温度('+outTemp+'℃)已接近或高于棚内('+inTemp+'℃)，自然通风降温效果有限：如需排湿只短时开背风侧小缝并立即观察棚温，若棚温不降应关闭棚膜，改用遮阳、风机/湿帘等室内降温，避免引入热风。','Outside temperature ('+outTemp+'°C) is close to or above indoor ('+inTemp+'°C), so natural ventilation cools little: to dehumidify, open only a small leeward gap briefly and watch indoor temperature immediately; if it does not drop, close the film and use shade/fan/pad indoor cooling instead.');
     }
   } else if(action === 'up' && ventPurpose === 'dehum' && outTemp >= inTemp - 1){
-    advice += ' 棚外温度('+outTemp+'℃)不低于棚内('+inTemp+'℃)，排湿通风可能引入热量：只短时开背风侧小缝并监测棚温与湿度，若棚温上升或湿度不降则关闭棚膜，改用循环风机/除湿设备。';
+    advice += __ghT(' 棚外温度('+outTemp+'℃)不低于棚内('+inTemp+'℃)，排湿通风可能引入热量：只短时开背风侧小缝并监测棚温与湿度，若棚温上升或湿度不降则关闭棚膜，改用循环风机/除湿设备。',' Outside temperature ('+outTemp+'°C) is not lower than indoor ('+inTemp+'°C), so dehumidification ventilation may add heat: open only a small leeward gap briefly and monitor indoor temperature and humidity; if temperature rises or humidity does not fall, close the film and use a circulation fan/dehumidifier.');
   } else if(tempDiff > 15 && action === 'up'){
-    advice += ' 内外温差大('+tempDiff+'℃)，卷膜要缓慢，避免冷风直吹作物。';
+    advice += __ghT(' 内外温差大('+tempDiff+'℃)，卷膜要缓慢，避免冷风直吹作物。',' The indoor-outdoor difference is large ('+tempDiff+'°C); roll film slowly to avoid cold air hitting crops directly.');
   }
   if(action === 'up' && humidity > 85){
-    advice += ' 本页未采集室外湿度：若外湿高于内湿，通风排湿可能无效，须以实测棚内湿度回落为准。';
+    advice += __ghT(' 本页未采集室外湿度：若外湿高于内湿，通风排湿可能无效，须以实测棚内湿度回落为准。',' Outdoor humidity is not collected on this page: if outdoor humidity is higher than indoor, ventilation may not dehumidify; rely on measured indoor humidity falling.');
   }
 
-  var actionText = action==='up'?'卷膜通风':action==='down'?'放膜保温':action==='indoor'?'停止自然通风，改用室内降温':'保持现状';
+  var actionText = action==='up'?__ghT('卷膜通风','Roll up film to ventilate'):action==='down'?__ghT('放膜保温','Lower film to retain heat'):action==='indoor'?__ghT('停止自然通风，改用室内降温','Stop natural ventilation; use indoor cooling'):__ghT('保持现状','Keep current state');
   var actionIcon = action==='up'?'⬆️':action==='down'?'⬇️':action==='indoor'?'🌫️':'✅';
   var tipType = 'tip-'+urgency;
 
@@ -403,28 +407,30 @@ function calc(){
   html += '</div>';
 
   html += '<div class="data-grid" style="margin-top:14px;">';
-  html += '<div class="data-card"><div class="num">'+inTemp+'℃</div><div class="label">棚内温度</div></div>';
-  html += '<div class="data-card"><div class="num">'+outTemp+'℃</div><div class="label">棚外温度</div></div>';
-  html += '<div class="data-card"><div class="num">'+(inTemp-outTemp)+'℃</div><div class="label">内外温差</div></div>';
-  html += '<div class="data-card"><div class="num">'+humidity+'%</div><div class="label">棚内湿度</div></div>';
+  html += '<div class="data-card"><div class="num">'+inTemp+'℃</div><div class="label">'+__ghT('棚内温度','Temperature inside the shed')+'</div></div>';
+  html += '<div class="data-card"><div class="num">'+outTemp+'℃</div><div class="label">'+__ghT('棚外温度','Temperature outside the shed')+'</div></div>';
+  html += '<div class="data-card"><div class="num">'+(inTemp-outTemp)+'℃</div><div class="label">'+__ghT('内外温差','Indoor-outdoor difference')+'</div></div>';
+  html += '<div class="data-card"><div class="num">'+humidity+'%</div><div class="label">'+__ghT('棚内湿度','Humidity in the shed')+'</div></div>';
   html += '</div>';
 
   html += '<div class="tip-box tip-info" style="margin-top:12px;">';
-  html += '<strong>操作建议：</strong><br>'+advice;
+  html += '<strong>'+__ghT('操作建议：','Operation suggestions:')+'</strong><br>'+advice;
   html += '</div>';
 
   html += '<div class="ref-card" style="margin-top:12px;">';
-  html += '<h4>卷膜通风参考时间表</h4>';
+  html += '<h4>'+__ghT('卷膜通风参考时间表','Reference film-rolling ventilation schedule')+'</h4>';
   html += '<ul>';
-  html += '<li>春秋季：上午9-10点卷膜，下午4-5点放膜</li>';
-  html += '<li>夏季：早晨7-8点卷膜，傍晚6-7点放膜</li>';
-  html += '<li>冬季：上午10-11点小卷，下午3点前放膜</li>';
-  html += '<li>大风天：仅卷顶部小口，或不卷膜</li>';
-  html += '<li>雨天：不卷膜或仅顶部小口排湿</li>';
+  html += '<li>'+__ghT('春秋季：上午9-10点卷膜，下午4-5点放膜','Spring/Autumn: roll up at 9-10 a.m., lower at 4-5 p.m.')+'</li>';
+  html += '<li>'+__ghT('夏季：早晨7-8点卷膜，傍晚6-7点放膜','Summer: roll up at 7-8 a.m., lower at 6-7 p.m.')+'</li>';
+  html += '<li>'+__ghT('冬季：上午10-11点小卷，下午3点前放膜','Winter: open slightly at 10-11 a.m., lower before 3 p.m.')+'</li>';
+  html += '<li>'+__ghT('大风天：仅卷顶部小口，或不卷膜','Windy days: open only the top vent slightly, or do not roll up')+'</li>';
+  html += '<li>'+__ghT('雨天：不卷膜或仅顶部小口排湿','Rainy days: do not roll up, or open only the top vent slightly to dehumidify')+'</li>';
   html += '</ul>';
   html += '</div>';
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
-  lastRollingText='大棚卷膜建议：\n时段：'+({morning:'上午',noon:'中午',afternoon:'下午',night:'夜间'}[period])+'\n棚内温度：'+inTemp+'℃（目标 '+targetTemp+'℃，作物耐温上限 '+cropMax+'℃）\n棚内湿度：'+humidity+'%\n结论：'+actionText+'\n原因：'+reason+'\n操作：'+advice;
+  lastRollingText=__ghEn()
+    ? ('Greenhouse film-rolling advice:\nPeriod: '+perEn+'\nIndoor temperature: '+inTemp+'°C (target '+targetTemp+'°C, crop upper limit '+cropMax+'°C)\nIndoor humidity: '+humidity+'%\nConclusion: '+actionText+'\nReason: '+reason+'\nAction: '+advice)
+    : ('大棚卷膜建议：\n时段：'+perZh+'\n棚内温度：'+inTemp+'℃（目标 '+targetTemp+'℃，作物耐温上限 '+cropMax+'℃）\n棚内湿度：'+humidity+'%\n结论：'+actionText+'\n原因：'+reason+'\n操作：'+advice);
 }
 var lastRollingText='';
 function copyResult(){
