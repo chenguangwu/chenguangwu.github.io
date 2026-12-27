@@ -369,12 +369,43 @@ var adlData = {
   }
 };
 
+
+var ADL_EN = {
+  '穿脱上衣': { name: 'Upper-body dressing', desc: 'Donning and doffing a front-opening top',
+    steps: ['Place the top flat on the lap, with the collar facing you','Use the unaffected hand to guide the affected arm into the sleeve','Pull the top up to the affected shoulder','Reach the unaffected hand behind the back and into the other sleeve','Adjust the collar and smooth the top','Button up or pull up the zipper','Reverse the steps to remove it: remove the unaffected side first, then the affected side'],
+    skills: ['Upper-limb ROM','Fine hand motor skills','Trunk rotation','Sequencing cognition'] },
+  '穿脱裤子': { name: 'Lower-body dressing', desc: 'Sitting-sit pants on and off',
+    steps: ['Sit securely on a chair or the edge of the bed','Use the unaffected hand to guide the affected leg into the pant leg','Pull the pant leg above the knee','Put the unaffected leg into the other pant leg','Stand up (or lift the hips) and pull the pants to the waist','Fasten buttons, zipper, or belt','Remove pants unaffected side first, then affected side'],
+    skills: ['Sitting balance','Lower-limb ROM','Fine hand motor skills','Transfer ability'] },
+  '洗脸刷牙': { name: 'Washing face and brushing teeth', desc: 'Bathroom grooming activities',
+    steps: ['Walk to the sink (or sit and prepare)','Turn on the tap and adjust water temperature','Wet the face','Take cleanser and lather','Wash the face and rinse clean','Take a towel and dry the face','Put toothpaste on the toothbrush','Brush teeth (up/down and all surfaces)','Rinse the mouth and clean the toothbrush','Turn off the tap'],
+    skills: ['Upper-limb function','Fine hand motor skills','Standing balance','Sequencing cognition'] },
+  '进食': { name: 'Eating', desc: 'Eating with utensils',
+    steps: ['Sit securely at the table','Identify food and utensil positions','Pick up chopsticks or a spoon','Pick up or scoop food','Bring food to the mouth','Chew and swallow','Put down utensils and rest','Repeat until finished','Wipe the mouth and put down the napkin','Return utensils to their place'],
+    skills: ['Upper-limb function','Hand-eye coordination','Oral motor skills','Swallowing function'] },
+  '如厕': { name: 'Toileting', desc: 'Independent toileting',
+    steps: ['Walk to the bathroom','Open and close the door','Approach the toilet','Lower pants (if needed)','Turn and sit on the toilet','Complete elimination','Take toilet paper and wipe','Stand up (and pull up pants)','Press the flush button','Wash hands and leave'],
+    skills: ['Transfer ability','Sit-to-stand balance','Hand function','Cognitive judgment'] },
+  '洗澡': { name: 'Bathing', desc: 'Shower or bath activities',
+    steps: ['Prepare a change of clothes and towel','Walk to the bathroom and close the door','Adjust water temperature','Remove clothes','Enter the shower area or bathtub','Wet the body','Take body wash and cleanse the body','Wash all areas (head, face, trunk, limbs)','Rinse clean','Turn off the tap','Dry the body','Put on clothes'],
+    skills: ['Standing balance','Upper-limb function','Endurance','Safety awareness'] },
+  '床椅转移': { name: 'Bed-chair transfer', desc: 'Transfer between bed and wheelchair',
+    steps: ['Lock wheelchair brakes','Fold up footrests','Adjust bed/wheelchair angle (30–45 degrees)','Move to the edge of the bed and sit securely','Place feet flat on the floor','Lean trunk forward and support with both hands','Stand up and turn','Slowly sit into the wheelchair','Adjust sitting posture and lower footrests','Release brakes'],
+    skills: ['Sit-to-stand balance','Lower-limb strength','Turning ability','Safety awareness'] },
+  '上下楼梯': { name: 'Stairs', desc: 'Stair climbing with handrail',
+    steps: ['Approach stairs and hold the handrail','Going up: unaffected leg first → affected leg follows','Keep trunk leaning forward','Climb step by step to the landing','Going down: affected leg first → unaffected leg follows','Keep center of gravity slightly backward','Descend step by step to level ground','Release handrail'],
+    skills: ['Lower-limb strength','Balance','Cardiopulmonary endurance','Coordination'] }
+};
+function __adlIsEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}}
+function __adlInfo(k){var en=__adlIsEn();return en&&ADL_EN[k]?Object.assign({},adlData[k],ADL_EN[k]):adlData[k];}
+function __adlLabel(k){var en=__adlIsEn();return en&&ADL_EN[k]?ADL_EN[k].name:k;}
+
 var STORE_KEY = 'adl_plans';
 
 function init() {
   var sel = document.getElementById('activitySelect');
   var html = '';
-  Object.keys(adlData).forEach(function(k) { html += '<option value="' + k + '">' + adlData[k].icon + ' ' + k + '</option>'; });
+  Object.keys(adlData).forEach(function(k) { html += '<option value="' + k + '">' + adlData[k].icon + ' ' + __adlLabel(k) + '</option>'; });
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){sel.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}sel.innerHTML=__h0;
   showSteps();
   renderActivityList();
@@ -384,9 +415,16 @@ function init() {
 function showSteps() {
   var act = document.getElementById('activitySelect').value;
   var level = document.getElementById('levelSelect').value;
-  var data = adlData[act];
+  var data = __adlInfo(act);
+  var en = __adlIsEn();
+  var actLabel = __adlLabel(act);
 
-  var levelDesc = {
+  var levelDesc = en ? {
+    full: 'Patient requires hands-on assistance throughout every step',
+    partial: 'Patient can complete some steps; difficult steps require assistance',
+    verbal: 'Patient completes independently; only verbal cues for step order are needed',
+    independent: 'Patient completes independently; supervise only when difficulty arises'
+  } : {
     full: '患者需全程手把手辅助完成每一步',
     partial: '患者可完成部分步骤，困难步骤需辅助',
     verbal: '患者可独立完成，仅需语言提示步骤顺序',
@@ -395,33 +433,33 @@ function showSteps() {
 
   var html = '<div style="text-align:center;margin-bottom:12px;">';
   html += '<div style="font-size:40px;">' + data.icon + '</div>';
-  html += '<h3 style="margin-top:4px;">' + act + '</h3>';
+  html += '<h3 style="margin-top:4px;">' + (en&&ADL_EN[act]?ADL_EN[act].name:act) + '</h3>';
   html += '<p style="font-size:12px;color:var(--text-muted);">' + data.desc + '</p>';
   html += '</div>';
 
-  html += '<div class="tip-box tip-info"><strong>训练等级：</strong>' + levelDesc[level] + '</div>';
+  html += '<div class="tip-box tip-info"><strong>'+(en?'Training level: ':'训练等级：')+'</strong>' + levelDesc[level] + '</div>';
 
-  html += '<h3 style="margin-top:16px;">逐步训练方案</h3>';
+  html += '<h3 style="margin-top:16px;">'+(en?'Step-by-step training plan':'逐步训练方案')+'</h3>';
   data.steps.forEach(function(step, i) {
     var stepClass = 'step-line';
-    html += '<div class="' + stepClass + '"><strong>步骤' + (i+1) + '：</strong>' + step + '</div>';
+    html += '<div class="' + stepClass + '"><strong>'+(en?'Step ':'步骤')+(i+1)+(en?': ':'：')+'</strong>' + step + '</div>';
   });
 
-  html += '<h3 style="margin-top:16px;">所需能力</h3>';
+  html += '<h3 style="margin-top:16px;">'+(en?'Required abilities':'所需能力')+'</h3>';
   html += '<div style="display:flex;flex-wrap:wrap;gap:6px;">';
   data.skills.forEach(function(s) {
     html += '<span class="grade-tag grade-good">' + s + '</span>';
   });
   html += '</div>';
 
-  html += '<h3 style="margin-top:16px;">训练建议</h3>';
+  html += '<h3 style="margin-top:16px;">'+(en?'Training advice':'训练建议')+'</h3>';
   var advice = '';
-  if (level === 'full') advice = '1. 治疗师全程示范并手把手辅助\n2. 每步骤重复3-5次\n3. 强调正确姿势和安全\n4. 每次15-20分钟，每日1-2次';
-  else if (level === 'partial') advice = '1. 仅在困难步骤给予辅助\n2. 鼓励患者主动尝试\n3. 逐步减少辅助量\n4. 每次20-30分钟，每日1次';
-  else if (level === 'verbal') advice = '1. 仅在遗忘步骤时给予语言提示\n2. 关注动作质量\n3. 增加任务复杂度\n4. 每次30分钟，隔日1次';
-  else advice = '1. 独立完成全部步骤\n2. 监督安全\n3. 提高速度和效率\n4. 可增加环境干扰训练泛化';
+  if (level === 'full') advice = en ? '1. Therapist demonstrates and assists hand-over-hand throughout\n2. Repeat each step 3–5 times\n3. Emphasize correct posture and safety\n4. 15–20 minutes per session, 1–2 times daily' : '1. 治疗师全程示范并手把手辅助\n2. 每步骤重复3-5次\n3. 强调正确姿势和安全\n4. 每次15-20分钟，每日1-2次';
+  else if (level === 'partial') advice = en ? '1. Assist only on difficult steps\n2. Encourage active attempts\n3. Gradually reduce assistance\n4. 20–30 minutes per session, once daily' : '1. 仅在困难步骤给予辅助\n2. 鼓励患者主动尝试\n3. 逐步减少辅助量\n4. 每次20-30分钟，每日1次';
+  else if (level === 'verbal') advice = en ? '1. Give verbal cues only when a step is missed\n2. Monitor movement quality\n3. Increase task complexity\n4. 30 minutes per session, every other day' : '1. 仅在遗忘步骤时给予语言提示\n2. 关注动作质量\n3. 增加任务复杂度\n4. 每次30分钟，隔日1次';
+  else advice = en ? '1. Complete all steps independently\n2. Supervise safety\n3. Improve speed and efficiency\n4. Add environmental distractions to promote generalization' : '1. 独立完成全部步骤\n2. 监督安全\n3. 提高速度和效率\n4. 可增加环境干扰训练泛化';
 
-  __EMR_S={act:act, lv:level, sc:data.steps.length, sk:data.skills.join('、'), ds:data.desc, adv:advice, ic:data.icon};
+  __EMR_S={act:actLabel, lv:level, sc:data.steps.length, sk:data.skills.join(en?', ':'、'), ds:data.desc, adv:advice, ic:data.icon};
   advice.split('\n').forEach(function(line) {
     html += '<p style="font-size:13px;color:var(--text-light);margin:4px 0;">' + line + '</p>';
   });
@@ -430,10 +468,11 @@ function showSteps() {
 }
 
 function renderActivityList() {
-  var html = '<table><thead><tr><th>活动</th><th>步骤数</th><th>主要能力</th></tr></thead><tbody>';
+  var en = __adlIsEn();
+  var html = '<table><thead><tr><th>'+(en?'Activity':'活动')+'</th><th>'+(en?'Steps':'步骤数')+'</th><th>'+(en?'Main abilities':'主要能力')+'</th></tr></thead><tbody>';
   Object.keys(adlData).forEach(function(k) {
-    var d = adlData[k];
-    html += '<tr><td>' + d.icon + ' <strong>' + k + '</strong></td><td>' + d.steps.length + '步</td><td style="font-size:12px;">' + d.skills.join('、') + '</td></tr>';
+    var d = __adlInfo(k);
+    html += '<tr><td>' + d.icon + ' <strong>' + __adlLabel(k) + '</strong></td><td>' + d.steps.length + (en?' steps':'步') + '</td><td style="font-size:12px;">' + d.skills.join(en?', ':'、') + '</td></tr>';
   });
   html += '</tbody></table>';
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('activityList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('activityList').innerHTML=__h2;
