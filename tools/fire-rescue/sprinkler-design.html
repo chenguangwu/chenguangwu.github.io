@@ -181,7 +181,7 @@
       </div>
       <div>
         <label for="opArea">系统作用面积（m²，留空自动取标准值）</label>
-        <input type="number" id="opArea" value="0" min="0" step="any" oninput="calc()" placeholder="如 0">
+        <input type="number" id="opArea" value="" min="0" step="any" oninput="calc()" placeholder="留空取标准值，如 160">
       </div>
     </div>
 
@@ -286,10 +286,15 @@ function calc(){
   var headArea=parseFloat(document.getElementById('headArea').value);
   var P=parseFloat(document.getElementById('pressure').value);
   var K=parseFloat(document.getElementById('kfactor').value);
-  var opAreaInput=parseFloat(document.getElementById('opArea').value);
+  var opRaw=String(document.getElementById('opArea').value).trim();
+  var opAreaInput=opRaw===''?NaN:parseFloat(opRaw);
 
   if(!isFinite(totalArea)||totalArea<=0||!isFinite(headArea)||headArea<=0||!isFinite(P)||P<=0||!isFinite(K)||K<=0){
     document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+(en?'Check inputs (area, pressure and K factor must be > 0).':'请检查输入参数（面积、压力、K系数须 &gt; 0）。')+'</p>';
+    return;
+  }
+  if(opRaw!=='' && (!isFinite(opAreaInput)||opAreaInput<=0)){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+(en?'Design area must be a positive number; leave it blank to use the standard value.':'作用面积须为大于 0 的有效数值；留空才采用标准值，0 或负数不会静默回退。')+'</p>';
     return;
   }
 
@@ -300,7 +305,7 @@ function calc(){
   var sp=stdParams[hz]||[160,6];
   var stdOpArea=sp[0];
   var intensity=sp[1];
-  var opArea=opAreaInput>0?opAreaInput:stdOpArea;
+  var opArea=opRaw===''?stdOpArea:opAreaInput;
   opArea=Math.min(opArea,totalArea);
 
   // 喷头数量
@@ -328,7 +333,7 @@ function calc(){
   html+='<div class="bar-row"><span class="bar-lbl">'+(en?'Spray intensity':'喷水强度')+'</span><div class="bar-bg"><div class="bar-fill" style="width:'+Math.min(100,actualIntensity/20*100).toFixed(0)+'%;">'+actualIntensity.toFixed(1)+' L/(min·m²)</div></div></div>';
 
   if(actualIntensity>=intensity){
-    html+='<div class="tip-box tip-success">'+(en?'Actual intensity '+actualIntensity.toFixed(1)+' L/(min·m²) ≥ standard '+intensity+' L/(min·m²); design requirement met.':'实际喷水强度 '+actualIntensity.toFixed(1)+' L/(min·m²) ≥ 标准要求 '+intensity+' L/(min·m²)，满足设计要求。')+'</div>';
+    html+='<div class="tip-box tip-success">'+(en?'Actual intensity '+actualIntensity.toFixed(1)+' L/(min·m²) ≥ standard '+intensity+' L/(min·m²); design requirement met.':'实际喷水强度 '+actualIntensity.toFixed(1)+' L/(min·m²) ≥ 标准要求 '+intensity+' L/(min·m²)，满足该单项喷水强度参考值（非系统设计整体达标判定；未校核布置、管网、最不利点与供水条件）。')+'</div>';
   }else{
     html+='<div class="tip-box tip-warn">'+(en?'Actual intensity '+actualIntensity.toFixed(1)+' L/(min·m²) &lt; standard '+intensity+' L/(min·m²); increase head pressure or reduce head spacing.':'实际喷水强度 '+actualIntensity.toFixed(1)+' L/(min·m²) &lt; 标准要求 '+intensity+' L/(min·m²)，需增大喷头压力或减小喷头间距。')+'</div>';
   }
