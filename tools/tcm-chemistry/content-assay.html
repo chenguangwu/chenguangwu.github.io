@@ -308,37 +308,29 @@ function switchTab(name, btn){
 }
 
 function calcFactor(){
+  const en=__msg254En();
   const stdConc = +document.getElementById('stdConc').value || 0;
   const isConc = +document.getElementById('isConc').value || 0;
   const stdArea = +document.getElementById('stdArea').value || 0;
   const isArea = +document.getElementById('isArea').value || 0;
-
   if(isConc <= 0 || stdArea <= 0 || isArea <= 0){ ToolBox.showToast(__msg254T('校正因子参数须为正数','Correction factor parameters must be positive'), 'error'); var __tcmFR = document.getElementById('factorResult'); if (__tcmFR) __tcmFR.innerHTML = ''; var __tcmAR = document.getElementById('assayResult'); if (__tcmAR) __tcmAR.innerHTML = ''; return; }
-
-  // f = (As/Ar) × (Cr/Cs)  其中As=内标面积, Ar=对照品面积, Cr=内标浓度, Cs=对照品浓度
-  // 另一种写法: f = (m_s/A_s) / (m_r/A_r)，标准定义
-  // 按药典定义: f = (Ai × Cs) / (As × Ci)
-  // Ai=内标峰面积, Cs=对照品浓度, As=对照品峰面积, Ci=内标浓度
   const f = (isArea * stdConc) / (stdArea * isConc);
-
-  let html = '<h3 style="text-align:center;margin-bottom:12px;">校正因子计算结果</h3>';
+  let html = '<h3 style="text-align:center;margin-bottom:12px;">'+(en?'Correction Factor Result':'校正因子计算结果')+'</h3>';
   html += '<div class="stat-grid">';
-  html += `<div class="stat-card"><div class="val">${f.toFixed(4)}</div><div class="lbl">校正因子 f</div></div>`;
-  html += `<div class="stat-card"><div class="val">${stdConc.toFixed(4)}</div><div class="lbl">对照品浓度(mg/mL)</div></div>`;
-  html += `<div class="stat-card"><div class="val">${isConc.toFixed(4)}</div><div class="lbl">内标浓度(mg/mL)</div></div>`;
-  html += `<div class="stat-card"><div class="val">${(stdArea/isArea).toFixed(4)}</div><div class="lbl">面积比(A对照/A内标)</div></div>`;
+  html += `<div class="stat-card"><div class="val">${f.toFixed(4)}</div><div class="lbl">${en?'Correction factor f':'校正因子 f'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${stdConc.toFixed(4)}</div><div class="lbl">${en?'Reference concentration (mg/mL)':'对照品浓度(mg/mL)'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${isConc.toFixed(4)}</div><div class="lbl">${en?'Internal standard concentration (mg/mL)':'内标浓度(mg/mL)'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${(stdArea/isArea).toFixed(4)}</div><div class="lbl">${en?'Area ratio (A_ref/A_IS)':'面积比(A对照/A内标)'}</div></div>`;
   html += '</div>';
-
-  html += `<div class="tip-box tip-success"><strong>校正因子：</strong>f = (A内标 × C对照) / (A对照 × C内标) = (${isArea} × ${stdConc}) / (${stdArea} × ${isConc}) = <strong>${f.toFixed(4)}</strong></div>`;
-
-  html += `<div class="tip-box tip-info">校正因子已自动填入"含量测定计算"标签页。</div>`;
-
+  html += `<div class="tip-box tip-success"><strong>${en?'Correction factor:':'校正因子：'}</strong>f = (${en?'A_IS × C_ref':'A内标 × C对照'}) / (${en?'A_ref × C_IS':'A对照 × C内标'}) = (${isArea} × ${stdConc}) / (${stdArea} × ${isConc}) = <strong>${f.toFixed(4)}</strong></div>`;
+  html += `<div class="tip-box tip-info">${en?'The correction factor has been filled into the "Assay Calculation" tab automatically.':'校正因子已自动填入"含量测定计算"标签页。'}</div>`;
   document.getElementById('factor').value = f.toFixed(4);
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('factorResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('factorResult').innerHTML=__h0;
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('factorResult').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Result contains invalid values; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('factorResult').innerHTML=__h0;
   calcAssay();
 }
 
 function calcAssay(){
+  const en=__msg254En();
   const f = +document.getElementById('factor').value || 0;
   const sampleMass = +document.getElementById('sampleMass').value || 0;
   const sampleIS = +document.getElementById('sampleIS').value || 0;
@@ -346,41 +338,29 @@ function calcAssay(){
   const sampleArea = +document.getElementById('sampleArea').value || 0;
   const sampleISArea = +document.getElementById('sampleISArea').value || 0;
   const lod = +document.getElementById('lossOnDrying').value || 0;
-
-  if(f <= 0 || sampleMass <= 0 || sampleISArea <= 0){ document.getElementById('assayResult').innerHTML = '<p style="text-align:center;color:var(--text-muted);">请输入完整参数</p>'; return; }
-
-  // 含量计算: Cx = f × (Ax/Ais) × Cis
-  // Cx = 样品中目标物浓度, Ax=样品目标峰面积, Ais=样品内标峰面积, Cis=样品中内标浓度
-  const isConcInSample = sampleIS / sampleVol; // 内标在样品溶液中的浓度
-  const targetConc = f * (sampleArea / sampleISArea) * isConcInSample; // 目标物浓度 mg/mL
-  const targetMass = targetConc * sampleVol; // 目标物总量 mg
+  if(f <= 0 || sampleMass <= 0 || sampleISArea <= 0){ document.getElementById('assayResult').innerHTML = '<p style="text-align:center;color:var(--text-muted);">'+(en?'Enter complete parameters':'请输入完整参数')+'</p>'; return; }
+  const isConcInSample = sampleIS / sampleVol;
+  const targetConc = f * (sampleArea / sampleISArea) * isConcInSample;
+  const targetMass = targetConc * sampleVol;
   let contentPct = (targetMass / sampleMass) * 100;
-  // 干燥后含量校正
   const contentDry = contentPct / (1 - lod/100);
-
-  let html = '<h3 style="text-align:center;margin-bottom:12px;">含量测定结果</h3>';
+  let html = '<h3 style="text-align:center;margin-bottom:12px;">'+(en?'Assay Result':'含量测定结果')+'</h3>';
   html += '<div class="stat-grid">';
-  html += `<div class="stat-card"><div class="val">${targetMass.toFixed(4)}</div><div class="lbl">目标物总量(mg)</div></div>`;
-  html += `<div class="stat-card"><div class="val">${contentPct.toFixed(4)}%</div><div class="lbl">含量(湿基)</div></div>`;
-  if(lod > 0){
-    html += `<div class="stat-card"><div class="val">${contentDry.toFixed(4)}%</div><div class="lbl">含量(干基)</div></div>`;
-  }
-  html += `<div class="stat-card"><div class="val">${targetConc.toFixed(4)}</div><div class="lbl">溶液浓度(mg/mL)</div></div>`;
+  html += `<div class="stat-card"><div class="val">${targetMass.toFixed(4)}</div><div class="lbl">${en?'Total target amount (mg)':'目标物总量(mg)'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${contentPct.toFixed(4)}%</div><div class="lbl">${en?'Content (as-is basis)':'含量(湿基)'}</div></div>`;
+  if(lod > 0){ html += `<div class="stat-card"><div class="val">${contentDry.toFixed(4)}%</div><div class="lbl">${en?'Content (dry basis)':'含量(干基)'}</div></div>`; }
+  html += `<div class="stat-card"><div class="val">${targetConc.toFixed(4)}</div><div class="lbl">${en?'Solution concentration (mg/mL)':'溶液浓度(mg/mL)'}</div></div>`;
   html += '</div>';
-
-  html += `<div class="tip-box tip-success"><strong>含量计算：</strong><br>`;
+  html += `<div class="tip-box tip-success"><strong>${en?'Assay calculation:':'含量计算：'}</strong><br>`;
   html += `Cx = f × (Ax/Ais) × Cis = ${f} × (${sampleArea}/${sampleISArea}) × ${isConcInSample.toFixed(4)} = <strong>${targetConc.toFixed(4)} mg/mL</strong><br>`;
-  html += `目标物总量 = Cx × V = ${targetConc.toFixed(4)} × ${sampleVol} = <strong>${targetMass.toFixed(4)} mg</strong><br>`;
-  html += `含量(湿基) = ${targetMass.toFixed(4)} / ${sampleMass} × 100% = <strong>${contentPct.toFixed(4)}%</strong>`;
+  html += `${en?'Total target amount = Cx × V = ':'目标物总量 = Cx × V = '}${targetConc.toFixed(4)} × ${sampleVol} = <strong>${targetMass.toFixed(4)} mg</strong><br>`;
+  html += `${en?'Content (as-is basis) = ':'含量(湿基) = '}${targetMass.toFixed(4)} / ${sampleMass} × 100% = <strong>${contentPct.toFixed(4)}%</strong>`;
   html += '</div>';
-
   if(lod > 0){
-    html += `<div class="tip-box tip-info"><strong>干基校正：</strong>干燥失重 ${lod}%，干基含量 = ${contentPct.toFixed(4)}% / (1 - ${lod}%) = <strong>${contentDry.toFixed(4)}%</strong></div>`;
+    html += `<div class="tip-box tip-info"><strong>${en?'Dry-basis correction:':'干基校正：'}</strong>${en?('Loss on drying '+lod+'%; dry-basis content = '):('干燥失重 '+lod+'%，干基含量 = ')}${contentPct.toFixed(4)}% / (1 - ${lod}%) = <strong>${contentDry.toFixed(4)}%</strong></div>`;
   }
-
-  html += `<div class="tip-box tip-warn" style="margin-top:8px;"><strong>注意事项：</strong><br>1. 内标法可校正进样体积误差，提高精密度<br>2. 内标物应与目标物理化性质相近但能完全分离<br>3. 校正因子需定期复核<br>4. 称量精度建议±0.01mg（十万分之一天平）</div>`;
-
-  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('assayResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('assayResult').innerHTML=__h2;
+  html += en?`<div class="tip-box tip-warn" style="margin-top:8px;"><strong>Notes:</strong><br>1. The internal standard method corrects injection volume errors and improves precision.<br>2. The internal standard should have similar physicochemical properties to the target but be fully separated.<br>3. Recheck the correction factor periodically.<br>4. Weighing accuracy of ±0.01 mg (five-decimal balance) is recommended.</div>`:`<div class="tip-box tip-warn" style="margin-top:8px;"><strong>注意事项：</strong><br>1. 内标法可校正进样体积误差，提高精密度<br>2. 内标物应与目标物理化性质相近但能完全分离<br>3. 校正因子需定期复核<br>4. 称量精度建议±0.01mg（十万分之一天平）</div>`;
+  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('assayResult').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Result contains invalid values; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('assayResult').innerHTML=__h2;
 }
 
 function copyAssay(){

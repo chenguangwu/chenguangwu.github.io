@@ -104,7 +104,8 @@
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 
-<script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
+<script>
+function __b24En(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
 </head>
 <body>
@@ -295,53 +296,40 @@ function switchTab(name, btn){
 }
 
 function calcLimit(){
+  const en=__b24En();
   const sw = +document.getElementById('sampleWt').value || 0;
   const sv = +document.getElementById('sampleVol').value || 1;
   const stw = +document.getElementById('stdWt').value || 0;
   const stv = +document.getElementById('stdVol').value || 1;
   const ss = +document.getElementById('sampleSpot').value || 0;
   const sts = +document.getElementById('stdSpot').value || 0;
-
-  // 供试品溶液浓度
-  const sampleConc = sw / sv; // mg/mL
-  // 对照品溶液浓度
-  const stdConc = stw / stv; // mg/mL
-  // 点样量中实际含量
-  const sampleAmount = sampleConc * ss / 1000; // mg → 实际点样mg
-  const stdAmount = stdConc * sts / 1000; // mg
-
-  // 杂质限量 L = (对照品量 / 供试品量) × 100%
+  const sampleConc = sw / sv;
+  const stdConc = stw / stv;
+  const sampleAmount = sampleConc * ss / 1000;
+  const stdAmount = stdConc * sts / 1000;
   const limit = (stdAmount / sampleAmount) * 100;
-
-  let html = '<h3 style="text-align:center;margin-bottom:12px;">杂质限量计算</h3>';
+  let html = '<h3 style="text-align:center;margin-bottom:12px;">'+(en?'Impurity Limit Calculation':'杂质限量计算')+'</h3>';
   html += '<div class="stat-grid">';
-  html += `<div class="stat-card"><div class="val">${limit.toFixed(4)}%</div><div class="lbl">杂质限量</div></div>`;
-  html += `<div class="stat-card"><div class="val">${(sampleConc).toFixed(3)}</div><div class="lbl">供试品浓度(mg/mL)</div></div>`;
-  html += `<div class="stat-card"><div class="val">${(stdConc).toFixed(4)}</div><div class="lbl">对照品浓度(mg/mL)</div></div>`;
-  html += `<div class="stat-card"><div class="val">${(stdAmount*1000).toFixed(2)}</div><div class="lbl">对照点样量(μg)</div></div>`;
+  html += `<div class="stat-card"><div class="val">${limit.toFixed(4)}%</div><div class="lbl">${en?'Impurity limit':'杂质限量'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${(sampleConc).toFixed(3)}</div><div class="lbl">${en?'Sample concentration (mg/mL)':'供试品浓度(mg/mL)'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${(stdConc).toFixed(4)}</div><div class="lbl">${en?'Reference concentration (mg/mL)':'对照品浓度(mg/mL)'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${(stdAmount*1000).toFixed(2)}</div><div class="lbl">${en?'Reference spotting amount (μg)':'对照点样量(μg)'}</div></div>`;
   html += '</div>';
-
-  html += `<div class="tip-box tip-success"><strong>杂质限量：</strong><br>`;
-  html += `L = (C对照 × V对照) / (C供试 × V供试) × 100%<br>`;
+  html += `<div class="tip-box tip-success"><strong>${en?'Impurity limit:':'杂质限量：'}</strong><br>`;
+  html += `L = (${en?'C_ref × V_ref':'C对照 × V对照'}) / (${en?'C_sample × V_sample':'C供试 × V供试'}) × 100%<br>`;
   html += `= (${stdConc.toFixed(4)} × ${sts/1000}) / (${sampleConc.toFixed(3)} × ${ss/1000}) × 100%<br>`;
   html += `= ${stdAmount.toFixed(6)} / ${sampleAmount.toFixed(6)} × 100%<br>`;
   html += `= <strong>${limit.toFixed(4)}%</strong></div>`;
-
-  // 判断是否合格
   let grade, note;
-  if(limit <= 0.1){ grade = ['极严格','grade-excellent']; note = '杂质限量≤0.1%，适合高纯度要求（如注射剂原料）'; }
-  else if(limit <= 0.5){ grade = ['严格','grade-good']; note = '杂质限量≤0.5%，适合常规原料药'; }
-  else if(limit <= 1.0){ grade = ['一般','grade-pass']; note = '杂质限量≤1.0%，适合一般制剂'; }
-  else if(limit <= 2.0){ grade = ['宽松','grade-pass']; note = '杂质限量≤2.0%，适合提取物或粗品'; }
-  else { grade = ['超限','grade-fail']; note = '杂质限量>2%，需进一步纯化'; }
-
-  html += `<div class="tip-box tip-info"><strong>限量等级：<span class="grade-tag ${grade[1]}">${grade[0]}</span></strong> — ${note}</div>`;
-
-  html += `<div class="tip-box tip-warn"><strong>TLC杂质检查要点：</strong><br>1. 供试品斑点不得比对照斑点更深<br>2. 如有多个杂质斑点，应分别比较<br>3. 杂质斑点总量也应控制<br>4. 需同时做阴性对照排除干扰<br>5. 展开剂选择应使杂质与主成分良好分离</div>`;
-
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('limitResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('limitResult').innerHTML=__h0;
+  if(limit <= 0.1){ grade = [en?'Very strict':'极严格','grade-excellent']; note = en?'Impurity limit <= 0.1%; suitable for high-purity requirements (e.g., injectable APIs).':'杂质限量≤0.1%，适合高纯度要求（如注射剂原料）'; }
+  else if(limit <= 0.5){ grade = [en?'Strict':'严格','grade-good']; note = en?'Impurity limit <= 0.5%; suitable for conventional APIs.':'杂质限量≤0.5%，适合常规原料药'; }
+  else if(limit <= 1.0){ grade = [en?'General':'一般','grade-pass']; note = en?'Impurity limit <= 1.0%; suitable for general preparations.':'杂质限量≤1.0%，适合一般制剂'; }
+  else if(limit <= 2.0){ grade = [en?'Relaxed':'宽松','grade-pass']; note = en?'Impurity limit <= 2.0%; suitable for extracts or crude products.':'杂质限量≤2.0%，适合提取物或粗品'; }
+  else { grade = [en?'Above limit':'超限','grade-fail']; note = en?'Impurity limit > 2%; further purification is required.':'杂质限量>2%，需进一步纯化'; }
+  html += `<div class="tip-box tip-info"><strong>${en?'Limit grade:':'限量等级：'}<span class="grade-tag ${grade[1]}">${grade[0]}</span></strong> — ${note}</div>`;
+  html += `<div class="tip-box tip-warn"><strong>${en?'Key points for TLC impurity testing:':'TLC杂质检查要点：'}</strong><br>${en?'1. The sample spot must not be darker than the reference spot.<br>2. If multiple impurity spots are present, compare each separately.<br>3. Control the total amount of impurity spots.<br>4. Run a negative control to rule out interference.<br>5. Choose a developing solvent that separates impurities well from the main component.':'1. 供试品斑点不得比对照斑点更深<br>2. 如有多个杂质斑点，应分别比较<br>3. 杂质斑点总量也应控制<br>4. 需同时做阴性对照排除干扰<br>5. 展开剂选择应使杂质与主成分良好分离'}</div>`;
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('limitResult').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Result contains invalid values; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('limitResult').innerHTML=__h0;
 }
-
 function calcSemiQ(){
   const si = +document.getElementById('sampleSpotIntensity').value || 0;
   const sti = +document.getElementById('stdSpotIntensity').value || 1;

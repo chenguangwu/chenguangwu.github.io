@@ -226,32 +226,33 @@ function gradeHalfEn(h){
   return 'Very long half-life (reference band)';
 }
 function calc(){
+  var en=__ecEn();
   var v0=getVal('v0'),vt=getVal('vt'),t=getVal('t');
   setInvalid('v0',v0===null);setInvalid('vt',vt===null);setInvalid('t',t===null);
-  if(v0===null||vt===null||t===null){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写完整数据</p>';return;}
-  if(v0<=0||vt<=0||t<=0){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">所有参数须大于 0</p>';return;}
-  if(vt>=v0){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">衰减后电压须小于初始电压</p>';return;}
+  if(v0===null||vt===null||t===null){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(en?'Please complete all data.':'请填写完整数据')+'</p>';return;}
+  if(v0<=0||vt<=0||t<=0){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(en?'All parameters must be greater than 0.':'所有参数须大于 0')+'</p>';return;}
+  if(vt>=v0){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(en?'Voltage after decay must be less than the initial voltage.':'衰减后电压须小于初始电压')+'</p>';return;}
   var ratio=v0/vt;
   var actualRaw=document.getElementById('tHalfActual').value.trim();
   var actualHalf=actualRaw===''?null:Number(actualRaw);
-  if(actualRaw!==''&&(!isFinite(actualHalf)||actualHalf<=0)){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">实测半衰期须为大于 0 的数值（留空则按单点推算）</p>';return;}
+  if(actualRaw!==''&&(!isFinite(actualHalf)||actualHalf<=0)){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(en?'Measured half-life must be greater than 0 (leave blank for single-point estimation).':'实测半衰期须为大于 0 的数值（留空则按单点推算）')+'</p>';return;}
   var halfLife=actualHalf!==null?actualHalf:t*Math.LN2/Math.log(ratio);
   var halfSrc=actualHalf!==null?(__ecEn()?'Measured/multi-point fitted input':'实测/多时点拟合输入'):(__ecEn()?'Single-point two-time exponential decay estimate':'单点两时点指数衰减推算');
   var decayRate=(v0-vt)/v0*100;
-  var g=gradeHalf(halfLife);
+  var g=gradeHalf(halfLife);var gLabel=en?gradeHalfEn(halfLife):g.t;
   var remainAtHalf=halfLife<v0?v0/2:0;
-  lastResult='静电半衰期 = '+halfLife.toFixed(3)+' s（'+halfSrc+'）\n衰减率 = '+decayRate.toFixed(2)+'%\n电压比 V₀/Vt = '+ratio.toFixed(3)+'\n半衰期参考档 = '+g.t;
+  lastResult=en?('Static half-life = '+halfLife.toFixed(3)+' s ('+halfSrc+')\nDecay rate = '+decayRate.toFixed(2)+'%\nVoltage ratio V0/Vt = '+ratio.toFixed(3)+'\nHalf-life band = '+gLabel):('静电半衰期 = '+halfLife.toFixed(3)+' s（'+halfSrc+'）\n衰减率 = '+decayRate.toFixed(2)+'%\n电压比 V₀/Vt = '+ratio.toFixed(3)+'\n半衰期参考档 = '+g.t);
   window._lastData={halfLife:halfLife,decayRate:decayRate,ratio:ratio,halfSrc:halfSrc,gradeEn:gradeHalfEn(halfLife),v0:v0,vt:vt,t:t,actualHalf:actualHalf};
   const __g4='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+halfLife.toFixed(3)+' s</div><div class="label">静电半衰期</div></div>'+
-    '<div class="data-card"><div class="num">'+decayRate.toFixed(1)+'%</div><div class="label">衰减率</div></div>'+
-    '<div class="data-card"><div class="num">'+ratio.toFixed(2)+'</div><div class="label">电压比 V₀/Vt</div></div>'+
+    '<div class="data-card"><div class="num">'+halfLife.toFixed(3)+' s</div><div class="label">'+(en?'Static half-life':'静电半衰期')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+decayRate.toFixed(1)+'%</div><div class="label">'+(en?'Decay rate':'衰减率')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+ratio.toFixed(2)+'</div><div class="label">'+(en?'Voltage ratio V0/Vt':'电压比 V₀/Vt')+'</div></div>'+
     '</div>'+
     '<div class="progress-bar" style="margin-top:10px;"><div class="progress-fill" style="width:'+Math.min(100,Math.max(5,100-halfLife*5))+'%;"></div></div>'+
-    '<p style="margin-top:8px;">半衰期参考档：<span class="grade-tag '+g.c+'">'+g.t+'</span></p>'+
+    '<p style="margin-top:8px;">'+(en?'Half-life band: ':'半衰期参考档：')+'<span class="grade-tag '+g.c+'">'+gLabel+'</span></p>'+
     '<p style="font-size:13px;color:var(--text-light);margin-top:6px;">'+(__pgEn()?('Initial voltage <strong>'+v0.toFixed(0)+'V</strong>, after '+t.toFixed(1)+' s decaying to <strong>'+vt.toFixed(0)+'V</strong> (decay '+decayRate.toFixed(1)+'%), half-life <strong>'+halfLife.toFixed(2)+'s</strong> ('+halfSrc+'). '+(actualHalf===null?'This value is estimated from two time-point voltages under an exponential-decay assumption and is for reference only; ':'Uses the entered measured/multi-point fitted half-life; ')+'formal antistatic performance must be tested per the selected standard under specified temperature, humidity and specimen conditions; this result does not constitute a pass determination or protection conclusion.</p>'):('初始电压 <strong>'+v0.toFixed(0)+'V</strong>，'+t.toFixed(1)+'s 后衰减至 <strong>'+vt.toFixed(0)+'V</strong>（衰减 '+decayRate.toFixed(1)+'%），半衰期 <strong>'+halfLife.toFixed(2)+'s</strong>（'+halfSrc+'）。'+(actualHalf===null?'该值由两个时点电压按指数衰减假设推算，仅供参考；':'已采用录入的实测/多时点拟合半衰期；')+'正式抗静电性能须按选定标准在规定温湿度与试样条件下测试，本结果不构成合格判定或防护结论。</p>'));document.getElementById('res').innerHTML=__g4;
   var data={v0:v0,vt:vt,t:t};
-  saveHistory('半衰期 '+halfLife.toFixed(2)+'s / '+g.t,data);
+  saveHistory(en?('Half-life '+halfLife.toFixed(2)+'s / '+gLabel):('半衰期 '+halfLife.toFixed(2)+'s / '+g.t),data);
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText() ,'warning');return;}

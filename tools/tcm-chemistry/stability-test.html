@@ -104,7 +104,8 @@
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 
-<script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
+<script>
+function __b24En(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
 </head>
 <body>
@@ -315,53 +316,38 @@ function switchTab(name, btn){
 }
 
 function calcShelf(){
-  const Ea = +document.getElementById('ea').value * 1000; // 转为J/mol
+  const en=__b24En();
+  const Ea = +document.getElementById('ea').value * 1000;
   const tAccel = +document.getElementById('accelTemp').value + 273.15;
   const tStorage = +document.getElementById('storageTemp').value + 273.15;
   const accelTime = +document.getElementById('accelTime').value;
-
-  // Arrhenius: k2/k1 = exp[Ea/R × (1/T1 - 1/T2)]
-  // T1=加速温度(高), T2=储存温度(低)
-  // k_accel / k_storage = exp[Ea/R × (1/T_storage - 1/T_accel)]
   const ratio = Math.exp(Ea / R * (1/tStorage - 1/tAccel));
-
-  // 加速6个月 = 常规条件下 6 × ratio 个月
   const equivalentTime = accelTime * ratio;
-
-  // 有效期估算（假设线性降解，降解到限度为止）
-  // 假设加速6个月降解约5%（一般情况）
-  const accelDegRate = 5; // %
-  const storageDegRate = accelDegRate / ratio; // %/month
-  const shelfLife = 10 / storageDegRate * accelTime / accelTime; // 到10%限度的时间（月）
-
-  let html = '<h3 style="text-align:center;margin-bottom:12px;">Arrhenius有效期预测</h3>';
+  const accelDegRate = 5;
+  const storageDegRate = accelDegRate / ratio;
+  const shelfLife = 10 / storageDegRate * accelTime / accelTime;
+  let html = '<h3 style="text-align:center;margin-bottom:12px;">'+(en?'Arrhenius Shelf-Life Prediction':'Arrhenius有效期预测')+'</h3>';
   html += '<div class="stat-grid">';
-  html += `<div class="stat-card"><div class="val">${ratio.toFixed(1)}</div><div class="lbl">加速因子(k_acc/k_stor)</div></div>`;
-  html += `<div class="stat-card"><div class="val">${equivalentTime.toFixed(1)}</div><div class="lbl">等效储存月数</div></div>`;
-  html += `<div class="stat-card"><div class="val">${(accelTime*ratio/12).toFixed(1)}</div><div class="lbl">等效储存年数</div></div>`;
-  html += `<div class="stat-card"><div class="val">${(Ea/1000).toFixed(1)}</div><div class="lbl">活化能(kJ/mol)</div></div>`;
+  html += `<div class="stat-card"><div class="val">${ratio.toFixed(1)}</div><div class="lbl">${en?'Acceleration factor (k_acc/k_stor)':'加速因子(k_acc/k_stor)'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${equivalentTime.toFixed(1)}</div><div class="lbl">${en?'Equivalent storage months':'等效储存月数'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${(accelTime*ratio/12).toFixed(1)}</div><div class="lbl">${en?'Equivalent storage years':'等效储存年数'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${(Ea/1000).toFixed(1)}</div><div class="lbl">${en?'Activation energy (kJ/mol)':'活化能(kJ/mol)'}</div></div>`;
   html += '</div>';
-
-  html += `<div class="tip-box tip-success"><strong>计算结果：</strong><br>`;
-  html += `Arrhenius方程：k = A·exp(-Ea/RT)<br>`;
-  html += `温度加速因子 = exp[Ea/R × (1/T储存 - 1/T加速)]<br>`;
+  html += `<div class="tip-box tip-success"><strong>${en?'Calculation result:':'计算结果：'}</strong><br>`;
+  html += `${en?'Arrhenius equation: k = A·exp(-Ea/RT)':'Arrhenius方程：k = A·exp(-Ea/RT)'}<br>`;
+  html += `${en?'Temperature acceleration factor = exp[Ea/R × (1/T_storage - 1/T_accel)]':'温度加速因子 = exp[Ea/R × (1/T储存 - 1/T加速)]'}<br>`;
   html += `= exp[${(Ea/1000).toFixed(1)}×1000 / ${R} × (1/${tStorage.toFixed(1)} - 1/${tAccel.toFixed(1)})]<br>`;
   html += `= <strong>${ratio.toFixed(2)}</strong><br>`;
-  html += `${accelTime}个月加速试验 ≈ 常温${equivalentTime.toFixed(1)}个月（${(equivalentTime/12).toFixed(1)}年）储存</div>`;
-
+  html += en?(`${accelTime} months accelerated testing ≈ ${equivalentTime.toFixed(1)} months (${(equivalentTime/12).toFixed(1)} years) at room-temperature storage</div>`):(`${accelTime}个月加速试验 ≈ 常温${equivalentTime.toFixed(1)}个月（${(equivalentTime/12).toFixed(1)}年）储存</div>`);
   let shelfEstimate;
-  if(equivalentTime >= 24) shelfEstimate = '24个月';
-  else if(equivalentTime >= 18) shelfEstimate = '18个月';
-  else if(equivalentTime >= 12) shelfEstimate = '12个月';
-  else shelfEstimate = '6个月';
-
-  html += `<div class="tip-box tip-info"><strong>有效期预估：</strong>根据加速试验结果，建议有效期为 <strong>${shelfEstimate}</strong></div>`;
-
-  html += `<div class="tip-box tip-warn"><strong>注意事项：</strong><br>1. Arrhenius外推法假设降解机理不变<br>2. 活化能通常在60-120 kJ/mol之间<br>3. 加速试验温度一般不超过60°C<br>4. 实际有效期需结合长期试验数据确认<br>5. 对于有相变或特殊降解机理的药物不适用</div>`;
-
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('shelfResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('shelfResult').innerHTML=__h0;
+  if(equivalentTime >= 24) shelfEstimate = en?'24 months':'24个月';
+  else if(equivalentTime >= 18) shelfEstimate = en?'18 months':'18个月';
+  else if(equivalentTime >= 12) shelfEstimate = en?'12 months':'12个月';
+  else shelfEstimate = en?'6 months':'6个月';
+  html += en?(`<div class="tip-box tip-info"><strong>Shelf-life estimate:</strong> Based on the accelerated study, a shelf life of <strong>${shelfEstimate}</strong> is recommended.</div>`):(`<div class="tip-box tip-info"><strong>有效期预估：</strong>根据加速试验结果，建议有效期为 <strong>${shelfEstimate}</strong></div>`);
+  html += en?`<div class="tip-box tip-warn"><strong>Notes:</strong><br>1. Arrhenius extrapolation assumes the degradation mechanism is unchanged.<br>2. Activation energy is typically 60–120 kJ/mol.<br>3. Accelerated test temperature usually does not exceed 60°C.<br>4. Actual shelf life must be confirmed with long-term study data.<br>5. Not applicable to drugs with phase transitions or special degradation mechanisms.</div>`:`<div class="tip-box tip-warn"><strong>注意事项：</strong><br>1. Arrhenius外推法假设降解机理不变<br>2. 活化能通常在60-120 kJ/mol之间<br>3. 加速试验温度一般不超过60°C<br>4. 实际有效期需结合长期试验数据确认<br>5. 对于有相变或特殊降解机理的药物不适用</div>`;
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('shelfResult').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Result contains invalid values; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('shelfResult').innerHTML=__h0;
 }
-
 function calcDesign(){
   const type = document.getElementById('testType').value;
   const pkg = document.getElementById('package').value;

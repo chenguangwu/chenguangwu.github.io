@@ -104,7 +104,8 @@
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 
-<script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
+<script>
+function __b24En(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
 </head>
 <body>
@@ -377,122 +378,77 @@ function switchTab(name, btn){
 }
 
 function calcRelease(){
+  const en=__b24En();
   const matrix = document.getElementById('matrixType').value;
   const A = +document.getElementById('concA').value || 0;
   const Cs = +document.getElementById('solCs').value || 0;
   let D = +document.getElementById('diffD').value || 0;
   const t = +document.getElementById('time').value || 0;
   const h = +document.getElementById('thickness').value || 0;
-
-  if(A <= 0 || Cs <= 0 || t <= 0 || h <= 0){ document.getElementById('releaseResult').innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的初始浓度、溶解度、时间与厚度</p>'; ToolBox.showToast(i18nText(), 'error'); return; } // TCMOINTCLR
-
+  if(A <= 0 || Cs <= 0 || t <= 0 || h <= 0){ document.getElementById('releaseResult').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Enter initial concentration, solubility, time, and thickness greater than 0.':'请填写大于 0 的初始浓度、溶解度、时间与厚度')+'</p>'; ToolBox.showToast(i18nText(), 'error'); return; }
   const props = MATRIX_PROPS[matrix];
-  // 应用基质修正因子
+  const propNameEn={oleaginous:'Oleaginous base',ow:'O/W emulsion base',wo:'W/O emulsion base',water:'Water-soluble base',hydrogel:'Hydrogel base'}[matrix]||props.name;
   const effectiveD = D * props.factor;
-
-  // Higuchi方程: Q = (2*A - Cs)*sqrt(Cs*D*t) / h  (当A >> Cs时简化)
-  // 更精确: Q = sqrt((2*A - Cs)*Cs*D*t)
-  // 当 A > Cs（药物过饱和）:
-  // Q = sqrt(2*Cs*D*t*(2*A - Cs))  (适用于基质中药物浓度远大于溶解度)
-  // 简化Higuchi: Q = K * sqrt(t), K = sqrt(2*A*D) (当A>>Cs时)
-
   let Q;
-  if(A > Cs){
-    // 药物部分溶解，经典Higuchi
-    Q = Math.sqrt((2 * A - Cs) * Cs * effectiveD * t);
-  } else {
-    // 药物完全溶解，不适用Higuchi，用简化解
-    Q = A * Math.sqrt(effectiveD * t / h);
-    if(Q > A * h) Q = A * h; // 不超过总药量
-  }
-
-  // 累积释放率
-  const totalDrug = A * h; // 单位面积总药量 mg/cm²
+  if(A > Cs){ Q = Math.sqrt((2 * A - Cs) * Cs * effectiveD * t); }
+  else { Q = A * Math.sqrt(effectiveD * t / h); if(Q > A * h) Q = A * h; }
+  const totalDrug = A * h;
   const releasePercent = Math.min(Q / totalDrug * 100, 100);
-
-  // Higuchi常数 K = Q/sqrt(t)
   const K = Q / Math.sqrt(t);
-
-  // 释放速率 dQ/dt = K/(2*sqrt(t))
   const rate = K / (2 * Math.sqrt(t));
-
-  let html = '<h3 style="text-align:center;margin-bottom:12px;">药物释放度计算</h3>';
-
+  let html = '<h3 style="text-align:center;margin-bottom:12px;">'+(en?'Drug Release Calculation':'药物释放度计算')+'</h3>';
   html += '<div class="stat-grid">';
-  html += `<div class="stat-card"><div class="val">${Q.toFixed(3)}</div><div class="lbl">累积释放量Q (mg/cm²)</div></div>`;
-  html += `<div class="stat-card"><div class="val">${releasePercent.toFixed(1)}%</div><div class="lbl">释放率</div></div>`;
-  html += `<div class="stat-card"><div class="val">${K.toFixed(4)}</div><div class="lbl">Higuchi常数K</div></div>`;
-  html += `<div class="stat-card"><div class="val">${rate.toFixed(4)}</div><div class="lbl">释放速率(mg/cm²/h)</div></div>`;
+  html += `<div class="stat-card"><div class="val">${Q.toFixed(3)}</div><div class="lbl">${en?'Cumulative release Q (mg/cm²)':'累积释放量Q (mg/cm²)'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${releasePercent.toFixed(1)}%</div><div class="lbl">${en?'Release percentage':'释放率'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${K.toFixed(4)}</div><div class="lbl">${en?'Higuchi constant K':'Higuchi常数K'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${rate.toFixed(4)}</div><div class="lbl">${en?'Release rate (mg/cm²/h)':'释放速率(mg/cm²/h)'}</div></div>`;
   html += '</div>';
-
-  // 计算过程
   html += '<div class="tip-box tip-success">';
-  html += `<strong>Higuchi模型计算：</strong><br>`;
-  html += `基质类型：${props.name}（扩散系数修正因子×${props.factor}）<br>`;
-  html += `有效扩散系数 D_eff = D × 修正因子 = ${D} × ${props.factor} = <strong>${effectiveD.toFixed(5)} cm²/h</strong><br>`;
+  html += `<strong>${en?'Higuchi model calculation:':'Higuchi模型计算：'}</strong><br>`;
+  html += `${en?'Matrix type: ':'基质类型：'}${en?propNameEn:props.name}${en?' (diffusion correction factor x'+props.factor+')':'（扩散系数修正因子×'+props.factor+'）'}<br>`;
+  html += `${en?'Effective diffusion coefficient D_eff = D × factor = ':'有效扩散系数 D_eff = D × 修正因子 = '}${D} × ${props.factor} = <strong>${effectiveD.toFixed(5)} cm²/h</strong><br>`;
   if(A > Cs){
-    html += `药物浓度A(${A}) > 溶解度Cs(${Cs})，药物过饱和<br>`;
-    html += `Q = √((2A-Cs)·Cs·D_eff·t)<br>`;
-    html += `Q = √((2×${A}-${Cs})×${Cs}×${effectiveD.toFixed(5)}×${t})<br>`;
-    html += `Q = √(${(2*A-Cs)}×${Cs}×${effectiveD.toFixed(5)}×${t})<br>`;
-    html += `Q = <strong>${Q.toFixed(3)} mg/cm²</strong>`;
+    html += `${en?'Drug concentration A('+A+') > solubility Cs('+Cs+'); the drug is supersaturated.':'药物浓度A('+A+') > 溶解度Cs('+Cs+')，药物过饱和'}<br>Q = √((2A-Cs)·Cs·D_eff·t)<br>Q = √((2×${A}-${Cs})×${Cs}×${effectiveD.toFixed(5)}×${t})<br>Q = √(${(2*A-Cs)}×${Cs}×${effectiveD.toFixed(5)}×${t})<br>Q = <strong>${Q.toFixed(3)} mg/cm²</strong>`;
   } else {
-    html += `药物浓度A(${A}) ≤ 溶解度Cs(${Cs})，药物完全溶解<br>`;
-    html += `Q = A × √(D_eff·t/h)<br>`;
-    html += `Q = ${A} × √(${effectiveD.toFixed(5)}×${t}/${h})<br>`;
-    html += `Q = <strong>${Q.toFixed(3)} mg/cm²</strong>`;
+    html += `${en?'Drug concentration A('+A+') <= solubility Cs('+Cs+'); the drug is fully dissolved.':'药物浓度A('+A+') ≤ 溶解度Cs('+Cs+')，药物完全溶解'}<br>Q = A × √(D_eff·t/h)<br>Q = ${A} × √(${effectiveD.toFixed(5)}×${t}/${h})<br>Q = <strong>${Q.toFixed(3)} mg/cm²</strong>`;
   }
   html += '</div>';
-
   html += '<div class="tip-box tip-info">';
-  html += `<strong>释放动力学参数：</strong><br>`;
-  html += `Higuchi常数 K = Q/√t = ${Q.toFixed(3)}/√${t} = <strong>${K.toFixed(4)} mg/cm²/h^0.5</strong><br>`;
-  html += `t=${t}h时释放速率 dQ/dt = K/(2√t) = <strong>${rate.toFixed(4)} mg/cm²/h</strong><br>`;
-  html += `总药量 = A×h = ${A}×${h} = ${totalDrug.toFixed(3)} mg/cm²<br>`;
-  html += `释放率 = Q/总药量 = ${Q.toFixed(3)}/${totalDrug.toFixed(3)} = <strong>${releasePercent.toFixed(1)}%</strong>`;
+  html += `<strong>${en?'Release kinetic parameters:':'释放动力学参数：'}</strong><br>`;
+  html += `${en?'Higuchi constant K = Q/√t = ':'Higuchi常数 K = Q/√t = '}${Q.toFixed(3)}/√${t} = <strong>${K.toFixed(4)} mg/cm²/h^0.5</strong><br>`;
+  html += `${en?'At t='+t+' h, release rate dQ/dt = K/(2√t) = ':'t='+t+'h时释放速率 dQ/dt = K/(2√t) = '}<strong>${rate.toFixed(4)} mg/cm²/h</strong><br>`;
+  html += `${en?'Total drug = A×h = ':'总药量 = A×h = '}${A}×${h} = ${totalDrug.toFixed(3)} mg/cm²<br>`;
+  html += `${en?'Release percentage = Q/total drug = ':'释放率 = Q/总药量 = '}${Q.toFixed(3)}/${totalDrug.toFixed(3)} = <strong>${releasePercent.toFixed(1)}%</strong>`;
   html += '</div>';
-
-  // 时间-释放曲线模拟
-  html += '<h4 style="margin:16px 0 8px;">释放曲线模拟（前24h）</h4>';
+  html += '<h4 style="margin:16px 0 8px;">'+(en?'Simulated release curve (first 24 h)':'释放曲线模拟（前24h）')+'</h4>';
   const timePoints = [0.5, 1, 2, 4, 6, 8, 12, 16, 24];
-  html += '<div class="bar-row" style="font-weight:bold;border-bottom:1px solid var(--border);padding-bottom:4px;"><div class="bar-lbl">时间(h)</div><div class="bar-bg" style="height:20px;"><span style="font-size:11px;color:var(--text-muted);padding-left:4px;">累积释放量(mg/cm²)</span></div></div>';
+  html += '<div class="bar-row" style="font-weight:bold;border-bottom:1px solid var(--border);padding-bottom:4px;"><div class="bar-lbl">'+(en?'Time (h)':'时间(h)')+'</div><div class="bar-bg" style="height:20px;"><span style="font-size:11px;color:var(--text-muted);padding-left:4px;">'+(en?'Cumulative release (mg/cm²)':'累积释放量(mg/cm²)')+'</span></div></div>';
   timePoints.forEach(tp => {
     let q;
-    if(A > Cs){
-      q = Math.sqrt((2*A-Cs)*Cs*effectiveD*tp);
-    } else {
-      q = A * Math.sqrt(effectiveD * tp / h);
-      if(q > totalDrug) q = totalDrug;
-    }
+    if(A > Cs){ q = Math.sqrt((2*A-Cs)*Cs*effectiveD*tp); }
+    else { q = A * Math.sqrt(effectiveD * tp / h); if(q > totalDrug) q = totalDrug; }
     const pct = Math.min(q / totalDrug * 100, 100);
     const barW = Math.min(pct, 100);
     const curHighlight = Math.abs(tp - t) < 0.01;
-    html += `<div class="bar-row" style="${curHighlight?'font-weight:bold;':''}">
-      <div class="bar-lbl">${tp}h${curHighlight?' ←':''}</div>
-      <div class="bar-bg"><div class="bar-fill" style="width:${barW}%;${curHighlight?'background:var(--danger);':''}">${q.toFixed(2)}</div></div>
-    </div>`;
+    html += `<div class="bar-row" style="${curHighlight?'font-weight:bold;':''}"><div class="bar-lbl">${tp}h${curHighlight?' ←':''}</div><div class="bar-bg"><div class="bar-fill" style="width:${barW}%;${curHighlight?'background:var(--danger);':''}">${q.toFixed(2)}</div></div></div>`;
   });
-
-  // 释放评价
-  html += '<h4 style="margin:16px 0 8px;">释放评价</h4>';
+  html += '<h4 style="margin:16px 0 8px;">'+(en?'Release assessment':'释放评价')+'</h4>';
   let evalHtml = '<div class="ref-card">';
   if(releasePercent < 20){
-    evalHtml += `<p>释放率 ${releasePercent.toFixed(1)}% 偏低，${props.name}释放药物速度较慢</p>`;
-    if(matrix === 'oleaginous') evalHtml += '<p style="color:var(--warning);">油脂性基质释药最慢，如需提高释放可改用乳剂或水溶性基质</p>';
+    evalHtml += `${en?('<p>Release '+releasePercent.toFixed(1)+'% is low; '+propNameEn+' releases the drug relatively slowly.</p>'):('<p>释放率 '+releasePercent.toFixed(1)+'% 偏低，'+props.name+'释放药物速度较慢</p>')}`;
+    if(matrix === 'oleaginous') evalHtml += en?'<p style="color:var(--warning);">The oleaginous base releases the drug slowest; switch to an emulsion or water-soluble base if faster release is needed.</p>':'<p style="color:var(--warning);">油脂性基质释药最慢，如需提高释放可改用乳剂或水溶性基质</p>';
   } else if(releasePercent < 60){
-    evalHtml += `<p>释放率 ${releasePercent.toFixed(1)}% 适中，适合中等释药需求</p>`;
+    evalHtml += en?('<p>Release '+releasePercent.toFixed(1)+'% is moderate and suitable for medium-release needs.</p>'):('<p>释放率 '+releasePercent.toFixed(1)+'% 适中，适合中等释药需求</p>');
   } else if(releasePercent < 90){
-    evalHtml += `<p>释放率 ${releasePercent.toFixed(1)}% 较高，药物释放较快</p>`;
-    if(matrix === 'water' || matrix === 'hydrogel') evalHtml += '<p style="color:var(--info);">水溶性/水凝胶基质释药快，适合需要快速起效的制剂</p>';
+    evalHtml += en?('<p>Release '+releasePercent.toFixed(1)+'% is relatively high; the drug releases quickly.</p>'):('<p>释放率 '+releasePercent.toFixed(1)+'% 较高，药物释放较快</p>');
+    if(matrix === 'water' || matrix === 'hydrogel') evalHtml += en?'<p style="color:var(--info);">Water-soluble/hydrogel bases release quickly and suit preparations needing rapid onset.</p>':'<p style="color:var(--info);">水溶性/水凝胶基质释药快，适合需要快速起效的制剂</p>';
   } else {
-    evalHtml += `<p>释放率 ${releasePercent.toFixed(1)}% 很高，药物几乎完全释放</p>`;
+    evalHtml += en?('<p>Release '+releasePercent.toFixed(1)+'% is very high; the drug is almost completely released.</p>'):('<p>释放率 '+releasePercent.toFixed(1)+'% 很高，药物几乎完全释放</p>');
   }
   evalHtml += '</div>';
   html += evalHtml;
-
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('releaseResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('releaseResult').innerHTML=__h0;
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('releaseResult').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Result contains invalid values; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('releaseResult').innerHTML=__h0;
 }
-
 function recommendMatrix(){
   const drug = document.getElementById('drugProp').value;
   const site = document.getElementById('skinSite').value;

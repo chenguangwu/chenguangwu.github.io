@@ -104,7 +104,8 @@
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 
-<script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
+<script>
+function __b24En(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
 </head>
 <body>
@@ -314,60 +315,42 @@ function switchTab(name, btn){
 }
 
 function calcRT(){
+  const en=__b24En();
   const t0 = +document.getElementById('t0').value || 1;
   const k = +document.getElementById('kPrime').value || 0;
   const L = +document.getElementById('colLength').value || 250;
   const id = +document.getElementById('colID').value || 4.6;
   const F = +document.getElementById('flowRate').value || 1;
   const gradSlope = +document.getElementById('gradSlope').value || 0;
-
   const tR = t0 * (1 + k);
   const tR_grad = gradSlope > 0 ? t0 * (1 + k) / (1 + gradSlope * t0 * k / 2) : tR;
-
-  // 柱体积
-  const colVol = Math.PI * Math.pow(id/2, 2) * L / 1000; // mL
-  const dwellVol = colVol * 0.3; // 估算驻留体积
-
-  let html = '<h3 style="text-align:center;margin-bottom:12px;">保留时间预测</h3>';
+  const colVol = Math.PI * Math.pow(id/2, 2) * L / 1000;
+  const dwellVol = colVol * 0.3;
+  let html = '<h3 style="text-align:center;margin-bottom:12px;">'+(en?'Retention Time Prediction':'保留时间预测')+'</h3>';
   html += '<div class="stat-grid">';
-  html += `<div class="stat-card"><div class="val">${tR.toFixed(2)}</div><div class="lbl">等度保留时间(min)</div></div>`;
+  html += `<div class="stat-card"><div class="val">${tR.toFixed(2)}</div><div class="lbl">${en?'Isocratic retention time (min)':'等度保留时间(min)'}</div></div>`;
   if(gradSlope > 0){
-    // N145: 梯度模型在极端 slope/k 组合下会给出早于死时间的保留时间（如短柱预设 1.03 < t0 1.2），物理上不可能，须警示。
-    html += `<div class="stat-card"><div class="val" style="color:${tR_grad<t0?'var(--danger)':''};">${tR_grad.toFixed(2)}</div><div class="lbl">梯度保留时间(min)</div></div>`;
+    html += `<div class="stat-card"><div class="val" style="color:${tR_grad<t0?'var(--danger)':''};">${tR_grad.toFixed(2)}</div><div class="lbl">${en?'Gradient retention time (min)':'梯度保留时间(min)'}</div></div>`;
   }
-  html += `<div class="stat-card"><div class="val">${k.toFixed(2)}</div><div class="lbl">容量因子k'</div></div>`;
-  html += `<div class="stat-card"><div class="val">${colVol.toFixed(2)}</div><div class="lbl">柱体积(mL)</div></div>`;
+  html += `<div class="stat-card"><div class="val">${k.toFixed(2)}</div><div class="lbl">${en?"Capacity factor k'":"容量因子k'"}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${colVol.toFixed(2)}</div><div class="lbl">${en?'Column volume (mL)':'柱体积(mL)'}</div></div>`;
   html += '</div>';
-
-  html += `<div class="tip-box tip-success"><strong>结果：</strong>在等度洗脱模式下，保留时间 tR = t₀ × (1 + k') = ${t0} × (1 + ${k}) = <strong>${tR.toFixed(2)} min</strong></div>`;
-
+  html += `<div class="tip-box tip-success"><strong>${en?'Result:':'结果：'}</strong>${en?'In isocratic elution mode, retention time tR = t0 × (1 + k′) = ':'在等度洗脱模式下，保留时间 tR = t₀ × (1 + k′) = '}${t0} × (1 + ${k}) = <strong>${tR.toFixed(2)} min</strong></div>`;
   if(gradSlope > 0){
     if(tR_grad < t0){
-      html += `<div class="tip-box tip-warn"><strong>⚠️ 梯度参数不适用：</strong>按当前梯度斜率与 k' 算出的保留时间 ${tR_grad.toFixed(2)} min 早于死时间 t₀=${t0} min，物理上不可能（溶剂峰也不会早于 t₀ 流出）。请降低梯度斜率或调整 k'，或改用等度模式。驻留体积约 ${dwellVol.toFixed(2)} mL。</div>`;
+      html += `<div class="tip-box tip-warn"><strong>${en?'⚠️ Gradient parameters are not applicable:':'⚠️ 梯度参数不适用：'}</strong>${en?'The retention time computed from the current gradient slope and k′ is '+tR_grad.toFixed(2)+' min, earlier than the dead time t0='+t0+' min, which is physically impossible (the solvent peak cannot elute before t0). Lower the gradient slope, adjust k′, or use isocratic mode. Dwell volume is about '+dwellVol.toFixed(2)+' mL.':'按当前梯度斜率与 k′ 算出的保留时间 '+tR_grad.toFixed(2)+' min 早于死时间 t₀='+t0+' min，物理上不可能（溶剂峰也不会早于 t₀ 流出）。请降低梯度斜率或调整 k′，或改用等度模式。驻留体积约 '+dwellVol.toFixed(2)+' mL。'}</div>`;
     } else {
-      html += `<div class="tip-box tip-info"><strong>梯度模式：</strong>梯度保留时间约 <strong>${tR_grad.toFixed(2)} min</strong>，驻留体积约 ${dwellVol.toFixed(2)} mL，驻留时间约 ${(dwellVol/F).toFixed(2)} min。</div>`;
+      html += `<div class="tip-box tip-info"><strong>${en?'Gradient mode:':'梯度模式：'}</strong>${en?'Gradient retention time is about ':'梯度保留时间约 '}<strong>${tR_grad.toFixed(2)} min</strong>${en?', dwell volume about '+dwellVol.toFixed(2)+' mL, dwell time about '+(dwellVol/F).toFixed(2)+' min.':'，驻留体积约 '+dwellVol.toFixed(2)+' mL，驻留时间约 '+(dwellVol/F).toFixed(2)+' min。'}</div>`;
     }
   }
-
-  // 优化建议
   let suggestions = [];
-  if(k < 1) suggestions.push('容量因子k\' < 1，保留太弱，建议降低有机相比例或换更强保留的柱子');
-  if(k > 10) suggestions.push('容量因子k\' > 10，保留太强，分析时间过长，建议提高有机相比例');
-  if(k >= 1 && k <= 10) suggestions.push('容量因子k\'在1-10之间，保留合适');
-
-  html += `<div class="tip-box tip-warn"><strong>优化建议：</strong><br>${suggestions.join('<br>')}</div>`;
-
-  html += `<div class="tip-box tip-info" style="margin-top:8px;">
-    <strong>常用中药HPLC条件参考：</strong><br>
-    黄芩苷：C18柱，甲醇-0.4%磷酸(47:53)，280nm，1.0mL/min<br>
-    小檗碱：C18柱，乙腈-0.05M磷酸二氢钾(含SDS)，345nm<br>
-    人参皂苷：C18柱，乙腈-水梯度，203nm<br>
-    丹参酮IIA：C18柱，甲醇-水(75:25)，270nm
-  </div>`;
-
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('rtResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('rtResult').innerHTML=__h0;
+  if(k < 1) suggestions.push(en?"Capacity factor k' < 1: retention is too weak; reduce the organic phase ratio or choose a column with stronger retention.":"容量因子k' < 1，保留太弱，建议降低有机相比例或换更强保留的柱子");
+  if(k > 10) suggestions.push(en?"Capacity factor k' > 10: retention is too strong and analysis takes too long; increase the organic phase ratio.":"容量因子k' > 10，保留太强，分析时间过长，建议提高有机相比例");
+  if(k >= 1 && k <= 10) suggestions.push(en?"Capacity factor k' is between 1 and 10: retention is appropriate.":"容量因子k'在1-10之间，保留合适");
+  html += `<div class="tip-box tip-warn"><strong>${en?'Optimization suggestions:':'优化建议：'}</strong><br>${suggestions.join('<br>')}</div>`;
+  html += `<div class="tip-box tip-info" style="margin-top:8px;"><strong>${en?'Common TCM HPLC condition reference:':'常用中药HPLC条件参考：'}</strong><br>${en?'Baicalin: C18 column, methanol–0.4% phosphoric acid (47:53), 280 nm, 1.0 mL/min<br>Berberine: C18 column, acetonitrile–0.05 M potassium dihydrogen phosphate (with SDS), 345 nm<br>Ginsenosides: C18 column, acetonitrile–water gradient, 203 nm<br>Tanshinone IIA: C18 column, methanol–water (75:25), 270 nm':'黄芩苷：C18柱，甲醇-0.4%磷酸(47:53)，280nm，1.0mL/min<br>小檗碱：C18柱，乙腈-0.05M磷酸二氢钾(含SDS)，345nm<br>人参皂苷：C18柱，乙腈-水梯度，203nm<br>丹参酮IIA：C18柱，甲醇-水(75:25)，270nm'}</div>`;
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('rtResult').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Result contains invalid values; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('rtResult').innerHTML=__h0;
 }
-
 function calcPlate(){
   const tR = +document.getElementById('rt_plate').value || 1;
   const W = +document.getElementById('peakWidth').value || 0.1;
