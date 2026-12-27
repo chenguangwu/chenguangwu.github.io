@@ -559,26 +559,32 @@
     ToolBox.showToast(i18nText(), 'info');
   };
 
+  function __faIsEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
   window.exportList = function(){
     var items = KITS[selectedScene] || [];
     var saved = getSaved();
+    var en = __faIsEn();
+    var tr = function(s){ if(!en) return s; try{ return (window.__tbEnLookup && window.__tbEnLookup(String(s))) || s; }catch(e){ return s; } };
     var sceneName = '';
-    SCENES.forEach(function(s){ if(s.id===selectedScene) sceneName = s.name; });
+    SCENES.forEach(function(s){ if(s.id===selectedScene) sceneName = tr(s.name); });
     var lines = [];
-    lines.push('=== ' + sceneName + ' 清单 ===');
-    lines.push('生成时间：' + new Date().toLocaleString('zh-CN'));
-    lines.push('物品总数：' + items.length + ' 项');
+    lines.push('=== ' + sceneName + (en ? ' checklist' : ' 清单') + ' ===');
+    lines.push((en ? 'Generated: ' : '生成时间：') + new Date().toLocaleString(en ? 'en-US' : 'zh-CN'));
+    lines.push((en ? 'Total items: ' : '物品总数：') + items.length + (en ? ' items' : ' 项'));
     lines.push('========================');
     lines.push('');
+    var qtyUnits={片:'pcs',卷:'rolls',支:'pcs',盒:'boxes',台:'units',副:'pairs',把:'pcs',个:'pcs',张:'sheets',份:'copies',条:'pcs',包:'packs',瓶:'bottles',袋:'bags',套:'sets',双:'pairs',枚:'pcs'};
     items.forEach(function(item, idx){
       var checked = saved[selectedScene + '_' + idx] ? '[x]' : '[ ]';
-      lines.push(checked + ' ' + item.name + '  ×' + item.qty);
-      lines.push('    分类：' + (CAT_NAMES[item.cat]||'') + ' | ' + item.desc);
+      var qtyOne={boxes:'box',rolls:'roll',units:'unit',pairs:'pair',sheets:'sheet',copies:'copy',packs:'pack',bottles:'bottle',bags:'bag',sets:'set'};
+      var qty=String(item.qty||'').replace(/(\d+(?:\.\d+)?)\s*([片卷支盒台副把个张份条包瓶袋套双枚])/g,function(m,n,u){var uu=qtyUnits[u]||u;if(n==='1'&&qtyOne[uu])uu=qtyOne[uu];return n+' '+uu;});
+      lines.push(checked + ' ' + tr(item.name) + '  ×' + qty);
+      lines.push('    ' + (en ? 'Category: ' : '分类：') + tr(CAT_NAMES[item.cat]||'') + ' | ' + tr(item.desc));
     });
     lines.push('');
     lines.push('========================');
-    lines.push('请定期检查药品有效期，每3-6个月更换过期物品');
-    ToolBox.downloadText(sceneName + '清单.txt', lines.join('\n'));
+    lines.push(en ? 'Check medicine expiry regularly and replace expired items every 3-6 months' : '请定期检查药品有效期，每3-6个月更换过期物品');
+    ToolBox.downloadText(en ? (sceneName + ' checklist.txt') : (sceneName + '清单.txt'), lines.join('\n'));
   };
 
   function getSaved(){

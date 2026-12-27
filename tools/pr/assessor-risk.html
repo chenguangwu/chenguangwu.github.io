@@ -195,20 +195,24 @@ function __msg254T(zh,en){return __msg254En()?en:zh;}
 var riskMeta=(function(){try{var v=JSON.parse(localStorage.getItem('tb_assessor_risk_meta')||'{}');return v&&typeof v==='object'?v:{};}catch(e){return {};}})();
 function saveRiskMeta(){try{localStorage.setItem('tb_assessor_risk_meta',JSON.stringify(riskMeta));}catch(e){}}
 function setRiskMeta(i,k,v){riskMeta[i]=riskMeta[i]||{};riskMeta[i][k]=v;saveRiskMeta();refreshRiskCopy();}
+var __RISK_EN=['Safety risk','Financial risk','Reputation risk','Operational risk','Legal compliance risk'];
 function refreshRiskCopy(){
   var e=document.getElementById('res');if(!e||!window.__lastRiskRows)return;
+  var en=__msg254En();
   var max=0,high=0;window.__lastRiskRows.forEach(function(r){max=Math.max(max,r.r);if(r.r>=10)high++;});
   var g=max>=16?'极高风险':max>=10?'高风险':max>=5?'中风险':'低风险';
-  var lines=['活动风险评估','最高风险：'+g,'高风险项：'+high+'/5'];
-  window.__lastRiskRows.forEach(function(r,i){var m=riskMeta[i]||{};lines.push(r.n+' P'+r.p+' I'+r.i+'='+r.r+' 责任人:'+(m.owner||'未填')+' 措施:'+(m.measure||'未填')+' 复评:'+(m.review||'未填'));});
+  var gEn=max>=16?'Very high risk':max>=10?'High risk':max>=5?'Moderate risk':'Low risk';
+  var lines=en?['Event risk assessment','Highest risk: '+gEn,'High-risk items: '+high+'/5']:['活动风险评估','最高风险：'+g,'高风险项：'+high+'/5'];
+  window.__lastRiskRows.forEach(function(r,i){var m=riskMeta[i]||{};if(en){lines.push((__RISK_EN[i]||r.n)+' P'+r.p+' I'+r.i+'='+r.r+' Owner:'+(m.owner||'Unassigned')+' Measure:'+(m.measure||'Unassigned')+' Review:'+(m.review||'Unassigned'));}else{lines.push(r.n+' P'+r.p+' I'+r.i+'='+r.r+' 责任人:'+(m.owner||'未填')+' 措施:'+(m.measure||'未填')+' 复评:'+(m.review||'未填'));}});
   e.dataset.copyValue=lines.join('\n');
 }
 function exportRiskFullCsv(){
   if(!window.__lastRiskRows||!window.__lastRiskRows.length){ToolBox.showToast(__msg254T('暂无风险评估结果','No risk assessment result yet'),'error');return;}
+  var en=__msg254En();
   function q(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
-  var lines=['风险类别,概率,影响,风险值,等级,责任人,处置措施,复评日期'];
-  window.__lastRiskRows.forEach(function(r,i){var m=riskMeta[i]||{};lines.push([q(r.n),r.p,r.i,r.r,q(r.r>=16?'极高':r.r>=10?'高':r.r>=5?'中':'低'),q(m.owner||''),q(m.measure||''),q(m.review||'')].join(','));});
-  ToolBox.downloadText('活动风险明细.csv',lines.join('\n'));
+  var lines=[en?'Risk category,Probability,Impact,Risk score,Level,Owner,Mitigation measure,Review date':'风险类别,概率,影响,风险值,等级,责任人,处置措施,复评日期'];
+  window.__lastRiskRows.forEach(function(r,i){var m=riskMeta[i]||{};var lvl=en?(r.r>=16?'Very high':r.r>=10?'High':r.r>=5?'Medium':'Low'):(r.r>=16?'极高':r.r>=10?'高':r.r>=5?'中':'低');lines.push([q(en?(__RISK_EN[i]||r.n):r.n),r.p,r.i,r.r,q(lvl),q(m.owner||''),q(m.measure||''),q(m.review||'')].join(','));});
+  ToolBox.downloadText(en?'event-risk-details.csv':'活动风险明细.csv',lines.join('\n'));
 }
 function calc(){var names=['安全风险','财务风险','声誉风险','运营风险','法律合规风险'];
 var risks=[];

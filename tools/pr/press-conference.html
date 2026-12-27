@@ -294,6 +294,40 @@ var TEMPLATES={
     {title:'合影结束',dur:5,desc:'合影留念',person:'摄影组'}
   ]
 };
+var TEMPLATES_EN={
+  product:[
+    {title:'Sign in and enter',dur:30,desc:'Guests sign in, receive information packets, and take their seats',person:'Reception team'},
+    {title:'Warm-up video',dur:5,desc:'Play the brand promo video to set the atmosphere',person:'AV team'},
+    {title:'Host opens',dur:5,desc:'The host introduces the guests present and the theme of the press conference',person:'Host'},
+    {title:'Leadership remarks',dur:10,desc:'Company executives speak on the strategic vision',person:'CEO / Executive'},
+    {title:'Product launch',dur:20,desc:'Core product launch and highlights',person:'Product lead'},
+    {title:'Product demo',dur:15,desc:'Live product feature demonstration',person:'Demo team'},
+    {title:'Guest speech',dur:15,desc:'Industry guest / partner sharing',person:'Guest speaker'},
+    {title:'Media Q&A',dur:20,desc:'Media question-and-answer session',person:'Spokesperson team'},
+    {title:'Group photo',dur:5,desc:'Group photo with all guests',person:'Photography team'},
+    {title:'Tea break & networking',dur:30,desc:'Tea break and open networking',person:'Reception team'}
+  ],
+  press:[
+    {title:'Sign in',dur:20,desc:'Media reporters sign in',person:'Reception team'},
+    {title:'Host opens',dur:5,desc:'Introduce the spokesperson and event background',person:'Host'},
+    {title:'Briefing',dur:15,desc:'Present the main news content',person:'Spokesperson'},
+    {title:'Data release',dur:10,desc:'Explain relevant data and background',person:'Data team'},
+    {title:'Media questions',dur:30,desc:'Reporter Q&A session',person:'Spokesperson team'},
+    {title:'Follow-up remarks',dur:10,desc:'Respond to key questions',person:'Spokesperson'},
+    {title:'Closing remarks',dur:5,desc:'Host summarizes and thanks attendees',person:'Host'}
+  ],
+  annual:[
+    {title:'Sign in',dur:30,desc:'Guests sign in',person:'Reception team'},
+    {title:'Opening video',dur:5,desc:'Annual review video',person:'AV team'},
+    {title:'Host opens',dur:5,desc:'Introduce the guests present',person:'Host'},
+    {title:'Annual review',dur:20,desc:'CEO annual work summary',person:'CEO'},
+    {title:'Results release',dur:15,desc:'Financial data and business performance',person:'CFO'},
+    {title:'Strategic planning',dur:15,desc:'Strategic direction for the new year',person:'Strategy lead'},
+    {title:'Awards',dur:15,desc:'Annual excellence awards',person:'HR'},
+    {title:'Media Q&A',dur:20,desc:'Media Q&A',person:'Executive team'},
+    {title:'Group photo',dur:5,desc:'Group photo',person:'Photography team'}
+  ]
+};
 
 var steps=[];
 var editingSteps=false;
@@ -309,14 +343,15 @@ function loadTemplate(){
   var type=document.getElementById('eventType').value;
   if(type==='custom'&&steps.length>0) return;
   if(steps.length>0) undoSteps=steps.map(function(s){return Object.assign({},s);});
-  steps=type==='custom'?[]:(TEMPLATES[type]||TEMPLATES.product).map(function(s){
+  var __src=(__pconfEn&&TEMPLATES_EN[type])?TEMPLATES_EN[type]:(TEMPLATES[type]||TEMPLATES.product);
+  steps=type==='custom'?[]:__src.map(function(s){
     return Object.assign({},s);
   });
   renderSteps();
   render();
 }
 
-var __pconfEn=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}return false;})();
+var __pconfEn=__msg244En();
 function addStep(){
   steps.push(__pconfEn?{title:'New segment',dur:10,desc:'Segment description',person:'Owner'}:{title:'新环节',dur:10,desc:'环节描述',person:'负责人'});
   renderSteps();
@@ -448,17 +483,18 @@ function exportFlow(){
   var bad=steps.filter(function(s){return durNum(s)===null;});
   if(bad.length){ToolBox.showToast(__msg244T('存在无效时长，请修正后再导出','Some durations are invalid; fix them before exporting'),'error');return;}
   var curMin=startMin;
-  var txt='发布会流程表\n开始时间：'+(startMissing?'未设置（时间表暂按 14:00 占位，请填写开始时间）':startStr)+'\n\n';
+  var en=__msg244En();
+  var txt=(en?'Press conference agenda\n':'发布会流程表\n')+(en?'Start: ':'开始时间：')+(startMissing?(en?'Not set (agenda temporarily uses 14:00; please set a start time)':'未设置（时间表暂按 14:00 占位，请填写开始时间）'):startStr)+'\n\n';
   steps.forEach(function(s,i){
     var timeStr=formatTimeWithOffset(curMin,startMin);
     curMin+=durNum(s);
-    txt+='['+timeStr+'] '+(i+1)+'. '+s.title+' ('+durNum(s)+'分钟)\n';
-    txt+='  内容：'+s.desc+'\n';
-    txt+='  负责人：'+s.person+'\n';
-    txt+='  结束：'+formatTimeWithOffset(curMin,startMin)+'\n\n';
+    txt+='['+timeStr+'] '+(i+1)+'. '+s.title+' ('+durNum(s)+(en?' min)':')分钟)')+'\n';
+    txt+=(en?'  Content: ':'  内容：')+s.desc+'\n';
+    txt+=(en?'  Owner: ':'  负责人：')+s.person+'\n';
+    txt+=(en?'  End: ':'  结束：')+formatTimeWithOffset(curMin,startMin)+'\n\n';
   });
-  txt+='结束时间：'+formatTimeWithOffset(curMin,startMin)+'\n';
-  ToolBox.downloadText('发布会流程表.txt',txt);
+  txt+=(en?'End time: ':'结束时间：')+formatTimeWithOffset(curMin,startMin)+'\n';
+  ToolBox.downloadText(en?'press-conference-agenda.txt':'发布会流程表.txt',txt);
   ToolBox.showToast(i18nText());
 }
 
