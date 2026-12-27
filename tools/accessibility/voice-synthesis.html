@@ -101,6 +101,7 @@
 
 <script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
+<script>function __b24En(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}function __b24T(zh,en){return __b24En()?en:zh;}</script>
 </head>
 <body>
 <script>
@@ -344,14 +345,15 @@ function setVoiceNotice(text, kind){
 }
 
 function filterLabel(filter){
-  if(filter === 'zh') return '中文（zh）';
-  if(filter === 'en') return '英文（en）';
-  return '所选语言';
+  if(filter === 'zh') return __vsIsEn()?'Chinese (zh)':'中文（zh）';
+  if(filter === 'en') return __vsIsEn()?'English (en)':'英文（en）';
+  return __vsIsEn()?'selected language':'所选语言';
 }
 
 function __vsT(zh,en){ return __vsIsEn()?en:zh; }
 function loadVoices(){
   if(!supported) return;
+  var __en=__vsIsEn();
   voices = speechSynthesis.getVoices();
   var filter = document.getElementById('langFilter').value;
   var filtered = voices.filter(function(v){
@@ -367,12 +369,12 @@ function loadVoices(){
   if(filtered.length === 0){
     var opt0 = document.createElement('option');
     opt0.value = '';
-    opt0.textContent = filter ? ('没有匹配的' + filterLabel(filter) + '本地语音') : '浏览器未上报可确认的本地语音';
+    opt0.textContent = filter ? (__en?'No matching local '+filterLabel(filter)+' voice':'没有匹配的' + filterLabel(filter) + '本地语音') : (__en?'The browser reports no confirmable local voices':'浏览器未上报可确认的本地语音');
     sel.appendChild(opt0);
     sel.disabled = true;
     setVoiceNotice(filter
-      ? ('当前筛选为' + filterLabel(filter) + '，没有匹配的可确认本地语音；本页不再静默回退为全部或远程/来源不明的声音。请安装/启用对应系统语音包，或把“语言筛选”改为“全部”后选择标记为本地服务的声音。')
-      : '浏览器尚未上报可确认的本地语音。请确认系统已安装语音包，并在语音列表异步加载完成后重试；无法确认 localService 的声音不会被选中。', 'tip-warn');
+      ? (__en?'Current filter is '+filterLabel(filter)+'; no matching confirmable local voice was found. This page will not silently fall back to all voices or remote/unverified voices. Install or enable the matching system voice pack, or set Language filter to All and choose a voice marked as local service.':'当前筛选为' + filterLabel(filter) + '，没有匹配的可确认本地语音；本页不再静默回退为全部或远程/来源不明的声音。请安装/启用对应系统语音包，或把“语言筛选”改为“全部”后选择标记为本地服务的声音。')
+      : (__en?'The browser has not yet reported any confirmable local voices. Check that system voice packs are installed and try again after the voice list finishes loading asynchronously; voices whose localService cannot be confirmed will not be selected.':'浏览器尚未上报可确认的本地语音。请确认系统已安装语音包，并在语音列表异步加载完成后重试；无法确认 localService 的声音不会被选中。'), 'tip-warn');
     return;
   }
 
@@ -380,25 +382,26 @@ function loadVoices(){
   filtered.forEach(function(v){
     var opt = document.createElement('option');
     opt.value = v.voiceURI || v.name;
-    opt.textContent = v.name + '（' + v.lang + '，本地）';
+    opt.textContent = v.name + (__en?' ('+v.lang+', local)':'（' + v.lang + '，本地）');
     sel.appendChild(opt);
   });
 
   var kept = cur && filtered.some(function(v){ return (v.voiceURI || v.name) === cur; });
   if(kept){
     sel.value = cur;
-    setVoiceNotice('语音列表已刷新，已保留当前选择：' + (filtered.find(function(v){return (v.voiceURI||v.name)===cur;})||{}).name + '。', 'tip-info');
+    var keptName=(filtered.find(function(v){return (v.voiceURI||v.name)===cur;})||{}).name;
+    setVoiceNotice(__en?('Voice list refreshed; current selection kept: '+keptName+'.'):('语音列表已刷新，已保留当前选择：' + keptName + '。'), 'tip-info');
     return;
   }
   if(cur){
     sel.value = '';
-    setVoiceNotice('原选择「' + cur + '」在' + (filter ? filterLabel(filter) + '筛选下' : '当前列表') + '已不可用，已清空；请重新选择，或切换语言筛选。', 'tip-warn');
+    setVoiceNotice(__en?('Previous selection "'+cur+'" is no longer available '+(filter?'under the '+filterLabel(filter)+' filter':'in the current list')+'. It has been cleared; choose another voice or change the language filter.'):('原选择「' + cur + '」在' + (filter ? filterLabel(filter) + '筛选下' : '当前列表') + '已不可用，已清空；请重新选择，或切换语言筛选。'), 'tip-warn');
     return;
   }
   // 首次加载/用户尚未选择：默认优先中文，否则取第一条
   var zh = filtered.find(function(v){ return v.lang.toLowerCase().indexOf('zh') === 0; });
   sel.value = zh ? (zh.voiceURI || zh.name) : (filtered[0].voiceURI || filtered[0].name);
-  setVoiceNotice('已载入 ' + filtered.length + ' 个本地语音，默认选择：' + filtered[0].name + '；可手动更换。', 'tip-info');
+  setVoiceNotice(__en?('Loaded '+filtered.length+' local voice(s); default selection: '+filtered[0].name+'. You can change it manually.'):('已载入 ' + filtered.length + ' 个本地语音，默认选择：' + filtered[0].name + '；可手动更换。'), 'tip-info');
 }
 
 
@@ -516,7 +519,7 @@ function usePreset(el){
   updateCharCount();
 }
 
-function __vsIsEn(){ var lang=(document.documentElement.lang||'').toLowerCase(); if(lang.indexOf('en')===0) return true; return (typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && window.__tbIsEnNow()); }
+function __vsIsEn(){ return __b24En(); }
 // 滑块合法取值包含 0（音调 0、音量 0）：只有解析结果非有限（NaN/Infinity）时才回退默认值，不能用 || 默认值把 0 吞掉
 function __vsNum(raw, def){ var v=parseFloat(raw); return isFinite(v)?v:def; }
 function __vsSlider(el){
