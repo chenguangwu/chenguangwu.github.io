@@ -86,3 +86,7 @@
 
 - 原卡标注 verify_agriculture 基线全绿（无回归），剩余为农业/养殖阈值模型、历史快照与导出同步、三语真机或产品建议口径；机械守卫已在位。
 - 无权威农业参数可自证，本卡移入 `plan/待裁断/` 待农业专业与真机复核。
+
+## 关账复核（2026-12-27，主 Agent 单线）
+
+真实缺陷已修：连续铺膜行数将地块宽 m 与膜宽 cm 混算，现统一为 landWidCm=landWid*100 后再比较/相减，10m 宽、120cm 膜、10cm 搭接得 9 幅；node 语法、_build.py（build378）后 landWidCm 存活、verify_agriculture_calc 295/295、真实 Chrome 单 worker 审计 0 issue。
