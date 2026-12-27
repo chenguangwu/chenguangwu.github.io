@@ -620,6 +620,19 @@ const CASES = [
     expect: ["温度26℃在合理范围，但湿度95%偏高，需短时通风排湿", "短时卷膜排湿 15–30 分钟"],
     ref: "独立复算：棚温 26℃ 等于目标 26℃ ⇒ 温度分支为 maintain；湿度 95% > 85 且非早晨 ⇒ 本页改判卷膜通风并输出动态原因「温度26℃在合理范围，但湿度95%偏高，需短时通风排湿」与高湿分支独有操作「短时卷膜排湿 15–30 分钟」。默认态（28/18/75/morning）不含这两句，且旧实现维持现状时也不产生 ⇒ 只有高湿分支生效才会命中。"
   },
+  // ── 棚温卷膜（排湿场景在大风+室外不低于棚内时不得被改写成室内降温）────
+  {
+    slug: "agriculture/greenhouse-rolling-time",
+    inputs: { inTemp: "26", outTemp: "26", targetTemp: "26", humidity: "95", cropMaxTemp: "35", timePeriod: "noon", windLevel: "5" },
+    expect: ["排湿通风可能引入热量", "只短时开背风侧小缝"],
+    ref: "同上高湿分支，但风速 5 级且棚外 26℃ ≥ 棚内-1：ventPurpose=dehum 必须走排湿防风提示，不得落入「关闭棚膜/室内降温」的降温分支。默认态和旧实现（会被改成室内降温）均不含这两句。"
+  },
+  {
+    slug: "agriculture/greenhouse-rolling-time",
+    inputs: { inTemp: "40", outTemp: "42", targetTemp: "26", humidity: "80", cropMaxTemp: "35", timePeriod: "noon", windLevel: "2" },
+    expect: ["已超过作物耐温上限", "自然通风无法有效降温"],
+    ref: "棚温 40℃ > 耐温上限 35℃ 且棚外 42℃：ventPurpose=cool，仍走高温室内降温覆盖分支（回归：新增 purpose 判定不能破坏原降温逻辑）。"
+  },
   // ── 温室通风量（体积 × 换气次数 ÷ 风机效率）────
   {
     slug: "agriculture/greenhouse-ventilation",
