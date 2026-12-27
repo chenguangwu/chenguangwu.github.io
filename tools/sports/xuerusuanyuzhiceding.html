@@ -221,21 +221,23 @@ function interpHR(pts,target){
   var cs=findCrossings(pts,target);
   return cs.length?cs[0].hr:null;
 }
+function __xueIsEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function crossingLabel(c,target){
-  return '('+c.a.hr+' bpm, '+c.a.la.toFixed(1)+' mmol/L) ~ ('+c.b.hr+' bpm, '+c.b.la.toFixed(1)+' mmol/L)，插值约 '+c.hr.toFixed(0)+' bpm';
+  return '('+c.a.hr+' bpm, '+c.a.la.toFixed(1)+' mmol/L) ~ ('+c.b.hr+' bpm, '+c.b.la.toFixed(1)+' mmol/L)'+(__xueIsEn()?', interpolated ≈ ': '，插值约 ')+c.hr.toFixed(0)+' bpm';
 }
 function calc(){
+  var en=__xueIsEn();
   var parsed=parseData(document.getElementById('data').value);
   var pts=parsed.pts;
   var el=document.getElementById('data');
   if(parsed.bad.length){
     el.classList.add('input-error');
-    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">第 '+parsed.bad.join('、')+' 行格式无效：每行须为「心率,血乳酸」两个有限数值（心率&gt;0、乳酸≥0），请修正后再计算。</div>';
+    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">'+(en?('Line '+parsed.bad.join(', ')+' is invalid: each line must be two finite numbers "heart rate, blood lactate" (HR>0, lactate≥0). Please correct and recalculate.'):('第 '+parsed.bad.join('、')+' 行格式无效：每行须为「心率,血乳酸」两个有限数值（心率&gt;0、乳酸≥0），请修正后再计算。'))+'</div>';
     return;
   }
   if(pts.length<3){
     el.classList.add('input-error');
-    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">请输入至少 3 个有效数据点（每行：心率,血乳酸）</div>';
+    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">'+(en?'Please enter at least 3 valid data points (one per line: heart rate, blood lactate)':'请输入至少 3 个有效数据点（每行：心率,血乳酸）')+'</div>';
     return;
   }
   el.classList.remove('input-error');
@@ -247,22 +249,19 @@ function calc(){
   var ltHR=ltCs.length?ltCs[0].hr:null;
   var oblaHR=oblaCs.length?oblaCs[0].hr:null;
   var ltHRstr=ltHR!==null?ltHR.toFixed(0):'—';
-  var ltNote=ltHR!==null?('LT（有氧阈值）约 '+ltHR.toFixed(0)+' bpm，血乳酸 '+ltTarget.toFixed(1)+'mmol/L'):'数据未跨越 LT，无法确定';
+  var ltNote=ltHR!==null?(en?('LT (aerobic threshold) ≈ '+ltHR.toFixed(0)+' bpm at blood lactate '+ltTarget.toFixed(1)+' mmol/L'):('LT（有氧阈值）约 '+ltHR.toFixed(0)+' bpm，血乳酸 '+ltTarget.toFixed(1)+'mmol/L')):(en?'Data does not cross LT; cannot determine':'数据未跨越 LT，无法确定');
   var oblaHRstr=oblaHR!==null?oblaHR.toFixed(0):'—';
   var minLa=pts[0].la,maxLa=pts[0].la;
   for(var li=0;li<pts.length;li++){if(pts[li].la<minLa)minLa=pts[li].la;if(pts[li].la>maxLa)maxLa=pts[li].la;}
   var oblaNote, oblaState;
-  if(oblaHR!==null){oblaState='crossed';oblaNote='OBLA（无氧阈值）约 '+oblaHR.toFixed(0)+' bpm，血乳酸 4.0mmol/L';}
-  else if(minLa>4.0){oblaState='above';oblaNote='测点血乳酸均已高于 4.0mmol/L，缺少阈值以下基线测点，OBLA 无法插值确定';}
-  else if(maxLa<4.0){oblaState='below';oblaNote='数据未达 4mmol/L（测点均低于阈值），OBLA 未确定，需补充更高强度测点';}
-  else{oblaState='mixed';oblaNote='数据未跨越 4mmol/L，OBLA 未确定';}
-  // 非单调数据先标出来：即使 OBLA/LT 顺序异常，也应进入质量提示并列出全部候选交点，而非被顺序提示提前吞掉
+  if(oblaHR!==null){oblaState='crossed';oblaNote=en?('OBLA (anaerobic threshold) ≈ '+oblaHR.toFixed(0)+' bpm at blood lactate 4.0 mmol/L'):('OBLA（无氧阈值）约 '+oblaHR.toFixed(0)+' bpm，血乳酸 4.0mmol/L');}
+  else if(minLa>4.0){oblaState='above';oblaNote=en?'All sampled blood lactate values are above 4.0 mmol/L; no sub-threshold baseline points, so OBLA cannot be interpolated':'测点血乳酸均已高于 4.0mmol/L，缺少阈值以下基线测点，OBLA 无法插值确定';}
+  else if(maxLa<4.0){oblaState='below';oblaNote=en?'Data does not reach 4 mmol/L (all points below threshold); OBLA undetermined — add higher-intensity points':'数据未达 4mmol/L（测点均低于阈值），OBLA 未确定，需补充更高强度测点';}
+  else{oblaState='mixed';oblaNote=en?'Data does not cross 4 mmol/L; OBLA undetermined':'数据未跨越 4mmol/L，OBLA 未确定';}
   var __nonMonoEarly=false,__dupEarly=false;
   for(var __q=1;__q<pts.length;__q++){if(pts[__q].la+1e-9<pts[__q-1].la)__nonMonoEarly=true;if(Math.abs(pts[__q].hr-pts[__q-1].hr)<1e-9)__dupEarly=true;}
-  // SF-N31：基线乳酸偏高（如 ≥3.0）时 ltTarget=基线+1.0 可能 >4.0，使 LT 交点晚于 OBLA，区间上下界倒挂，须停算提示
-  if(ltHR!==null&&oblaHR!==null&&oblaHR<=ltHR&&!__nonMonoEarly&&!__dupEarly){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 检测到 OBLA 心率（'+oblaHR.toFixed(0)+' bpm）不高于 LT 心率（'+ltHR.toFixed(0)+' bpm）：基线乳酸偏高，数据可能未热身或仅截取高强度段，无法划分训练区间，请补充低强度基线测试点。</p>';return;}
-  // 数据质量检测：非单调 / 多交点 / 同心率重复测点
-  var maxLa=pts[0].la,nonMono=false,dupHR=false;
+  if(ltHR!==null&&oblaHR!==null&&oblaHR<=ltHR&&!__nonMonoEarly&&!__dupEarly){document.getElementById('res').innerHTML='<p style="color:var(--danger)">'+(en?('⚠ OBLA heart rate ('+oblaHR.toFixed(0)+' bpm) is not higher than LT heart rate ('+ltHR.toFixed(0)+' bpm): baseline lactate is high, data may be un-warmed or only high-intensity segment captured; cannot define training zones. Add low-intensity baseline test points.'):('⚠ 检测到 OBLA 心率（'+oblaHR.toFixed(0)+' bpm）不高于 LT 心率（'+ltHR.toFixed(0)+' bpm）：基线乳酸偏高，数据可能未热身或仅截取高强度段，无法划分训练区间，请补充低强度基线测试点。'))+'</p>';return;}
+  var nonMono=false,dupHR=false;
   for(var j=1;j<pts.length;j++){
     if(pts[j].la>maxLa)maxLa=pts[j].la;
     if(pts[j].la+1e-9<pts[j-1].la)nonMono=true;
@@ -270,57 +269,55 @@ function calc(){
   }
   var multiCross=ltCs.length>1||oblaCs.length>1;
   var reasons=[];
-  if(nonMono)reasons.push('按心率升序排列后血乳酸并非单调上升（存在下降点）');
-  if(multiCross)reasons.push('目标乳酸存在多个交点');
-  if(dupHR)reasons.push('存在同心率但乳酸不同的重复测点');
+  if(nonMono)reasons.push(en?'Blood lactate is not monotonically increasing after sorting by heart rate (a decreasing point exists)':'按心率升序排列后血乳酸并非单调上升（存在下降点）');
+  if(multiCross)reasons.push(en?'Multiple crossings of the target lactate exist':'目标乳酸存在多个交点');
+  if(dupHR)reasons.push(en?'Duplicate heart-rate points with different lactate values':'存在同心率但乳酸不同的重复测点');
   var qualityBad=reasons.length>0;
-  // 全部候选交点区间（不论质量是否合格均列出，供人工复核）
   var candHtml='<div style="margin-top:10px;max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;padding:10px;">';
-  if(ltCs.length){candHtml+='<div class="step-line" style="border-left-color:var(--info);"><strong>LT 候选交点（'+ltCs.length+' 个）</strong>：'+ltCs.map(function(c){return crossingLabel(c,ltTarget);}).join('；')+'</div>';}
-  else{candHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>LT</strong>：数据未跨越基线+1.0mmol/L，无候选交点</div>';}
-  if(oblaCs.length){candHtml+='<div class="step-line" style="border-left-color:#B91C1C;"><strong>OBLA 候选交点（'+oblaCs.length+' 个）</strong>：'+oblaCs.map(function(c){return crossingLabel(c,4.0);}).join('；')+'</div>';}
-  else if(oblaState==='above'){candHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>OBLA（4.0mmol/L）</strong>：测点均已高于阈值，缺少阈值以下基线，无候选交点</div>';}
-  else if(oblaState==='below'){candHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>OBLA（4.0mmol/L）</strong>：数据未达，无候选交点</div>';}
-  else{candHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>OBLA（4.0mmol/L）</strong>：数据未跨越阈值，无候选交点</div>';}
+  if(ltCs.length){candHtml+='<div class="step-line" style="border-left-color:var(--info);"><strong>'+(en?'LT candidate crossings ('+ltCs.length+')':'LT 候选交点（'+ltCs.length+' 个）')+'</strong>'+(en?': ':'：')+ltCs.map(function(c){return crossingLabel(c,ltTarget);}).join(en?'; ':'；')+'</div>';}
+  else{candHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>LT</strong>'+(en?': data does not cross baseline+1.0 mmol/L; no candidate crossing':'：数据未跨越基线+1.0mmol/L，无候选交点')+'</div>';}
+  if(oblaCs.length){candHtml+='<div class="step-line" style="border-left-color:#B91C1C;"><strong>'+(en?'OBLA candidate crossings ('+oblaCs.length+')':'OBLA 候选交点（'+oblaCs.length+' 个）')+'</strong>'+(en?': ':'：')+oblaCs.map(function(c){return crossingLabel(c,4.0);}).join(en?'; ':'；')+'</div>';}
+  else if(oblaState==='above'){candHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>OBLA (4.0 mmol/L)</strong>'+(en?': all points are above threshold; no sub-threshold baseline, no candidate crossing':'：测点均已高于阈值，缺少阈值以下基线，无候选交点')+'</div>';}
+  else if(oblaState==='below'){candHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>OBLA (4.0 mmol/L)</strong>'+(en?': data does not reach threshold; no candidate crossing':'：数据未达，无候选交点')+'</div>';}
+  else{candHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>OBLA (4.0 mmol/L)</strong>'+(en?': data does not cross threshold; no candidate crossing':'：数据未跨越阈值，无候选交点')+'</div>';}
   candHtml+='</div>';
   var advise,zoneHtml,adviseIcon;
   if(qualityBad){
-    advise='数据质量提示：'+reasons.join('；')+'。多个交点、采样误差、恢复段混入或重复测点都会使首次跨交点不能代表阈值；本工具不据此生成确定的个人训练强度处方，建议按规范流程重测，或由运动生理专业人员人工判读。当前数据最高血乳酸 '+maxLa.toFixed(1)+'mmol/L。';
+    advise=(en?('Data quality notice: '+reasons.join('; ')+'. Multiple crossings, sampling error, recovery-segment contamination or duplicate points can make the first crossing unrepresentative of the threshold; this tool does not generate a definitive individual training prescription from it. Retest following standard procedures or have a sports physiology professional interpret the data. Highest blood lactate in current data: '+maxLa.toFixed(1)+' mmol/L.'):('数据质量提示：'+reasons.join('；')+'。多个交点、采样误差、恢复段混入或重复测点都会使首次跨交点不能代表阈值；本工具不据此生成确定的个人训练强度处方，建议按规范流程重测，或由运动生理专业人员人工判读。当前数据最高血乳酸 '+maxLa.toFixed(1)+'mmol/L。'));
     adviseIcon='⚠';
     zoneHtml=candHtml;
   }else{
-    // 训练区间：仅在所需阈值均已确定且顺序合理时划分完整 Z1–Z4-Z5；缺失阈值的区间不给出占位心率
     zoneHtml='<div style="margin-top:10px;max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;padding:10px;">';
     if(ltHR!==null&&oblaHR!==null){
       var z2Max=ltHR.toFixed(0), z3Max=oblaHR.toFixed(0);
-      zoneHtml+='<div class="step-line" style="border-left-color:var(--success);"><strong>Z1 恢复</strong> · 心率 ≤ '+z2Max+' bpm · 恢复与热身</div>';
-      zoneHtml+='<div class="step-line" style="border-left-color:var(--info);"><strong>Z2 有氧</strong> · '+z2Max+' ~ '+z3Max+' bpm · 有氧基础</div>';
-      zoneHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>Z3 节奏</strong> · 接近 '+z3Max+' bpm · 阈值耐力</div>';
-      zoneHtml+='<div class="step-line" style="border-left-color:#B91C1C;"><strong>Z4-Z5 阈值以上</strong> · 高于 '+z3Max+' bpm · 无氧/VO2max</div>';
+      zoneHtml+='<div class="step-line" style="border-left-color:var(--success);"><strong>'+(en?'Z1 Recovery':'Z1 恢复')+'</strong> · '+(en?'HR ≤ ':'心率 ≤ ')+z2Max+' bpm · '+(en?'recovery and warm-up':'恢复与热身')+'</div>';
+      zoneHtml+='<div class="step-line" style="border-left-color:var(--info);"><strong>'+(en?'Z2 Aerobic':'Z2 有氧')+'</strong> · '+z2Max+' ~ '+z3Max+' bpm · '+(en?'aerobic base':'有氧基础')+'</div>';
+      zoneHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>'+(en?'Z3 Tempo':'Z3 节奏')+'</strong> · '+(en?'near ':'接近 ')+z3Max+' bpm · '+(en?'threshold endurance':'阈值耐力')+'</div>';
+      zoneHtml+='<div class="step-line" style="border-left-color:#B91C1C;"><strong>'+(en?'Z4-Z5 Above threshold':'Z4-Z5 阈值以上')+'</strong> · '+(en?'above ':'高于 ')+z3Max+' bpm · '+(en?'anaerobic/VO2max':'无氧/VO2max')+'</div>';
     }else{
       var missing=[];
-      if(ltHR===null)missing.push('LT（有氧阈值）');
-      if(oblaHR===null)missing.push('OBLA（4mmol/L）');
-      zoneHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>训练区间暂不完整</strong> · '+missing.join('、')+' 未确定，缺失阈值对应的区间上下界无法划分；请补充相应强度段的测试点后再计算，暂不给出占位心率区间。</div>';
-      zoneHtml+='<div class="step-line" style="border-left-color:var(--warning);">Z1 上限与 Z4-Z5 下界均依赖两个阈值，缺失任一阈值时暂不给出具体心率区间。</div>';
+      if(ltHR===null)missing.push(en?'LT (aerobic threshold)':'LT（有氧阈值）');
+      if(oblaHR===null)missing.push('OBLA (4 mmol/L)');
+      zoneHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>'+(en?'Training zones incomplete':'训练区间暂不完整')+'</strong> · '+(en?missing.join(', ')+' undetermined; zones depending on the missing threshold cannot be bounded. Add test points at the corresponding intensity and recalculate; placeholder heart-rate zones are not shown.':missing.join('、')+' 未确定，缺失阈值对应的区间上下界无法划分；请补充相应强度段的测试点后再计算，暂不给出占位心率区间。')+'</div>';
+      zoneHtml+='<div class="step-line" style="border-left-color:var(--warning);">'+(en?'Both the Z1 upper bound and the Z4-Z5 lower bound depend on the two thresholds; without either threshold, specific heart-rate zones are not shown.':'Z1 上限与 Z4-Z5 下界均依赖两个阈值，缺失任一阈值时暂不给出具体心率区间。')+'</div>';
     }
     zoneHtml+='</div>';
     if(oblaHR===null){
-      if(oblaState==='above'){advise='当前测点血乳酸均已高于 4.0mmol/L（最低 '+minLa.toFixed(1)+'mmol/L），缺少阈值以下基线，无法插值 OBLA；不建议据此再补更高强度点，应补低强度基线测点或由专业人员判读。';}
-      else if(oblaState==='below'){advise='当前数据最高血乳酸 '+maxLa.toFixed(1)+'mmol/L，未达 OBLA，建议补充更高强度测试点以确定无氧阈值；OBLA 未确定前不划分 Z2 上限及以上强度区间。';}
-      else{advise='当前测点血乳酸在 4.0mmol/L 两侧但未形成可插值交点，建议核对采样顺序与强度分布后重测；OBLA 未确定前不划分 Z2 上限及以上强度区间。';}
+      if(oblaState==='above'){advise=en?('All sampled blood lactate values are above 4.0 mmol/L (minimum '+minLa.toFixed(1)+' mmol/L); no sub-threshold baseline, so OBLA cannot be interpolated. Adding higher-intensity points is not advised; add low-intensity baseline points or seek professional interpretation.'):('当前测点血乳酸均已高于 4.0mmol/L（最低 '+minLa.toFixed(1)+'mmol/L），缺少阈值以下基线，无法插值 OBLA；不建议据此再补更高强度点，应补低强度基线测点或由专业人员判读。');}
+      else if(oblaState==='below'){advise=en?('Highest blood lactate in current data is '+maxLa.toFixed(1)+' mmol/L, below OBLA. Add higher-intensity test points to determine the anaerobic threshold; zones at or above the Z2 upper bound are not defined until OBLA is determined.'):('当前数据最高血乳酸 '+maxLa.toFixed(1)+'mmol/L，未达 OBLA，建议补充更高强度测试点以确定无氧阈值；OBLA 未确定前不划分 Z2 上限及以上强度区间。');}
+      else{advise=en?'Current blood lactate points span 4.0 mmol/L but do not form an interpolable crossing. Check sampling order and intensity distribution, then retest; zones at or above the Z2 upper bound are not defined until OBLA is determined.':('当前测点血乳酸在 4.0mmol/L 两侧但未形成可插值交点，建议核对采样顺序与强度分布后重测；OBLA 未确定前不划分 Z2 上限及以上强度区间。');}
     }
-    else if(ltHR===null){advise='OBLA 已估算约 '+oblaHR.toFixed(0)+' bpm，但 LT 未确定；本工具不据此给出具体心率区间，请补测 LT 或由运动生理专业人员判读。';}
-    else{advise='建议阈值训练控制在 '+oblaHR.toFixed(0)+' bpm 附近，节奏跑低于此值 5~10 bpm，间歇高于此值。';}
+    else if(ltHR===null){advise=en?('OBLA is estimated at about '+oblaHR.toFixed(0)+' bpm, but LT is undetermined. This tool does not give specific heart-rate zones; add LT test points or seek professional interpretation.'):('OBLA 已估算约 '+oblaHR.toFixed(0)+' bpm，但 LT 未确定；本工具不据此给出具体心率区间，请补测 LT 或由运动生理专业人员判读。');}
+    else{advise=en?('Keep threshold training near '+oblaHR.toFixed(0)+' bpm; tempo runs 5–10 bpm below this value, intervals above it.'):('建议阈值训练控制在 '+oblaHR.toFixed(0)+' bpm 附近，节奏跑低于此值 5~10 bpm，间歇高于此值。');}
     adviseIcon='🎯';
   }
   const __g2='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+baseline.toFixed(1)+'</div><div class="label">基线乳酸 (mmol/L)</div></div>'+
-    '<div class="data-card"><div class="num">'+ltHRstr+'</div><div class="label">LT 心率 (bpm)</div></div>'+
-    '<div class="data-card"><div class="num">'+oblaHRstr+'</div><div class="label">OBLA 心率 (bpm)</div></div>'+
-    '<div class="data-card"><div class="num">'+pts.length+'</div><div class="label">数据点数</div></div>'+
+    '<div class="data-card"><div class="num">'+baseline.toFixed(1)+'</div><div class="label">'+(en?'Baseline lactate (mmol/L)':'基线乳酸 (mmol/L)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+ltHRstr+'</div><div class="label">'+(en?'LT heart rate (bpm)':'LT 心率 (bpm)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+oblaHRstr+'</div><div class="label">'+(en?'OBLA heart rate (bpm)':'OBLA 心率 (bpm)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+pts.length+'</div><div class="label">'+(en?'Data points':'数据点数')+'</div></div>'+
     '</div>'+
-    '<div class="info-box" style="margin-top:10px;">📌 '+ltNote+'；'+oblaNote+'</div>'+
+    '<div class="info-box" style="margin-top:10px;">📌 '+ltNote+(en?'; ':'；')+oblaNote+'</div>'+
     '<div class="info-box" style="margin-top:8px;color:'+(qualityBad?'var(--warning)':'inherit')+';">'+adviseIcon+' '+advise+'</div>'+
     zoneHtml;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   var dataRaw=document.getElementById('data').value;
