@@ -264,49 +264,59 @@ function val(id){
   if(!/^[+-]?(\d+(?:\.\d+)?|\.\d+)$/.test(raw)) return NaN;
   return Number(raw);
 }
+function __costEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function costInvalid(msg){
+  var en=__costEn();var zh=String(msg).split('|||')[0];var er=String(msg).split('|||')[1];
   lastCost=null;document.getElementById('copyCostBtn').disabled=true;
-  $('summary').innerHTML='';$('res').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';
+  $('summary').innerHTML='';$('res').innerHTML='<p style="color:var(--danger)">⚠ '+(en&&er?er:zh)+'</p>';
   const tb=$('detail');if(tb) tb.querySelector('tbody').innerHTML='';
 }
 function calc(){
   save();
+  var en=__costEn();
+  function T(z,e){return en?e:z;}
   const ids=['reg','office','equipment','inventory','brand','otherOne','salary','rent','marketing','ops','months','reserve'];
   const labels=['工商注册/资质','办公场地押金/装修','设备/家具采购','首批库存/原材料','品牌/网站/开发','其他一次性费用','人员工资','场地租金','营销推广','日常运营/杂费','准备运营月数','应急储备月数'];
+  const labelsEn=['Business registration/qualification','Office deposit/fit-out','Equipment/furniture','Initial inventory/raw materials','Brand/website/development','Other one-time costs','Salaries','Rent','Marketing','Daily operations/misc.','Operating preparation months','Emergency reserve months'];
+  const labelsUse=en?labelsEn:labels;
   const vs=ids.map(val);
-  if(vs.some(v=>v===null)){ costInvalid('所有费用与月数均须填写；留空不按 0，费用可显式填 0。缺项：'+labels.filter((_,i)=>vs[i]===null).join('、')); return; }
-  if(vs.some(v=>!isFinite(v)||v<0)){ costInvalid('费用与月数须为非负数值，负数请修正。'); return; }
+  if(vs.some(v=>v===null)){ costInvalid('所有费用与月数均须填写；留空不按 0，费用可显式填 0。缺项：'+labels.filter((_,i)=>vs[i]===null).join('、')+'|||All cost and month fields must be filled; blanks are not treated as 0, but a cost may be explicitly 0. Missing: '+labelsEn.filter((_,i)=>vs[i]===null).join(', ')); return; }
+  if(vs.some(v=>!isFinite(v)||v<0)){ costInvalid('费用与月数须为非负数值，负数请修正。|||Cost and month fields must be non-negative numbers; fix any negative values.'); return; }
   const months=vs[10], reserve=vs[11];
-  if(!Number.isInteger(months)||months<1){ costInvalid('准备运营月数须为 ≥1 的整数。'); return; }
-  if(!Number.isInteger(reserve)||reserve<0){ costInvalid('应急储备月数须为 ≥0 的整数。'); return; }
+  if(!Number.isInteger(months)||months<1){ costInvalid('准备运营月数须为 ≥1 的整数。|||Operating preparation months must be an integer >= 1.'); return; }
+  if(!Number.isInteger(reserve)||reserve<0){ costInvalid('应急储备月数须为 ≥0 的整数。|||Emergency reserve months must be an integer >= 0.'); return; }
   const oneTime=vs[0]+vs[1]+vs[2]+vs[3]+vs[4]+vs[5];
   const monthly=vs[6]+vs[7]+vs[8]+vs[9];
   const operatingFund=monthly*months, reserveFund=monthly*reserve;
   const total=oneTime+operatingFund+reserveFund;
-  const remaining=operatingFund+reserveFund; // 一次性投入在期初支付后剩余
-  const runwayText=monthly>0?fmt(remaining/monthly,1):(remaining>0?'不适用（月支出为0）':'0');
+  const remaining=operatingFund+reserveFund;
+  const runwayText=monthly>0?fmt(remaining/monthly,1):(remaining>0?T('不适用（月支出为0）','N/A (monthly expenses are 0)'):'0');
   const summary=[
-    {num:fmt(total,2),label:'建议启动资金（元）'},
-    {num:fmt(oneTime,2),label:'一次性投入（元）'},
-    {num:fmt(remaining,2),label:'期初支付后剩余运营资金（元）'},
-    {num:runwayText,label:'可支撑月数（未计收入）'}
+    {num:fmt(total,2),label:T('建议启动资金（元）','Recommended startup capital (CNY)')},
+    {num:fmt(oneTime,2),label:T('一次性投入（元）','One-time investment (CNY)')},
+    {num:fmt(remaining,2),label:T('期初支付后剩余运营资金（元）','Remaining operating funds after upfront payments (CNY)')},
+    {num:runwayText,label:T('可支撑月数（未计收入）','Runway months (income excluded)')}
   ];
   $('summary').innerHTML=summary.map(s=>`<div class="data-card"><div class="num">${s.num}</div><div class="label">${s.label}</div></div>`).join('');
-  $('res').innerHTML=`<p>建议启动资金：<strong>${fmt(total,2)} 元</strong></p><p>其中一次性投入 <strong>${fmt(oneTime,2)} 元</strong>，运营资金 <strong>${fmt(operatingFund,2)} 元</strong>，应急储备 <strong>${fmt(reserveFund,2)} 元</strong></p><p>一次性投入在期初已支付，剩余运营资金 <strong>${fmt(remaining,2)} 元</strong>；月运营成本 <strong>${fmt(monthly,2)} 元</strong>，未计收入时约可支撑 <strong>${runwayText}${monthly>0?' 个月':''}</strong>。</p><p style="font-size:12px;color:var(--text-muted);">跑道按“剩余运营资金÷月运营成本”计算，不把已花掉的一次性投入重复当作可支配现金；若当期有收入，应按净消耗重新计算。</p>`;
+  if(en){
+    $('res').innerHTML=`<p>Recommended startup capital: <strong>${fmt(total,2)} CNY</strong></p><p>Includes one-time investment <strong>${fmt(oneTime,2)} CNY</strong>, operating funds <strong>${fmt(operatingFund,2)} CNY</strong>, and emergency reserve <strong>${fmt(reserveFund,2)} CNY</strong>.</p><p>The one-time investment is paid upfront; remaining operating funds are <strong>${fmt(remaining,2)} CNY</strong>. Monthly operating cost is <strong>${fmt(monthly,2)} CNY</strong>, giving a runway of about <strong>${runwayText}${monthly>0?' months':''}</strong> before income.</p><p style="font-size:12px;color:var(--text-muted);">Runway = remaining operating funds ÷ monthly operating cost. One-time spending already paid is not counted again as available cash; if there is income, recalculate using net burn.</p>`;
+  }else{
+    $('res').innerHTML=`<p>建议启动资金：<strong>${fmt(total,2)} 元</strong></p><p>其中一次性投入 <strong>${fmt(oneTime,2)} 元</strong>，运营资金 <strong>${fmt(operatingFund,2)} 元</strong>，应急储备 <strong>${fmt(reserveFund,2)} 元</strong></p><p>一次性投入在期初已支付，剩余运营资金 <strong>${fmt(remaining,2)} 元</strong>；月运营成本 <strong>${fmt(monthly,2)} 元</strong>，未计收入时约可支撑 <strong>${runwayText}${monthly>0?' 个月':''}</strong>。</p><p style="font-size:12px;color:var(--text-muted);">跑道按“剩余运营资金÷月运营成本”计算，不把已花掉的一次性投入重复当作可支配现金；若当期有收入，应按净消耗重新计算。</p>`;
+  }
   const rows=[
-    ['工商注册/资质',fmt(vs[0],2),'一次性'],
-    ['办公场地押金/装修',fmt(vs[1],2),'一次性'],
-    ['设备/家具采购',fmt(vs[2],2),'一次性'],
-    ['首批库存/原材料',fmt(vs[3],2),'一次性'],
-    ['品牌/网站/开发',fmt(vs[4],2),'一次性'],
-    ['其他一次性费用',fmt(vs[5],2),'一次性'],
-    ['人员工资（'+months+' 个月）',fmt(vs[6]*months,2),'月度×'+months],
-    ['场地租金（'+months+' 个月）',fmt(vs[7]*months,2),'月度×'+months],
-    ['营销推广（'+months+' 个月）',fmt(vs[8]*months,2),'月度×'+months],
-    ['日常运营/杂费（'+months+' 个月）',fmt(vs[9]*months,2),'月度×'+months],
-    ['应急储备（'+reserve+' 个月）',fmt(reserveFund,2),'月度×'+reserve]
+    [T('工商注册/资质','Business registration/qualification'),fmt(vs[0],2),T('一次性','One-time')],
+    [T('办公场地押金/装修','Office deposit/fit-out'),fmt(vs[1],2),T('一次性','One-time')],
+    [T('设备/家具采购','Equipment/furniture'),fmt(vs[2],2),T('一次性','One-time')],
+    [T('首批库存/原材料','Initial inventory/raw materials'),fmt(vs[3],2),T('一次性','One-time')],
+    [T('品牌/网站/开发','Brand/website/development'),fmt(vs[4],2),T('一次性','One-time')],
+    [T('其他一次性费用','Other one-time costs'),fmt(vs[5],2),T('一次性','One-time')],
+    [T('人员工资（','Salaries (')+months+T(' 个月）',' months)'),fmt(vs[6]*months,2),T('月度×','Monthly x')+months],
+    [T('场地租金（','Rent (')+months+T(' 个月）',' months)'),fmt(vs[7]*months,2),T('月度×','Monthly x')+months],
+    [T('营销推广（','Marketing (')+months+T(' 个月）',' months)'),fmt(vs[8]*months,2),T('月度×','Monthly x')+months],
+    [T('日常运营/杂费（','Daily operations/misc. (')+months+T(' 个月）',' months)'),fmt(vs[9]*months,2),T('月度×','Monthly x')+months],
+    [T('应急储备（','Emergency reserve (')+reserve+T(' 个月）',' months)'),fmt(reserveFund,2),T('月度×','Monthly x')+reserve]
   ];
-  $('detail').querySelector('tbody').innerHTML = rows.map(r=>`<tr><td>${r[0]}</td><td><strong>${r[1]}</strong></td><td>${r[2]}</td></tr>`).join('') + `<tr style="background:var(--bg-hover);"><td>合计</td><td><strong>${fmt(total,2)}</strong></td><td></td></tr>`;
+  $('detail').querySelector('tbody').innerHTML = rows.map(r=>`<tr><td>${r[0]}</td><td><strong>${r[1]}</strong></td><td>${r[2]}</td></tr>`).join('') + `<tr style="background:var(--bg-hover);"><td>${T('合计','Total')}</td><td><strong>${fmt(total,2)}</strong></td><td></td></tr>`;
   lastCost={total,oneTime,monthly,remaining,months,reserve,runway:runwayText};
   document.getElementById('copyCostBtn').disabled=false;
 }
@@ -358,6 +368,7 @@ function __calc_1Time(t){
 function __calc_1Render(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
+        if(en){var __cjk=/[\u3400-\u9fff]/;arr=arr.filter(function(it){return !__cjk.test(String(it.d[rk]||''));});}
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__calc_1Time(it.t)];

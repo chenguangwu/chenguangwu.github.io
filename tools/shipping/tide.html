@@ -229,17 +229,20 @@ var DEFAULTS=[
   {time:'15:50',height:1.5,type:'high'},
   {time:'22:10',height:0.3,type:'low'}
 ];
+function __tideEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function buildRows(){
+  var en=__tideEn();
+  function T(z,e){return en?e:z;}
   var box=document.getElementById('refRows');
   var html='';
   for(var i=0;i<4;i++){
     var d=DEFAULTS[i];
     html+='<div class="tide-input">'+
-      '<label>潮汐 '+(i+1)+'</label>'+
-      '<input type="text" id="rt'+i+'" value="'+d.time+'" placeholder="HH:MM" oninput="calc()" aria-label="参考站潮汐'+(i+1)+'时间">'+
+      '<label>'+T('潮汐 ','Tide ')+(i+1)+'</label>'+
+      '<input type="text" id="rt'+i+'" value="'+d.time+'" placeholder="HH:MM" oninput="calc()" aria-label="'+T('参考站潮汐'+(i+1)+'时间','Reference tide '+(i+1)+' time')+'">'+
       '<div style="display:flex;gap:6px;">'+
-        '<input type="number" id="rh'+i+'" value="'+d.height+'" step="0.01" oninput="calc()" enterkeyhint="done" aria-label="参考站潮汐'+(i+1)+'潮高" style="flex:1;" placeholder="e.g. '+d.height+'">'+
-        '<select id="rtype'+i+'" onchange="calc()" style="width:90px;flex-shrink:0;"><option value="high"'+(d.type==='high'?' selected':'')+'>高潮</option><option value="low"'+(d.type==='low'?' selected':'')+'>低潮</option></select>'+
+        '<input type="number" id="rh'+i+'" value="'+d.height+'" step="0.01" oninput="calc()" enterkeyhint="done" aria-label="'+T('参考站潮汐'+(i+1)+'潮高','Reference tide '+(i+1)+' height')+'" style="flex:1;" placeholder="e.g. '+d.height+'">'+
+        '<select id="rtype'+i+'" onchange="calc()" style="width:90px;flex-shrink:0;"><option value="high"'+(d.type==='high'?' selected':'')+'>'+T('高潮','High')+'</option><option value="low"'+(d.type==='low'?' selected':'')+'>'+T('低潮','Low')+'</option></select>'+
       '</div>'+
     '</div>';
   }
@@ -264,7 +267,8 @@ function fmtTime(min){
   var day=Math.floor(min/1440);
   var rem=((min%1440)+1440)%1440;
   var h=Math.floor(rem/60),mm=rem%60;
-  var prefix=day===0?'':(day===1?'次日 ':(day===-1?'前一日 ':(day>1?'次'+day+'日 ':'前'+(-day)+'日 ')));
+  var __en=__tideEn();
+  var prefix=day===0?'':(__en?(day===1?'next day ':(day===-1?'prev day ':(day>1?'+'+day+'d ':'-'+(-day)+'d '))):(day===1?'次日 ':(day===-1?'前一日 ':(day>1?'次'+day+'日 ':'前'+(-day)+'日 '))));
   return prefix+(h<10?'0':'')+h+':'+(mm<10?'0':'')+mm;
 }
 function signedMinute(id){
@@ -276,6 +280,8 @@ function signedMinute(id){
 var __tide_ok=false;
 function calc(){
   __tide_ok=false;
+  var en=__tideEn();
+  function T(z,e){return en?e:z;}
   var refs=[];
   var ok=true;
   for(var i=0;i<4;i++){
@@ -287,8 +293,7 @@ function calc(){
     if(t===null||isNaN(h)){ok=false;}
     refs.push({t:t,h:h,type:ty});
   }
-  if(!ok){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请检查参考站潮汐时间（HH:MM）与潮高是否填写正确</p>';return;}
-  // 处理跨日：使时间单调递增
+  if(!ok){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+T('请检查参考站潮汐时间（HH:MM）与潮高是否填写正确','Check that the reference-station tide times (HH:MM) and heights are entered correctly.')+'</p>';return;}
   var tArr=refs.map(function(r){return r.t;});
   for(var j=1;j<4;j++){
     while(refs[j].t<refs[j-1].t){refs[j].t+=1440;}
@@ -303,8 +308,8 @@ function calc(){
   var hasHigh=refs.some(function(r){return r.type==='high';});
   var hasLow=refs.some(function(r){return r.type==='low';});
   if(badRatio||!hasHigh||!hasLow){
-    var msg=badRatio?'高潮/低潮潮高比必须填写大于 0 的数值。':'参考站 4 次潮汐必须同时包含高潮与低潮。';
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ '+msg+' 请修正后再推算。</p>';
+    var msg=badRatio?T('高潮/低潮潮高比必须填写大于 0 的数值。','High/low tide height ratios must be numbers greater than 0.'):T('参考站 4 次潮汐必须同时包含高潮与低潮。','The four reference tides must include both high and low tides.');
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ '+msg+' '+T('请修正后再推算。','Fix the inputs and calculate again.')+'</p>';
     return;
   }
   var hTimeOff=signedMinute('hTimeOff');
@@ -313,43 +318,38 @@ function calc(){
   setInvalid(document.getElementById('hTimeOff'),hTimeOff===null||!isFinite(hTimeOff));
   setInvalid(document.getElementById('lTimeOff'),lTimeOff===null||!isFinite(lTimeOff));
   if(badOff){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 请填写高潮、低潮时间差（整数分钟，可为负或 0）；留空不会被当作 0。</p>';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+T('⚠ 请填写高潮、低潮时间差（整数分钟，可为负或 0）；留空不会被当作 0。','⚠ Enter the high and low tide time offsets (integer minutes, may be negative or 0); blanks are not treated as 0.')+'</p>';
     return;
   }
-  // 副港潮汐
   var subs=refs.map(function(r){
     var off=r.type==='high'?hTimeOff:lTimeOff;
     var ratio=r.type==='high'?hRatio:lRatio;
     return {t:r.t+off,h:r.h*ratio,type:r.type};
   });
-  // 偏移后必须严格递增且高低潮交替；不排序掩盖输入错误
   for(var q=1;q<4;q++){
     if(subs[q].t<=subs[q-1].t||subs[q].type===subs[q-1].type){
-      document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 应用时间差后，副港潮汐顺序或高低潮类型不成立：第 '+(q+1)+' 次为 '+fmtTime(subs[q].t)+'（'+subs[q].type+'），不晚于前一次 '+fmtTime(subs[q-1].t)+'（'+subs[q-1].type+'）。请核对时间差，页面不会排序掩盖错误。</p>';
+      document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+T('⚠ 应用时间差后，副港潮汐顺序或高低潮类型不成立：第 '+(q+1)+' 次为 '+fmtTime(subs[q].t)+'（'+subs[q].type+'），不晚于前一次 '+fmtTime(subs[q-1].t)+'（'+subs[q-1].type+'）。请核对时间差，页面不会排序掩盖错误。','⚠ After applying the time offsets, the secondary-port tide order or high/low alternation is invalid: tide '+(q+1)+' is '+fmtTime(subs[q].t)+' ('+subs[q].type+'), not later than the previous '+fmtTime(subs[q-1].t)+' ('+subs[q-1].type+'). Check the offsets; this page does not sort away the error.')+'</p>';
       return;
     }
   }
-  // 表格
-  var html='<h3 style="margin-bottom:8px;">副港推算结果</h3>';
-  html+='<table class="tide-table"><thead><tr><th>序号</th><th>参考站时刻</th><th>参考站潮高(m)</th><th>副港时刻</th><th>副港潮高(m)</th><th>类型</th></tr></thead><tbody>';
+  var html='<h3 style="margin-bottom:8px;">'+T('副港推算结果','Secondary Port Tide Results')+'</h3>';
+  html+='<table class="tide-table"><thead><tr><th>'+T('序号','#')+'</th><th>'+T('参考站时刻','Reference time')+'</th><th>'+T('参考站潮高(m)','Reference height (m)')+'</th><th>'+T('副港时刻','Secondary time')+'</th><th>'+T('副港潮高(m)','Secondary height (m)')+'</th><th>'+T('类型','Type')+'</th></tr></thead><tbody>';
   for(var k=0;k<4;k++){
     html+='<tr><td>'+(k+1)+'</td><td>'+fmtTime(refs[k].t)+'</td><td>'+refs[k].h.toFixed(2)+'</td>'+
       '<td><strong style="color:var(--primary);">'+fmtTime(subs[k].t)+'</strong></td>'+
       '<td><strong>'+subs[k].h.toFixed(2)+'</strong></td>'+
-      '<td>'+(subs[k].type==='high'?'高潮':'低潮')+'</td></tr>';
+      '<td>'+(subs[k].type==='high'?T('高潮','High'):T('低潮','Low'))+'</td></tr>';
   }
   html+='</tbody></table>';
-  // 潮差
   var highs=subs.filter(function(s){return s.type==='high';}).map(function(s){return s.h;});
   var lows=subs.filter(function(s){return s.type==='low';}).map(function(s){return s.h;});
   var range=((Math.max.apply(null,highs))-(Math.min.apply(null,lows))).toFixed(2);
   html+='<div class="data-grid" style="margin-top:10px;">'+
-    '<div class="data-card"><div class="num">'+range+'</div><div class="label">副港最大潮差(m)</div></div>'+
-    '<div class="data-card"><div class="num">'+hTimeOff+'</div><div class="label">高潮时间差(分)</div></div>'+
-    '<div class="data-card"><div class="num">'+lTimeOff+'</div><div class="label">低潮时间差(分)</div></div>'+
+    '<div class="data-card"><div class="num">'+range+'</div><div class="label">'+T('副港最大潮差(m)','Secondary port max tide range (m)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+hTimeOff+'</div><div class="label">'+T('高潮时间差(分)','High-tide time offset (min)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+lTimeOff+'</div><div class="label">'+T('低潮时间差(分)','Low-tide time offset (min)')+'</div></div>'+
   '</div>';
-  // 潮位曲线（基于副港）
-  html+='<h3 style="margin:14px 0 8px;">副港潮位曲线</h3>'+tideSVG(subs);
+  html+='<h3 style="margin:14px 0 8px;">'+T('副港潮位曲线','Secondary port tide curve')+'</h3>'+tideSVG(subs);
   const __g3=html;document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   __tide_ok=true;
   saveHistory(refs,hTimeOff,hRatio,lTimeOff,lRatio);
@@ -417,17 +417,19 @@ function saveHistory(refs,hTimeOff,hRatio,lTimeOff,lRatio){
 }
 function renderHistory(){
   var box=document.getElementById('historyBox');if(!box)return;
+  var en=__tideEn();
+  function T(z,e){return en?e:z;}
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
+    if(list.length===0){box.innerHTML='<div class="history-empty">'+T('暂无计算记录','No calculation history')+'</div>';return;}
     var html='';
     list.forEach(function(h,idx){
       html+='<div class="history-item" onclick="restoreHistory('+idx+')">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">高潮差 '+h.hTimeOff+'分/×'+h.hRatio+'，低潮差 '+h.lTimeOff+'分/×'+h.lRatio+'</div></div>'+
-        '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
+        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+T('高潮差 '+h.hTimeOff+'分/×'+h.hRatio+'，低潮差 '+h.lTimeOff+'分/×'+h.lRatio,'High tide offset '+h.hTimeOff+' min / x'+h.hRatio+', low tide offset '+h.lTimeOff+' min / x'+h.lRatio)+'</div></div>'+
+        '<span style="font-size:12px;color:var(--primary);">'+T('恢复','Restore')+'</span></div>';
     });
     const __g5=html;box.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
+  }catch(e){box.innerHTML='<div class="history-empty">'+T('读取记录失败','Failed to load history')+'</div>';}
 }
 function restoreHistory(idx){
   try{
@@ -483,6 +485,7 @@ function __tideTime(t){
 function __tideRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
+        if(en){var __cjk=/[\u3400-\u9fff]/;arr=arr.filter(function(it){return !__cjk.test(String(it.d[rk]||''));});}
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__tideTime(it.t)];

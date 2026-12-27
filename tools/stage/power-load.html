@@ -289,18 +289,19 @@ function removeLoad(idx) {
 }
 
 function calc() {
-// 空值不得按 0 或 1
+  var en=__isEnLite();
+  function T(z,e){return en?e:z;}
   var pfRaw=String(document.getElementById('powerFactor').value||'').trim();
   var marginRaw=String(document.getElementById('safetyMargin').value||'').trim();
   var miss=[];
-  if(pfRaw==='')miss.push('功率因数');
-  if(marginRaw==='')miss.push('安全裕度');
-  if(miss.length){lastPower=null;powerSetInvalid(true);ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请填写：'+miss.join('、')+'；留空不会被当作 0 或 1。</p>');return;}
+  if(pfRaw==='')miss.push(T('功率因数','power factor'));
+  if(marginRaw==='')miss.push(T('安全裕度','safety margin'));
+  if(miss.length){lastPower=null;powerSetInvalid(true);ToolBox.setResult('result','<p style="color:var(--danger)">'+T('⚠ 请填写：'+miss.join('、')+'；留空不会被当作 0 或 1。','⚠ Enter: '+miss.join(', ')+'; blanks are not treated as 0 or 1.')+'</p>');return;}
   var voltage = parseInt(document.getElementById('voltage').value);
   var pf = parseFloat(pfRaw);
   var margin = parseFloat(marginRaw);
-  if(!isFinite(pf)||pf<=0||pf>1){lastPower=null;powerSetInvalid(true);ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 功率因数须在 0（不含）到 1（含）之间。</p>');return;}
-  if(!isFinite(margin)||margin<0||margin>100){lastPower=null;powerSetInvalid(true);ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 安全裕度须在 0–100% 之间。</p>');return;}
+  if(!isFinite(pf)||pf<=0||pf>1){lastPower=null;powerSetInvalid(true);ToolBox.setResult('result','<p style="color:var(--danger)">'+T('⚠ 功率因数须在 0（不含）到 1（含）之间。','⚠ Power factor must be greater than 0 and at most 1.')+'</p>');return;}
+  if(!isFinite(margin)||margin<0||margin>100){lastPower=null;powerSetInvalid(true);ToolBox.setResult('result','<p style="color:var(--danger)">'+T('⚠ 安全裕度须在 0–100% 之间。','⚠ Safety margin must be between 0 and 100%.')+'</p>');return;}
 
   var totalPower = 0;
   var threePhasePower = 0;
@@ -319,11 +320,11 @@ function calc() {
   });
 
   if (totalPower <= 0) {
-    lastPower=null;powerSetInvalid(true);ToolBox.setResult('result', '<p style="color:var(--danger);">请添加灯具并设置功率</p>');
+    lastPower=null;powerSetInvalid(true);ToolBox.setResult('result', '<p style="color:var(--danger);">'+T('请添加灯具并设置功率','Add fixtures and set their power.')+'</p>');
     return;
   }
   if (voltage !== 380 && threePhasePower > 0) {
-    lastPower=null;powerSetInvalid(true);ToolBox.setResult('result', '<p style="color:var(--danger);">清单中有三相负载，请选择 380V 三相供电；220V 单相不能直接承载三相灯具。</p>');
+    lastPower=null;powerSetInvalid(true);ToolBox.setResult('result', '<p style="color:var(--danger);">'+T('清单中有三相负载，请选择 380V 三相供电；220V 单相不能直接承载三相灯具。','The list includes three-phase loads; select 380V three-phase supply. A 220V single-phase supply cannot directly carry three-phase fixtures.')+'</p>');
     return;
   }
 
@@ -336,7 +337,6 @@ function calc() {
     totalCurrent = totalPower / (Math.sqrt(3) * voltage * pf);
     threePhaseLineCurrent = threePhasePower / (Math.sqrt(3) * voltage * pf);
     singlePhaseCurrent = singlePhasePower / (220 * pf);
-    // 均衡分配假设 vs 未分相最不利（单相全集中一相）
     balancedPhaseCurrent = (threePhasePower / (Math.sqrt(3) * voltage * pf)) + (singlePhasePower / (3 * 220 * pf));
     worstPhaseCurrent = threePhaseLineCurrent + singlePhaseCurrent;
   } else {
@@ -351,27 +351,26 @@ function calc() {
   var STD_BREAKERS=[16,20,25,32,40,50,63,80,100,125,160,200,250,315,400];
   var breakerRating=STD_BREAKERS.find(function(x){return x>=designPhaseCurrent;})||null;
   var breaker80=STD_BREAKERS.find(function(x){return x>=designPhaseCurrent/0.8;})||null;
-
   var phaseImbalance = singlePhasePower / totalPower * 100;
 
-  var html = '<p>灯具总数：<strong>' + totalFixtures + ' 台</strong></p>';
-  html += '<p>总功率：<strong>' + (totalPower / 1000).toFixed(2) + ' kW</strong>（' + totalPower + ' W）</p>';
-  html += '<p>三相负载：<strong>' + (threePhasePower / 1000).toFixed(2) + ' kW</strong></p>';
-  html += '<p>单相负载：<strong>' + (singlePhasePower / 1000).toFixed(2) + ' kW</strong></p>';
-  html += '<p>总电流：<strong>' + totalCurrent.toFixed(1) + ' A</strong></p>';
+  var html = '<p>'+T('灯具总数：','Total fixtures: ')+'<strong>' + totalFixtures + T(' 台',' units') + '</strong></p>';
+  html += '<p>'+T('总功率：','Total power: ')+'<strong>' + (totalPower / 1000).toFixed(2) + ' kW</strong>'+T('（',' (') + totalPower + ' W' + T('）',')')+'</p>';
+  html += '<p>'+T('三相负载：','Three-phase load: ')+'<strong>' + (threePhasePower / 1000).toFixed(2) + ' kW</strong></p>';
+  html += '<p>'+T('单相负载：','Single-phase load: ')+'<strong>' + (singlePhasePower / 1000).toFixed(2) + ' kW</strong></p>';
+  html += '<p>'+T('总电流：','Total current: ')+'<strong>' + totalCurrent.toFixed(1) + ' A</strong></p>';
   if (voltage === 380) {
-    html += '<p>三相负载线电流（每相相同）：<strong>' + threePhaseLineCurrent.toFixed(1) + ' A</strong></p>';
-    html += '<p>单相负载电流（220V）：<strong>' + singlePhaseCurrent.toFixed(1) + ' A</strong></p>';
-    html += '<p>均衡分配假设下每相电流：<strong>' + balancedPhaseCurrent.toFixed(1) + ' A</strong>（三相/单相均分到三相，实际未必成立）</p>';
-    html += '<p>最不利单相电流（假设单相全集中于同一相）：<strong>' + worstPhaseCurrent.toFixed(1) + ' A</strong></p>';
-    html += '<p>最不利相安全裕度后电流：<strong>' + designPhaseCurrent.toFixed(1) + ' A</strong></p>';
-    html += '<p style="font-size:12px;color:var(--text-muted);">总电流是三相均衡等效值，不等同于任一相实际电流；须按各相分配核对，未分相时按最不利相选择。</p>';
+    html += '<p>'+T('三相负载线电流（每相相同）：','Three-phase line current (same per phase): ')+'<strong>' + threePhaseLineCurrent.toFixed(1) + ' A</strong></p>';
+    html += '<p>'+T('单相负载电流（220V）：','Single-phase load current (220V): ')+'<strong>' + singlePhaseCurrent.toFixed(1) + ' A</strong></p>';
+    html += '<p>'+T('均衡分配假设下每相电流：','Current per phase under balanced allocation: ')+'<strong>' + balancedPhaseCurrent.toFixed(1) + ' A</strong>'+T('（三相/单相均分到三相，实际未必成立）',' (three-phase/single-phase loads split across three phases; may not hold in practice)')+'</p>';
+    html += '<p>'+T('最不利单相电流（假设单相全集中于同一相）：','Worst-phase current (all single-phase load on one phase): ')+'<strong>' + worstPhaseCurrent.toFixed(1) + ' A</strong></p>';
+    html += '<p>'+T('最不利相安全裕度后电流：','Worst-phase current with safety margin: ')+'<strong>' + designPhaseCurrent.toFixed(1) + ' A</strong></p>';
+    html += '<p style="font-size:12px;color:var(--text-muted);">'+T('总电流是三相均衡等效值，不等同于任一相实际电流；须按各相分配核对，未分相时按最不利相选择。','Total current is the balanced three-phase equivalent, not the actual current on any single phase; verify the phase allocation and use the worst phase when loads are not split.')+'</p>';
   }
-  html += '<p>安全裕度后功率：<strong>' + (safePower / 1000).toFixed(2) + ' kW</strong></p>';
-  html += '<p>安全裕度后电流：<strong>' + safeCurrent.toFixed(1) + ' A</strong></p>';
-  html += '<p>初步断路器参考：<strong>' + (breakerRating===null?'超出常用标准档，须专项设计':breakerRating + ' A') + '</strong>（标准额定值不小于最不利相安全裕度后电流）</p>';
-  html += '<p style="font-size:12px;color:var(--text-muted);">若再要求负载不超过断路器额定值 80%，对应参考为 <strong>' + (breaker80===null?'超出常用标准档':breaker80 + ' A') + '</strong>。是否适用须结合线缆载流量、保护曲线、启动冲击与现场规范复核，不能直接作为选型结论。</p>';
-  html += '<p>单相负载占比：<strong>' + phaseImbalance.toFixed(1) + '%</strong></p>';
+  html += '<p>'+T('安全裕度后功率：','Power with safety margin: ')+'<strong>' + (safePower / 1000).toFixed(2) + ' kW</strong></p>';
+  html += '<p>'+T('安全裕度后电流：','Current with safety margin: ')+'<strong>' + safeCurrent.toFixed(1) + ' A</strong></p>';
+  html += '<p>'+T('初步断路器参考：','Preliminary breaker reference: ')+'<strong>' + (breakerRating===null?T('超出常用标准档，须专项设计','Above common standard ratings; requires custom design'):breakerRating + ' A') + '</strong>'+T('（标准额定值不小于最不利相安全裕度后电流）',' (standard rating not less than the worst-phase current with safety margin)')+'</p>';
+  html += '<p style="font-size:12px;color:var(--text-muted);">'+T('若再要求负载不超过断路器额定值 80%，对应参考为 ','If the load must also stay within 80% of the breaker rating, the reference is ')+'<strong>' + (breaker80===null?T('超出常用标准档','above common standard ratings'):breaker80 + ' A') + '</strong>'+T('。是否适用须结合线缆载流量、保护曲线、启动冲击与现场规范复核，不能直接作为选型结论。','. Applicability must be verified against cable ampacity, protection curves, starting inrush, and site codes; it cannot be used as a direct selection conclusion.')+'</p>';
+  html += '<p>'+T('单相负载占比：','Single-phase load share: ')+'<strong>' + phaseImbalance.toFixed(1) + '%</strong></p>';
   lastPower={fixtures:totalFixtures,kw:(totalPower/1000).toFixed(2),voltage:voltage,totalCurrent:totalCurrent.toFixed(1),worst:voltage===380?designPhaseCurrent.toFixed(1):null,share:phaseImbalance.toFixed(1),breaker:breakerRating,breaker80:breaker80,loads:loads.map(function(x){return {name:x.name,watt:x.watt,qty:x.qty,phase:x.phase};})};
   powerSetInvalid(false);
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
