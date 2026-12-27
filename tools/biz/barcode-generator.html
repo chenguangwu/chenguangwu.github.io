@@ -285,11 +285,12 @@ function __msg235T(zh,en){return __msg235En()?en:zh;}
 //   EAN-13 / UPC-A —— GS1 General Specifications，加权模 10 校验位
 //   Code 39 —— ISO/IEC 16388，9 元素中 3 宽、无校验位
 (function () {
+  function T(zh, en){ return __msg235En() ? en : zh; }
   var TYPES = {
-    code128: { label: '条码内容（ASCII 可打印字符）', ph: '如：SHIP20260911001', demo: 'SHIP20260911001' },
-    ean13:   { label: '12 位数字（第 13 位校验位自动计算）', ph: '如：690123456789', demo: '690123456789' },
-    upca:    { label: '11 位数字（第 12 位校验位自动计算）', ph: '如：03600029145', demo: '03600029145' },
-    code39:  { label: '条码内容（大写字母 / 数字 / 空格 - .）', ph: '如：ABC-1234', demo: 'ABC-1234' }
+    code128: { label: '条码内容（ASCII 可打印字符）', labelEn: 'Barcode content (printable ASCII)', ph: '如：SHIP20260911001', phEn: 'e.g. SHIP20260911001', demo: 'SHIP20260911001' },
+    ean13:   { label: '12 位数字（第 13 位校验位自动计算）', labelEn: '12 digits (13th check digit computed automatically)', ph: '如：690123456789', phEn: 'e.g. 690123456789', demo: '690123456789' },
+    upca:    { label: '11 位数字（第 12 位校验位自动计算）', labelEn: '11 digits (12th check digit computed automatically)', ph: '如：03600029145', phEn: 'e.g. 03600029145', demo: '03600029145' },
+    code39:  { label: '条码内容（大写字母 / 数字 / 空格 - .）', labelEn: 'Barcode content (A-Z / digits / space - .)', ph: '如：ABC-1234', phEn: 'e.g. ABC-1234', demo: 'ABC-1234' }
   };
   var CURRENT = 'code128';
   var LAST = null;
@@ -357,20 +358,20 @@ function __msg235T(zh,en){return __msg235En()?en:zh;}
 
   function buildMeta(res) {
     var d = res.detail || {};
-    var rows = [['条码内容', res.text]];
+    var rows = [[T('条码内容', 'Barcode content'), res.text]];
     if (CURRENT === 'code128') {
-      rows.push(['子集', 'Code ' + d.subset]);
-      rows.push(['数据符号数', d.symbolCount]);
-      rows.push(['校验位', d.checksum]);
-      rows.push(['校验加权和', d.checksumRaw]);
+      rows.push([T('子集', 'Subset'), 'Code ' + d.subset]);
+      rows.push([T('数据符号数', 'Data symbols'), d.symbolCount]);
+      rows.push([T('校验位', 'Check digit'), d.checksum]);
+      rows.push([T('校验加权和', 'Checksum sum'), d.checksumRaw]);
     } else if (CURRENT === 'ean13' || CURRENT === 'upca') {
-      rows.push(['校验位', d.checksum]);
-      rows.push(['左侧编码', d.parity ? ('L/G ' + d.parity) : 'L 码']);
+      rows.push([T('校验位', 'Check digit'), d.checksum]);
+      rows.push([T('左侧编码', 'Left encoding'), d.parity ? ('L/G ' + d.parity) : T('L 码', 'L code')]);
     } else if (CURRENT === 'code39') {
-      rows.push(['校验位', '无（自校验）']);
-      rows.push(['宽窄比', d.ratio]);
+      rows.push([T('校验位', 'Check digit'), T('无（自校验）', 'None (self-checking)')]);
+      rows.push([T('宽窄比', 'Wide/narrow ratio'), d.ratio]);
     }
-    rows.push(['模块总数', d.widthModules]);
+    rows.push([T('模块总数', 'Total modules'), d.widthModules]);
     return rows;
   }
 
@@ -380,8 +381,9 @@ function __msg235T(zh,en){return __msg235En()?en:zh;}
     var cards = document.querySelectorAll('.type-card');
     for (var i = 0; i < cards.length; i++) cards[i].classList.remove('active');
     if (node) node.classList.add('active');
-    if (el('contentLabel')) el('contentLabel').textContent = TYPES[type].label;
-    if (el('content')) el('content').placeholder = TYPES[type].ph;
+    var t = TYPES[type];
+    if (el('contentLabel')) el('contentLabel').textContent = __msg235En() ? (t.labelEn || t.label) : t.label;
+    if (el('content')) el('content').placeholder = __msg235En() ? (t.phEn || t.ph) : t.ph;
     generate();
   };
 
@@ -392,20 +394,20 @@ function __msg235T(zh,en){return __msg235En()?en:zh;}
 
   window.generate = function () {
     var B = lib();
-    if (!B) { message('编码库尚未加载完成，请稍候重试。'); return; }
+    if (!B) { message(T('编码库尚未加载完成，请稍候重试。','The encoding library is still loading. Please try again shortly.')); return; }
     // BS-N70: Code 128/39 视空格为合法数据，trim 会吞掉首尾空格致编码与输入不符；仅用 trim 判空，编码传原值。
     var rawText = el('content').value || '';
     var text = rawText;
     if (!rawText.trim()) {
       LAST = null;
-      message('请输入条码内容。');
-      meta([]); blank('请输入条码内容'); return;
+      message(T('请输入条码内容。','Please enter barcode content.'));
+      meta([]); blank(T('请输入条码内容','Please enter barcode content')); return;
     }
     var res = B.encode(CURRENT, text);
     if (!res.ok) {
       LAST = null;
       message('⚠️ ' + res.error);
-      meta([]); blank('无法生成条码'); return;
+      meta([]); blank(T('无法生成条码','Cannot generate barcode')); return;
     }
     LAST = res;
     message('');
@@ -433,19 +435,19 @@ function __msg235T(zh,en){return __msg235En()?en:zh;}
   }
 
   window.downloadPNG = function () {
-    if (!LAST) { message('<div class="bc-err">请先生成条码后再下载。</div>'); return; }
+    if (!LAST) { message('<div class="bc-err">' + T('请先生成条码后再下载。','Generate a barcode before downloading.') + '</div>'); return; }
     var cv = el('canvas');
     if (!cv) return;
     try {
       save(cv.toDataURL('image/png'), 'barcode-' + safeName(LAST.text) + '.png', false);
     } catch (e) {
-      message('导出 PNG 失败：' + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误")) + '（画布可能含外部资源或被污染）');
+      message((__msg235En()?'PNG export failed: ':'导出 PNG 失败：') + ((e && (e.name || e.message)) || (__msg235En()?'Unknown error':'未知错误')) + (__msg235En()?' (the canvas may contain external content or be tainted)':'（画布可能含外部资源或被污染）'));
       if (window.ToolBox && ToolBox.showToast) ToolBox.showToast(__msg235T('导出 PNG 失败','PNG export failed'), 'error');
     }
   };
 
   window.downloadSVG = function () {
-    if (!LAST) { message('<div class="bc-err">请先生成条码后再下载。</div>'); return; }
+    if (!LAST) { message('<div class="bc-err">' + T('请先生成条码后再下载。','Generate a barcode before downloading.') + '</div>'); return; }
     var svg = lib().renderSVG(LAST.bits, readOptions(LAST));
     var blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
     save(URL.createObjectURL(blob), 'barcode-' + safeName(LAST.text) + '.svg', true);

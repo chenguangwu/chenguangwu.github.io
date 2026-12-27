@@ -359,6 +359,20 @@
     return null;
   }
 
+  // 复合文本（如历史记录 「字段 值 · Result 请填写「...」后再计算。」）里的守卫句式做子串替换，
+  // 整串无法精确命中字典时也能清掉中文残留。
+  function guardSubstrTr(text) {
+    var s = String(text || '');
+    if (!HAS_CJK_RE.test(s)) return null;
+    var out = s
+      .replace(/请填写「[^」]+」后再计算。/g, 'Please fill in the required field and calculate again.')
+      .replace(/⚠ 「[^」]+」是本计算的分母，不能为 0。/g, '⚠ This input is used as a denominator and must not be zero.')
+      .replace(/「[^」]+」不能为负数。/g, 'This input must not be negative.')
+      .replace(/「[^」]+」须大于 0。/g, 'This input must be greater than 0.')
+      .replace(/「[^」]+」须为合法数值。/g, 'This input must be a valid number.');
+    return out !== s && !HAS_CJK_RE.test(out) ? out : null;
+  }
+
   function guardPhraseTr(key) {
     if (/^请填写「(.+)」后再计算。$/.test(key)) {
       return 'Please fill in the required field and calculate again.';
@@ -453,6 +467,7 @@
         }
         if (!tr) tr = translateNumUnits(txt);
         if (!tr) tr = guardPhraseTr(txt);
+        if (!tr) tr = guardSubstrTr(txt);
         if (!tr) {
           var patTr = patternPhraseTr(txt);
           if (patTr) {
@@ -1305,12 +1320,29 @@
           var apat2 = applyEnPatterns(aTr || aValT);
           if (apat2) aTr = apat2;
         }
+        // 示例占位符「如：1.2」/「如 10」等：通用模板译成 e.g. 1.2，避免每个工具单独补字典。
+        if (!aTr && aName === 'placeholder' && /^如[：:]?\s*/.test(aValT)) {
+          var aEgRest = aValT.replace(/^如[：:]?\s*/, '');
+          if (aEgRest && !HAS_CJK_RE.test(aEgRest)) aTr = 'e.g. ' + aEgRest;
+        }
         if (aTr) { var __tbAttrP = convertPunct(aTr); if (__tbAttrP) aTr = __tbAttrP; }
         if (!aTr || aTr === aVal) continue;
         EN_ORIG.push({ el: ae, attr: aName, orig: aVal });
         ae.setAttribute(aName, aTr);
       }
     }
+    // 代码示例里的「复制」小按钮常位于 data-i18n-ignore 容器内（示例代码块本身不能翻），
+    // 单独处理按钮文案，避免英文态残留「复制」。
+    try {
+      var __cbs = document.querySelectorAll('.copy-btn');
+      for (var __ci = 0; __ci < __cbs.length; __ci++) {
+        var __cb = __cbs[__ci];
+        if ((__cb.textContent || '').trim() === '复制') {
+          EN_ORIG.push({ el: __cb, orig: '复制' });
+          __cb.textContent = 'Copy';
+        }
+      }
+    } catch (e) {}
 
     // 静态说明/公式区残留全角标点清理：英文词典先把中文句译成英文，但模板/数字单位
     // 规则可能保留句末「。」（如「... days。」）。此处仅处理无汉字节点，不动用户数据。
@@ -1492,6 +1524,24 @@
       if (!parent) return;
       var tg = (parent.nodeName || '').toUpperCase();
       if (tg === 'SCRIPT' || tg === 'STYLE' || tg === 'NOSCRIPT') return;
+      if (parent.classList && parent.classList.contains('copy-btn')) {
+        var __cbv = node.nodeValue;
+        if (__cbv && __cbv.trim() === '复制') { EN_ORIG.push({ node: node, orig: __cbv }); node.nodeValue = __cbv.replace('复制', 'Copy'); return; }
+      }
+      // 历史记录摘要是「字段 值 · 字段 值 · Result <结果文本>」的复合串，整串无法精确命中字典；
+      // 按 " · " 切段（保留原分隔），对最后的结果段逐段查字典/守卫正则，中文提示即可同步英文化。
+      if (parent.closest && parent.closest('.tbk-history-body') && node.nodeValue && HAS_CJK_RE.test(node.nodeValue)) {
+        var __hraw = node.nodeValue, __hsegs = __hraw.split(' · '), __hchg = false;
+        for (var __hi = 0; __hi < __hsegs.length; __hi++) {
+          var __hs = __hsegs[__hi];
+          if (!HAS_CJK_RE.test(__hs)) continue;
+          var __hm = __hs.match(/^(Result|结果)\s+([\s\S]+)$/);
+          var __hc = __hm ? __hm[2] : __hs;
+          var __htr = pickEn(__hc) || guardPhraseTr(__hc) || guardSubstrTr(__hc) || applyEnPatterns(__hc);
+          if (__htr && !HAS_CJK_RE.test(__htr)) { __hsegs[__hi] = (__hm ? __hm[1] + ' ' : '') + __htr; __hchg = true; }
+        }
+        if (__hchg) { EN_ORIG.push({ node: node, orig: __hraw }); node.nodeValue = __hsegs.join(' · '); return; }
+      }
       if (isExcludedEl(parent)) return;
       var raw = node.nodeValue;
       if (!raw) return;
@@ -1510,6 +1560,9 @@
       }
       if (!out) {
         out = guardPhraseTr(key);
+      }
+      if (!out) {
+        out = guardSubstrTr(key);
       }
       if (!out) {
         // 动态结果标签也可能是「📊 平均速度」这类带图标文本；文本节点本身含 emoji 时

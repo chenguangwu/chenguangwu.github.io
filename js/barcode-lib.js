@@ -17,6 +17,9 @@
 (function (global) {
   'use strict';
 
+  function __bcEn(){try{if(typeof window!=='undefined'&&window.I18n&&typeof window.I18n.get==='function'&&/^en/i.test(String(window.I18n.get()||'')))return true;}catch(e){}try{if(typeof location!=='undefined'&&/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+  function __bcE(zh,en){return __bcEn()?en:zh;}
+
   /* ======================= Code 128 ======================= */
   // 索引 0~102 为数据符号，103/104/105 为 Start A/B/C，106 为 Stop（13 模块）
   var CODE128 = [
@@ -61,11 +64,11 @@
    *   超出 ASCII 0~127 的字符直接拒绝
    */
   function code128Encode(text) {
-    if (!text) return { ok: false, error: '请输入条码内容' };
+    if (!text) return { ok: false, error: __bcE('请输入条码内容','Please enter barcode content') };
     var start, values = [], i, cc, hasCtrl = false, switched = false, cur;
     for (i = 0; i < text.length; i++) {
       cc = text.charCodeAt(i);
-      if (cc > 127) return { ok: false, error: 'Code 128 仅支持 ASCII 0~127，当前含超出范围的字符' };
+      if (cc > 127) return { ok: false, error: __bcE('Code 128 仅支持 ASCII 0~127，当前含超出范围的字符','Code 128 supports only ASCII 0-127; the current text contains out-of-range characters') };
       if (cc < 32) hasCtrl = true;
     }
     if (/^[0-9]+$/.test(text) && text.length % 2 === 0 && text.length >= 2) {
@@ -131,17 +134,17 @@
     // 否则 690123456789X 会被悄悄改成 690123456789 生成条码，与「仅接受 12 位数字或校验位正确的 13 位数字」的承诺不符。
     digits = String(digits || '');
     if (/[^0-9]/.test(digits)) {
-      return { ok: false, error: 'EAN-13 只能包含数字，请删除字母、空格或其它符号后重试' };
+      return { ok: false, error: __bcE('EAN-13 只能包含数字，请删除字母、空格或其它符号后重试','EAN-13 accepts digits only; remove letters, spaces or other symbols and try again') };
     }
     if (digits.length === 12) {
       digits += ean13Check(digits);
     } else if (digits.length === 13) {
       var expect = ean13Check(digits.slice(0, 12));
       if (+digits.charAt(12) !== expect) {
-        return { ok: false, error: '第 13 位校验位应为 ' + expect + '，当前为 ' + digits.charAt(12) };
+        return { ok: false, error: __bcE('第 13 位校验位应为 ' + expect + '，当前为 ' + digits.charAt(12),'The 13th check digit should be ' + expect + ', but is ' + digits.charAt(12)) };
       }
     } else {
-      return { ok: false, error: 'EAN-13 需要 12 位数字（自动补校验位）或完整 13 位' };
+      return { ok: false, error: __bcE('EAN-13 需要 12 位数字（自动补校验位）或完整 13 位','EAN-13 needs 12 digits (check digit computed automatically) or all 13 digits') };
     }
     var parity = EAN13_PARITY[+digits.charAt(0)];
     var bits = '101', i;
@@ -157,7 +160,7 @@
       detail: {
         parity: parity,
         checksum: +digits.charAt(12),
-        checksumRaw: '左侧奇偶组合 ' + parity,
+        checksumRaw: __bcE('左侧奇偶组合 ','Left parity pattern ') + parity,
         widthModules: bits.length,
         quiet: 11
       }
@@ -177,10 +180,10 @@
     } else if (digits.length === 12) {
       var expect = upcaCheck(digits.slice(0, 11));
       if (+digits.charAt(11) !== expect) {
-        return { ok: false, error: '第 12 位校验位应为 ' + expect + '，当前为 ' + digits.charAt(11) };
+        return { ok: false, error: __bcE('第 12 位校验位应为 ' + expect + '，当前为 ' + digits.charAt(11),'The 12th check digit should be ' + expect + ', but is ' + digits.charAt(11)) };
       }
     } else {
-      return { ok: false, error: 'UPC-A 需要 11 位数字（自动补校验位）或完整 12 位' };
+      return { ok: false, error: __bcE('UPC-A 需要 11 位数字（自动补校验位）或完整 12 位','UPC-A needs 11 digits (check digit computed automatically) or all 12 digits') };
     }
     var bits = '101', i;
     for (i = 0; i < 6; i++) bits += EAN_L[+digits.charAt(i)];
@@ -191,7 +194,7 @@
       ok: true, bits: bits, text: digits,
       detail: {
         checksum: +digits.charAt(11),
-        checksumRaw: '左侧 L / 右侧 R 编码',
+        checksumRaw: __bcE('左侧 L / 右侧 R 编码','Left L / right R encoding'),
         widthModules: bits.length,
         quiet: 9
       }
@@ -269,7 +272,7 @@
 
   /** Code 39：支持 0~9 A~Z - . 空格；宽窄比默认 2:1（ISO/IEC 16388 允许 2:1~3:1） */
   function code39Encode(text, ratio) {
-    if (!text) return { ok: false, error: '请输入条码内容' };
+    if (!text) return { ok: false, error: __bcE('请输入条码内容','Please enter barcode content') };
     var use3 = ratio === 3;
     var barN = '1', barW = use3 ? '111' : '11';
     var spN = '0', spW = use3 ? '000' : '00';
@@ -280,7 +283,7 @@
     for (var i = 0; i < upper.length; i++) {
       var piece = code39Char(upper.charAt(i), barN, barW, spN, spW);
       if (!piece) {
-        return { ok: false, error: 'Code 39 不支持的字符「' + text.charAt(i) + '」，支持 0-9 A-Z 空格 - .（不含 $ / + %）' };
+        return { ok: false, error: __bcE('Code 39 不支持的字符「' + text.charAt(i) + '」，支持 0-9 A-Z 空格 - .（不含 $ / + %）','Code 39 does not support character "' + text.charAt(i) + '"; supports 0-9 A-Z, space, - and . (not $ / + %)') };
       }
       body += (i ? gap : '') + piece;
     }
@@ -289,7 +292,7 @@
       ok: true, bits: bits, text: upper,
       detail: {
         checksum: null,
-        checksumRaw: '无校验位（自校验码制）',
+        checksumRaw: __bcE('无校验位（自校验码制）','No check digit (self-checking code)'),
         ratio: use3 ? '3:1' : '2:1',
         widthModules: bits.length,
         quiet: 10
@@ -301,7 +304,7 @@
   function pharmacodeEncode(num) {
     num = parseInt(num, 10);
     if (isNaN(num) || num < 3 || num > 131070) {
-      return { ok: false, error: 'Pharmacode 取值范围为 3 ~ 131070（1 与 2 无法构成有效码）' };
+      return { ok: false, error: __bcE('Pharmacode 取值范围为 3 ~ 131070（1 与 2 无法构成有效码）','Pharmacode range is 3 to 131070 (1 and 2 cannot form a valid code)') };
     }
     // 规则（Laetus Pharmacode，Wikipedia/Pharmacode）：自右向左，第 i 条（i 从 0 起）
     // 窄条计 2^i、宽条计 2×2^i，全部相加即得数值。等价实现：令 V = num + 1，写成二进制后
@@ -323,7 +326,7 @@
         barCount: widths.length,
         barWidths: widths.join('-'),
         checksum: null,
-        checksumRaw: '无校验位；' + widths.length + ' 条窄宽序列 ' + widths.join('-') + '（窄=1、宽=2）',
+        checksumRaw: __bcE('无校验位；' + widths.length + ' 条窄宽序列 ' + widths.join('-') + '（窄=1、宽=2）','No check digit; ' + widths.length + ' bar width sequence ' + widths.join('-') + ' (narrow=1, wide=2)'),
         widthModules: bits.length,
         quiet: 10
       }
@@ -338,7 +341,7 @@
       case 'upca': return upcaEncode(text);
       case 'code39': return code39Encode(text);
       case 'pharmacode': return pharmacodeEncode(text);
-      default: return { ok: false, error: '未知码制：' + type };
+      default: return { ok: false, error: __bcE('未知码制：' + type,'Unknown barcode type: ' + type) };
     }
   }
 
