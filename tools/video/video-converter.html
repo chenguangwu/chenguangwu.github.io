@@ -336,6 +336,8 @@ function setCmdButtons(on){
   ['copyCmdBtn','saveCmdBtn'].forEach(function(id){var b=document.getElementById(id);if(b)b.disabled=!on;});
 }
 function generate(){
+  const en=(typeof __vcEn==='function')?__vcEn():false;
+  const T=function(zh,e){return en?e:zh;};
   window._lastCmd=null;
   setCmdButtons(false);
   const p=document.getElementById('platform').value;
@@ -343,7 +345,7 @@ function generate(){
   const durRaw=document.getElementById('duration').value;
   const dur=Number(durRaw);
   if(String(durRaw).trim()===''||!isFinite(dur)||dur<=0){
-    const msg=(typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Please enter a valid duration (> 0 min)':'请输入有效的视频时长（> 0 分钟）';
+    const msg=T('请输入有效的视频时长（> 0 分钟）','Please enter a valid duration (> 0 min)');
     document.getElementById('paramsResult').innerHTML='<p style="color:var(--danger);">'+msg+'</p>';
     ['video_converterTable','video_converterDiff','video_converterChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
     return;
@@ -360,9 +362,9 @@ function generate(){
   const fitMode=document.getElementById('fitMode').value;
   const rateMode=document.getElementById('rateMode').value;
   let W,H,orientLabel;
-  if(orientation==='portrait'){W=shortSide;H=Math.round(shortSide*16/9);orientLabel='竖屏 9:16';}
-  else if(orientation==='square'){W=shortSide;H=shortSide;orientLabel='方形 1:1';}
-  else{W=Math.round(shortSide*16/9);H=shortSide;orientLabel='横屏 16:9';}
+  if(orientation==='portrait'){W=shortSide;H=Math.round(shortSide*16/9);orientLabel=T('竖屏 9:16','Portrait 9:16');}
+  else if(orientation==='square'){W=shortSide;H=shortSide;orientLabel=T('方形 1:1','Square 1:1');}
+  else{W=Math.round(shortSide*16/9);H=shortSide;orientLabel=T('横屏 16:9','Landscape 16:9');}
   W=W%2?W+1:W;H=H%2?H+1:H;
   const fitFilter=fitMode==='pad'
     ? `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2`
@@ -378,24 +380,25 @@ function generate(){
     cmd+=` -b:v ${vBr}k -maxrate ${Math.round(vBr*1.5)}k -bufsize ${Math.round(vBr*2)}k`;
   }
   cmd+=` -vf "${fitFilter}" -c:a aac -b:a ${aBr}k output.${preset.format}`;
+  const pName={youtube:'YouTube',bilibili:T('B站','Bilibili'),douyin:T('抖音/短视频','Douyin / short video'),wechat:T('微信','WeChat'),web:T('网页通用','General web'),archive:T('存档备份','Archive backup')}[p]||preset.name;
   let html=`<div class="preset-card">
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;text-align:center;margin-bottom:12px;">
-      <div><div style="font-size:24px;font-weight:700;">${W}×${H}</div><div style="font-size:11px;color:var(--text-muted);">${orientLabel} 输出</div></div>
-      <div><div style="font-size:24px;font-weight:700;">${vBr}k</div><div style="font-size:11px;color:var(--text-muted);">视频码率</div></div>
-      <div><div style="font-size:24px;font-weight:700;">${rateMode==='crf'?'≈'+(totalMB/1024).toFixed(2):(totalMB/1024).toFixed(2)}GB</div><div style="font-size:11px;color:var(--text-muted);">${rateMode==='crf'?'参考量级':'按目标码率预估'}</div></div>
-      <div><div style="font-size:24px;font-weight:700;">${codec.toUpperCase()}</div><div style="font-size:11px;color:var(--text-muted);">编码</div></div>
+      <div><div style="font-size:24px;font-weight:700;">${W}×${H}</div><div style="font-size:11px;color:var(--text-muted);">${T('输出','Output')} ${orientLabel}</div></div>
+      <div><div style="font-size:24px;font-weight:700;">${vBr}k</div><div style="font-size:11px;color:var(--text-muted);">${T('视频码率','Video bitrate')}</div></div>
+      <div><div style="font-size:24px;font-weight:700;">${rateMode==='crf'?'≈'+(totalMB/1024).toFixed(2):(totalMB/1024).toFixed(2)}GB</div><div style="font-size:11px;color:var(--text-muted);">${rateMode==='crf'?T('参考量级','Reference estimate'):T('按目标码率预估','Estimated from target bitrate')}</div></div>
+      <div><div style="font-size:24px;font-weight:700;">${codec.toUpperCase()}</div><div style="font-size:11px;color:var(--text-muted);">${T('编码','Codec')}</div></div>
     </div>
   </div>`;
-  html+=`<div class="tip-box"><strong>💻 FFmpeg 命令：</strong><div class="code-block">${cmd}</div></div>`;
+  html+=`<div class="tip-box"><strong>💻 ${T('FFmpeg 命令：','FFmpeg command:')}</strong><div class="code-block">${cmd}</div></div>`;
   html+=`<div class="param-grid">
-    <div class="param-card"><div class="lbl">视频大小</div><div class="val">${vSizeMB.toFixed(1)}MB</div></div>
-    <div class="param-card"><div class="lbl">音频大小</div><div class="val">${aSizeMB.toFixed(1)}MB</div></div>
-    <div class="param-card"><div class="lbl">时长</div><div class="val">${dur}分钟</div></div>
-    <div class="param-card"><div class="lbl">目标平台</div><div class="val" style="font-size:14px;">${preset.name}</div></div>
+    <div class="param-card"><div class="lbl">${T('视频大小','Video size')}</div><div class="val">${vSizeMB.toFixed(1)}MB</div></div>
+    <div class="param-card"><div class="lbl">${T('音频大小','Audio size')}</div><div class="val">${aSizeMB.toFixed(1)}MB</div></div>
+    <div class="param-card"><div class="lbl">${T('时长','Duration')}</div><div class="val">${dur}${T('分钟',' min')}</div></div>
+    <div class="param-card"><div class="lbl">${T('目标平台','Target platform')}</div><div class="val" style="font-size:14px;">${pName}</div></div>
   </div>`;
-  html+=`<div class="tip-box" style="margin-top:8px;font-size:13px;">${rateMode==='crf'?'CRF 恒定质量模式：命令不含目标码率，实际文件大小由素材复杂度、运动与噪点决定，上方 GB 数只是同档码率的参考量级，不能当作精确预估。':'目标码率模式：按平台同档参考码率估算大小；实际编码结果会受素材复杂度、封装与音频影响，通常存在偏差。'} 画面按「${orientLabel} + ${fitMode==='pad'?'补边':'裁剪'}」输出，源比例不同时不会直接拉伸变形。</div>`;
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('paramsResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('paramsResult').innerHTML=__h0;
-  window._lastCmd={platform:preset.name,res:res+'p',codec:codec.toUpperCase(),size:(totalMB/1024).toFixed(2)+'GB',duration:dur+'min',orientation:orientLabel,fit:fitMode,rateMode:rateMode,vBr:vBr+'kbps',aBr:aBr+'kbps',crf:rateMode==='crf'?({h264:23,h265:28,vp9:32,av1:35}[codec]):null};
+  html+=`<div class="tip-box" style="margin-top:8px;font-size:13px;">${rateMode==='crf'?T('CRF 恒定质量模式：命令不含目标码率，实际文件大小由素材复杂度、运动与噪点决定，上方 GB 数只是同档码率的参考量级，不能当作精确预估。','CRF constant-quality mode: the command has no target bitrate, so actual file size depends on footage complexity, motion, and noise; the GB figure above is only a reference for a similar bitrate and is not an exact estimate.'):T('目标码率模式：按平台同档参考码率估算大小；实际编码结果会受素材复杂度、封装与音频影响，通常存在偏差。','Target-bitrate mode: size is estimated from the platform reference bitrate for this tier; actual encoding results vary with footage complexity, container, and audio, so some deviation is normal.')} ${T('画面按','Video is output as')}「${orientLabel} + ${fitMode==='pad'?T('补边','padding'):T('裁剪','cropping')}」${T('输出，源比例不同时不会直接拉伸变形。','; a different source aspect ratio is not stretched.')}</div>`;
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('paramsResult').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Result contains invalid values; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('paramsResult').innerHTML=__h0;
+  window._lastCmd={platform:pName,res:res+'p',codec:codec.toUpperCase(),size:(totalMB/1024).toFixed(2)+'GB',duration:dur+'min',orientation:orientLabel,fit:fitMode,rateMode:rateMode,vBr:vBr+'kbps',aBr:aBr+'kbps',crf:rateMode==='crf'?({h264:23,h265:28,vp9:32,av1:35}[codec]):null};
   setCmdButtons(true);
 }
 

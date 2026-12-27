@@ -100,7 +100,8 @@
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 
-<script>/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
+<script>
+function __b24En(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(typeof I18n!=='undefined'&&typeof I18n.get==='function'&&/^en/i.test(String(I18n.get()||'')))return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}function __b24T(zh,en){return __b24En()?en:zh;}/* TOOLBOX-LANG-BOOT: resolve language before page scripts run */
 (function(){try{var q=/(?:[?&]lang=)([^&#]+)/.exec(location.search||"");var v=q?decodeURIComponent(q[1]):null;if(!v){try{v=localStorage.getItem("toolbox_lang")}catch(e){}}if(!v){return;}v=String(v);var l=/^en/i.test(v)?"en-US":(/tw/i.test(v)?"zh-TW":(/^zh/i.test(v)?"zh-CN":""));if(!l){return;}var cur=String(document.documentElement.getAttribute("lang")||"").toLowerCase();if(l==="zh-CN"&&cur==="zh-tw"){return;}document.documentElement.setAttribute("lang",l);}catch(e){}})();</script>
 </head>
 <body>
@@ -227,40 +228,43 @@
 </div>
 <script>
 function calc(){
+  var en=__b24En();
   var ids=['prof','punctual','creative','comm','contract'];
   var names={prof:'专业性',punctual:'准时性',creative:'创意性',comm:'沟通响应',contract:'合同履约率'};
+  var namesEn={prof:'Professionalism',punctual:'Punctuality',creative:'Creativity',comm:'Communication',contract:'Contract fulfillment'};
   var vals={},missing=[],bad=[];
   ids.forEach(function(id){
     var raw=String(document.getElementById(id).value==null?'':document.getElementById(id).value).trim();
-    if(raw===''){missing.push(names[id]);vals[id]=null;return;}
+    if(raw===''){missing.push(id);vals[id]=null;return;}
     var v=Number(raw);
-    if(!isFinite(v)||v<0||(id==='contract'?v>100:v>10)){bad.push(names[id]+'（'+(id==='contract'?'0–100':'0–10')+'）');return;}
+    if(!isFinite(v)||v<0||(id==='contract'?v>100:v>10)){bad.push((en?namesEn[id]:names[id])+'（'+(id==='contract'?'0–100':'0–10')+'）');return;}
     vals[id]=v;
   });
-  if(bad.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 评分超出范围：'+bad.join('、')+'。0 分是有效评分，留空才表示未评分。</p>';return;}
-  if(missing.length===ids.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请至少填写一项评分后再计算；留空不等于 0 分。</p>';return;}
+  if(bad.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Score out of range: ':'⚠ 评分超出范围：')+bad.join(en?', ':'、')+(en?'. A score of 0 is valid; only a blank field means unrated.':'。0 分是有效评分，留空才表示未评分。')+'</p>';return;}
+  if(missing.length===ids.length){document.getElementById('res').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Enter at least one score before calculating; a blank field is not 0.':'⚠ 请至少填写一项评分后再计算；留空不等于 0 分。')+'</p>';return;}
   var seg=document.getElementById('segment').value;
-  var segName={'planning':'婚庆策划','venue':'场地布置','photo':'摄影摄像','makeup':'化妆造型','host':'司仪主持'}[seg];
+  var segName={planning:'婚庆策划',venue:'场地布置',photo:'摄影摄像',makeup:'化妆造型',host:'司仪主持'}[seg];
+  var segNameEn={planning:'Wedding planning',venue:'Venue decoration',photo:'Photography and video',makeup:'Hair and makeup',host:'Wedding host'}[seg];
   var weights={prof:0.30,punctual:0.20,creative:0.20,comm:0.15,contract:0.15};
   var sum=0,wsum=0,weak=[];
   ids.forEach(function(id){
     if(vals[id]===null)return;
     var norm=id==='contract'?vals[id]/10:vals[id];
     sum+=norm*weights[id];wsum+=weights[id];
-    if(norm<7)weak.push(names[id]+' '+vals[id]+(id==='contract'?'%':'/10'));
+    if(norm<7)weak.push((en?namesEn[id]:names[id])+' '+vals[id]+(id==='contract'?'%':'/10'));
   });
   var sc=wsum>0?sum/wsum:NaN;
   var complete=missing.length===0;
-  var grade=!complete?'暂不评级（评估不完整）':sc>=9?'卓越（五星级）':sc>=8?'优秀（四星级）':sc>=7?'良好（三星级）':sc>=6?'合格（二星级）':'不合格';
+  var grade=!complete?(en?'Not rated yet (incomplete evaluation)':'暂不评级（评估不完整）'):sc>=9?(en?'Outstanding (5 stars)':'卓越（五星级）'):sc>=8?(en?'Excellent (4 stars)':'优秀（四星级）'):sc>=7?(en?'Good (3 stars)':'良好（三星级）'):sc>=6?(en?'Pass (2 stars)':'合格（二星级）'):(en?'Fail':'不合格');
   var color=!complete?'var(--text-muted)':sc>=7?'var(--success)':sc>=6?'var(--warning)':'var(--danger)';
-  var h='<p>服务环节：'+segName+'</p><p>评估口径：本页自定义权重评分，<strong>未逐条核验 SB/T 10957 条款</strong>，不作为标准符合性判定。</p>';
-  h+='<p>专业性：'+(vals.prof===null?'未评分':vals.prof+'/10')+'(30%) | 准时性：'+(vals.punctual===null?'未评分':vals.punctual+'/10')+'(20%) | 创意性：'+(vals.creative===null?'未评分':vals.creative+'/10')+'(20%)</p>';
-  h+='<p>沟通响应：'+(vals.comm===null?'未评分':vals.comm+'/10')+'(15%) | 合同履约率：'+(vals.contract===null?'未评分':vals.contract+'%')+'(15%)</p>';
-  h+='<p>已评分项加权分：<strong style="font-size:22px;color:'+color+';">'+sc.toFixed(2)+'/10</strong>'+(complete?'':'（仅按已填项重新归一化权重）')+'</p>';
-  h+='<p>质量等级：<strong style="color:'+color+';">'+grade+'</strong></p>';
-  if(missing.length)h+='<p style="color:var(--warning)">缺少评分项：'+missing.join('、')+'。缺失项没有按 0 分计入，因此不输出完整等级。</p>';
-  if(weak.length)h+='<p style="color:var(--danger)">偏低单项：'+weak.join('、')+'（低于 7 分/70%），建议优先整改。</p>';
-  h+='<div class="tip-box '+(weak.length?'tip-warn':complete?'tip-success':'tip-info')+'" style="margin-top:8px;">'+(weak.length?'综合分不等于每一项都达标，请处理上述偏低单项。':complete?'所有评分单项均达到 7 分/70% 参考线。':'补齐缺失评分后再做完整等级判定。')+'</div>';
+  var h='<p>'+(en?'Service segment: ':'服务环节：')+(en?segNameEn:segName)+'</p><p>'+(en?'Evaluation basis: this page uses custom weights, <strong>without clause-by-clause verification of SB/T 10957</strong>; it is not a compliance determination.':'评估口径：本页自定义权重评分，<strong>未逐条核验 SB/T 10957 条款</strong>，不作为标准符合性判定。')+'</p>';
+  h+='<p>'+(en?'Professionalism: ':'专业性：')+(vals.prof===null?(en?'Unrated':'未评分'):vals.prof+'/10')+'(30%) | '+(en?'Punctuality: ':'准时性：')+(vals.punctual===null?(en?'Unrated':'未评分'):vals.punctual+'/10')+'(20%) | '+(en?'Creativity: ':'创意性：')+(vals.creative===null?(en?'Unrated':'未评分'):vals.creative+'/10')+'(20%)</p>';
+  h+='<p>'+(en?'Communication: ':'沟通响应：')+(vals.comm===null?(en?'Unrated':'未评分'):vals.comm+'/10')+'(15%) | '+(en?'Contract fulfillment: ':'合同履约率：')+(vals.contract===null?(en?'Unrated':'未评分'):vals.contract+'%')+'(15%)</p>';
+  h+='<p>'+(en?'Weighted score of rated items: ':'已评分项加权分：')+'<strong style="font-size:22px;color:'+color+';">'+sc.toFixed(2)+'/10</strong>'+(complete?'':(en?' (weights renormalized over rated items only)':'（仅按已填项重新归一化权重）'))+'</p>';
+  h+='<p>'+(en?'Quality grade: ':'质量等级：')+'<strong style="color:'+color+';">'+grade+'</strong></p>';
+  if(missing.length)h+='<p style="color:var(--warning)">'+(en?'Missing scores: ':'缺少评分项：')+missing.map(function(id){return en?namesEn[id]:names[id];}).join(en?', ':'、')+(en?'. Missing items were not counted as 0, so a full grade is not issued.':'。缺失项没有按 0 分计入，因此不输出完整等级。')+'</p>';
+  if(weak.length)h+='<p style="color:var(--danger)">'+(en?'Low-scoring items: ':'偏低单项：')+weak.join(en?', ':'、')+(en?' (below 7/10 or 70%); prioritize improvement.':'（低于 7 分/70%），建议优先整改。')+'</p>';
+  h+='<div class="tip-box '+(weak.length?'tip-warn':complete?'tip-success':'tip-info')+'" style="margin-top:8px;">'+(weak.length?(en?'The overall score does not mean every item passed; address the low-scoring items above.':'综合分不等于每一项都达标，请处理上述偏低单项。'):complete?(en?'All rated items meet the 7/10 or 70% reference line.':'所有评分单项均达到 7 分/70% 参考线。'):(en?'Complete the missing scores before issuing a full grade.':'补齐缺失评分后再做完整等级判定。'))+'</div>';
   document.getElementById('res').innerHTML=h;
 }
 function copyReport(){ToolBox.copyText(document.getElementById('res').innerText, i18nText('msg613'));}
