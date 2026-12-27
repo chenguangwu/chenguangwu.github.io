@@ -329,10 +329,10 @@ function hardGrade(h){
   if(h>=6)return '中等';
   return '较软';
 }
-function hardLabel(h){
+function hardLabel(h,en){
   var g=hardGrade(h);
   var colors={'极硬':'rgba(225,29,72,0.1);color:#E11D48','很硬':'rgba(234,88,12,0.1);color:#EA580C','较硬':'rgba(202,138,4,0.1);color:#CA8A04','中等':'rgba(8,145,178,0.1);color:#0891B2','较软':'rgba(99,102,241,0.1);color:#6366F1'};
-  return '<span class="gem-tag" style="background:'+colors[g]+';">'+g+'</span>';
+  return '<span class="gem-tag" style="background:'+colors[g]+';">'+(en?(GEM_GRADE_EN[g]||g):g)+'</span>';
 }
 function hText(g){if(!g)return '';return g.hmin===g.hmax?String(g.hmin):g.hmin+'–'+g.hmax;}
 function matchFilter(g,f){
@@ -352,29 +352,34 @@ function gemMatches(g,q,f){
   return matchFilter(g,f);
 }
 function renderTable(){
+  var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   var q=document.getElementById('search').value.trim().toLowerCase();
   var f=document.getElementById('filter').value;
-  var html='<table class="gem-table"><thead><tr><th>宝石名称</th><th>英文名</th><th>莫氏硬度</th><th>等级</th><th>颜色</th><th>比重</th><th>耐久性</th><th>说明</th></tr></thead><tbody>';
+  var html=en
+    ? '<table class="gem-table"><thead><tr><th>Gemstone</th><th>Mohs</th><th>Grade</th><th>Color</th><th>SG</th><th>Durability</th><th>Notes</th></tr></thead><tbody>'
+    : '<table class="gem-table"><thead><tr><th>宝石名称</th><th>英文名</th><th>莫氏硬度</th><th>等级</th><th>颜色</th><th>比重</th><th>耐久性</th><th>说明</th></tr></thead><tbody>';
   var count=0;
   GEMS.forEach(function(g){
     if(!gemMatches(g,q,f))return;
     count++;
     var hc=hardColor(g.hmax);
     var bw=Math.round(g.hmax/10*100);
+    var row=gemLocalRow(g,en);
     html+='<tr>';
-    html+='<td style="font-weight:600;">'+g.name+'</td>';
-    html+='<td style="color:var(--text-muted);">'+g.en+'</td>';
+    html+='<td style="font-weight:600;">'+row[0]+'</td>';
+    if(!en)html+='<td style="color:var(--text-muted);">'+row[1]+'</td>';
+    var ci=en?3:4;
     html+='<td><strong style="color:'+hc+';">'+hText(g)+'</strong> <span class="hardness-bar" style="width:'+(bw*1.4)+'px;background:'+hc+';"></span></td>';
-    html+='<td>'+hardLabel(g.hmax)+'</td>';
-    html+='<td>'+g.color+'</td>';
-    html+='<td>'+g.sg+'</td>';
-    html+='<td>'+g.durab+'</td>';
-    html+='<td style="text-align:left;font-size:12px;color:var(--text-light);">'+g.note+'</td>';
+    html+='<td>'+hardLabel(g.hmax,en)+'</td>';
+    html+='<td>'+row[ci]+'</td>';
+    html+='<td>'+row[ci+1]+'</td>';
+    html+='<td>'+row[ci+2]+'</td>';
+    html+='<td style="text-align:left;font-size:12px;color:var(--text-light);">'+row[ci+3]+'</td>';
     html+='</tr>';
   });
   html+='</tbody></table>';
-  if(count===0)html='<p style="text-align:center;color:var(--text-muted);padding:20px;">未找到匹配的宝石</p>';
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
+  if(count===0)html='<p style="text-align:center;color:var(--text-muted);padding:20px;">'+(en?'No matching gemstones found':'未找到匹配的宝石')+'</p>';
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'The result contains invalid values; please check that inputs are valid positive numbers.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('result').innerHTML=__h0;
 }
 function currentMatches(){
   var q=document.getElementById('search').value.trim().toLowerCase();
