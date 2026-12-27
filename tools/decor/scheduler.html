@@ -547,17 +547,27 @@ function renderGantt(projectEnd){
 function addDays(date,n){return new Date(date.getFullYear(),date.getMonth(),date.getDate()+n);}
 
 function exportPlan(){
+  var en=(typeof __schEn==='function'&&__schEn());
   var start=state.startDate?parseLocalDate(state.startDate):new Date();
   var projectEnd=Math.max.apply(null,computed.map(function(c){return c.ef;}).concat([0]));
-  var lines=['施工工期排程表 - '+state.projName,'开工日期：'+(state.startDate||'未设置'),'项目工期：'+projectEnd+' 天','生成时间：'+new Date().toLocaleString(),''];
-  lines.push('序号\t工序\t工期(天)\t紧前\t最早开始\t最早完成\t最晚开始\t最晚完成\t时差\t关键\t状态');
+  var nm=function(x){return en?(__SCH_NAMES[x]||x):x;};
+  var statusEn={'未开始':'Not started','进行中':'In progress','已完成':'Done'};
+  var st=function(x){return en?(statusEn[x]||x):x;};
+  var projName=(en&&state.projName==='家装工程')?'Home renovation':state.projName;
+  var lines=en
+    ? ['Construction Schedule - '+projName,'Start date: '+(state.startDate||'Not set'),'Project duration: '+projectEnd+' days','Generated: '+new Date().toLocaleString(),'']
+    : ['施工工期排程表 - '+state.projName,'开工日期：'+(state.startDate||'未设置'),'项目工期：'+projectEnd+' 天','生成时间：'+new Date().toLocaleString(),''];
+  lines.push(en?'No.\tTask\tDuration (days)\tPredecessor\tEarly start\tEarly finish\tLate start\tLate finish\tFloat\tCritical\tStatus':'序号\t工序\t工期(天)\t紧前\t最早开始\t最早完成\t最晚开始\t最晚完成\t时差\t关键\t状态');
   computed.forEach(function(c,i){
-    lines.push((i+1)+'\t'+c.name+'\t'+c.dur+'\t'+(c.pred?phaseName(c.pred):'—')+'\t'+
-      c.es+'\t'+c.ef+'\t'+c.ls+'\t'+c.lf+'\t'+c.float+'\t'+(c.critical?'是':'否')+'\t'+c.status);
+    lines.push((i+1)+'\t'+nm(c.name)+'\t'+c.dur+'\t'+(c.pred?nm(phaseName(c.pred)):'—')+'\t'+
+      c.es+'\t'+c.ef+'\t'+c.ls+'\t'+c.lf+'\t'+c.float+'\t'+(en?(c.critical?'Yes':'No'):(c.critical?'是':'否'))+'\t'+st(c.status));
   });
   lines.push('');
-  lines.push('关键工序（时差为0，按最早开始排序，不代表唯一路径）：'+computed.filter(function(c){return c.critical&&c.dur>0;}).sort(function(a,b){return a.es-b.es;}).map(function(c){return c.name;}).join('、'));
-  ToolBox.downloadText('施工工期排程表.txt',lines.join('\n'));
+  var crit=computed.filter(function(c){return c.critical&&c.dur>0;}).sort(function(a,b){return a.es-b.es;});
+  lines.push(en
+    ? 'Critical tasks (zero float, sorted by earliest start; not a unique path): '+crit.map(function(c){return nm(c.name);}).join(', ')
+    : '关键工序（时差为0，按最早开始排序，不代表唯一路径）：'+crit.map(function(c){return c.name;}).join('、'));
+  ToolBox.downloadText(en?'construction-schedule.txt':'施工工期排程表.txt',lines.join('\n'));
 }
 function phaseName(id){var p=state.phases.find(function(x){return x.id===id;});return p?p.name:'';}
 
