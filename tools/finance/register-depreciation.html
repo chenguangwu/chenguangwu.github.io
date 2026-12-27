@@ -452,7 +452,7 @@ function backupAssets() {
   var payload = {version: 1, exportedAt: new Date().toISOString(), count: assets.length, validCount: validAssets().length, invalidCount: invalidAssets().length, assets: assets};
   var d = new Date();
   var p = function(n){ return (n < 10 ? '0' : '') + n; };
-  ToolBox.downloadText('固定资产台账备份-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+  ToolBox.downloadText((__regEn() ? 'fixed-asset-ledger-backup-' : '固定资产台账备份-') + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
   ToolBox.showToast(i18nText('toast.saved'));
 }
 
@@ -529,12 +529,14 @@ function clearAssets() {
 function exportAssets() {
   var list = validAssets();
   if (!list.length) { ToolBox.showToast(i18nText('toast.empty_export'), 'info'); return; }
-  var lines = ['资产名称,类别,购入日期,原值,残值,使用年限,折旧方法,累计折旧,当前账面价值'];
+  var __en = __regEn();
+  var tr = function(s){ if(!__en) return s; try{ return (window.__tbEnLookup && window.__tbEnLookup(String(s))) || s; }catch(e){ return s; } };
+  var lines = [__en ? 'Asset name,Category,Purchase date,Original cost,Salvage value,Useful life,Depreciation method,Accumulated depreciation,Current book value' : '资产名称,类别,购入日期,原值,残值,使用年限,折旧方法,累计折旧,当前账面价值'];
   list.forEach(function(a) {
     var bv = getCurrentBookValue(a);
-    lines.push([ToolBox.csvCell(a.name), ToolBox.csvCell(a.cat), a.date, a.cost, a.salvage, a.life, ToolBox.csvCell(methodLabel(a.method)), bv.accDep.toFixed(2), bv.bookVal.toFixed(2)].join(','));
+    lines.push([ToolBox.csvCell(a.name), ToolBox.csvCell(tr(a.cat)), a.date, a.cost, a.salvage, a.life, ToolBox.csvCell(methodLabel(a.method)), bv.accDep.toFixed(2), bv.bookVal.toFixed(2)].join(','));
   });
-  ToolBox.downloadText('固定资产清单.csv', '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
+  ToolBox.downloadText(__en ? 'fixed-asset-list.csv' : '固定资产清单.csv', '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
   var skipped = assets.length - list.length;
   ToolBox.showToast(i18nText('toast.saved') + (skipped ? (__regEn()?(' ('+skipped+' record(s) needing correction skipped; keep them via "Backup JSON")'):('（' + skipped + ' 条待修正旧记录未导出，请用“备份 JSON”保留）')) : ''));
 }

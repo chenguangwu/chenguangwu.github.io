@@ -745,7 +745,8 @@ function exportBatchCSV(){
   var scan = __vatBatchScan();
   if(!__vatRateOK(rate)){ ToolBox.showToast(__vatRateMsg(), 'warning'); return; }
   if(!scan.lines.length){ ToolBox.showToast(__msg237T('没有可导出的金额（须为 ≥0 的数字）。','There are no amounts to export (must be numbers ≥0).'), 'warning'); return; }
-  var csv = '\uFEFF原行号,输入金额,不含税价,增值税额（按输入税率）,含税价\n';
+  var __en = __msg237En();
+  var csv = '\uFEFF' + (__en ? 'Line,Input amount,Excluding tax,VAT amount (input rate),Including tax\n' : '原行号,输入金额,不含税价,增值税额（按输入税率）,含税价\n');
   var sumEx = 0, sumTax = 0, sumIncl = 0;
   scan.lines.forEach(function(item){
     var amt = item.amt, incl, ex, tax;
@@ -755,16 +756,17 @@ function exportBatchCSV(){
     sumEx += exR; sumTax += taxR; sumIncl += inclR;
     csv += item.lineNo + ',' + amt + ',' + exR.toFixed(2) + ',' + taxR.toFixed(2) + ',' + inclR.toFixed(2) + '\n';
   });
-  csv += '合计（逐行舍入后相加）,,' + sumEx.toFixed(2) + ',' + sumTax.toFixed(2) + ',' + sumIncl.toFixed(2) + '\n';
+  csv += (__en ? 'Total (sum of per-line rounded values),,' : '合计（逐行舍入后相加）,,') + sumEx.toFixed(2) + ',' + sumTax.toFixed(2) + ',' + sumIncl.toFixed(2) + '\n';
   if(scan.errors.length){
-    csv += '\n错误行,原行号,原始输入,原因\n';
+    csv += __en ? '\nError row,Line,Input,Reason\n' : '\n错误行,原行号,原始输入,原因\n';
     scan.errors.forEach(function(e){
       var safeInput=String(e.input);
       if(/^[=+\-@\t\r]/.test(safeInput)) safeInput="'"+safeInput;
-      csv += '错误行,' + e.lineNo + ',"' + safeInput.replace(/"/g,'""') + '",' + e.reason + '\n';
+      var reason = __en ? (e.reason === '非数字' ? 'Not a number' : (e.reason === '负数' ? 'Negative' : e.reason)) : e.reason;
+      csv += (__en ? 'Error row,' : '错误行,') + e.lineNo + ',"' + safeInput.replace(/"/g,'""') + '",' + reason + '\n';
     });
   }
-  ToolBox.downloadText('增值税批量计算_' + rate + '%_' + Date.now() + '.csv', csv, 'text/csv');
+  ToolBox.downloadText(__en ? ('vat-batch-' + rate + 'pct-' + Date.now() + '.csv') : ('增值税批量计算_' + rate + '%_' + Date.now() + '.csv'), csv, 'text/csv');
   if(scan.errors.length) ToolBox.showToast(__msg237T('已忽略 ' + scan.errors.length + ' 行，错误清单已附在 CSV 末尾','Ignored ' + scan.errors.length + ' row(s); the error list is appended to the end of the CSV'), 'warning');
   else ToolBox.showToast(i18nText('toast.msg005'));
 }
