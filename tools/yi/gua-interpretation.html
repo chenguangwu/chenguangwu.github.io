@@ -269,15 +269,19 @@ function renderLines() {
   for (let i = 5; i >= 0; i--) {
     const row = document.createElement('div');
     row.className = 'line-row';
-    const names = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'];
+    const en = __yiEn();
+    const names = en ? ['Initial line', '2nd line', '3rd line', '4th line', '5th line', 'Top line'] : ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'];
     const __h1=`<span class="line-label">${names[i]}</span><div class="line-display">${renderYao(i)}</div>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){row.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}row.innerHTML=__h1;
     c.appendChild(row);
   }
 }
 
 function renderYao(i) {
-  var names = ['初爻','二爻','三爻','四爻','五爻','上爻'];
-  return `<div class="line-yao ${lines[i] === 0 ? 'yin' : ''}" role="button" tabindex="0" aria-label="${names[i]}，当前${lines[i] ? '阳' : '阴'}，按 Enter 或空格切换" aria-pressed="${lines[i] ? 'true' : 'false'}" onclick="toggleLine(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleLine(${i});}"><span class="label">${lines[i] ? '阳' : '阴'}</span></div>`;
+  var en = __yiEn();
+  var names = en ? ['Initial line','2nd line','3rd line','4th line','5th line','Top line'] : ['初爻','二爻','三爻','四爻','五爻','上爻'];
+  var state = en ? (lines[i] ? 'Yang' : 'Yin') : (lines[i] ? '阳' : '阴');
+  var aria = en ? (names[i] + ', currently ' + state + ', press Enter or Space to toggle') : (names[i] + '，当前' + state + '，按 Enter 或空格切换');
+  return `<div class="line-yao ${lines[i] === 0 ? 'yin' : ''}" role="button" tabindex="0" aria-label="${aria}" aria-pressed="${lines[i] ? 'true' : 'false'}" onclick="toggleLine(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleLine(${i});}"><span class="label">${state}</span></div>`;
 }
 
 function invalidateResult() {
@@ -322,30 +326,48 @@ function renderGua() {
   const lt = TRIGRAMS[lower];
   if(!ut || !lt){ document.getElementById('guaRender').innerHTML = '<p style="color:var(--danger)">⚠ '+(__yiEn()?'Hexagram data failed to load; refresh the page or check the script reference.':'卦象数据未加载，请刷新页面或检查脚本引用。')+'</p>'; return; }
   const render = lines.map((l, i) => `<div class="y ${l ? '' : 'yin'}"></div>`).reverse().join('');
+  const en = __yiEn();
+  const ute = (typeof YI_TRIGRAMS_EN !== 'undefined' && YI_TRIGRAMS_EN[upper]) || {};
+  const lte = (typeof YI_TRIGRAMS_EN !== 'undefined' && YI_TRIGRAMS_EN[lower]) || {};
+  const utDisplay = en ? (ute.name || ut.name) : ut.name;
+  const ltDisplay = en ? (lte.name || lt.name) : lt.name;
+  const utNature = en ? (ute.nature || ut.nature) : ut.nature;
+  const ltNature = en ? (lte.nature || lt.nature) : lt.nature;
   const __h2=`
     <div class="gdisplay">${render}</div>
-    <p style="margin-top:8px;font-size:13px;color:var(--text-muted);">上卦:${ut.symbol}${ut.name}(${ut.nature}) · 下卦:${lt.symbol}${lt.name}(${lt.nature})</p>
+    <p style="margin-top:8px;font-size:13px;color:var(--text-muted);">${en ? ('Upper: ' + ut.symbol + utDisplay + ' (' + utNature + ') · Lower: ' + lt.symbol + ltDisplay + ' (' + ltNature + ')') : ('上卦:' + ut.symbol + utDisplay + '(' + utNature + ') · 下卦:' + lt.symbol + ltDisplay + '(' + ltNature + ')')}</p>
   `;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('guaRender').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('guaRender').innerHTML=__h2;
 }
 
 function interpret() {
+  const en = __yiEn();
   const key = lines.join('');
-  const gua = GUA_JUDGE[key] || { name: '未知卦象', desc: '当前六爻编码不在 64 卦表中，请重置后重新选择。', career: '—', love: '—', health: '—' };
+  const guaSrc = GUA_JUDGE[key];
+  const guaEn = (typeof YI_HEXAGRAMS_EN !== 'undefined' && YI_HEXAGRAMS_EN[key]) || null;
+  const gua = guaSrc ? Object.assign({}, guaSrc, (en && guaEn) ? guaEn : {}) : (en
+    ? { name: 'Unknown hexagram', desc: 'This six-line code is not in the sixty-four hexagram table. Please reset and choose again.', career: '—', love: '—', health: '—' }
+    : { name: '未知卦象', desc: '当前六爻编码不在 64 卦表中，请重置后重新选择。', career: '—', love: '—', health: '—' });
   const upper = getTrigram(3, 6);
   const lower = getTrigram(0, 3);
   const ut = TRIGRAMS[upper];
   const lt = TRIGRAMS[lower];
-  if(!ut || !lt){ document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ '+(__yiEn()?'Hexagram data failed to load; refresh the page or check the script reference.':'卦象数据未加载，请刷新页面或检查脚本引用。')+'</p>'; return; }
+  if(!ut || !lt){ document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ '+(en?'Hexagram data failed to load; refresh the page or check the script reference.':'卦象数据未加载，请刷新页面或检查脚本引用。')+'</p>'; return; }
+  const ute = (typeof YI_TRIGRAMS_EN !== 'undefined' && YI_TRIGRAMS_EN[upper]) || {};
+  const lte = (typeof YI_TRIGRAMS_EN !== 'undefined' && YI_TRIGRAMS_EN[lower]) || {};
+  const utName = en ? (ute.name || ut.name) : ut.name;
+  const ltName = en ? (lte.name || lt.name) : lt.name;
+  const utEl = en ? (ute.element || ut.element) : ut.element;
+  const ltEl = en ? (lte.element || lt.element) : lt.element;
   const __h3=`
     <h3 style="text-align:center;margin-bottom:12px;">${gua.name}</h3>
-    <p style="text-align:center;font-size:13px;color:var(--text-muted);margin-bottom:16px;">上${ut.name}下${lt.name} · 五行:${ut.element}/${lt.element}</p>
+    <p style="text-align:center;font-size:13px;color:var(--text-muted);margin-bottom:16px;">${en ? ('Upper ' + utName + ' / Lower ' + ltName + ' · Elements: ' + utEl + '/' + ltEl) : ('上' + utName + '下' + ltName + ' · 五行:' + utEl + '/' + ltEl)}</p>
     <div style="background:var(--bg-card);padding:12px;border-radius:8px;margin-bottom:8px;">
       <p style="font-size:13px;line-height:1.7;">${gua.desc}</p>
     </div>
     <div style="background:var(--bg-card);padding:12px;border-radius:8px;margin-bottom:8px;">
-      <p style="font-size:13px;line-height:1.7;">💼 <strong>事业:</strong>${gua.career}</p>
-      <p style="font-size:13px;line-height:1.7;">💕 <strong>感情:</strong>${gua.love}</p>
-      <p style="font-size:13px;line-height:1.7;">🏥 <strong>健康:</strong>${gua.health}</p>
+      <p style="font-size:13px;line-height:1.7;">💼 <strong>${en ? 'Career' : '事业'}:</strong>${gua.career}</p>
+      <p style="font-size:13px;line-height:1.7;">💕 <strong>${en ? 'Love' : '感情'}:</strong>${gua.love}</p>
+      <p style="font-size:13px;line-height:1.7;">🏥 <strong>${en ? 'Health' : '健康'}:</strong>${gua.health}</p>
     </div>
   `;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h3;
 }
