@@ -217,6 +217,24 @@ const CN = ['零','壹','贰','叁','肆','伍','陆','柒','捌','玖'];
 const UNIT = ['', '拾', '佰', '仟'];
 const BIG = ['', '万', '亿', '兆'];
 
+function onesWord(n){return ['zero','one','two','three','four','five','six','seven','eight','nine'][n]||String(n);}
+function __amountToEN(str){
+  var ones=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+  var tens=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  var scales=['','thousand','million','billion','trillion','quadrillion'];
+  function three(n){
+    var r=''; if(n>=100){r+=ones[Math.floor(n/100)]+' hundred'; n%=100; if(n)r+=' ';}
+    if(n>=20){r+=tens[Math.floor(n/10)]; if(n%10)r+='-'+ones[n%10];}
+    else if(n>0){r+=ones[n];}
+    return r;
+  }
+  var s=String(str||'').replace(/^0+/,'')||'0';
+  if(s==='0') return 'zero';
+  var groups=[]; while(s.length){groups.push(s.slice(-3));s=s.slice(0,-3);}
+  var parts=[];
+  for(var i=groups.length-1;i>=0;i--){var g=parseInt(groups[i],10); if(g) parts.push(three(g)+(scales[i]?' '+scales[i]:''));}
+  return parts.join(' ');
+}
 function integerToCN(num) {
   // 按字符串每 4 位分组（个/万/亿/兆），避免 Number 精度与科学计数法问题
   const s = String(num).replace(/^0+/, '') || '0';
@@ -272,14 +290,14 @@ function convert() {
     document.getElementById('out').innerHTML = '<p style="color:var(--danger)">' + msg + '</p>';
   };
   if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) {
-    fail('请输入有效金额');
+    fail(__msg237T('请输入有效金额','Enter a valid amount'));
     return;
   }
   const parts = raw.split('.');
   let intStr = (parts[0] || '0').replace(/^0+/, '') || '0';
   const decStr = parts[1] || '';
   if (intStr.length > 16) {
-    fail('金额超出支持范围（最多 16 位整数）');
+    fail(__msg237T('金额超出支持范围（最多 16 位整数）','Amount out of supported range (up to 16 integer digits)'));
     return;
   }
 
@@ -291,7 +309,7 @@ function convert() {
     cents = 0;
     intStr = incDecimal(intStr);
     if (intStr.length > 16) {
-      fail('金额超出支持范围（最多 16 位整数）');
+      fail(__msg237T('金额超出支持范围（最多 16 位整数）','Amount out of supported range (up to 16 integer digits)'));
       return;
     }
   }
@@ -312,7 +330,23 @@ function convert() {
     const __rounded = intStr + '.' + String(cents).padStart(2, '0');
     __note = '<p style="color:var(--warning,#b45309);font-size:13px;">⚠ 原始输入 ' + raw + ' 有 ' + decStr.length + ' 位小数，已四舍五入到分：' + __rounded + ' 元 → ' + out + '。票据/合同使用前请确认该进位；复制与导出均为取整后结果。</p>';
   }
-  const __h1=__note+`<p>${/^en/i.test(document.documentElement.lang||'')?'Amount in Chinese capitals: ':'中文大写：'}<strong data-i18n-ignore>${out}</strong></p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('out').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';__amountInWordsValid=false;return;}document.getElementById('out').innerHTML=__h1;__amountInWordsValid=true;
+  var __isEn=__msg237En();
+  var __display=out, __label=__isEn?'Amount in words (RMB): ':'中文大写：';
+  if(__isEn){
+    var __enInt=__amountToEN(intStr);
+    var __enTail='yuan only';
+    if(cents>0){
+      var __j=Math.floor(cents/10), __f=cents%10;
+      __enTail='yuan';
+      if(__j>0) __enTail+=' and '+onesWord(__j)+' jiao';
+      if(__f>0) __enTail+=(__j>0?' ':' and ')+onesWord(__f)+' fen';
+    }
+    __display=(__enInt.charAt(0).toUpperCase()+__enInt.slice(1))+' '+__enTail;
+    if(__needRound){
+      __note='<p style="color:var(--warning,#b45309);font-size:13px;">⚠ Original input '+raw+' has '+decStr.length+' decimal places and was rounded to cents: '+intStr+'.'+String(cents).padStart(2,'0')+' yuan → '+__display+'. Confirm the rounding before using it on invoices/contracts; copy and export use the rounded result.</p>';
+    }
+  }
+  const __h1=__note+`<p>${__label}<strong data-i18n-ignore>${__display}</strong></p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('out').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';__amountInWordsValid=false;return;}document.getElementById('out').innerHTML=__h1;__amountInWordsValid=true;
 }
 
 function copyPlainResult() {
