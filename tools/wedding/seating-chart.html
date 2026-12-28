@@ -279,11 +279,12 @@ var TABLE_NAMES_EN=['Head table','Table 2','Table 3','Table 4','Table 5','Table 
 function __seatIsEn(){return !!(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();}
 function __seatTblName(zh,en){
   if(!zh) return zh;
+  var i=TABLE_NAMES_ZH.indexOf(zh);
+  if(i>=0) return en?TABLE_NAMES_EN[i]:zh;
   if(zh==='主桌') return en?'Head table':'主桌';
   var m=zh.match(/^第(.+)桌$/);
-  if(m) return en?('Table '+m[1]):zh;
-  var i=TABLE_NAMES_ZH.indexOf(zh);
-  return en?(i>=0?TABLE_NAMES_EN[i]:zh):zh;
+  if(m){ var cn={'一':2,'二':3,'三':4,'四':5,'五':6,'六':7,'七':8,'八':9,'九':10,'十':11,'十一':12,'十二':13}; if(en&&cn[m[1]]) return 'Table '+(cn[m[1]]-1); if(en) return 'Table '+m[1]; return zh; }
+  return zh;
 }
 var GROUP_COLORS={
   family:'tag-family',
@@ -690,16 +691,21 @@ function __seating_chartExport(){
   if(!guests.length){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 当前没有宾客，未生成排桌明细。</p>';return;}
   if(!__seatLast.length){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 当前参数无效，尚无成功排桌结果，请先修正每桌/主桌人数后重新排桌。</p>';return;}
   function q(v){v=String(v==null?'':v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}
-  var lines=['桌号,座位序号,姓名,关系,安排方式,桌容量,是否超容量'];
+  var en=__seatIsEn();
+  var lines=[en?'Table,Seat,Name,Relationship,Assignment,Table capacity,Over capacity':'桌号,座位序号,姓名,关系,安排方式,桌容量,是否超容量'];
   __seatLast.forEach(function(t){
     var cap=t.name==='主桌'?Number(document.getElementById('mainTable').value):Number(document.getElementById('perTable').value);
     t.guests.forEach(function(g,i){
-      var how=g.main?'主桌指定':g.manualTable?'手动锁定':'自动分组';
-      lines.push([q(t.name),q(i+1),q(g.name),q(GROUP_NAMES[g.group]||g.group),q(how),q(cap),q(t.guests.length>cap?'是':'否')].join(','));
+      var how=en?(g.main?'Head table assigned':g.manualTable?'Manually locked':'Auto-grouped'):(g.main?'主桌指定':g.manualTable?'手动锁定':'自动分组');
+      var rel=en?(GROUP_NAMES_EN[g.group]||g.group):(GROUP_NAMES[g.group]||g.group);
+      lines.push([q(en?__seatTblName(t.name,true):t.name),q(i+1),q(g.name),q(rel),q(how),q(cap),q((t.guests.length>cap)?(en?'Yes':'是'):(en?'No':'否'))].join(','));
     });
   });
-  __seatUnseated.forEach(function(g){lines.push([q('未排入'),q(''),q(g.name),q(GROUP_NAMES[g.group]||g.group),q('手动锁定桌已满'),q(''),q('是')].join(','));});
-  ToolBox.downloadText('婚宴座位表.csv',lines.join('\n'));
+  __seatUnseated.forEach(function(g){
+    var rel=en?(GROUP_NAMES_EN[g.group]||g.group):(GROUP_NAMES[g.group]||g.group);
+    lines.push([q(en?'Unseated':'未排入'),q(''),q(g.name),q(rel),q(en?'Manual table full':'手动锁定桌已满'),q(''),q(en?'Yes':'是')].join(','));
+  });
+  ToolBox.downloadText(en?'seating-chart.csv':'婚宴座位表.csv',lines.join('\n'));
   ToolBox.showToast(__msg243T('已导出当前排桌明细（逐桌逐宾客）','Exported the current seating details (table by table, guest by guest)'));
 }
 function __seating_chartPresets(){

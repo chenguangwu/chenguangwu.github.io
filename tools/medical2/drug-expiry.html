@@ -478,18 +478,23 @@ function exportData(){
   var th=__drugThresholds();
   if(!th){ ToolBox.showToast(__drgT('请先修正预警阈值后再导出','Fix warning/urgent thresholds before exporting'),'error'); return; }
   var warnDays=th.warn, urgentDays=th.urgent;
+  var en=__drgEn();
   var today = new Date(); today.setHours(0,0,0,0);
-  var text = '药品效期预警表 ('+new Date().toLocaleString('zh-CN')+')\n';
-  text += '预警阈值：近效期 '+warnDays+' 天，临期紧急 '+urgentDays+' 天\n说明：本文件为库存核对清单，不含导入恢复。\n\n';
+  var text = (en?'Medication Expiry Alert List (':'药品效期预警表 (')+new Date().toLocaleString(en?'en-US':'zh-CN')+')\n';
+  text += en
+    ? ('Thresholds: near expiry '+warnDays+' days, urgent '+urgentDays+' days\nNote: this file is an inventory check list and does not support import/restore.\n\n')
+    : ('预警阈值：近效期 '+warnDays+' 天，临期紧急 '+urgentDays+' 天\n说明：本文件为库存核对清单，不含导入恢复。\n\n');
   var sorted = data.slice().map(function(it){
     it._s = getStatus(it, today, warnDays, urgentDays);
     return it;
   }).sort(function(a,b){ return a._s.days - b._s.days; });
   sorted.forEach(function(it, i){
-    var d = it._s.days < 0 ? '已过期'+Math.abs(it._s.days)+'天' : '剩余'+it._s.days+'天';
-    text += (i+1)+'. ['+it._s.label+'] '+it.name+' '+it.spec+' 批号:'+it.batch+' 数量:'+it.qty+' 效期:'+it.expiry+' 存放:'+(it.location||'-')+' ('+d+')\n';
+    var d = it._s.days < 0 ? (en?('expired '+Math.abs(it._s.days)+' d'):('已过期'+Math.abs(it._s.days)+'天')) : (en?(it._s.days+' d left'):('剩余'+it._s.days+'天'));
+    text += en
+      ? ((i+1)+'. ['+it._s.label+'] '+it.name+' '+it.spec+' Batch: '+it.batch+' Qty: '+it.qty+' Expiry: '+it.expiry+' Location: '+(it.location||'-')+' ('+d+')\n')
+      : ((i+1)+'. ['+it._s.label+'] '+it.name+' '+it.spec+' 批号:'+it.batch+' 数量:'+it.qty+' 效期:'+it.expiry+' 存放:'+(it.location||'-')+' ('+d+')\n');
   });
-  ToolBox.downloadText('药品效期预警_'+new Date().toISOString().slice(0,10)+'.txt', text);
+  ToolBox.downloadText((en?'drug-expiry-alert_':'药品效期预警_')+new Date().toISOString().slice(0,10)+'.txt', text);
 }
 function clearAllData(){
   if(data.length===0){ ToolBox.showToast(i18nText(),'info'); return; }

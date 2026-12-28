@@ -571,18 +571,20 @@ function renderAll(){
 
 function exportData(){
   if(meds.length === 0){ ToolBox.showToast(i18nText(),'warning'); return; }
-  var lines = ['药品名称,批号,规格,有效期至,剩余天数,预警等级,存放位置'];
+  var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
+  var statusEn={invalid:'Invalid expiry',expired:'Expired',critical:'Critical',warning:'Caution',soon:'Watch',safe:'Safe'};
+  var lines = [en ? 'Medication name,Batch number,Specification,Expiry date,Days remaining,Alert level,Storage location' : '药品名称,批号,规格,有效期至,剩余天数,预警等级,存放位置'];
   meds.slice().sort(function(a,b){
     var da = getDaysLeft(a.expiry), db = getDaysLeft(b.expiry);
     return (isFinite(da) ? da : 999999) - (isFinite(db) ? db : 999999);
   }).forEach(function(m){
     var days = getDaysLeft(m.expiry);
     var st = getStatus(days);
-    var daysText = !isFinite(days) ? '效期无效' : (days < 0 ? '已过期'+Math.abs(days)+'天' : '剩'+days+'天');
-    lines.push([m.name,m.batch,m.spec,m.expiry,daysText,st.label,m.location].map(ToolBox.csvCell).join(','));
+    var daysText = !isFinite(days) ? (en?'Invalid expiry':'效期无效') : (days < 0 ? (en?('Expired '+Math.abs(days)+' d'):('已过期'+Math.abs(days)+'天')) : (en?(days+' d left'):('剩'+days+'天')));
+    lines.push([m.name,m.batch,m.spec,m.expiry,daysText,en?(statusEn[st.level]||st.label):st.label,m.location].map(ToolBox.csvCell).join(','));
   });
   var today = new Date().toISOString().slice(0,10);
-  ToolBox.downloadText('药品效期清单_'+today+'.csv', '\uFEFF'+lines.join('\n'), 'text/csv;charset=utf-8');
+  ToolBox.downloadText((en?'medication-expiry-list_':'药品效期清单_')+today+'.csv', '\uFEFF'+lines.join('\n'), 'text/csv;charset=utf-8');
 }
 
 document.addEventListener('DOMContentLoaded', function(){
