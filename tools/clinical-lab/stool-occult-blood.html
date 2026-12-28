@@ -293,12 +293,12 @@
 </div>
 <script>
 var CHEM_COLORS = [
-  {v:'neg',label:'阴性',color:'#f5f5f5',text:'#666',desc:'5分钟内不显色或显色浅于标准，判为阴性'},
-  {v:'trace',label:'微量(±)',color:'#ffd6d6',text:'#d97706',desc:'30秒-1分钟内呈浅蓝色，判为微量'},
-  {v:'1+',label:'1+',color:'#9ec5fe',text:'#1D4ED8',desc:'接触显色剂后逐渐变蓝绿色(1+)'},
-  {v:'2+',label:'2+',color:'#6ea8fe',text:'#1d4ed8',desc:'较快显深蓝绿色(2+)'},
-  {v:'3+',label:'3+',color:'#0d6efd',text:'#fff',desc:'立即显深蓝色(3+)，仅表示显色达到该档，不能据此推断出血量'},
-  {v:'4+',label:'4+',color:'#0b5ed7',text:'#fff',desc:'立即显深蓝色且不褪色(4+)，仅表示显色达到该档，不能据此推断出血量'}
+  {v:'neg',label:'阴性',labelEn:'Negative',color:'#f5f5f5',text:'#666',desc:'5分钟内不显色或显色浅于标准，判为阴性',descEn:'No color within 5 minutes or lighter than the reference, interpreted as negative'},
+  {v:'trace',label:'微量(±)',labelEn:'Trace (±)',color:'#ffd6d6',text:'#d97706',desc:'30秒-1分钟内呈浅蓝色，判为微量',descEn:'Pale blue within 30–60 seconds, interpreted as trace'},
+  {v:'1+',label:'1+',labelEn:'1+',color:'#9ec5fe',text:'#1D4ED8',desc:'接触显色剂后逐渐变蓝绿色(1+)',descEn:'Gradually turns blue-green after contact with the developer (1+)'},
+  {v:'2+',label:'2+',labelEn:'2+',color:'#6ea8fe',text:'#1d4ed8',desc:'较快显深蓝绿色(2+)',descEn:'Quickly turns dark blue-green (2+)'},
+  {v:'3+',label:'3+',labelEn:'3+',color:'#0d6efd',text:'#fff',desc:'立即显深蓝色(3+)，仅表示显色达到该档，不能据此推断出血量',descEn:'Immediately turns dark blue (3+); this only indicates the color intensity reached this grade and cannot be used to infer bleeding volume'},
+  {v:'4+',label:'4+',labelEn:'4+',color:'#0b5ed7',text:'#fff',desc:'立即显深蓝色且不褪色(4+)，仅表示显色达到该档，不能据此推断出血量',descEn:'Immediately turns dark blue without fading (4+); this only indicates the color intensity reached this grade and cannot be used to infer bleeding volume'}
 ];
 var chemSelected='neg';
 
@@ -326,62 +326,64 @@ function selectChem(v){
   analyze();
 }
 
+function __labIsEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
+function __labT(zh,en){return __labIsEn()?en:zh;}
 function readAge(){
   var raw=String(document.getElementById('age').value==null?'':document.getElementById('age').value).trim();
   var hint=document.getElementById('ageHint');
+  var en=__labIsEn();
   if(raw===''){
-    if(hint) hint.textContent='未填写年龄：结果仅给出通用建议；补充 0–120 的整数年龄后可获得按年龄分层的筛查建议。';
-    return {state:'missing',n:null,band:'未提供年龄（仅通用建议）'};
+    if(hint) hint.textContent=en?'Age not entered: results show general advice only; enter an integer age from 0–120 for age-stratified screening advice.':'未填写年龄：结果仅给出通用建议；补充 0–120 的整数年龄后可获得按年龄分层的筛查建议。';
+    return {state:'missing',n:null,band:en?'Age not provided (general advice only)':'未提供年龄（仅通用建议）'};
   }
   if(!/^\d+$/.test(raw) || Number(raw)<0 || Number(raw)>120){
-    if(hint) hint.textContent='年龄需为 0–120 的整数（当前输入「'+raw+'」未参与判读）。';
-    return {state:'invalid',n:null,band:'年龄无效（未参与判读）'};
+    if(hint) hint.textContent=en?('Age must be an integer from 0–120 (the current input "'+raw+'" was not used).'):'年龄需为 0–120 的整数（当前输入「'+raw+'」未参与判读）。';
+    return {state:'invalid',n:null,band:en?'Invalid age (not used)':'年龄无效（未参与判读）'};
   }
   var n=Number(raw);
   if(hint) hint.textContent='';
-  return {state:'ok',n:n,band:(n<45?'年龄 <45 岁':(n<50?'年龄 45–49 岁':'年龄 ≥50 岁'))};
+  return {state:'ok',n:n,band:en?(n<45?'Age <45':(n<50?'Age 45–49':'Age ≥50')):(n<45?'年龄 <45 岁':(n<50?'年龄 45–49 岁':'年龄 ≥50 岁'))};
 }
 
 function analyze(){
 // NUMCLR2：未选择任何检测项时不输出判读结论
 var __stSel=['method','immunoResult'].map(function(k){var e=document.getElementById(k);return e&&String(e.value).trim()!==''?1:0;});
 var __stAny=document.querySelectorAll('input[type=radio]:checked,input[type=checkbox]:checked').length;
-if(!__stAny && __stSel.indexOf(1)<0 && (!document.getElementById('age')||String(document.getElementById('age').value).trim()==='')){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请选择/填写检测项目后再判读</p>';return;}
+if(!__stAny && __stSel.indexOf(1)<0 && (!document.getElementById('age')||String(document.getElementById('age').value).trim()==='')){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+__labT('⚠ 请选择/填写检测项目后再判读','⚠ Please select or enter test items before interpreting')+'</p>';return;}
   var m=document.getElementById('method').value;
-  var html='<h3 style="margin-bottom:8px;">判读结果</h3>';
+  var html='<h3 style="margin-bottom:8px;">'+__labT('判读结果','Interpretation result')+'</h3>';
 
   if(m==='immuno'){
     var r=document.getElementById('immunoResult').value;
     var ai=readAge();
     var age=ai.n;
-    var ageNote='<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">本次判读年龄段：'+ai.band+'</div>';
+    var ageNote='<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+__labT('本次判读年龄段：','Age band used for this interpretation: ')+ai.band+'</div>';
     if(r==='invalid'){
-      html+='<div class="result-big" style="background:rgba(239,68,68,0.1);"><div class="v" style="color:#B91C1C;">无效</div><div style="font-size:13px;color:var(--text-muted);">质控线未显色，检测失败</div></div>';
-      html+='<div class="result-box"><p>质控线(C线)未显色提示试纸失效、操作不当或样本量不足。请使用新试纸重新采样检测，注意按照说明书的采样量和判读时间操作。</p></div>';
+      html+='<div class="result-big" style="background:rgba(239,68,68,0.1);"><div class="v" style="color:#B91C1C;">'+__labT('无效','Invalid')+'</div><div style="font-size:13px;color:var(--text-muted);">'+__labT('质控线未显色，检测失败','Control line did not appear; test failed')+'</div></div>';
+      html+='<div class="result-box"><p>'+__labT('质控线(C线)未显色提示试纸失效、操作不当或样本量不足。请使用新试纸重新采样检测，注意按照说明书的采样量和判读时间操作。','An absent control line (C line) suggests an expired strip, improper operation, or insufficient sample. Repeat with a new strip and follow the instructions for sample volume and reading time.')+'</p></div>';
     } else if(r==='neg'){
-      html+='<div class="result-big" style="background:rgba(16,185,129,0.1);"><div class="v" style="color:var(--success);">阴性</div><div style="font-size:13px;color:var(--text-muted);">未检出人血红蛋白</div></div>';
-      html+='<div class="result-box"><p>结果阴性。'+((age!=null&&age>=50)?'建议每年复查FIT作为结直肠癌筛查。':'若无消化道症状，定期体检即可。')+'</p>';
-      if(ai.state!=='ok') html+='<p style="color:var(--warning);">年龄未提供或无效，以上为通用建议；请补充 0–120 的整数年龄以获取按年龄分层的筛查建议。</p>';
+      html+='<div class="result-big" style="background:rgba(16,185,129,0.1);"><div class="v" style="color:var(--success);">'+__labT('阴性','Negative')+'</div><div style="font-size:13px;color:var(--text-muted);">'+__labT('未检出人血红蛋白','Human hemoglobin not detected')+'</div></div>';
+      html+='<div class="result-box"><p>'+__labT('结果阴性。','Negative result. ')+((age!=null&&age>=50)?__labT('建议每年复查FIT作为结直肠癌筛查。','Annual FIT screening is recommended as colorectal cancer screening.'):__labT('若无消化道症状，定期体检即可。','If there are no gastrointestinal symptoms, routine checkups are sufficient.'))+'</p>';
+      if(ai.state!=='ok') html+='<p style="color:var(--warning);">'+__labT('年龄未提供或无效，以上为通用建议；请补充 0–120 的整数年龄以获取按年龄分层的筛查建议。','Age was not provided or is invalid, so the advice above is general; enter an integer age from 0–120 to receive age-stratified screening advice.')+'</p>';
       html+=ageNote+'</div>';
     } else if(r==='weak'){
-      html+='<div class="result-big" style="background:rgba(245,158,11,0.1);"><div class="v" style="color:var(--warning);">弱阳性</div><div style="font-size:13px;color:var(--text-muted);">检出微量人血红蛋白</div></div>';
-      html+='<div class="result-box" style="border-left:4px solid #d97706;"><p>弱阳性提示下消化道微量出血。建议2-3周后复查，若仍为阳性需行肠镜检查。</p>';
-      if(age!=null&&age>=45) html+='<p style="color:var(--warning);">年龄≥45岁，弱阳性也有临床意义，建议直接预约肠镜。</p>';
-      if(ai.state!=='ok') html+='<p style="color:var(--warning);">年龄未提供或无效，未套用「≥45 岁直接预约肠镜」的年龄分层建议；请补充 0–120 的整数年龄。</p>';
+      html+='<div class="result-big" style="background:rgba(245,158,11,0.1);"><div class="v" style="color:var(--warning);">'+__labT('弱阳性','Weak positive')+'</div><div style="font-size:13px;color:var(--text-muted);">'+__labT('检出微量人血红蛋白','Trace human hemoglobin detected')+'</div></div>';
+      html+='<div class="result-box" style="border-left:4px solid #d97706;"><p>'+__labT('弱阳性提示下消化道微量出血。建议2-3周后复查，若仍为阳性需行肠镜检查。','A weak positive suggests minor lower gastrointestinal bleeding. Repeat testing in 2–3 weeks; if still positive, colonoscopy is needed.')+'</p>';
+      if(age!=null&&age>=45) html+='<p style="color:var(--warning);">'+__labT('年龄≥45岁，弱阳性也有临床意义，建议直接预约肠镜。','At age ≥45, even a weak positive is clinically meaningful; directly scheduling colonoscopy is recommended.')+'</p>';
+      if(ai.state!=='ok') html+='<p style="color:var(--warning);">'+__labT('年龄未提供或无效，未套用「≥45 岁直接预约肠镜」的年龄分层建议；请补充 0–120 的整数年龄。','Age was not provided or is invalid, so the age-stratified advice to directly schedule colonoscopy at age ≥45 was not applied; enter an integer age from 0–120.')+'</p>';
       html+=ageNote+'</div>';
     } else {
-      html+='<div class="result-big" style="background:rgba(239,68,68,0.1);"><div class="v" style="color:#B91C1C;">阳性</div><div style="font-size:13px;color:var(--text-muted);">检出人血红蛋白</div></div>';
-      html+='<div class="result-box" style="border-left:4px solid #B91C1C;"><strong style="color:#B91C1C;">FIT阳性 — 建议肠镜检查</strong>';
-      html+='<p>阳性提示下消化道出血。FIT阳性者约5-10%为结直肠癌，30-40%有进展期腺瘤性息肉。</p>';
-      html+='<p style="font-size:12px;color:var(--text-muted);">需排除痔疮、肛裂等良性出血。建议尽快预约结肠镜检查明确病因。</p>';
+      html+='<div class="result-big" style="background:rgba(239,68,68,0.1);"><div class="v" style="color:#B91C1C;">'+__labT('阳性','Positive')+'</div><div style="font-size:13px;color:var(--text-muted);">'+__labT('检出人血红蛋白','Human hemoglobin detected')+'</div></div>';
+      html+='<div class="result-box" style="border-left:4px solid #B91C1C;"><strong style="color:#B91C1C;">'+__labT('FIT阳性 — 建议肠镜检查','FIT positive — colonoscopy recommended')+'</strong>';
+      html+='<p>'+__labT('阳性提示下消化道出血。FIT阳性者约5-10%为结直肠癌，30-40%有进展期腺瘤性息肉。','A positive result suggests lower gastrointestinal bleeding. Among FIT-positive individuals, about 5–10% have colorectal cancer and 30–40% have advanced adenomatous polyps.')+'</p>';
+      html+='<p style="font-size:12px;color:var(--text-muted);">'+__labT('需排除痔疮、肛裂等良性出血。建议尽快预约结肠镜检查明确病因。','Benign bleeding such as hemorrhoids or anal fissures must be excluded. Schedule colonoscopy promptly to identify the cause.')+'</p>';
       html+=ageNote+'</div>';
     }
   } else {
     // chemical method
     var c=CHEM_COLORS.find(function(x){return x.v===chemSelected;});
     if(!c){
-      var __en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
-      document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(__en?'This history record has no saved chemical color result, so it cannot be restored reliably. Select the actual color again before interpreting.':'该历史记录未保存化学显色结果，无法可靠还原；请重新选择实际显色后再判读。')+'</p>';
+      document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+__labT('该历史记录未保存化学显色结果，无法可靠还原；请重新选择实际显色后再判读。','This history record has no saved chemical color result, so it cannot be restored reliably. Select the actual color again before interpreting.')+'</p>';
       var __ch=document.getElementById('stool_occult_bloodChart'); if(__ch) __ch.innerHTML='';
       return;
     }
@@ -390,41 +392,42 @@ if(!__stAny && __stSel.indexOf(1)<0 && (!document.getElementById('age')||String(
     var eatIron=document.getElementById('eatIron').checked;
 
     var pos = chemSelected!=='neg';
+    var cLabel = __labIsEn() ? (c.labelEn || c.label) : c.label;
+    var cDesc = __labIsEn() ? (c.descEn || c.desc) : c.desc;
     // 阳性且近3天食用红肉 ⇒ 动物血红素可致假阳性，本次结果不可判读
     var redMeatCause = pos && eatRed;
 
     if(redMeatCause){
-      html+='<div class="result-big" style="background:rgba(245,158,11,0.1);"><div class="v" style="color:var(--warning);">受干扰不可判读</div><div style="font-size:13px;color:var(--text-muted);">化学法显色 '+c.label+'，但近3天食用红肉</div></div>';
+      html+='<div class="result-big" style="background:rgba(245,158,11,0.1);"><div class="v" style="color:var(--warning);">'+__labT('受干扰不可判读','Interfered — cannot interpret')+'</div><div style="font-size:13px;color:var(--text-muted);">'+__labT('化学法显色 '+cLabel+'，但近3天食用红肉','Chemical method color: '+cLabel+', but red meat was eaten in the last 3 days')+'</div></div>';
     } else {
-      html+='<div class="result-big" style="background:'+(pos?'rgba(239,68,68,0.1)':'rgba(16,185,129,0.1)')+';"><div class="v" style="color:'+(pos?'#B91C1C':'#065F46')+';">'+c.label+'</div><div style="font-size:13px;color:var(--text-muted);">'+c.desc+'</div></div>';
+      html+='<div class="result-big" style="background:'+(pos?'rgba(239,68,68,0.1)':'rgba(16,185,129,0.1)')+';"><div class="v" style="color:'+(pos?'#B91C1C':'#065F46')+';">'+cLabel+'</div><div style="font-size:13px;color:var(--text-muted);">'+cDesc+'</div></div>';
     }
 
     // interferences
     var interfer=[];
-    if(eatRed && pos) interfer.push('食用红肉可导致假阳性(动物血红素干扰)');
-    if(eatVC && !pos) interfer.push('服用维生素C可导致假阴性(还原剂抑制显色)');
-    if(eatVC && pos) interfer.push('服用维生素C可能减弱显色，实际出血程度可能更重');
-    if(eatIron && pos) interfer.push('铁剂可能干扰判读(部分铁剂含游离铁)');
+    if(eatRed && pos) interfer.push(__labT('食用红肉可导致假阳性(动物血红素干扰)','Eating red meat can cause a false positive (animal heme interference)'));
+    if(eatVC && !pos) interfer.push(__labT('服用维生素C可导致假阴性(还原剂抑制显色)','Taking vitamin C can cause a false negative (reducing agent inhibits color development)'));
+    if(eatVC && pos) interfer.push(__labT('服用维生素C可能减弱显色，实际出血程度可能更重','Taking vitamin C may weaken color development, so actual bleeding could be greater'));
+    if(eatIron && pos) interfer.push(__labT('铁剂可能干扰判读(部分铁剂含游离铁)','Iron supplements may interfere with interpretation (some contain free iron)'));
 
     if(interfer.length){
-      html+='<div class="tip-box tip-warn"><strong>饮食/药物干扰提示：</strong><br>'+interfer.join('<br>')+'<br>是否停用维生素C、铁剂及停用时长、是否复查，请交由临床或检验人员结合所用试剂说明书与个人情况评估，勿自行调整用药；可咨询是否改用免疫法(FIT)。</div>';
-      if(eatVC && !pos) html+='<div class="tip-box tip-error">服用维生素C且结果阴性，可能为假阴性；是否停用或复查请咨询临床或检验人员，勿自行调整用药。</div>';
+      html+='<div class="tip-box tip-warn"><strong>'+__labT('饮食/药物干扰提示：','Diet/medication interference notice:')+'</strong><br>'+interfer.join('<br>')+'<br>'+__labT('是否停用维生素C、铁剂及停用时长、是否复查，请交由临床或检验人员结合所用试剂说明书与个人情况评估，勿自行调整用药；可咨询是否改用免疫法(FIT)。','Whether to stop vitamin C or iron supplements, for how long, and whether to retest should be assessed by a clinician or laboratory professional using the reagent instructions and your situation. Do not adjust medication on your own; ask whether an immunochemical FIT is an option.')+'</div>';
+      if(eatVC && !pos) html+='<div class="tip-box tip-error">'+__labT('服用维生素C且结果阴性，可能为假阴性；是否停用或复查请咨询临床或检验人员，勿自行调整用药。','Taking vitamin C with a negative result may produce a false negative; consult a clinician or laboratory professional about stopping it or retesting, and do not adjust medication on your own.')+'</div>';
     }
 
     if(redMeatCause){
-      html+='<div class="result-box" style="border-left:4px solid #d97706;"><strong style="color:var(--warning);">结论：受干扰不可判读</strong><p>本次化学法结果受饮食（红肉/动物血）干扰，不能判定为消化道出血，暂不作为阳性结论。</p><p>建议：具体饮食/药物准备与复查时机请咨询临床或检验人员（结合试剂说明书与个人情况），可咨询是否改用免疫法(FIT)复查确认。</p></div>';
+      html+='<div class="result-box" style="border-left:4px solid #d97706;"><strong style="color:var(--warning);">'+__labT('结论：受干扰不可判读','Conclusion: interfered — cannot interpret')+'</strong><p>'+__labT('本次化学法结果受饮食（红肉/动物血）干扰，不能判定为消化道出血，暂不作为阳性结论。','This chemical method result is affected by diet (red meat/animal blood) and cannot determine gastrointestinal bleeding; it is not treated as a positive conclusion for now.')+'</p><p>'+__labT('建议：具体饮食/药物准备与复查时机请咨询临床或检验人员（结合试剂说明书与个人情况），可咨询是否改用免疫法(FIT)复查确认。','Advice: consult a clinician or laboratory professional about specific diet/medication preparation and retesting timing (based on the reagent instructions and your situation), and ask whether an immunochemical FIT can be used to confirm.')+'</p></div>';
     } else if(pos && chemSelected!=='trace' && !eatRed){
-      html+='<div class="result-box" style="border-left:4px solid #B91C1C;"><strong style="color:#B91C1C;">化学法阳性</strong><p>排除饮食干扰后阳性，提示消化道出血。可能原因：</p><ul style="margin:6px 0 0 18px;font-size:13px;line-height:1.8;"><li>上消化道：消化性溃疡、胃癌、食管静脉曲张</li><li>下消化道：结直肠肿瘤、息肉、炎症性肠病、痔疮</li><li>其他：药物(阿司匹林/NSAIDs)相关性黏膜损伤</li></ul>';
-      html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">适用条件：已排除红肉/动物血干扰；若仍服用维生素C或铁剂，阳性强度可能被减弱或干扰，具体停药与复查安排请咨询临床或检验人员，勿自行调整用药。最终需结合症状、用药史与胃镜/肠镜判断。</p></div>';
+      html+='<div class="result-box" style="border-left:4px solid #B91C1C;"><strong style="color:#B91C1C;">'+__labT('化学法阳性','Chemical method positive')+'</strong><p>'+__labT('排除饮食干扰后阳性，提示消化道出血。可能原因：','Positive after excluding dietary interference, suggesting gastrointestinal bleeding. Possible causes:')+'</p><ul style="margin:6px 0 0 18px;font-size:13px;line-height:1.8;"><li>'+__labT('上消化道：消化性溃疡、胃癌、食管静脉曲张','Upper gastrointestinal tract: peptic ulcer, gastric cancer, esophageal varices')+'</li><li>'+__labT('下消化道：结直肠肿瘤、息肉、炎症性肠病、痔疮','Lower gastrointestinal tract: colorectal tumor, polyps, inflammatory bowel disease, hemorrhoids')+'</li><li>'+__labT('其他：药物(阿司匹林/NSAIDs)相关性黏膜损伤','Other: medication-related mucosal injury (aspirin/NSAIDs)')+'</li></ul>';
+      html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+__labT('适用条件：已排除红肉/动物血干扰；若仍服用维生素C或铁剂，阳性强度可能被减弱或干扰，具体停药与复查安排请咨询临床或检验人员，勿自行调整用药。最终需结合症状、用药史与胃镜/肠镜判断。','Applies when red meat/animal blood interference has been excluded; if vitamin C or iron supplements are still being taken, a positive result may be weakened or affected. Consult a clinician or laboratory professional about stopping medication or follow-up; do not adjust medication on your own. Final assessment requires symptoms, medication history, and endoscopy/colonoscopy.')+'</p></div>';
     } else if(chemSelected==='trace'){
-      html+='<div class="result-box" style="border-left:4px solid #d97706;"><strong style="color:var(--warning);">微量(±)</strong><p>微量阳性意义不确定；具体饮食/药物准备与复查时机请咨询临床或检验人员，可咨询是否改用 FIT 法复查。</p></div>';
+      html+='<div class="result-box" style="border-left:4px solid #d97706;"><strong style="color:var(--warning);">'+__labT('微量(±)','Trace (±)')+'</strong><p>'+__labT('微量阳性意义不确定；具体饮食/药物准备与复查时机请咨询临床或检验人员，可咨询是否改用 FIT 法复查。','The significance of a trace positive is uncertain; consult a clinician or laboratory professional about diet/medication preparation and retesting timing, and ask whether an FIT can be used to retest.')+'</p></div>';
     } else if(!interfer.length){
-      html+='<div class="result-box" style="border-left:4px solid var(--success);color:var(--success);"><strong>阴性</strong><p>排除干扰因素后阴性，未见明显消化道出血。</p></div>';
+      html+='<div class="result-box" style="border-left:4px solid var(--success);color:var(--success);"><strong>'+__labT('阴性','Negative')+'</strong><p>'+__labT('排除干扰因素后阴性，未见明显消化道出血。','Negative after excluding interference factors; no obvious gastrointestinal bleeding is indicated.')+'</p></div>';
     }
   }
 
-  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
-try{if(typeof __labEn==='function'){var __r=document.getElementById('result');if(__r)__r.innerHTML=__labEn(__r.innerHTML);}}catch(e){}
+  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+__labT('⚠ 计算结果含无效值，请检查输入是否为有效正数。','⚠ Invalid result value; please check that the input is a valid positive number.')+'</p>';return;}document.getElementById('result').innerHTML=__h1;
 }
 
 function copyResult(){ ToolBox.copyText(document.getElementById('result').innerText, i18nText('msg261')); }

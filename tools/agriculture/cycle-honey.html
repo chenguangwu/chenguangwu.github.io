@@ -286,7 +286,7 @@ function addHive() {
   if (!name) { ToolBox.showToast(i18nText('toast.msg900'), 'error'); return; }
   if (!cycle || cycle < 7 || cycle > 14) { ToolBox.showToast(i18nText('toast.msg110'), 'error'); return; }
   if (!start) { ToolBox.showToast(i18nText('toast.msg936'), 'error'); return; }
-  hives.push({ id: Date.now(), name: name, loc: loc || '未标注', cycle: cycle, start: start, createdAt: Date.now() });
+  hives.push({ id: Date.now(), name: name, loc: loc || (isEnHoney()?'Unlabeled':'未标注'), cycle: cycle, start: start, createdAt: Date.now() });
   saveHives();
   document.getElementById('hiveName').value = '';
   document.getElementById('hiveLoc').value = '';
@@ -309,18 +309,23 @@ function applyHoneyPreset(kind){
   }
   hives = [];
   extractions = [];
+  var __enP=isEnHoney();
   if(kind==='single'){
-    hives.push(mkHive(900001,'1号箱','果园',10,30));
-    extractions.push({ id: 910001, hiveId: 900001, hiveName: '1号箱', date: daysAgo(20), amount: 6.5 });
+    var __n1=__enP?'Hive 1':'1号箱', __l1=__enP?'Orchard':'果园';
+    hives.push(mkHive(900001,__n1,__l1,10,30));
+    extractions.push({ id: 910001, hiveId: 900001, hiveName: __n1, date: daysAgo(20), amount: 6.5 });
   } else if(kind==='multi'){
-    hives.push(mkHive(900002,'1号箱','果园',10,30));
-    hives.push(mkHive(900003,'2号箱','油菜田',12,45));
-    hives.push(mkHive(900004,'3号箱','槐树林',14,60));
-    extractions.push({ id: 910002, hiveId: 900002, hiveName: '1号箱', date: daysAgo(20), amount: 6.5 });
-    extractions.push({ id: 910003, hiveId: 900003, hiveName: '2号箱', date: daysAgo(33), amount: 5.0 });
-    extractions.push({ id: 910004, hiveId: 900004, hiveName: '3号箱', date: daysAgo(46), amount: 4.2 });
+    var __n1=__enP?'Hive 1':'1号箱', __l1=__enP?'Orchard':'果园';
+    var __n2=__enP?'Hive 2':'2号箱', __l2=__enP?'Rapeseed field':'油菜田';
+    var __n3=__enP?'Hive 3':'3号箱', __l3=__enP?'Locust grove':'槐树林';
+    hives.push(mkHive(900002,__n1,__l1,10,30));
+    hives.push(mkHive(900003,__n2,__l2,12,45));
+    hives.push(mkHive(900004,__n3,__l3,14,60));
+    extractions.push({ id: 910002, hiveId: 900002, hiveName: __n1, date: daysAgo(20), amount: 6.5 });
+    extractions.push({ id: 910003, hiveId: 900003, hiveName: __n2, date: daysAgo(33), amount: 5.0 });
+    extractions.push({ id: 910004, hiveId: 900004, hiveName: __n3, date: daysAgo(46), amount: 4.2 });
   } else if(kind==='overdue'){
-    hives.push(mkHive(900005,'到期箱','阳台',7,45));
+    hives.push(mkHive(900005,__enP?'Due hive':'到期箱',__enP?'Balcony':'阳台',7,45));
   } else { return; }
   renderPreviewBanner();
   ['hiveName','hiveLoc','hiveStart','extrAmount'].forEach(function(id){
@@ -453,7 +458,7 @@ function renderExtrList() {
   var sorted = extractions.slice().sort(function(a, b){ return new Date(b.date) - new Date(a.date); });
   var html = '<table><thead><tr><th>'+(en?'Date':'日期')+'</th><th>'+(en?'Hive':'蜂箱')+'</th><th>'+(en?'Yield (kg)':'产量(kg)')+'</th><th>'+(en?'Action':'操作')+'</th></tr></thead><tbody>';
   sorted.forEach(function(e) {
-    html += '<tr><td>' + e.date + '</td><td>' + ToolBox.escHtml(e.hiveName) + '</td><td><strong style="color:var(--primary);">' + e.amount.toFixed(1) + '</strong></td><td><button class="extr-btn" onclick="delExtr(' + e.id + ')" style="color:var(--danger);">删除</button></td></tr>';
+    html += '<tr><td>' + e.date + '</td><td>' + ToolBox.escHtml(e.hiveName) + '</td><td><strong style="color:var(--primary);">' + e.amount.toFixed(1) + '</strong></td><td><button class="extr-btn" onclick="delExtr(' + e.id + ')" style="color:var(--danger);">'+(en?'Delete':'删除')+'</button></td></tr>';
   });
   html += '</tbody></table>';
   const __h4=html;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h4;
@@ -481,7 +486,7 @@ function renderStats() {
   var en=__honeyEn();
   var area = document.getElementById('statsArea');
   var validExtractions=extractions.filter(function(e){return e.date<=todayStr()&&parseLocalDate(e.date);});
-  if (!validExtractions.length) { const __h7='<div class="empty">暂无已发生的摇蜜记录（未来日期不计入统计）</div>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h7; return; }
+  if (!validExtractions.length) { const __h7='<div class="empty">'+(en?'No completed extraction records yet (future dates are excluded from statistics)':'暂无已发生的摇蜜记录（未来日期不计入统计）')+'</div>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h7; return; }
   var total = validExtractions.reduce(function(a, b){ return a + b.amount; }, 0);
   var count = validExtractions.length;
   var avg = total / count;
@@ -494,7 +499,7 @@ function renderStats() {
   var maxId = '', maxAmt = 0;
   for (var k in byHive) { if (byHive[k] > maxAmt) { maxAmt = byHive[k]; maxId = k; } }
   var maxHive = '—';
-  if(maxId){var mh=hives.find(function(h){return String(h.id)===String(maxId);});maxHive=mh?(mh.name+' @ '+mh.loc):('已删除蜂箱 #'+maxId);}
+  if(maxId){var mh=hives.find(function(h){return String(h.id)===String(maxId);});maxHive=mh?(mh.name+' @ '+mh.loc):(en?'Deleted hive #'+maxId:'已删除蜂箱 #'+maxId);}
   // by month
   var byMonth = {};
   validExtractions.forEach(function(e) {
