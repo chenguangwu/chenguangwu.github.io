@@ -361,6 +361,7 @@ const SHAPES = {
     name: '方盆',
     nameEn: 'Square',
     formula: 'V = 边长² × 高',
+    formulaEn: 'V = side² × height',
     fields: [
       { id: 'side', label: '花盆内边长 (cm)', labelEn: 'Pot inner side (cm)', value: 18 },
       { id: 'height', label: '花盆内部高度 (cm)', labelEn: 'Pot inner height (cm)', value: 15 }
@@ -370,6 +371,7 @@ const SHAPES = {
     name: '长方盆',
     nameEn: 'Rectangle',
     formula: 'V = 长 × 宽 × 高',
+    formulaEn: 'V = length × width × height',
     fields: [
       { id: 'length', label: '长度 (cm)', labelEn: 'Length (cm)', value: 30 },
       { id: 'width', label: '宽度 (cm)', labelEn: 'Width (cm)', value: 15 },
@@ -548,11 +550,13 @@ function calc() {
   `;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 
+function __potEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}}
 function buildResultText() {
 const shape = SHAPES[currentShape];
 const r=__potReadVals();
 const as=__potAssumptions();
 if(!r.ok||!as.ok||!__potHeightOk(r.vals)) return null;
+  const en=__potEn();
   const vals=r.vals;
   const height = vals.height;
   const drainH = drainageHeightFor(height);
@@ -562,6 +566,20 @@ if(!r.ok||!as.ok||!__potHeightOk(r.vals)) return null;
   const soilKg = (usableVolume * as.soil) / 1000;
   const gravelKg = (drainageVolume * as.gravel) / 1000;
   const orderKg = soilKg * (1 + as.loss/100);
+  if(en){
+    let t = `═══════════════════════════\n   Pot Capacity Results\n═══════════════════════════\n\n`;
+    t += `Shape: ${shape.nameEn || shape.name}\nFormula: ${shape.formulaEn || shape.formula}\n`;
+    shape.fields.forEach(f => t += `${f.labelEn || f.label}: ${vals[f.id]} cm\n`);
+    t += `\nTotal pot volume: ${totalVolume.toFixed(0)} cm³ (${(totalVolume/1000).toFixed(2)} L)\n`;
+    t += `Drainage layer volume: ${drainageVolume.toFixed(0)} cm³ (${(drainageVolume/1000).toFixed(2)} L)\n`;
+    t += `Soil volume needed: ${usableVolume.toFixed(0)} cm³ (${(usableVolume/1000).toFixed(2)} L)\n`;
+    t += `Soil weight: ${soilKg.toFixed(2)} kg (density ${as.soil} g/cm³, adjustable assumption)\n`;
+    t += `Soil to prepare: ${(usableVolume/1000*(1+as.loss/100)).toFixed(2)} L ≈ ${orderKg.toFixed(2)} kg (including ${as.loss}% loss)\n`;
+    t += `Lecca/gravel weight: ${gravelKg.toFixed(2)} kg (density ${as.gravel} g/cm³, adjustable assumption)\n`;
+    t += `Note: Density and loss rate are sample assumptions only; real values vary widely by substrate, compaction and moisture. Pot size conventions differ by market; this result does not back-calculate nominal pot sizes from volume.\n`;
+    t += `\nGenerated: ${new Date().toLocaleString('en-US')}\nFrom the ToolBox Pot Capacity Calculator`;
+    return t;
+  }
   let txt = `═══════════════════════════\n   花盆容量计算结果\n═══════════════════════════\n\n`;
   txt += `形状：${shape.name}\n公式：${shape.formula}\n`;
   shape.fields.forEach(f => txt += `${f.label}：${vals[f.id]} cm\n`);
@@ -585,7 +603,7 @@ function copyResult() {
   if(!potInputsValid()){ ToolBox.showToast(i18nText('toast.msg850'),'error'); return; }
   const txt=buildResultText();
   if(!txt){ ToolBox.showToast(i18nText('toast.msg850'),'error'); return; }
-  ToolBox.copyText(txt, i18nText('msg338'));
+  ToolBox.copyText(txt, __potEn()?'Copied':'已复制结果');
 }
 
 function __potExport(){
