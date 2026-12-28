@@ -206,11 +206,13 @@ function readInputs(){
   ids.forEach(function(id){var el=document.getElementById(id);var raw=el.value.trim();var v=raw===''?null:parseFloat(raw);var bad=v===null||!isFinite(v);setInvalid(el,bad);if(bad)valid=false;o[id]=v;});
   o.valid=valid;return o;
 }
+function __en49(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}
+function __T(en,zh){return __en49()?en:zh;}
 function calc(){
   var iv=readInputs();
   var amb=iv.amb,eps=iv.eps,dist=iv.dist,netd=iv.netd,dt=iv.dt;
-  if(!iv.valid||dist<0||netd<0||dt<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写完整参数：距离、NETD、目标温差 ≥0 且为有限数值；留空视为未填写，0 为合法输入，负值不予接受。</p>';return;}
-  if(eps<=0||eps>1){document.getElementById('res').innerHTML='<p style="color:var(--danger);">发射率应在 0～1 之间。</p>';return;}
+  if(!iv.valid||dist<0||netd<0||dt<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+__T('Please fill in all required parameters: distance, NETD and target temperature difference must be ≥ 0 and finite; blank means not entered, 0 is valid, negative values are not accepted.','请填写完整参数：距离、NETD、目标温差 ≥0 且为有限数值；留空视为未填写，0 为合法输入，负值不予接受。')+'</p>';return;}
+  if(eps<=0||eps>1){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+__T('Emissivity must be between 0 and 1 (exclusive of 0).','发射率应在 0～1 之间。')+'</p>';return;}
   var alpha=0.00005; // /m 大气消光
   var tau=Math.exp(-alpha*dist);
   var snr=2.7;
@@ -219,15 +221,15 @@ function calc(){
   // 发射率引起的测温误差（近似）
   var errT=((1-eps)/eps)*dt; // ℃
   var measured=dt-errT; // 表观温差偏小
-  var advice = eps<0.6?'发射率过低，建议表面处理后再测':(mrtdMk<100?'温度分辨力优良':(mrtdMk<300?'温度分辨力一般':'远距离或低透过率，建议缩短距离'));
+  var advice = eps<0.6?__T('Emissivity is too low; consider surface treatment before measuring','发射率过低，建议表面处理后再测'):(mrtdMk<100?__T('Excellent temperature resolution','温度分辨力优良'):(mrtdMk<300?__T('Moderate temperature resolution','温度分辨力一般'):__T('Long distance or low transmittance; shorten the distance','远距离或低透过率，建议缩短距离')));
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+mrtdMk.toFixed(1)+'</div><div class="label">MRTD (mK)</div></div>'+
-    '<div class="data-card"><div class="num">'+errT.toFixed(2)+'</div><div class="label">发射率测温误差 (℃)</div></div>'+
-    '<div class="data-card"><div class="num">'+(tau*100).toFixed(2)+'</div><div class="label">大气透过率 (%)</div></div>'+
-    '<div class="data-card"><div class="num">'+measured.toFixed(2)+'</div><div class="label">表观温差 (℃)</div></div>'+
+    '<div class="data-card"><div class="num">'+errT.toFixed(2)+'</div><div class="label">'+__T('Emissivity temperature error (℃)','发射率测温误差 (℃)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(tau*100).toFixed(2)+'</div><div class="label">'+__T('Atmospheric transmittance (%)','大气透过率 (%)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+measured.toFixed(2)+'</div><div class="label">'+__T('Apparent temperature difference (℃)','表观温差 (℃)')+'</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+advice+'</div><div class="label">判读建议</div></div>'+
+    '<div class="data-card"><div class="num">'+advice+'</div><div class="label">'+__T('Interpretation advice','判读建议')+'</div></div>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){var text=document.getElementById('res').innerText;if(!text||text.trim()===''){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(text);}
@@ -240,20 +242,20 @@ function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){retur
 function saveHistory(){
   if(!readInputs().valid)return;
   try{var key=historyKey();var list=JSON.parse(localStorage.getItem(key)||'[]');var now=new Date();
-    var item={amb:num('amb'),eps:num('eps'),dist:num('dist'),netd:num('netd'),dt:num('dt'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={amb:num('amb'),eps:num('eps'),dist:num('dist'),netd:num('netd'),dt:num('dt'),time:now.toLocaleString(__en49()?'en-US':'zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);if(list.length>8)list=list.slice(0,8);localStorage.setItem(key,JSON.stringify(list));renderHistory();
   }catch(e){}
 }
 function renderHistory(){
   var box=document.getElementById('historyBox');if(!box)return;
   try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
+    if(list.length===0){box.innerHTML='<div class="history-empty">'+__T('No calculation history yet','暂无计算记录')+'</div>';return;}
     var html='';list.forEach(function(h,i){
       html+='<div class="history-item" onclick="restoreHistory('+i+')"><div><div class="time">'+ToolBox.escHtml(h.time)+'</div>'+
-        '<div class="summary">环境'+h.amb+'℃ &nbsp; ε='+h.eps+' &nbsp; 距离'+h.dist+'m</div>'+
-        '<div class="detail">NETD '+h.netd+'mK &nbsp; ΔT '+h.dt+'℃</div></div><span style="font-size:12px;color:var(--primary);">恢复</span></div>';
+        '<div class="summary">'+__T('Ambient ','环境')+h.amb+'℃ &nbsp; ε='+h.eps+' &nbsp; '+__T('Distance ','距离')+h.dist+'m</div>'+
+        '<div class="detail">NETD '+h.netd+'mK &nbsp; ΔT '+h.dt+'℃</div></div><span style="font-size:12px;color:var(--primary);">'+__T('Restore','恢复')+'</span></div>';
     });const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
+  }catch(e){box.innerHTML='<div class="history-empty">'+__T('Failed to read history','读取记录失败')+'</div>';}
 }
 function restoreHistory(idx){
   try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=list[idx];if(!h)return;
