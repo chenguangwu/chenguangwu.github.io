@@ -248,47 +248,49 @@ function initMultiRows(){
 function collectMulti(){
   var rows=document.querySelectorAll('#multiRows .multi-row');
   return Array.prototype.map.call(rows,function(r){
-    var name=r.querySelector('.m-name').value.trim()||'未命名';
+    var name=r.querySelector('.m-name').value.trim()||(__en37()?'Unnamed':'未命名');
     var areaRaw=String(r.querySelector('.m-area').value).trim();
     var ratioRaw=String(r.querySelector('.m-ratio').value).trim();
     return {name:name,areaRaw:areaRaw,area:areaRaw===''?null:parseFloat(areaRaw),ratioRaw:ratioRaw,ratio:ratioRaw===''?null:parseFloat(ratioRaw)};
   });
 }
+function __en37(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}
 function calcMulti(){
   var res=document.getElementById('multiRes');
+var E=__en37();
   var totalRaw=String(document.getElementById('v0').value).trim();
-  if(totalRaw===''){res.innerHTML='<div class="info-box">请先在上方填写公共能耗总额（0 为合法无费用账期）。</div>';return;}
+  if(totalRaw===''){res.innerHTML='<div class="info-box">'+(E?'Enter the total common-area energy cost above (0 is valid for a no-charge period).':'请先在上方填写公共能耗总额（0 为合法无费用账期）。')+'</div>';return;}
   var total=parseFloat(totalRaw);
-  if(!isFinite(total)){res.innerHTML='<div class="info-box">公共能耗总额请输入有效数字。</div>';return;}
-  if(total<0){res.innerHTML='<div class="info-box">公共能耗总额不能为负数。</div>';return;}
+  if(!isFinite(total)){res.innerHTML='<div class="info-box">'+(E?'Enter a valid number for the total common-area energy cost.':'公共能耗总额请输入有效数字。')+'</div>';return;}
+  if(total<0){res.innerHTML='<div class="info-box">'+(E?'The total common-area energy cost cannot be negative.':'公共能耗总额不能为负数。')+'</div>';return;}
   var rows=collectMulti();
-  if(!rows.length){res.innerHTML='<div class="info-box">请至少添加一户。</div>';return;}
+  if(!rows.length){res.innerHTML='<div class="info-box">'+(E?'Add at least one household.':'请至少添加一户。')+'</div>';return;}
   var mode=document.getElementById('multiMode').value;
   var weights=[],totalArea=0,ratioSum=0,notes=[];
   for(var i=0;i<rows.length;i++){
     var r=rows[i];
     if(mode==='area'){
-      if(r.areaRaw===''){res.innerHTML='<div class="info-box">第 '+(i+1)+' 户「'+ToolBox.escHtml(r.name)+'」面积未填写。</div>';return;}
-      if(!isFinite(r.area)||r.area<0){res.innerHTML='<div class="info-box">第 '+(i+1)+' 户面积无效（须为非负数）。</div>';return;}
+      if(r.areaRaw===''){res.innerHTML='<div class="info-box">'+(E?('Area is missing for household '+(i+1)+' "'+ToolBox.escHtml(r.name)+'".'):('第 '+(i+1)+' 户「'+ToolBox.escHtml(r.name)+'」面积未填写。'))+'</div>';return;}
+      if(!isFinite(r.area)||r.area<0){res.innerHTML='<div class="info-box">'+(E?('Invalid area for household '+(i+1)+' (must be non-negative).'):('第 '+(i+1)+' 户面积无效（须为非负数）。'))+'</div>';return;}
       totalArea+=r.area;weights.push(r.area);
     }else if(mode==='count'){
       weights.push(1);
     }else{
-      if(r.ratioRaw===''){res.innerHTML='<div class="info-box">第 '+(i+1)+' 户「'+ToolBox.escHtml(r.name)+'」比例未填写。</div>';return;}
-      if(!isFinite(r.ratio)||r.ratio<0||r.ratio>100){res.innerHTML='<div class="info-box">第 '+(i+1)+' 户比例无效（0–100%）。</div>';return;}
-      if(!/^\d+(?:\.\d{1,2})?$/.test(r.ratioRaw)){res.innerHTML='<div class="info-box">第 '+(i+1)+' 户比例最多 2 位小数，当前为 '+ToolBox.escHtml(r.ratioRaw)+'%。</div>';return;}
+      if(r.ratioRaw===''){res.innerHTML='<div class="info-box">'+(E?('Ratio is missing for household '+(i+1)+' "'+ToolBox.escHtml(r.name)+'".'):('第 '+(i+1)+' 户「'+ToolBox.escHtml(r.name)+'」比例未填写。'))+'</div>';return;}
+      if(!isFinite(r.ratio)||r.ratio<0||r.ratio>100){res.innerHTML='<div class="info-box">'+(E?('Invalid ratio for household '+(i+1)+' (0–100%).'):('第 '+(i+1)+' 户比例无效（0–100%）。'))+'</div>';return;}
+      if(!/^\d+(?:\.\d{1,2})?$/.test(r.ratioRaw)){res.innerHTML='<div class="info-box">'+(E?('Household '+(i+1)+' ratio allows at most 2 decimal places; current value is '+ToolBox.escHtml(r.ratioRaw)+'%.'):('第 '+(i+1)+' 户比例最多 2 位小数，当前为 '+ToolBox.escHtml(r.ratioRaw)+'%。'))+'</div>';return;}
       var h100=Math.round(r.ratio*100);
       ratioSum+=h100/100;weights.push(h100/100);
     }
   }
-  if(mode==='area'&&totalArea<=0){res.innerHTML='<div class="info-box">按面积分摊时各户面积合计必须大于 0。</div>';return;}
-  if(mode==='ratio'&&Math.round(ratioSum*100)!==10000){res.innerHTML='<div class="info-box">自定义比例合计为 '+ratioSum.toFixed(2)+'%，应精确等于 100.00% 后再分配（按 0.01% 最小单位核对）。</div>';return;}
+  if(mode==='area'&&totalArea<=0){res.innerHTML='<div class="info-box">'+(E?'When allocating by area, the total household area must be greater than 0.':'按面积分摊时各户面积合计必须大于 0。')+'</div>';return;}
+  if(mode==='ratio'&&Math.round(ratioSum*100)!==10000){res.innerHTML='<div class="info-box">'+(E?('Custom ratios total '+ratioSum.toFixed(2)+'%; they must equal exactly 100.00% before allocation (checked to the nearest 0.01%).'):('自定义比例合计为 '+ratioSum.toFixed(2)+'%，应精确等于 100.00% 后再分配（按 0.01% 最小单位核对）。'))+'</div>';return;}
   var declaredRaw=String(document.getElementById('v1').value).trim();
   var declared=parseFloat(declaredRaw);
   if(mode==='area'&&isFinite(declared)&&declared>0){
-    if(totalArea>declared+1e-9){res.innerHTML='<div class="info-box">各户面积合计 '+totalArea.toFixed(2)+' ㎡ 超过总建筑面积 '+declared.toFixed(2)+' ㎡，请核对录入。</div>';return;}
-    if(totalArea<declared-1e-9){var cov=totalArea/declared*100;notes.push('已录入面积 '+totalArea.toFixed(2)+' ㎡，覆盖总建筑面积的 '+cov.toFixed(2)+'%；未覆盖 '+(declared-totalArea).toFixed(2)+' ㎡（'+(100-cov).toFixed(2)+'%），需确认由未列户或公共预留承担。');}
-    else notes.push('已录入面积已覆盖全部总建筑面积。');
+    if(totalArea>declared+1e-9){res.innerHTML='<div class="info-box">'+(E?('The total household area '+totalArea.toFixed(2)+' ㎡ exceeds the total building area '+declared.toFixed(2)+' ㎡. Please check the entries.'):('各户面积合计 '+totalArea.toFixed(2)+' ㎡ 超过总建筑面积 '+declared.toFixed(2)+' ㎡，请核对录入。'))+'</div>';return;}
+    if(totalArea<declared-1e-9){var cov=totalArea/declared*100;notes.push(E?('Entered area '+totalArea.toFixed(2)+' ㎡ covers '+cov.toFixed(2)+'% of the total building area; '+ (declared-totalArea).toFixed(2)+' ㎡ ('+(100-cov).toFixed(2)+'%) is uncovered and must be confirmed as unlisted households or common reserves.'):('已录入面积 '+totalArea.toFixed(2)+' ㎡，覆盖总建筑面积的 '+cov.toFixed(2)+'%；未覆盖 '+(declared-totalArea).toFixed(2)+' ㎡（'+(100-cov).toFixed(2)+'%），需确认由未列户或公共预留承担。'));}
+    else notes.push(E?'Entered area covers the entire total building area.':'已录入面积已覆盖全部总建筑面积。');
   }
   var sumW=weights.reduce(function(a,b){return a+b;},0);
   var totalCents=Math.round(total*100);
@@ -299,16 +301,16 @@ function calcMulti(){
   var order=exact.map(function(x,i){return {i:i,frac:x-Math.floor(x+1e-9)};}).sort(function(a,b){return b.frac-a.frac||a.i-b.i;});
   for(var k=0;k<rem;k++)cents[order[k%order.length].i]+=1;
   var sumCents=cents.reduce(function(a,b){return a+b;},0);
-  var head=[ '户名/区域', mode==='area'?'面积(㎡)':(mode==='count'?'户数权重':'自定义比例(%)'), '占比', '分摊金额(元)' ];
+  var head=[ E?'Name / area':'户名/区域', E?(mode==='area'?'Area (㎡)':(mode==='count'?'Household weight':'Custom ratio (%)')):(mode==='area'?'面积(㎡)':(mode==='count'?'户数权重':'自定义比例(%)')), E?'Share':'占比', E?'Allocated amount (yuan)':'分摊金额(元)' ];
   var body=rows.map(function(r,idx){
     var w=mode==='area'?r.area:(mode==='count'?1:r.ratio);
     var pct=sumW?w/sumW*100:0;
     return '<tr><td>'+ToolBox.escHtml(r.name)+'</td><td>'+(mode==='area'?r.area.toFixed(2):(mode==='count'?'1':r.ratio.toFixed(2)))+'</td><td>'+pct.toFixed(2)+'%</td><td>¥'+(cents[idx]/100).toFixed(2)+'</td></tr>';
   }).join('');
   var html='<table><thead><tr>'+head.map(function(x){return '<th>'+x+'</th>';}).join('')+'</tr></thead><tbody>'+body+'</tbody></table>';
-  html+='<div class="tip-box tip-info" style="margin-top:10px;">合计 ¥'+(sumCents/100).toFixed(2)+'，与总额差额 ¥'+(((sumCents-totalCents)/100).toFixed(2))+'。以分为单位分配，剩余 '+rem+' 分按小数余数从大到小逐户补足，同余按行序。</div>';
-  if(notes.length)html+='<div class="info-box" style="margin-top:10px;">覆盖核对：'+notes.join(' ')+'</div>';
-  html+='<div class="info-box" style="margin-top:10px;">口径核对：本表只按所选模式计算，不代表合同约定；若合同按用量、分表、公摊系数或特殊比例，请按合同调整后再出账。</div>';
+  html+='<div class="tip-box tip-info" style="margin-top:10px;">'+(E?('Total ¥'+(sumCents/100).toFixed(2)+', difference from the target amount ¥'+(((sumCents-totalCents)/100).toFixed(2))+' . Allocated in cents; the remaining '+rem+' cents are assigned one by one in descending fractional remainder order, breaking ties by row order.'):('合计 ¥'+(sumCents/100).toFixed(2)+'，与总额差额 ¥'+(((sumCents-totalCents)/100).toFixed(2))+'。以分为单位分配，剩余 '+rem+' 分按小数余数从大到小逐户补足，同余按行序。'))+'</div>';
+  if(notes.length)html+='<div class="info-box" style="margin-top:10px;">'+(E?'Coverage check: ':'覆盖核对：')+notes.join(' ')+'</div>';
+  html+='<div class="info-box" style="margin-top:10px;">'+(E?'Basis check: This table is calculated only by the selected mode and does not represent the contract terms. If the contract uses usage, submeters, a common-area factor, or special ratios, adjust according to the contract before issuing bills.':'口径核对：本表只按所选模式计算，不代表合同约定；若合同按用量、分表、公摊系数或特殊比例，请按合同调整后再出账。')+'</div>';
   res.innerHTML=html;
 }
 window.calcMulti=calcMulti;
@@ -335,7 +337,7 @@ function saveHistory(a,b){
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={a:a,b:b,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={a:a,b:b,time:now.toLocaleString(__en37()?'en-US':'zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -347,16 +349,16 @@ function renderHistory(){
   if(!box)return;
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
+    if(list.length===0){box.innerHTML='<div class="history-empty">'+(__en37()?'No calculation history yet':'暂无计算记录')+'</div>';return;}
     var html='<div class="history-list">';
     list.forEach(function(h){
       html+='<div class="history-item" onclick="restoreHistory('+h.a+','+h.b+')">'+
         '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">A='+h.a+' &nbsp; B='+h.b+'</div></div>'+
-        '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
+        '<span style="font-size:12px;color:var(--primary);">'+(__en37()?'Restore':'恢复')+'</span></div>';
     });
     html+='</div>';
     const __g3=html;box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
+  }catch(e){box.innerHTML='<div class="history-empty">'+(__en37()?'Failed to read history':'读取记录失败')+'</div>';}
 }
 function restoreHistory(a,b){
   document.getElementById('v0').value=a;
