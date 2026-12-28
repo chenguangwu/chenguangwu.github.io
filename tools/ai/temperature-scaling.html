@@ -277,6 +277,7 @@ function calc(){
   const __bad = [__v0,__v1].some(v=>typeof v==='number'&&!Number.isFinite(v));
   if (!(T>0)) html += '<p style="color:var(--danger);">⚠ 温度 T 必须大于 0（T=0 时 logit÷T 无定义）。</p>';
   else if (__bad) html += '<p style="color:var(--danger);">⚠ 部分结果无定义（分母为 0 或输入为空），请检查输入。</p>';
+  if (!(T>0) || __bad) { ['tsChart','tsTable','tsDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';}); }
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
@@ -299,19 +300,21 @@ function __tsExtras(){
     if(typeof TBKit==='undefined')return;
     try{
         var logit=__tsN('logit'), T=__tsN('T'), logit2=__tsN('logit2');
-        if(!(T>0))return;
+        if(!Number.isFinite(logit)) logit=0;
+        if(!Number.isFinite(logit2)) logit2=0;
+        if(!(Number.isFinite(logit)&&Number.isFinite(logit2)&&T>0))return;
         var Ts=[0.5,1,2,3,5];
         TBKit.chart.bar('#tsChart',{labels:Ts.map(function(t){return 'T='+t;}),series:[
             {name:__tsL('logit/T','logit/T'),data:Ts.map(function(t){return logit/t;})},
             {name:__tsL('logit2/T','logit2/T'),data:Ts.map(function(t){return logit2/t;})}
         ],height:230,title:__tsL('Scaled logits across temperature','不同温度下的缩放值')});
         var rows=__tsL(
-            [['logit',logit.toFixed(3)],['logit2',logit2.toFixed(3)],['temperature T',T.toFixed(2)],['scaled logit/T',(logit/T).toFixed(3)],['scaled logit2/T',(logit2/T).toFixed(3)],['gap |Δ|',Math.abs(logit-logit2/T).toFixed(3)]],
-            [['logit',logit.toFixed(3)],['logit2',logit2.toFixed(3)],['温度 T',T.toFixed(2)],['缩放后 logit/T',(logit/T).toFixed(3)],['对比缩放 logit2/T',(logit2/T).toFixed(3)],['差值 |Δ|',Math.abs(logit-logit2/T).toFixed(3)]]);
+            [['logit',logit.toFixed(3)],['logit2',logit2.toFixed(3)],['temperature T',T.toFixed(2)],['scaled logit/T',(logit/T).toFixed(3)],['scaled logit2/T',(logit2/T).toFixed(3)],['gap |Δ|',Math.abs(logit/T-logit2/T).toFixed(3)]],
+            [['logit',logit.toFixed(3)],['logit2',logit2.toFixed(3)],['温度 T',T.toFixed(2)],['缩放后 logit/T',(logit/T).toFixed(3)],['对比缩放 logit2/T',(logit2/T).toFixed(3)],['差值 |Δ|',Math.abs(logit/T-logit2/T).toFixed(3)]]);
         TBKit.matrix.table('#tsTable',{head:__tsL(['Metric','Value'],['指标','数值']),rows:rows});
-        TBKit.history.record({scaled:Number((logit/T).toFixed(3))});
+        TBKit.history.record({logit:logit,T:T,logit2:logit2,scaled:Number((logit/T).toFixed(3))}, 500);
         TBKit.util.diffBox('#tsDiff',['scaled']);
-        TBKit.history.mount('#tsHist',function(v){ if(v.scaled!=null){document.getElementById('logit').value=v.logit;document.getElementById('T').value=v.T;document.getElementById('logit2').value=v.logit2;} calc(); });
+        TBKit.history.mount('#tsHist',function(v){ if(v&&v.scaled!=null&&[v.logit,v.T,v.logit2].every(function(x){return Number.isFinite(Number(x));})){document.getElementById('logit').value=v.logit;document.getElementById('T').value=v.T;document.getElementById('logit2').value=v.logit2;calc();} });
     }catch(e){}
 }
 function __tsPresets(){

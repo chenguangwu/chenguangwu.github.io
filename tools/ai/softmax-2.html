@@ -173,7 +173,7 @@
 <dl class="dd-faq">
 <dt>温度能校准模型吗？</dt><dd>温度缩放是最简单的后校准方法，调 T 使输出置信度匹配实际准确率；但它只缩放分布、不能修正错误预测的方向。</dd>
 <dt>生成时温度设多高？</dt><dd>创意写作用较高 T(0.7~1.0)增多样性，事实问答用低 T(0~0.3)增确定性；过高会胡言乱语，过低则重复僵化。</dd>
-<dt>页面上为什么要同时给出 T=1、T/2、T×2 三行？</dt><dd>单看一个温度看不出趋势。三行分别代表基准、低温(更尖锐、更自信)与高温(更平缓、更不确定)，可直接读出「T 减半最大概率从 62.85% 升到 84.38%、T 翻倍降到 48.10%」这种量级变化，便于判断该往哪个方向调。温度必须大于 0，T=0 时 logits÷T 无定义。</dd>
+<dt>页面上为什么要同时给出 T、T/2、2T 三行？</dt><dd>单看一个温度看不出趋势。三行分别代表当前输入温度 T、低温 T/2（更尖锐、更自信）与高温 2T（更平缓、更不确定），可直接读出「T 减半时最大概率从 62.85% 升到 84.38%、T 翻倍时降到 48.10%」（以默认输入 T=1、logits=[2,1,0.5] 为例）这种量级变化，便于判断该往哪个方向调。温度必须大于 0，T=0 时 logits÷T 无定义。</dd>
 </dl>
 </div>
 </section>
@@ -272,12 +272,12 @@ function calc(){
   let err='';
   if(!(Number.isFinite(z1)&&Number.isFinite(z2)&&Number.isFinite(z3)))err='三个 logit 必须填写有限数值';
   else if(!(t>0))err='温度 T 必须大于 0';
-  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';return;}
+  if(err){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+err+'；已清除旧结果。</p>';[['s2Chart'],['s2Table'],['s2Diff']].forEach(function(ids){var e=document.getElementById(ids[0]);if(e)e.innerHTML='';});return;}
   function sm(tt){const m=Math.max(z1,z2,z3);const e=[Math.exp((z1-m)/tt),Math.exp((z2-m)/tt),Math.exp((z3-m)/tt)];const s=e[0]+e[1]+e[2];return e.map(v=>v/s);}
-  const p=sm(1),pLow=sm(t/2),pHigh=sm(t*2);
+  const p=sm(t),pLow=sm(t/2),pHigh=sm(t*2);
   const ent=-p.reduce((a,v)=>a+(v>0?v*Math.log(v):0),0);
   let html='';
-  html+=`<p>T=1 P1：<strong style="font-size:18px;color:var(--primary);">${(p[0]*100).toFixed(2)}</strong> %</p>`;
+  html+=`<p>当前温度 P1（T）：<strong style="font-size:18px;color:var(--primary);">${(p[0]*100).toFixed(2)}</strong> %</p>`;
   html+=`<p>低温 P1（T/2）：<strong style="font-size:18px;color:var(--primary);">${(pLow[0]*100).toFixed(2)}</strong> %</p>`;
   html+=`<p>高温 P1（T×2）：<strong style="font-size:18px;color:var(--primary);">${(pHigh[0]*100).toFixed(2)}</strong> %</p>`;
   html+=`<p>分布熵：<strong style="font-size:18px;color:var(--primary);">${ent.toFixed(4)}</strong> </p>`;
@@ -304,7 +304,7 @@ function __s2Extras(){
     if(typeof TBKit==='undefined')return;
     try{
         var z1=__s2N('z1'), z2=__s2N('z2'), z3=__s2N('z3'), t=__s2N('t');
-        if(!(t>0))return;
+        if(!(Number.isFinite(z1)&&Number.isFinite(z2)&&Number.isFinite(z3)&&t>0))return;
         function sm(tt){ var m=Math.max(z1,z2,z3); var e=[Math.exp((z1-m)/tt),Math.exp((z2-m)/tt),Math.exp((z3-m)/tt)]; var s=e[0]+e[1]+e[2]; return e.map(function(v){return v/s;}); }
         var p=sm(t), ent=-p.reduce(function(a,v){return a+(v>0?v*Math.log(v):0);},0);
         TBKit.chart.pie('#s2Chart',{items:[
@@ -316,9 +316,9 @@ function __s2Extras(){
             [['z1',z1.toFixed(3)],['z2',z2.toFixed(3)],['z3',z3.toFixed(3)],['temperature T',t.toFixed(2)],['P1 at T/2',(sm(t/2)[0]*100).toFixed(2)+'%'],['P1 at T',(p[0]*100).toFixed(2)+'%'],['P1 at 2T',(sm(t*2)[0]*100).toFixed(2)+'%'],['entropy (max 1.099)',ent.toFixed(4)],['argmax','class '+(p.indexOf(Math.max.apply(null,p))+1)]],
             [['z1',z1.toFixed(3)],['z2',z2.toFixed(3)],['z3',z3.toFixed(3)],['温度 T',t.toFixed(2)],['T/2 时 P1',(sm(t/2)[0]*100).toFixed(2)+'%'],['T 时 P1',(p[0]*100).toFixed(2)+'%'],['2T 时 P1',(sm(t*2)[0]*100).toFixed(2)+'%'],['分布熵 (上限 1.099)',ent.toFixed(4)],['预测类别','类别 '+(p.indexOf(Math.max.apply(null,p))+1)]]);
         TBKit.matrix.table('#s2Table',{head:__s2L(['Metric','Value'],['指标','数值']),rows:rows});
-        TBKit.history.record({ent:Number(ent.toFixed(4))});
+        TBKit.history.record({z1:z1,z2:z2,z3:z3,t:t,ent:Number(ent.toFixed(4))}, 500);
         TBKit.util.diffBox('#s2Diff',['ent']);
-        TBKit.history.mount('#s2Hist',function(v){ if(v.ent!=null){document.getElementById('z1').value=v.z1;document.getElementById('z2').value=v.z2;document.getElementById('z3').value=v.z3;document.getElementById('t').value=v.t;} calc(); });
+        TBKit.history.mount('#s2Hist',function(v){ if(v&&v.ent!=null&&[v.z1,v.z2,v.z3,v.t].every(function(x){return Number.isFinite(Number(x));})&&Number(v.t)>0){document.getElementById('z1').value=v.z1;document.getElementById('z2').value=v.z2;document.getElementById('z3').value=v.z3;document.getElementById('t').value=v.t;calc();} });
     }catch(e){}
 }
 function __s2Presets(){
@@ -366,10 +366,10 @@ else document.addEventListener("DOMContentLoaded", __s2Boot);
     },
     {
       "@type": "Question",
-      "name": "页面上为什么要同时给出 T=1、T/2、T×2 三行？",
+      "name": "页面上为什么要同时给出 T、T/2、2T 三行？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "单看一个温度看不出趋势。三行分别代表基准、低温(更尖锐、更自信)与高温(更平缓、更不确定)，可直接读出「T 减半最大概率从 62.85% 升到 84.38%、T 翻倍降到 48.10%」这种量级变化，便于判断该往哪个方向调。温度必须大于 0，T=0 时 logits÷T 无定义。"
+        "text": "单看一个温度看不出趋势。三行分别代表当前输入温度 T、低温 T/2（更尖锐、更自信）与高温 2T（更平缓、更不确定），可直接读出「T 减半时最大概率从 62.85% 升到 84.38%、T 翻倍时降到 48.10%」（以默认输入 T=1、logits=[2,1,0.5] 为例）这种量级变化，便于判断该往哪个方向调。温度必须大于 0，T=0 时 logits÷T 无定义。"
       }
     }
   ]
