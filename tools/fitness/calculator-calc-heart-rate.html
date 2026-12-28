@@ -188,49 +188,51 @@ function val(id){var el=document.getElementById(id);return el?el.value:'';}
 function num(id){var v=parseInt(val(id),10);return isNaN(v)?0:v;}
 function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function dc(n,l){return '<div class="data-card"><div class="num">'+n+'</div><div class="label">'+l+'</div></div>';}
+function __en50(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}
+function __T(en,zh){return __en50()?en:zh;}
 function calc(){
   var age=num('age');
   setInvalid(document.getElementById('age'),age<1||age>120);
   // SF-N41：年龄空值被 num() 转成 0、超范围只标红不阻断，仍按 220−0 出「Fox 220 / 平均 211」与整套区间。
   // 现越界（含空值⇒0）直接停算提示，避免产出可复制的错误训练区间。
   if(!isFinite(age)||age<1||age>120){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请输入 1–120 岁之间的年龄后再计算。</p>';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ '+__T('Please enter an age between 1 and 120 before calculating.','请输入 1–120 岁之间的年龄后再计算。')+'</p>';
     lastResult='';
     return;
   }
   var fox=220-age,tanaka=Math.round(208-0.7*age),gellish=Math.round(207-0.7*age),arena=Math.round(209-0.6*age);
   var avg=Math.round((fox+tanaka+gellish+arena)/4);
   var ranges=[
-    {n:'热身/恢复',lo:0.50,hi:0.60},
-    {n:'燃脂/基础',lo:0.60,hi:0.70},
-    {n:'有氧耐力',lo:0.70,hi:0.80},
-    {n:'无氧阈',lo:0.80,hi:0.90},
-    {n:'最大摄氧',lo:0.90,hi:0.95}
+    {n:__T('Warm-up/Recovery','热身/恢复'),lo:0.50,hi:0.60},
+    {n:__T('Fat burn/Base','燃脂/基础'),lo:0.60,hi:0.70},
+    {n:__T('Aerobic endurance','有氧耐力'),lo:0.70,hi:0.80},
+    {n:__T('Anaerobic threshold','无氧阈'),lo:0.80,hi:0.90},
+    {n:__T('VO2 max','最大摄氧'),lo:0.90,hi:0.95}
   ];
   var html='<div class="data-grid">'+
-    dc(fox,'Fox (220−年龄)')+
+    dc(fox,__T('Fox (220−age)','Fox (220−年龄)'))+
     dc(tanaka,'Tanaka')+
     dc(gellish,'Gellish')+
     dc(arena,'Arena')+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    dc(avg,'平均最大心率 (bpm)')+
+    dc(avg,__T('Average max heart rate (bpm)','平均最大心率 (bpm)'))+
     '</div>'+
-    '<table style="margin-top:12px;"><thead><tr><th>训练区间</th><th>强度</th><th>心率范围 (bpm)</th></tr></thead><tbody>';
+    '<table style="margin-top:12px;"><thead><tr><th>'+__T('Training zone','训练区间')+'</th><th>'+__T('Intensity','强度')+'</th><th>'+__T('Heart rate range (bpm)','心率范围 (bpm)')+'</th></tr></thead><tbody>';
   ranges.forEach(function(r){html+='<tr><td>'+r.n+'</td><td>'+(r.lo*100).toFixed(0)+'-'+(r.hi*100).toFixed(0)+'%</td><td><strong>'+Math.round(avg*r.lo)+' - '+Math.round(avg*r.hi)+'</strong></td></tr>';});
   html+='</tbody></table>';
   const __g1=html;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  lastResult='最大心率计算器\n年龄: '+age+'岁\nFox: '+fox+' bpm\nTanaka: '+tanaka+' bpm\nGellish: '+gellish+' bpm\nArena: '+arena+' bpm\n平均最大心率: '+avg+' bpm\n训练区间(基于平均):';
+  lastResult=__T('Max heart rate calculator','最大心率计算器')+'\n'+__T('Age: '+age,'年龄: '+age+'岁')+'\nFox: '+fox+' bpm\nTanaka: '+tanaka+' bpm\nGellish: '+gellish+' bpm\nArena: '+arena+' bpm\n'+__T('Average max heart rate: ','平均最大心率: ')+avg+' bpm\n'+__T('Training zones (based on average):','训练区间(基于平均):');
   ranges.forEach(function(r){lastResult+='\n'+r.n+' '+(r.lo*100).toFixed(0)+'-'+(r.hi*100).toFixed(0)+'%: '+Math.round(avg*r.lo)+'-'+Math.round(avg*r.hi)+' bpm';});
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){document.getElementById('age').value=30;HIST_IDS.forEach(function(id){setInvalid(document.getElementById(id),false);});calc();ToolBox.showToast(i18nText(),'info');}
 function snap(){var o={};HIST_IDS.forEach(function(id){o[id]=val(id);});return o;}
 function applySnap(o){o=o||{};HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&o[id]!==undefined)el.value=o[id];});}
-function sumStr(){return '年龄='+val('age')+'岁 最大心率≈'+Math.round((220-num('age')+208-0.7*num('age')+207-0.7*num('age')+209-0.6*num('age'))/4)+'bpm';}
+function sumStr(){return __T('Age='+val('age')+' years, max HR≈'+Math.round((220-num('age')+208-0.7*num('age')+207-0.7*num('age')+209-0.6*num('age'))/4)+'bpm','年龄='+val('age')+'岁 最大心率≈'+Math.round((220-num('age')+208-0.7*num('age')+207-0.7*num('age')+209-0.6*num('age'))/4)+'bpm');}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_hrmax';}}
-function saveHistory(){try{var a=num('age');if(a<1||a>120)return;var list=JSON.parse(localStorage.getItem(historyKey())||'[]');list.unshift({snap:snap(),label:sumStr(),time:new Date().toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit'})});if(list.length>8)list=list.slice(0,8);localStorage.setItem(historyKey(),JSON.stringify(list));renderHistory();}catch(e){}}
-function renderHistory(){var box=document.getElementById('historyBox');if(!box)return;try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');if(!list.length){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}const __g3=list.map(function(h,i){return '<div class="history-item" onclick="restoreHistory('+i+')"><div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+ToolBox.escHtml(h.label)+'</div></div><span style="font-size:12px;color:var(--primary);">恢复</span></div>';}).join('');box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));}catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}}
+function saveHistory(){try{var a=num('age');if(a<1||a>120)return;var list=JSON.parse(localStorage.getItem(historyKey())||'[]');list.unshift({snap:snap(),label:sumStr(),time:new Date().toLocaleString(__T('en-US','zh-CN'),{hour:'2-digit',minute:'2-digit'})});if(list.length>8)list=list.slice(0,8);localStorage.setItem(historyKey(),JSON.stringify(list));renderHistory();}catch(e){}}
+function renderHistory(){var box=document.getElementById('historyBox');if(!box)return;try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');if(!list.length){box.innerHTML='<div class="history-empty">'+__T('No calculation history yet','暂无计算记录')+'</div>';return;}const __g3=list.map(function(h,i){return '<div class="history-item" onclick="restoreHistory('+i+')"><div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+ToolBox.escHtml(h.label)+'</div></div><span style="font-size:12px;color:var(--primary);">'+__T('Restore','恢复')+'</span></div>';}).join('');box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));}catch(e){box.innerHTML='<div class="history-empty">'+__T('Failed to read history','读取记录失败')+'</div>';}}
 function restoreHistory(i){try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');if(list[i])applySnap(list[i].snap);}catch(e){}calc();ToolBox.showToast(i18nText(),'info');}
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(),'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){renderHistory();HIST_IDS.forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();calc();saveHistory();}});});});
