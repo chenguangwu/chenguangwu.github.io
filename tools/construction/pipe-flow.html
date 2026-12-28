@@ -301,13 +301,15 @@ var ROUGHNESS = {
   cast_iron: 0.26
 };
 var MAT_LABEL = {steel:'钢管', pvc:'PVC管', ppr:'PPR管', copper:'铜管', cast_iron:'铸铁管'};
+function __matLabel(m){return __en41()?({steel:'Steel pipe',pvc:'PVC pipe',ppr:'PPR pipe',copper:'Copper pipe',cast_iron:'Cast iron pipe'}[m]||m):MAT_LABEL[m];}
 
 var lastResultText = '';
+function __en41(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}
 function __pipeInvalidate(){
   if(!lastResultText) return;
   lastResultText='';
   var box=document.getElementById('result');
-  if(box) box.innerHTML='<p style="color:var(--text-muted)">输入已修改，请重新点击「计算」；旧结果与复制内容已失效。</p>';
+  if(box) box.innerHTML='<p style="color:var(--text-muted)">'+(__en41()?'Inputs changed. Click Calculate again; previous results and copied text are now invalid.':'输入已修改，请重新点击「计算」；旧结果与复制内容已失效。')+'</p>';
 }
 
 function renderPipeGrid() {
@@ -341,7 +343,7 @@ function calcPipe() {
     // PIPECLR：口径/水温无效时清掉上一次的流量/水头损失与文字结论，避免旧值继续显示；
     // 错误提示写入结果区，不覆盖 pipeGrid 里的 DN 规格快捷按钮。
     lastResultText = '';
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ 请填写大于 0 的管径、流速与管长，水温须在 0–100°C 之间</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">'+(__en41()?'⚠ Enter pipe diameter, velocity and length greater than 0; water temperature must be 0–100°C.':'⚠ 请填写大于 0 的管径、流速与管长，水温须在 0–100°C 之间')+'</p>';
     ToolBox.showToast(i18nText(), 'warning');
     return;
   }
@@ -365,7 +367,7 @@ function calcPipe() {
   var Re = v * dM / nu;
 
   /* 流态判断 */
-  var flowType = Re < 2300 ? '层流' : Re < 4000 ? '过渡流' : '湍流';
+  var flowType = __en41() ? (Re < 2300 ? 'Laminar' : Re < 4000 ? 'Transitional' : 'Turbulent') : (Re < 2300 ? '层流' : Re < 4000 ? '过渡流' : '湍流');
 
   /* 摩擦系数 (Colebrook简化) */
   var eps = ROUGHNESS[mat] / 1000; /* mm -> m */
@@ -388,38 +390,28 @@ function calcPipe() {
   /* 压降速率 */
   var dropPerM = L > 0 ? hf / L : 0;
 
-  lastResultText = '水管流量估算\n'
-    + '管径: ' + d + 'mm, 流速: ' + v + 'm/s, 管长: ' + L + 'm\n'
-    + '管材: ' + MAT_LABEL[mat] + ', 水温: ' + temp + '°C' + (tempDefaulted ? '（未填，按默认 20°C）' : '') + '\n'
-    + '流量: ' + Q_Ls.toFixed(3) + ' L/s (' + Q_m3h.toFixed(3) + ' m³/h)\n'
-    + '雷诺数 Re: ' + Math.round(Re) + ' (' + flowType + ')\n'
-    + '沿程水头损失: ' + hf.toFixed(3) + 'm (' + hfKPa.toFixed(2) + 'kPa)\n'
-    + '压降速率: ' + dropPerM.toFixed(4) + 'm/m';
-
-  var reColor = Re < 2300 ? 'var(--success)' : Re < 4000 ? 'var(--warning)' : 'var(--info)';
+  if(__en41()){lastResultText='Water pipe flow estimate\nDia: '+d+'mm, Velocity: '+v+'m/s, Length: '+L+'m\nMaterial: '+__matLabel(mat)+', Water temp: '+temp+'°C'+(tempDefaulted?' (blank, default 20°C)':'')+'\nFlow: '+Q_Ls.toFixed(3)+' L/s ('+Q_m3h.toFixed(3)+' m³/h)\nReynolds number Re: '+Math.round(Re)+' ('+flowType+')\nFriction head loss: '+hf.toFixed(3)+'m ('+hfKPa.toFixed(2)+'kPa)\nPressure drop rate: '+dropPerM.toFixed(4)+'m/m';}else{lastResultText = '水管流量估算\n'+ '管径: ' + d + 'mm, 流速: ' + v + 'm/s, 管长: ' + L + 'm\n'+ '管材: ' + MAT_LABEL[mat] + ', 水温: ' + temp + '°C' + (tempDefaulted ? '（未填，按默认 20°C）' : '') + '\n'+ '流量: ' + Q_Ls.toFixed(3) + ' L/s (' + Q_m3h.toFixed(3) + ' m³/h)\n'+ '雷诺数 Re: ' + Math.round(Re) + ' (' + flowType + ')\n'+ '沿程水头损失: ' + hf.toFixed(3) + 'm (' + hfKPa.toFixed(2) + 'kPa)\n'+ '压降速率: ' + dropPerM.toFixed(4) + 'm/m';}
+var reColor = Re < 2300 ? 'var(--success)' : Re < 4000 ? 'var(--warning)' : 'var(--info)';
   var html = '<div class="stat-grid">'
-    + '<div class="stat-card"><div class="val">' + Q_Ls.toFixed(3) + '</div><div class="lbl">流量 (L/s)</div></div>'
-    + '<div class="stat-card"><div class="val">' + Q_m3h.toFixed(3) + '</div><div class="lbl">流量 (m³/h)</div></div>'
-    + '<div class="stat-card"><div class="val">' + hf.toFixed(3) + '</div><div class="lbl">水头损失 (m)</div></div>'
-    + '<div class="stat-card"><div class="val">' + hfKPa.toFixed(2) + '</div><div class="lbl">压降 (kPa)</div></div>'
-    + '</div>';
-
-  html += '<p>管材: <strong>' + MAT_LABEL[mat] + '</strong>，粗糙度 ε=' + (ROUGHNESS[mat]) + 'mm</p>';
-  html += '<p>截面积 A = π×(' + dM.toFixed(4) + ')²/4 = ' + A.toFixed(6) + ' m²</p>';
-  html += '<p>流量 Q = A × v = ' + Q_Ls.toFixed(3) + ' L/s = ' + Q_m3h.toFixed(3) + ' m³/h</p>';
-  html += '<p>雷诺数 Re = ' + Math.round(Re).toLocaleString() + ' (<span style="color:' + reColor + ';font-weight:600;">' + flowType + '</span>)</p>';
-  html += '<p>沿程水头损失: hf = ' + hf.toFixed(3) + 'm (≈' + hfKPa.toFixed(2) + 'kPa ≈' + hfBar.toFixed(4) + 'bar)</p>';
-  html += '<p>压降速率: <strong>' + dropPerM.toFixed(4) + ' m/m</strong></p>';
-
-  /* 流速合理性提示 */
-  if (v > 3) {
-    html += '<p style="color:var(--danger);margin-top:8px;">流速过高 (' + v + 'm/s > 3m/s)，建议增大管径以减少噪音和磨损。</p>';
-  } else if (v < 0.5) {
-    html += '<p style="color:var(--warning);margin-top:8px;">流速较低 (' + v + 'm/s < 0.5m/s)，可能存在沉积风险。</p>';
-  } else {
-    html += '<p style="color:var(--success);margin-top:8px;">流速在合理范围内 (0.5-3.0 m/s)。</p>';
-  }
-  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
++ '<div class="stat-card"><div class="val">' + Q_Ls.toFixed(3) + '</div><div class="lbl">'+(__en41()?'Flow (L/s)':'流量 (L/s)')+'</div></div>'
++ '<div class="stat-card"><div class="val">' + Q_m3h.toFixed(3) + '</div><div class="lbl">'+(__en41()?'Flow (m³/h)':'流量 (m³/h)')+'</div></div>'
++ '<div class="stat-card"><div class="val">' + hf.toFixed(3) + '</div><div class="lbl">'+(__en41()?'Head loss (m)':'水头损失 (m)')+'</div></div>'
++ '<div class="stat-card"><div class="val">' + hfKPa.toFixed(2) + '</div><div class="lbl">'+(__en41()?'Pressure drop (kPa)':'压降 (kPa)')+'</div></div>'
++ '</div>';
+html += '<p>'+ (__en41()?'Material: ':'管材: ') + '<strong>' + __matLabel(mat) + '</strong>' + (__en41()?'，roughness ε=':'，粗糙度 ε=') + (ROUGHNESS[mat]) + 'mm</p>';
+html += '<p>'+ (__en41()?'Cross-sectional area A = π×(':'截面积 A = π×(') + dM.toFixed(4) + ')²/4 = ' + A.toFixed(6) + ' m²</p>';
+html += '<p>'+ (__en41()?'Flow Q = A × v = ':'流量 Q = A × v = ') + Q_Ls.toFixed(3) + ' L/s = ' + Q_m3h.toFixed(3) + ' m³/h</p>';
+html += '<p>'+ (__en41()?'Reynolds number Re = ':'雷诺数 Re = ') + Math.round(Re).toLocaleString() + ' (<span style="color:' + reColor + ';font-weight:600;">' + flowType + '</span>)</p>';
+html += '<p>'+ (__en41()?'Friction head loss: hf = ':'沿程水头损失: hf = ') + hf.toFixed(3) + 'm (≈' + hfKPa.toFixed(2) + 'kPa ≈' + hfBar.toFixed(4) + 'bar)</p>';
+html += '<p>'+ (__en41()?'Pressure drop rate: ':'压降速率: ') + '<strong>' + dropPerM.toFixed(4) + ' m/m</strong></p>';
+if (v > 3) {
+html += '<p style="color:var(--danger);margin-top:8px;">'+ (__en41()?'Velocity too high (':'流速过高 (') + v + (__en41()?'m/s > 3m/s); consider increasing pipe diameter to reduce noise and wear.</p>':'m/s > 3m/s)，建议增大管径以减少噪音和磨损。</p>');
+} else if (v < 0.5) {
+html += '<p style="color:var(--warning);margin-top:8px;">'+ (__en41()?'Velocity low (':'流速较低 (') + v + (__en41()?'m/s < 0.5m/s); possible sedimentation risk.</p>':'m/s < 0.5m/s)，可能存在沉积风险。</p>');
+} else {
+html += '<p style="color:var(--success);margin-top:8px;">'+ (__en41()?'Velocity within reasonable range (0.5-3.0 m/s).':'流速在合理范围内 (0.5-3.0 m/s)。') +'</p>';
+}
+const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
 }
 
 function copyResult() {
