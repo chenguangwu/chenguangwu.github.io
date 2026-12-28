@@ -541,6 +541,10 @@ let selectedGoal = 'maintain';
 let history = [];
 
 const RANGE_MSG = '请输入有效数据：年龄 18–120（仅成人）、身高 50–250、体重 10–300';
+const FOODS_EN = ['🍚 White rice','🍜 Noodles (cooked)','🍞 White bread','🥚 Egg','🥛 Milk','🧀 Cheese','🍗 Chicken breast','🥩 Lean beef','🐟 Salmon','🦐 Shrimp','🥔 Potato','🍠 Sweet potato','🥦 Broccoli','🥕 Carrot','🍎 Apple','🍌 Banana','🍇 Grapes','🥜 Peanuts','🍫 Chocolate','🍦 Ice cream','🍪 Biscuit','🍟 French fries','🍔 Hamburger','🍕 Pizza','🍜 Instant noodles','🍯 Honey','🧂 Soy sauce','🍺 Beer','🍷 Red wine','☕ Black coffee'];
+const EXERCISES_EN = ['🛋️ Sleeping','🪑 Sitting work','🚶 Slow walking','🚶‍♂️ Brisk walking','🏃 Jogging','🏃‍♂️ Running','🚴 Cycling','🏊 Swimming','🏋️ Strength training','🧘 Yoga','🕺 Dancing','🏀 Basketball','⚽ Soccer','🎾 Tennis','⛳ Golf','🧗 Climbing','🛷 Skiing','🧹 Housework'];
+const LEVEL_EN = {'极低':'Very low','低':'Low','低中':'Low–moderate','中':'Moderate','中高':'Moderate–high','高':'High'};
+function __dcalRangeMsg(){ return __dcalT(RANGE_MSG,'Please enter valid data: age 18–120 (adults only), height 50–250 cm, weight 10–300 kg'); }
 function fieldInRange(id, min, max){
   const val = parseFloat(document.getElementById(id).value);
   const ok = isFinite(val) && val >= min && val <= max;
@@ -580,7 +584,7 @@ function calcBMI(){
 
   if(!hOk || !wOk || !ageOk){
     document.getElementById('bmiValue').textContent = '--';
-    document.getElementById('bmiStatus').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())
+    document.getElementById('bmiStatus').textContent = ((__dcalEn())
       ? (ageOk?"Enter valid data":"Adult BMI only: age 18–120")
       : (ageOk?"请输入有效数据":"成人 BMI 仅适用于 18–120 岁"));
     document.getElementById('bmiStats').innerHTML = '';
@@ -598,11 +602,13 @@ function calcBMI(){
   else if(bmi < 28){ status = '偏胖'; color = '#92400E'; }
   else if(bmi < 30){ status = '肥胖'; color = '#92400E'; }
   else { status = '重度肥胖'; color = '#f44336'; }
+  var __bmiStEn={'偏瘦':'Underweight','正常':'Normal','偏胖':'Overweight','肥胖':'Obese','重度肥胖':'Severely obese'};
+  var __bmiEn=__dcalEn();
   
   document.getElementById('bmiPointer').style.display = '';
   document.getElementById('bmiValue').textContent = bmi.toFixed(1);
   document.getElementById('bmiValue').style.color = color;
-  document.getElementById('bmiStatus').textContent = status;
+  document.getElementById('bmiStatus').textContent = __bmiEn ? (__bmiStEn[status]||status) : status;
   
   const minBMI = 15, maxBMI = 35;
   let pointerPos = ((bmi - minBMI) / (maxBMI - minBMI)) * 100;
@@ -617,15 +623,15 @@ function calcBMI(){
   const bodyFat = gender === 'male'
     ? 1.20 * bmi + 0.23 * age - 16.2
     : 1.20 * bmi + 0.23 * age - 5.4;
-  const bodyFatText = (bodyFat >= 2 && bodyFat <= 60) ? bodyFat.toFixed(1) + '%' : '超出估算范围';
+  const bodyFatText = (bodyFat >= 2 && bodyFat <= 60) ? bodyFat.toFixed(1) + '%' : __dcalT('超出估算范围','Out of estimated range');
 
   let __h0=`
-    <div class="stat-card"><div class="v">${idealMin.toFixed(1)}-${idealMax.toFixed(1)}</div><div class="l">理想体重(kg)</div></div>
-    <div class="stat-card"><div class="v">${weight < idealMin ? '低于下限 ' + (weight - idealMin).toFixed(1) : weight > idealMax ? '高于上限 +' + (weight - idealMax).toFixed(1) : '处于区间内'}</div><div class="l">相对理想区间（仅参考）</div></div>
-    <div class="stat-card"><div class="v">${(height - 105).toFixed(1)}</div><div class="l">简单标准体重(kg)</div></div>
-    <div class="stat-card"><div class="v">${bodyFatText}</div><div class="l">体脂率估算</div></div>
+    <div class="stat-card"><div class="v">${idealMin.toFixed(1)}-${idealMax.toFixed(1)}</div><div class="l">${__bmiEn?'Ideal weight (kg)':'理想体重(kg)'}</div></div>
+    <div class="stat-card"><div class="v">${weight < idealMin ? (__bmiEn?'Below lower bound ':'低于下限 ') + (weight - idealMin).toFixed(1) : weight > idealMax ? (__bmiEn?'Above upper bound +':'高于上限 +') + (weight - idealMax).toFixed(1) : __dcalT('处于区间内','Within range')}</div><div class="l">${__bmiEn?'Relative to ideal range (reference only)':'相对理想区间（仅参考）'}</div></div>
+    <div class="stat-card"><div class="v">${(height - 105).toFixed(1)}</div><div class="l">${__bmiEn?'Simple standard weight (kg)':'简单标准体重(kg)'}</div></div>
+    <div class="stat-card"><div class="v">${bodyFatText}</div><div class="l">${__bmiEn?'Estimated body fat':'体脂率估算'}</div></div>
   `;
-  __h0 += '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">适用人群：18 岁及以上非孕期成人。儿童青少年、孕期/哺乳期、运动员及疾病患者不适用成人 BMI 分类与固定热量目标，请咨询专业人士；体脂率为公式估算，存在个体差异。</p>';
+  __h0 += '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+__dcalT('适用人群：18 岁及以上非孕期成人。儿童青少年、孕期/哺乳期、运动员及疾病患者不适用成人 BMI 分类与固定热量目标，请咨询专业人士；体脂率为公式估算，存在个体差异。','Who this applies to: non-pregnant adults aged 18 and older. Adult BMI categories and fixed calorie targets do not apply to children/adolescents, pregnancy/lactation, athletes, or people with medical conditions; consult a professional. Body fat percentage is estimated by formula and varies between individuals.')+'</p>';
   if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('bmiStats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('bmiStats').innerHTML=__h0;
 }
 
@@ -645,7 +651,7 @@ function calcBMR(){
   
   if(!ageChk.ok || !heightChk.ok || !weightChk.ok){
     document.getElementById('bmrValue').textContent = '--';
-    document.getElementById('bmrDesc').textContent = RANGE_MSG;
+    document.getElementById('bmrDesc').textContent = __dcalRangeMsg();
     const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('bmrStats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('bmrStats').innerHTML=__h1;
     return;
   }
@@ -712,10 +718,10 @@ function calcBMR(){
   document.getElementById('bmrDesc').textContent = __bmrDesc;
   
   const __h2=`
-    <div class="stat-card"><div class="v">${Math.round(bmr / 24)}</div><div class="l">每小时消耗(千卡)</div></div>
-    <div class="stat-card"><div class="v">${Math.round(bmr * 7)}</div><div class="l">每周消耗(千卡)</div></div>
-    <div class="stat-card"><div class="v">${Math.round(bmr * 30)}</div><div class="l">每月消耗(千卡)</div></div>
-    <div class="stat-card"><div class="v">${Math.round(bmr * 365)}</div><div class="l">每年消耗(千卡)</div></div>
+    <div class="stat-card"><div class="v">${Math.round(bmr / 24)}</div><div class="l">${__dcalT('每小时消耗(千卡)','Per hour (kcal)')}</div></div>
+    <div class="stat-card"><div class="v">${Math.round(bmr * 7)}</div><div class="l">${__dcalT('每周消耗(千卡)','Per week (kcal)')}</div></div>
+    <div class="stat-card"><div class="v">${Math.round(bmr * 30)}</div><div class="l">${__dcalT('每月消耗(千卡)','Per month (kcal)')}</div></div>
+    <div class="stat-card"><div class="v">${Math.round(bmr * 365)}</div><div class="l">${__dcalT('每年消耗(千卡)','Per year (kcal)')}</div></div>
   `;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('bmrStats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('bmrStats').innerHTML=__h2;
 }
 
@@ -766,7 +772,7 @@ function calcTDEE(){
   
   if(!ageChk.ok || !heightChk.ok || !weightChk.ok){
     document.getElementById('tdeeValue').textContent = '--';
-    document.getElementById('tdeeDesc').textContent = RANGE_MSG;
+    document.getElementById('tdeeDesc').textContent = __dcalRangeMsg();
     const __h5='';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('tdeeStats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('tdeeStats').innerHTML=__h5;
     return;
   }
@@ -817,9 +823,10 @@ function calcTDEE(){
 }
 
 function initFoodTables(){
-  const __h7=FOODS.map(f => `
+  const __fEn=__dcalEn();
+  const __h7=FOODS.map((f,i) => `
     <tr>
-      <td>${f.name}</td>
+      <td>${__fEn?(FOODS_EN[i]||f.name):f.name}</td>
       <td>${f.cal}</td>
       <td>${f.protein}</td>
       <td>${f.carb}</td>
@@ -827,11 +834,11 @@ function initFoodTables(){
     </tr>
   `).join('');if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){document.getElementById('foodTableBody').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('foodTableBody').innerHTML=__h7;
   
-  const __h8=EXERCISES.map(e => `
+  const __h8=EXERCISES.map((e,i) => `
     <tr>
-      <td>${e.name}</td>
+      <td>${__fEn?(EXERCISES_EN[i]||e.name):e.name}</td>
       <td>${e.cal}</td>
-      <td>${e.level}</td>
+      <td>${__fEn?(LEVEL_EN[e.level]||e.level):e.level}</td>
     </tr>
   `).join('');if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){document.getElementById('exerciseTableBody').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('exerciseTableBody').innerHTML=__h8;
 }
@@ -853,20 +860,21 @@ function saveToHistory(type){
     ToolBox.showToast(__dcalT('请输入有效数据后再保存','Please enter valid data before saving'));
     return;
   }
-  let item = { id: Date.now(), type, time: new Date().toLocaleString('zh-CN') };
+  var __enH=__dcalEn();
+  let item = { id: Date.now(), type, time: new Date().toLocaleString(__enH?'en-US':'zh-CN') };
   
   if(type === 'bmi'){
     calcBMI();
     const height = document.getElementById('bmiHeight').value;
     const weight = document.getElementById('bmiWeight').value;
     const bmi = (weight / ((height / 100) ** 2)).toFixed(1);
-    item.label = `BMI: ${bmi}（身高${height}cm, 体重${weight}kg）`;
+    item.label = __enH ? `BMI: ${bmi} (height ${height} cm, weight ${weight} kg)` : `BMI: ${bmi}（身高${height}cm, 体重${weight}kg）`;
   } else if(type === 'bmr'){
     calcBMR();
     const weight = document.getElementById('bmrWeight').value;
     const height = document.getElementById('bmrHeight').value;
     const age = document.getElementById('bmrAge').value;
-    const gender = document.getElementById('bmrGender').value === 'male' ? '男' : '女';
+    const gender = __enH ? (document.getElementById('bmrGender').value === 'male' ? 'male' : 'female') : (document.getElementById('bmrGender').value === 'male' ? '男' : '女');
     const formulaName = {mifflin:'Mifflin-St Jeor', harris:'Harris-Benedict', katch:'Katch-McArdle'}[bmrFormula] || bmrFormula;
     const shown = parseFloat(document.getElementById('bmrValue').textContent);
     const bmr = isFinite(shown) ? shown : Math.round(document.getElementById('bmrValue').textContent);
@@ -875,17 +883,18 @@ function saveToHistory(type){
       return;
     }
     item.formula = formulaName;
-    item.label = `BMR: ${Math.round(bmr)} 千卡（${formulaName}；${gender}, ${age}岁, ${height}cm, ${weight}kg）`;
+    item.label = __enH ? `BMR: ${Math.round(bmr)} kcal (${formulaName}; ${gender}, age ${age}, ${height} cm, ${weight} kg)` : `BMR: ${Math.round(bmr)} 千卡（${formulaName}；${gender}, ${age}岁, ${height}cm, ${weight}kg）`;
   } else if(type === 'tdee'){
     calcTDEE();
-    const gender = document.getElementById('tdeeGender').value === 'male' ? '男' : '女';
-    const activity = ACTIVITY_LEVELS.find(a => a.id === selectedActivity).name;
+    const gender = __enH ? (document.getElementById('tdeeGender').value === 'male' ? 'male' : 'female') : (document.getElementById('tdeeGender').value === 'male' ? '男' : '女');
+    const __act=ACTIVITY_LEVELS.find(a => a.id === selectedActivity);
+    const activity = __enH ? (__act.nameEn||__act.name) : __act.name;
     const shown = parseFloat(document.getElementById('tdeeValue').textContent);
     if(!isFinite(shown)){
       ToolBox.showToast(__dcalT('每日消耗结果尚未生成，请先修正输入','Daily expenditure result has not been generated; fix the inputs first'));
       return;
     }
-    item.label = `TDEE: ${Math.round(shown)} 千卡（${activity}；当前输入快照）`;
+    item.label = __enH ? `TDEE: ${Math.round(shown)} kcal (${activity}; snapshot of current inputs)` : `TDEE: ${Math.round(shown)} 千卡（${activity}；当前输入快照）`;
   }
   
   history.unshift(item);
@@ -924,7 +933,7 @@ function loadHistory(){
 function renderHistory(){
   const list = document.getElementById('historyList');
   if(history.length === 0){
-    const __h9='<p style="color:var(--text-muted);font-size:13px;padding:12px 0;">暂无历史记录</p>';if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h9;
+    const __h9='<p style="color:var(--text-muted);font-size:13px;padding:12px 0;">'+__dcalT('暂无历史记录','No history yet')+'</p>';if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h9;
     return;
   }
   const __h10=history.map(h => `
@@ -933,7 +942,7 @@ function renderHistory(){
         <div><strong>${ToolBox.escHtml(h.label)}</strong></div>
         <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${ToolBox.escHtml(h.time)}</div>
       </div>
-      <button type="button" class="del" aria-label="删除 ${ToolBox.escHtml(h.label)} 这条记录" onclick="deleteHistory(${h.id})">✕</button>
+      <button type="button" class="del" aria-label="${__dcalT('删除 ','Delete ')}${ToolBox.escHtml(h.label)}${__dcalT(' 这条记录','')}" onclick="deleteHistory(${h.id})">✕</button>
     </div>
   `).join('');if((typeof __h10==='number'&&!isFinite(__h10))||/Infinity/.test(String(__h10))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h10)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h10;
 }
