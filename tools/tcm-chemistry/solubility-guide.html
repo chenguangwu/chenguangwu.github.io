@@ -343,11 +343,18 @@ function renderTable(){
 
 function exportData(){
   let rows = filterRows();
-  let csv = '\uFEFF成分,类别,来源,分子量,' + SOLVENTS.join(',') + ',备注\n';
+  let en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test(document.documentElement.lang||'');}catch(e){return false;}})();
+  var solEn={'水':'Water','甲醇':'Methanol','乙醇':'Ethanol','乙酸乙酯':'Ethyl acetate','氯仿':'Chloroform','乙醚':'Diethyl ether','石油醚':'Petroleum ether','丙酮':'Acetone'};
+  var gradeEn={'易溶':'Freely soluble','溶解':'Soluble','微溶':'Slightly soluble','难溶':'Poorly soluble','不溶':'Insoluble'};
+  var catEn={'生物碱':'Alkaloids','黄酮':'Flavonoids','皂苷':'Saponins','蒽醌':'Anthraquinones','挥发油':'Volatile oils','多糖':'Polysaccharides','有机酸':'Organic acids','香豆素':'Coumarins','木脂素':'Lignans','萜类':'Terpenoids'};
+  let csv = en
+    ? '\uFEFFComponent,Category,Source,Molecular weight,' + SOLVENTS.map(s=>solEn[s]||s).join(',') + ',Notes\n'
+    : '\uFEFF成分,类别,来源,分子量,' + SOLVENTS.join(',') + ',备注\n';
   rows.forEach(r => {
-    csv += [r.name,r.cat,r.source,r.mw,...SOLVENTS.map(s=>r.sol[s]||'-'),r.note||''].map(ToolBox.csvCell).join(',') + '\n';
+    let vals = SOLVENTS.map(s=>{ var v=r.sol[s]||'-'; return en?(gradeEn[v]||v):v; });
+    csv += [r.name, en?(catEn[r.cat]||r.cat):r.cat, r.source, r.mw, ...vals, r.note||''].map(ToolBox.csvCell).join(',') + '\n';
   });
-  ToolBox.downloadText('溶解性查询结果.csv', csv, 'text/csv');
+  ToolBox.downloadText(en?'solubility-query-results.csv':'溶解性查询结果.csv', csv, 'text/csv');
   ToolBox.showToast(i18nText());
 }
 
