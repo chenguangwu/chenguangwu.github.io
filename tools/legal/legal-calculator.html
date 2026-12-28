@@ -1057,27 +1057,29 @@ function lcRender(){
       rec[lcL('结果','Result')]=(S.items||[]).map(function(it){return it[0]+':'+(typeof it[1]==='number'?TBKit.util.fmt(it[1]):it[1]);}).join('; ');
       var __prim=null; if(S.items) for(var __qi=S.items.length-1;__qi>=0;__qi--){var __vv=S.items[__qi][1]; if(typeof __vv==='number'&&isFinite(__vv)){__prim=__vv;break;}}
       if(typeof __prim==='number'&&isFinite(__prim)) rec[lcL('合计','Total')]=__prim;
+      rec.__inputs=TBKit.history.snapshotInputs();
       TBKit.history.record(rec);
     }
+    try{ lcMount(); }catch(e){}
   }catch(e){}
 }
 
 function lcApplyPreset(p){
   try{
+    if(!p||!p.values) return;
+    var tab=lcActive();
     for(var k in p.values){ if(!Object.prototype.hasOwnProperty.call(p.values,k))continue;
-      var el=document.getElementById(k);
-      if(!el){ if(k==='loan-type'){el=document.getElementById('loan-type-'+p.values[k]);}
-               else if(k==='lit-type'){el=document.getElementById('lit-type-'+p.values[k]);}
-               if(!el)continue; }
-      if(el.type==='checkbox') el.checked=!!p.values[k];
-      else if(el.type==='radio') el.checked=true;
-      else el.value=p.values[k];
+      var v=p.values[k], el=document.getElementById(tab+'-'+k);
+      if(!el && (k==='type'||k==='mode')) el=document.getElementById(tab+'-type-'+v);
+      if(!el) el=document.getElementById(k);
+      if(!el)continue;
+      if(el.type==='checkbox'||el.type==='radio') el.checked=!!v;
+      else el.value=v;
       el.dispatchEvent(new Event('input',{bubbles:true}));
       el.dispatchEvent(new Event('change',{bubbles:true}));
     }
   }catch(e){}
 }
-
 function lcPresets(){
   if(typeof TBKit==='undefined') return;
   try{
@@ -1085,7 +1087,7 @@ function lcPresets(){
     var list=(LC_PRESETS[tab]||[]);
     var host=document.getElementById('lcPresets');
     if(host&&list.length){
-      TBKit.preset.bar(host, list, function(){ try{ LC_TAB_CALC[lcActive()](); }catch(e){} });
+      TBKit.preset.bar(host, list, function(p){ try{ lcApplyPreset(p); }catch(e){} try{ LC_TAB_CALC[lcActive()](); }catch(e){} });
     }
   }catch(e){}
 }
@@ -1095,25 +1097,27 @@ function lcMount(){
   try{
     var h=document.getElementById('lcHist');
     if(h) TBKit.history.mount(h, function(rec){ try{
+      if(TBKit.history.restoreInputs)TBKit.history.restoreInputs(rec);
       var raw=rec[lcL('参数','Params')]||'';
-      var sep=raw.indexOf('|'); if(sep<0)return;
-      var tab=raw.slice(0,sep), vals={};
-      try{ vals=JSON.parse(raw.slice(sep+1)); }catch(e){}
-      if(LC_TAB_CALC[tab]){ LC_TAB_CALC[tab](); }
-      for(var k in vals){ if(!Object.prototype.hasOwnProperty.call(vals,k))continue;
-        var el=document.getElementById(k);
-        if(!el){ if(k==='loan-type')el=document.getElementById('loan-type-'+vals[k]); else if(k==='lit-type')el=document.getElementById('lit-type-'+vals[k]); if(!el)continue; }
-        if(el.type==='checkbox') el.checked=!!vals[k];
-        else if(el.type==='radio') el.checked=true;
-        else el.value=vals[k];
-        el.dispatchEvent(new Event('input',{bubbles:true}));
-        el.dispatchEvent(new Event('change',{bubbles:true}));
+      var sep=raw.indexOf('|');
+      if(sep>=0){
+        var tab=raw.slice(0,sep), vals={};
+        try{ vals=JSON.parse(raw.slice(sep+1)); }catch(e){}
+        if(tab && LC_TAB_CALC[tab] && lcActive()!==tab){ try{ switchTab(tab); }catch(e){} }
+        for(var k in vals){ if(!Object.prototype.hasOwnProperty.call(vals,k))continue;
+          var el=document.getElementById(tab+'-'+k);
+          if(!el && (k==='type'||k==='mode')) el=document.getElementById(tab+'-type-'+vals[k]);
+          if(!el)continue;
+          if(el.type==='checkbox'||el.type==='radio') el.checked=!!vals[k];
+          else el.value=vals[k];
+          el.dispatchEvent(new Event('input',{bubbles:true}));
+          el.dispatchEvent(new Event('change',{bubbles:true}));
+        }
       }
-      if(LC_TAB_CALC[tab]){ LC_TAB_CALC[tab](); }
+      var cur=lcActive(); if(LC_TAB_CALC[cur]) LC_TAB_CALC[cur]();
     }catch(e){} });
   }catch(e){}
 }
-
 function lcBoot(){
   lcMount();
   lcRender();

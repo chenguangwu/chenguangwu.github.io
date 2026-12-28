@@ -1312,6 +1312,34 @@
     } catch (e2) {}
     return out;
   }
+  history.snapshotInputs = function (root) {
+    var out = {};
+    try {
+      var els = (root || document).querySelectorAll('input[id],select[id],textarea[id]');
+      for (var i = 0; i < els.length; i++) {
+        var e = els[i], t = (e.type || '').toLowerCase();
+        if (t === 'button' || t === 'submit' || t === 'hidden' || t === 'search' || e.disabled) continue;
+        if (t === 'checkbox' || t === 'radio') out[e.id] = e.checked ? '1' : '';
+        else out[e.id] = e.value;
+      }
+    } catch (e2) {}
+    return out;
+  };
+  history.restoreInputs = function (d) {
+    var o = d && d.__inputs;
+    if (!o || typeof o !== 'object') return false;
+    try {
+      for (var id in o) {
+        if (!Object.prototype.hasOwnProperty.call(o, id)) continue;
+        var e = document.getElementById(id);
+        if (!e) continue;
+        var t = (e.type || '').toLowerCase();
+        if (t === 'checkbox' || t === 'radio') e.checked = (o[id] === '1' || o[id] === true || o[id] === 'true');
+        else e.value = (o[id] == null ? '' : o[id]);
+      }
+      return true;
+    } catch (e2) { return false; }
+  };
   history.record = function (obj, coalesceMs) {
     if (!obj) return;
     try {
@@ -1319,6 +1347,9 @@
     } catch (e0) {}
     try {
       var arr = history.list();
+      if (!obj.__inputs && arr.length && arr[0].d && arr[0].d.__inputs && (Date.now() - (arr[0].t || 0) < 100)) {
+        try { obj.__inputs = arr[0].d.__inputs; } catch (e0) {}
+      }
       if (coalesceMs && arr.length && (Date.now() - (arr[0].t || 0)) < coalesceMs) {
         arr[0] = { t: Date.now(), d: obj };
       } else {
