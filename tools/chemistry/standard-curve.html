@@ -200,44 +200,46 @@ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){retur
 function setResult(html){document.getElementById('res').innerHTML=html;}
 function clearOutput(){setResult('');document.getElementById('scTable').innerHTML='';document.getElementById('scChartWrap').style.display='none';__scLast=null;}
 function parsePairs(){
+  var E=__ecEn();
   var raw=document.getElementById('pairs').value;
   var lines=raw.split(/\r?\n|;/).map(function(s){return s.trim();}).filter(Boolean);
   var pts=[],bad=[];
   for(var i=0;i<lines.length;i++){
     var parts=lines[i].split(/[\t,，\s]+/).filter(Boolean);
-    if(parts.length!==2){bad.push('第 '+(i+1)+' 行不是「浓度,响应」两列');continue;}
+    if(parts.length!==2){bad.push(E?'Line '+(i+1)+' is not two columns (concentration,response)':'第 '+(i+1)+' 行不是「浓度,响应」两列');continue;}
     var x=Number(parts[0]),y=Number(parts[1]);
-    if(!isFinite(x)||!isFinite(y)||x<0){bad.push('第 '+(i+1)+' 行有非数字或负浓度');continue;}
+    if(!isFinite(x)||!isFinite(y)||x<0){bad.push(E?'Line '+(i+1)+' has a non-numeric value or negative concentration':'第 '+(i+1)+' 行有非数字或负浓度');continue;}
     pts.push({x:x,y:y,line:i+1});
   }
   return {pts:pts,bad:bad};
 }
 function fit(pts){
+  var E=__ecEn();
   var n=pts.length,sx=0,sy=0;
   for(var i=0;i<n;i++){sx+=pts[i].x;sy+=pts[i].y;}
   // 极大但有限的浓度（如 1e308）求和会溢出成 Infinity，后续 k/b/R² 变 NaN；
   // 必须在拟合前拦截，不能把 NaN 结果导出。
-  if(!isFinite(sx)||!isFinite(sy)||!isFinite(sx/n)||!isFinite(sy/n)) return {err:'浓度或响应数值量级过大，求和已溢出；请缩小单位或改用归一化数据。'};
+  if(!isFinite(sx)||!isFinite(sy)||!isFinite(sx/n)||!isFinite(sy/n)) return {err:E?'Concentration or response values are too large; the sum overflowed. Scale the units or normalize the data.':'浓度或响应数值量级过大，求和已溢出；请缩小单位或改用归一化数据。'};
   var xb=sx/n,yb=sy/n,sxx=0,sxy=0,syy=0;
   for(var j=0;j<n;j++){
     var dx=pts[j].x-xb,dy=pts[j].y-yb;
     sxx+=dx*dx;sxy+=dx*dy;syy+=dy*dy;
   }
-  if(!isFinite(sxx)||!isFinite(sxy)||!isFinite(syy)) return {err:'数据量级过大，平方和溢出；请缩小单位后重试。'};
+  if(!isFinite(sxx)||!isFinite(sxy)||!isFinite(syy)) return {err:E?'Data magnitudes are too large; the sum of squares overflowed. Scale the units and retry.':'数据量级过大，平方和溢出；请缩小单位后重试。'};
   var minX=Math.min.apply(null,pts.map(function(p){return p.x;})),maxX=Math.max.apply(null,pts.map(function(p){return p.x;}));
   var minY=Math.min.apply(null,pts.map(function(p){return p.y;})),maxY=Math.max.apply(null,pts.map(function(p){return p.y;}));
   var xRange=maxX-minX, yRange=maxY-minY;
   // 阈值按数据自身量级归一化比较，避免用固定绝对值误拒 mmol/L 等小单位或 mV 等大单位的有效数据
-  if(xRange<=1e-12*Math.max(1,Math.abs(xb)))return {err:'标准样浓度全部相同，无法拟合斜率；请至少给出两个不同浓度。'};
+  if(xRange<=1e-12*Math.max(1,Math.abs(xb)))return {err:E?'All standard concentrations are identical; cannot fit a slope. Provide at least two different concentrations.':'标准样浓度全部相同，无法拟合斜率；请至少给出两个不同浓度。'};
   var k=sxy/sxx,b=yb-k*xb;
-  if(!isFinite(k)||!isFinite(b)) return {err:'拟合中间量超出双精度范围；请缩小单位或改用归一化数据后重试。'};
-  if(Math.abs(k)*xRange<=1e-12*Math.max(Math.abs(yb),yRange,1e-300))return {err:'拟合斜率接近 0，仪器响应几乎不随浓度变化，无法可靠反算浓度。'};
+  if(!isFinite(k)||!isFinite(b)) return {err:E?'Intermediate fit values exceed double precision; scale the units or normalize the data and retry.':'拟合中间量超出双精度范围；请缩小单位或改用归一化数据后重试。'};
+  if(Math.abs(k)*xRange<=1e-12*Math.max(Math.abs(yb),yRange,1e-300))return {err:E?'The fitted slope is near zero; instrument response barely changes with concentration, so concentration cannot be reliably back-calculated.':'拟合斜率接近 0，仪器响应几乎不随浓度变化，无法可靠反算浓度。'};
   var sse=0,maxAbs=0;
   var residuals=pts.map(function(p){
     var pred=k*p.x+b;var r=p.y-pred;sse+=r*r;if(Math.abs(r)>maxAbs)maxAbs=Math.abs(r);
     return {x:p.x,y:p.y,pred:pred,r:r};
   });
-  if(!residuals.every(function(p){return isFinite(p.pred)&&isFinite(p.r);})) return {err:'拟合值或残差超出双精度范围；请缩小单位后重试。'};
+  if(!residuals.every(function(p){return isFinite(p.pred)&&isFinite(p.r);})) return {err:E?'Fitted values or residuals exceed double precision; scale the units and retry.':'拟合值或残差超出双精度范围；请缩小单位后重试。'};
   var r2=(syy>1e-12*Math.max(Math.abs(yb)*Math.abs(yb),1e-60))?(1-sse/syy):NaN;
   return {n:n,k:k,b:b,r2:r2,maxAbs:maxAbs,residuals:residuals,minX:Math.min.apply(null,pts.map(function(p){return p.x;})),maxX:Math.max.apply(null,pts.map(function(p){return p.x;})),minY:Math.min.apply(null,pts.map(function(p){return p.y;})),maxY:Math.max.apply(null,pts.map(function(p){return p.y;}))};
 }
@@ -245,8 +247,8 @@ function calc(){
   var E=__ecEn();
   clearOutput();
   var parsed=parsePairs();
-  if(parsed.bad.length){setResult('<p class="tip-error">⚠ '+esc(parsed.bad.slice(0,4).join('；'))+(parsed.bad.length>4?' 等':'')+'。请每行填写两个数字。</p>');return;}
-  if(parsed.pts.length<3){setResult('<p class="tip-error">⚠ 至少需要 3 组标准样数据；当前只有 '+parsed.pts.length+' 组。</p>');return;}
+  if(parsed.bad.length){setResult('<p class="tip-error">⚠ '+esc(parsed.bad.slice(0,4).join(E?'; ':'；'))+(parsed.bad.length>4?(E?' etc.':' 等'):'')+(E?'. Enter two numbers per line.':'。请每行填写两个数字。')+'</p>');return;}
+  if(parsed.pts.length<3){setResult('<p class="tip-error">⚠ '+(E?'At least 3 standard data points are required; currently only '+parsed.pts.length+' provided.':'至少需要 3 组标准样数据；当前只有 '+parsed.pts.length+' 组。')+'</p>');return;}
   var f=fit(parsed.pts);
   if(f.err){setResult('<p class="tip-error">⚠ '+esc(f.err)+'</p>');return;}
   var yRaw=document.getElementById('y0').value.trim();
@@ -254,13 +256,13 @@ function calc(){
   var dilRaw=document.getElementById('dil').value.trim();
   var dil=dilRaw===''?1:Number(dilRaw);
   var warn=[];
-  if(yRaw!==''&&!isFinite(y0)){setResult('<p class="tip-error">⚠ 未知样品响应必须是数字，或留空只看拟合结果。</p>');return;}
-  if(!(dil>0)||!isFinite(dil)){setResult('<p class="tip-error">⚠ 稀释倍数须大于 0；未稀释填 1。</p>');return;}
+  if(yRaw!==''&&!isFinite(y0)){setResult('<p class="tip-error">⚠ '+(E?'The unknown sample response must be a number, or leave it blank to view only the fit.':'未知样品响应必须是数字，或留空只看拟合结果。')+'</p>');return;}
+  if(!(dil>0)||!isFinite(dil)){setResult('<p class="tip-error">⚠ '+(E?'Dilution factor must be greater than 0; enter 1 if undiluted.':'稀释倍数须大于 0；未稀释填 1。')+'</p>');return;}
   var estimate=null;
   if(yRaw!==''){
     var xMeas=(y0-f.b)/f.k;
     var xOrig=xMeas*dil;
-    if(!isFinite(xMeas)||!isFinite(xOrig)){setResult('<p class="tip-error">⚠ 反算浓度或稀释后原液浓度已溢出/下溢为非有限值；请缩小响应或浓度单位后重试，结果不予保存。</p>');return;}
+    if(!isFinite(xMeas)||!isFinite(xOrig)){setResult('<p class="tip-error">⚠ '+(E?'The back-calculated or diluted concentration overflowed or underflowed to a non-finite value; scale the response or concentration units and retry. The result is not saved.':'反算浓度或稀释后原液浓度已溢出/下溢为非有限值；请缩小响应或浓度单位后重试，结果不予保存。')+'</p>');return;}
     var outConc=(xMeas<f.minX||xMeas>f.maxX);
     var outResp=(y0<f.minY||y0>f.maxY);
     estimate={y0:y0,xMeas:xMeas,xOrig:xOrig,outConc:outConc,outResp:outResp};
@@ -286,6 +288,7 @@ function calc(){
   drawChart(f,estimate);
 }
 function drawChart(f,estimate){
+  var E=__ecEn();
   var wrap=document.getElementById('scChartWrap'),cv=document.getElementById('scChart');
   wrap.style.display='block';
   var cssW=cv.clientWidth||900,cssH=320,dpr=window.devicePixelRatio||1;
@@ -317,11 +320,11 @@ function drawChart(f,estimate){
     ctx.strokeStyle='#DC2626';ctx.fillStyle='#DC2626';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(ex,ey,5,0,Math.PI*2);
     if(extrap){ctx.stroke();}else{ctx.fill();}
-    if(extrap){ctx.font='11px system-ui,sans-serif';ctx.fillText('外推',ex+8,ey-6);}
+    if(extrap){ctx.font='11px system-ui,sans-serif';ctx.fillText(E?'Extrapolated':'外推',ex+8,ey-6);}
   }
   ctx.fillStyle='#334155';ctx.font='12px system-ui,sans-serif';
-  ctx.fillText('浓度 x',cssW/2-18,cssH-12);
-  ctx.save();ctx.translate(14,cssH/2+34);ctx.rotate(-Math.PI/2);ctx.fillText('响应 y',0,0);ctx.restore();
+  ctx.fillText(E?'Concentration x':'浓度 x',cssW/2-18,cssH-12);
+  ctx.save();ctx.translate(14,cssH/2+34);ctx.rotate(-Math.PI/2);ctx.fillText(E?'Response y':'响应 y',0,0);ctx.restore();
   ctx.fillStyle='#64748b';ctx.fillText(fmt(xmin,3),padL-16,cssH-padB+16);ctx.fillText(fmt(xmax,3),cssW-padR-34,cssH-padB+16);
   ctx.fillText(fmt(ymax,3),4,padT+4);ctx.fillText(fmt(ymin,3),4,cssH-padB);
 }
