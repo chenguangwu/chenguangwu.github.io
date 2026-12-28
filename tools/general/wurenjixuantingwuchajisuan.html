@@ -203,29 +203,31 @@ function readInputs(){
   ids.forEach(function(id){var el=document.getElementById(id);var raw=el.value.trim();var v=raw===''?null:parseFloat(raw);var bad=v===null||!isFinite(v);setInvalid(el,bad);if(bad)valid=false;o[id]=v;});
   o.valid=valid;return o;
 }
+function __en53(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}
+function __T(en,zh){return __en53()?en:zh;}
 function calc(){
   var iv=readInputs();
   var gps=iv.gps,baro=iv.baro,wind=iv.wind,dur=iv.dur;
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<p style="color:var(--text-muted);">请填写 GPS 定位精度、气压计精度、风速与悬停时长后再计算；留空视为未填写。</p>';return;
+    document.getElementById('res').innerHTML='<p style="color:var(--text-muted);">'+__T('Enter GPS accuracy, barometer accuracy, wind speed and hover duration before calculating; blank means not entered.','请填写 GPS 定位精度、气压计精度、风速与悬停时长后再计算；留空视为未填写。')+'</p>';return;
   }
   if(gps<0||baro<0||wind<0||dur<0){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入非负的精度、风速与悬停时长值；0 秒为合法输入，负时长不予接受。</p>';return;
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+__T('Enter non-negative accuracy, wind speed and hover duration; 0 seconds is valid, negative duration is not accepted.','请输入非负的精度、风速与悬停时长值；0 秒为合法输入，负时长不予接受。')+'</p>';return;
   }
   var kw=0.15;
   var hErr=Math.sqrt(gps*gps+Math.pow(kw*wind,2));
   var vErr=Math.sqrt(baro*baro+Math.pow(0.05*wind,2));
   var err3D=Math.sqrt(hErr*hErr+vErr*vErr);
   var drift=kw*wind*dur; // 开环飘移近似 m
-  var level = err3D<1?'高精度悬停':(err3D<3?'常规精度':'粗略悬停');
+  var level = err3D<1?__T('High-accuracy hover','高精度悬停'):(err3D<3?__T('Standard accuracy','常规精度'):__T('Coarse hover','粗略悬停'));
   const __g2='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+hErr.toFixed(2)+'</div><div class="label">水平误差 (m)</div></div>'+
-    '<div class="data-card"><div class="num">'+vErr.toFixed(2)+'</div><div class="label">垂直误差 (m)</div></div>'+
-    '<div class="data-card"><div class="num">'+err3D.toFixed(2)+'</div><div class="label">三维综合误差 (m)</div></div>'+
-    '<div class="data-card"><div class="num">'+drift.toFixed(2)+'</div><div class="label">开环飘移量 (m)</div></div>'+
+    '<div class="data-card"><div class="num">'+hErr.toFixed(2)+'</div><div class="label">'+__T('Horizontal error (m)','水平误差 (m)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+vErr.toFixed(2)+'</div><div class="label">'+__T('Vertical error (m)','垂直误差 (m)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+err3D.toFixed(2)+'</div><div class="label">'+__T('3D combined error (m)','三维综合误差 (m)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+drift.toFixed(2)+'</div><div class="label">'+__T('Open-loop drift (m)','开环飘移量 (m)')+'</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+level+'</div><div class="label">悬停精度评定</div></div>'+
+    '<div class="data-card"><div class="num">'+level+'</div><div class="label">'+__T('Hover accuracy rating','悬停精度评定')+'</div></div>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){var text=document.getElementById('res').innerText;if(!text||text.trim()===''){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(text);}
@@ -238,20 +240,20 @@ function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){retur
 function saveHistory(){
   if(!readInputs().valid)return;
   try{var key=historyKey();var list=JSON.parse(localStorage.getItem(key)||'[]');var now=new Date();
-    var item={gps:num('gps'),baro:num('baro'),wind:num('wind'),dur:num('dur'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={gps:num('gps'),baro:num('baro'),wind:num('wind'),dur:num('dur'),time:now.toLocaleString(__T('en-US','zh-CN'),{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);if(list.length>8)list=list.slice(0,8);localStorage.setItem(key,JSON.stringify(list));renderHistory();
   }catch(e){}
 }
 function renderHistory(){
   var box=document.getElementById('historyBox');if(!box)return;
   try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
+    if(list.length===0){box.innerHTML='<div class="history-empty">'+__T('No calculation history yet','暂无计算记录')+'</div>';return;}
     var html='';list.forEach(function(h,i){
       html+='<div class="history-item" onclick="restoreHistory('+i+')"><div><div class="time">'+ToolBox.escHtml(h.time)+'</div>'+
-        '<div class="summary">GPS'+h.gps+'m &nbsp; 气压'+h.baro+'m &nbsp; 风速'+h.wind+'m/s</div>'+
-        '<div class="detail">悬停'+h.dur+'s</div></div><span style="font-size:12px;color:var(--primary);">恢复</span></div>';
+        '<div class="summary">GPS'+h.gps+'m &nbsp; '+__T('baro ','气压')+h.baro+'m &nbsp; '+__T('wind ','风速')+h.wind+'m/s</div>'+
+        '<div class="detail">'+__T('hover ','悬停')+h.dur+'s</div></div><span style="font-size:12px;color:var(--primary);">'+__T('Restore','恢复')+'</span></div>';
     });const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
+  }catch(e){box.innerHTML='<div class="history-empty">'+__T('Failed to read history','读取记录失败')+'</div>';}
 }
 function restoreHistory(idx){
   try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=list[idx];if(!h)return;
