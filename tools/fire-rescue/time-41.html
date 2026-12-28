@@ -207,6 +207,7 @@
   </div>
 </div>
 <script>
+function __en30(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}
 var lastResult='', lastSummary='';
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 // 切割速率 mm/min [tool][material]
@@ -220,6 +221,9 @@ var RATES={
 };
 var TOOLNAME={hydraulic:'液压剪',cutoff:'无齿锯',chainsaw:'机动链锯',breaker:'液压破碎锤',torch:'气割设备',manual:'手动破拆'};
 var MATNAME={wood:'木材',steel:'钢材',concrete:'混凝土',aluminum:'铝合金',glass:'玻璃',brick:'砖墙'};
+var TOOL_EN={hydraulic:'Hydraulic cutter',cutoff:'Abrasive saw',chainsaw:'Gasoline chainsaw',breaker:'Hydraulic breaker',torch:'Cutting torch',manual:'Manual breaching'};var MAT_EN={wood:'Wood',steel:'Steel',concrete:'Concrete',aluminum:'Aluminum alloy',glass:'Glass',brick:'Brick wall'};
+function TN(k){return __en30()?(TOOL_EN[k]||TOOLNAME[k]):TOOLNAME[k];}
+function MN(k){return __en30()?(MAT_EN[k]||MATNAME[k]):MATNAME[k];}
 function calc(){
   var tool=document.getElementById('tool').value;
   var mat=document.getElementById('material').value;
@@ -227,10 +231,10 @@ function calc(){
   if(th<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">厚度需大于 0。</p>';lastResult='';return;}
   var rate=RATES[tool][mat];
   if(!rate||rate<=0){
-    const __g2='<p style="color:var(--danger);">'+TOOLNAME[tool]+'不适用于'+MATNAME[mat]+'，请更换破拆工具。</p>'+
+    const __g2='<p style="color:var(--danger);">'+TN(tool)+'不适用于'+MN(mat)+'，请更换破拆工具。</p>'+
       '<p style="margin-top:8px;font-size:13px;color:var(--text-light);">建议：'+recommend(mat)+'</p>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-    lastResult='破拆时间估算\n工具: '+TOOLNAME[tool]+'  材质: '+MATNAME[mat]+'\n结果: 不适用，请更换工具';
-    lastSummary=TOOLNAME[tool]+' / '+MATNAME[mat]+' → 不适用';
+    lastResult='破拆时间估算\n工具: '+TN(tool)+'  材质: '+MN(mat)+'\n结果: 不适用，请更换工具';
+    lastSummary=TN(tool)+' / '+MN(mat)+(__en30()?' → N/A':' → 不适用');
     return;
   }
   var diff=1+(th>50?0.3:0)+(th>100?0.3:0);
@@ -247,8 +251,8 @@ function calc(){
     '<p style="margin-top:10px;">约 <strong>'+mins+'分'+secs+'秒</strong>（难度系数 ×'+diff.toFixed(1)+'）</p>'+
     '<p style="margin-top:6px;">效率评估：<span class="grade-tag '+grade+'">'+gText+'</span></p>';
   const __g3=html;document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  lastResult='破拆时间估算\n破拆工具: '+TOOLNAME[tool]+'  材质: '+MATNAME[mat]+'\n厚度: '+th+' mm\n切割速率: '+rate+' mm/min\n难度系数: '+diff.toFixed(1)+'\n破拆时间: '+t.toFixed(2)+' min ('+mins+'分'+secs+'秒)\n评估: '+gText;
-  lastSummary=TOOLNAME[tool]+'/'+MATNAME[mat]+'/'+th+'mm → '+t.toFixed(2)+'min';
+  lastResult='破拆时间估算\n破拆工具: '+TN(tool)+'  材质: '+MN(mat)+'\n厚度: '+th+' mm\n切割速率: '+rate+' mm/min\n难度系数: '+diff.toFixed(1)+'\n破拆时间: '+t.toFixed(2)+' min ('+mins+'分'+secs+'秒)\n评估: '+gText;
+  lastSummary=TN(tool)+'/'+MN(mat)+'/'+th+'mm → '+t.toFixed(2)+'min';
 }
 function recommend(mat){
   var map={steel:'无齿锯/气割设备/液压剪',wood:'机动链锯',concrete:'液压破碎锤/无齿锯',aluminum:'液压剪/无齿锯',glass:'无齿锯/手动破拆',brick:'液压破碎锤'};
@@ -263,7 +267,7 @@ function saveHistory(){
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     var now=new Date();
     var vals={};document.querySelectorAll('input[id],select[id]').forEach(function(el){vals[el.id]=el.value;});
-    list.unshift({s:lastSummary,v:vals,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
+    list.unshift({s:lastSummary,v:vals,time:now.toLocaleString(__en30()?'en-US':'zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
     if(list.length>8)list=list.slice(0,8);
     localStorage.setItem(historyKey(),JSON.stringify(list));
     renderHistory();
@@ -273,11 +277,11 @@ function renderHistory(){
   var box=document.getElementById('historyBox');if(!box)return;
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
+    if(list.length===0){box.innerHTML='<div class="history-empty">'+(__en30()?'No calculation history yet':'暂无计算记录')+'</div>';return;}
     var html='';
-    list.forEach(function(h,i){html+='<div class="history-item" onclick="restoreHistory('+i+')"><div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+ToolBox.escHtml(h.s)+'</div></div><span style="font-size:12px;color:var(--primary);">恢复</span></div>';});
+    list.forEach(function(h,i){html+='<div class="history-item" onclick="restoreHistory('+i+')"><div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+ToolBox.escHtml(h.s)+'</div></div><span style="font-size:12px;color:var(--primary);">'+(__en30()?'Restore':'恢复')+'</span></div>';});
     const __g5=html;box.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
+  }catch(e){box.innerHTML='<div class="history-empty">'+(__en30()?'Failed to read history':'读取记录失败')+'</div>';}
 }
 function restoreHistory(idx){try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');var item=list[idx];if(!item)return;for(var id in item.v){var el=document.getElementById(id);if(el)el.value=item.v[id];}calc();ToolBox.showToast(i18nText(),'info');}catch(e){}}
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(),'info');}catch(e){}}
