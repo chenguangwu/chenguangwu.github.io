@@ -1644,7 +1644,18 @@
           var raw = n.getAttribute('data-tb-presets');
           var list = null;
           try { list = raw ? JSON.parse(raw) : null; } catch (e) { list = null; }
-          if (list) preset.bar(n, list);
+          if (list) preset.bar(n, list, function (p) {
+try {
+for (var k in p.values) {
+if (!Object.prototype.hasOwnProperty.call(p.values, k)) continue;
+var f = $('#' + k);
+if (!f) continue;
+var ev = f.tagName === 'SELECT' ? 'change' : 'input';
+f.dispatchEvent(new Event(ev, { bubbles: true }));
+f.dispatchEvent(new Event('change', { bubbles: true }));
+}
+} catch (e) {}
+});
         }
       }
     } catch (e) {}
