@@ -218,6 +218,7 @@
   </div>
 </div>
 <script>
+function __en32(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}
 var lastResult='';
 var INPUT_IDS=['pLoad','pf','uKv','loadRate'];
 // 标准变压器容量系列 kVA
@@ -245,11 +246,13 @@ function calc(){
   else if(U<=10)volLevel='配电变压器（10kV）';
   else if(U<=35)volLevel='区域变电（35kV）';
   else volLevel='主变电所（'+U+'kV）';
+var __volEn=U<=0.4?'LV distribution (0.4kV)':U<=10?'Distribution transformer (10kV)':U<=35?'Regional substation (35kV)':'Main substation ('+U+'kV)';
   var lrStatus;
   if(actualLr<50)lrStatus='偏低（容量浪费）';
   else if(actualLr<=85)lrStatus='合理';
   else if(actualLr<=95)lrStatus='偏高（注意温升）';
   else lrStatus='过高（需扩容）';
+var __lrEn=actualLr<50?'Low (wasted capacity)':actualLr<=85?'Reasonable':actualLr<=95?'High (watch temperature rise)':'Too high (upgrade needed)';
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+S.toFixed(1)+'</div><div class="label">视在功率 (kVA)</div></div>'+
     '<div class="data-card"><div class="num">'+I.toFixed(1)+'</div><div class="label">计算电流 (A)</div></div>'+
@@ -263,14 +266,14 @@ function calc(){
     '<div class="data-card"><div class="num" style="font-size:13px;color:'+(actualLr<=85&&actualLr>=50?'#065F46':actualLr<=95?'#92400E':'#B91C1C')+';">'+lrStatus+'</div><div class="label">负载率评估</div></div>'+
     '</div>'+
     '<div class="info-box" style="margin-top:10px;">📌 P='+P+'kW，cosφ='+cosPhi+' → S='+S.toFixed(1)+'kVA，电流 '+I.toFixed(1)+'A。按 '+lrTarget+'% 负载率需 '+reqCap.toFixed(0)+'kVA → 推荐 <strong>'+recCap+'kVA 变压器</strong>（'+volLevel+'），实际负载率 '+actualLr.toFixed(1)+'%（'+lrStatus+'）。</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='变压器选型：\n视在功率 = '+S.toFixed(1)+' kVA\n计算电流 = '+I.toFixed(1)+' A\n无功功率 = '+q.toFixed(1)+' kvar\n理论所需容量 = '+reqCap.toFixed(0)+' kVA\n推荐变压器 = '+recCap+' kVA\n实际负载率 = '+actualLr.toFixed(1)+'% ('+lrStatus+')\n电压等级 = '+volLevel;
+  if(__en32()){lastResult='Transformer selection:\nApparent power = '+S.toFixed(1)+' kVA\nCalculated current = '+I.toFixed(1)+' A\nReactive power = '+q.toFixed(1)+' kvar\nTheoretical required capacity = '+reqCap.toFixed(0)+' kVA\nRecommended transformer = '+recCap+' kVA\nActual load rate = '+actualLr.toFixed(1)+'% ('+__lrEn+')\nVoltage level = '+__volEn;}else{lastResult='变压器选型：\n视在功率 = '+S.toFixed(1)+' kVA\n计算电流 = '+I.toFixed(1)+' A\n无功功率 = '+q.toFixed(1)+' kvar\n理论所需容量 = '+reqCap.toFixed(0)+' kVA\n推荐变压器 = '+recCap+' kVA\n实际负载率 = '+actualLr.toFixed(1)+'% ('+lrStatus+')\n电压等级 = '+volLevel;}
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){document.getElementById('pLoad').value=200;document.getElementById('pf').value=0.85;document.getElementById('uKv').value=10;document.getElementById('loadRate').value=80;INPUT_IDS.forEach(function(id){var el=document.getElementById(id);el.classList.remove('input-error');el.removeAttribute('aria-invalid');});calc();ToolBox.showToast(i18nText(),'info');}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_transformer';}}
 function historySummary(){return 'P='+document.getElementById('pLoad').value+'kW  cosφ='+document.getElementById('pf').value+'  U='+document.getElementById('uKv').value+'kV';}
-function saveHistory(){if(!lastResult)return;try{var key=historyKey();var list=JSON.parse(localStorage.getItem(key)||'[]');var now=new Date();var item={inputs:getInputs(),summary:historySummary(),result:lastResult.split('\n').slice(1).join(' / '),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};list.unshift(item);if(list.length>8)list=list.slice(0,8);localStorage.setItem(key,JSON.stringify(list));renderHistory();}catch(e){}}
-function renderHistory(){var box=document.getElementById('historyBox');if(!box)return;try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}var html='';list.forEach(function(h,idx){html+='<div class="history-item" onclick="restoreHistory('+idx+')"><div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+ToolBox.escHtml(h.summary)+'</div><div class="detail">'+ToolBox.escHtml(h.result||'')+'</div></div><span style="font-size:12px;color:var(--primary);">恢复</span></div>';});const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));}catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}}
+function saveHistory(){if(!lastResult)return;try{var key=historyKey();var list=JSON.parse(localStorage.getItem(key)||'[]');var now=new Date();var item={inputs:getInputs(),summary:historySummary(),result:lastResult.split('\n').slice(1).join(' / '),time:now.toLocaleString(__en32()?'en-US':'zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};list.unshift(item);if(list.length>8)list=list.slice(0,8);localStorage.setItem(key,JSON.stringify(list));renderHistory();}catch(e){}}
+function renderHistory(){var box=document.getElementById('historyBox');if(!box)return;try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');if(list.length===0){box.innerHTML='<div class="history-empty">'+(__en32()?'No calculation history yet':'暂无计算记录')+'</div>';return;}var html='';list.forEach(function(h,idx){html+='<div class="history-item" onclick="restoreHistory('+idx+')"><div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+ToolBox.escHtml(h.summary)+'</div><div class="detail">'+ToolBox.escHtml(h.result||'')+'</div></div><span style="font-size:12px;color:var(--primary);">'+(__en32()?'Restore':'恢复')+'</span></div>';});const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));}catch(e){box.innerHTML='<div class="history-empty">'+(__en32()?'Failed to read history':'读取记录失败')+'</div>';}}
 function restoreHistory(idx){try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');if(list[idx]){setInputs(list[idx].inputs);calc();ToolBox.showToast(i18nText(),'info');}}catch(e){}}
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(),'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){renderHistory();INPUT_IDS.forEach(function(id){var el=document.getElementById(id);if(el&&el.tagName==='INPUT'){el.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();calc();saveHistory();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();copyRes();}});}});});
