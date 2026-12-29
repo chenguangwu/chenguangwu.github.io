@@ -499,8 +499,20 @@ function __bcryptTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __bcryptPruneHistory(){
+    // bcrypt 原文与哈希均不进入历史：清理旧版本可能遗留的历史记录，避免共享设备留存口令材料。
+    try{
+        var key='tbk_hist_'+(location.pathname||'p');
+        if(localStorage.getItem(key)!=null) localStorage.removeItem(key);
+        for(var i=localStorage.length-1;i>=0;i--){
+            var k=localStorage.key(i);
+            if(k&&k.indexOf('tb_uxp_tools/it/bcrypt.html#')===0) localStorage.removeItem(k);
+        }
+    }catch(e){}
+}
 function __bcryptRender(keys,rk,en){
     try{
+        __bcryptPruneHistory();
         var arr=TBKit.history.list().slice(0,10);
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
@@ -568,6 +580,7 @@ function __bcryptExtras(){
     __bcryptRender(keys,rk,en);
 }
 function __bcryptExport(){
+    __bcryptPruneHistory();
     // 安全策略：不保存口令/哈希历史，禁用 CSV 导出，避免把口令材料写入文件。
     try{if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(__bcryptIsEn()?'History and CSV export are disabled to avoid persisting passwords or hashes.':'本工具不保存口令/哈希历史，CSV 导出已禁用。');}catch(e){}
 }
@@ -582,7 +595,7 @@ var __bcrypt_f0=(typeof genHash==='function')?genHash:null;
 if(__bcrypt_f0){
     genHash=function(){ var __r=__bcrypt_f0.apply(null,arguments); try{ __bcryptExtras(); }catch(e){} return __r; };
 }
-function __bcryptBoot(){ try{ __bcryptPresets(); }catch(e){} try{ if(typeof genHash==='function') genHash(); }catch(e){} }
+function __bcryptBoot(){ try{ __bcryptPruneHistory(); }catch(e){} try{ __bcryptPresets(); }catch(e){} try{ if(typeof genHash==='function') genHash(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __bcryptBoot();
 else document.addEventListener('DOMContentLoaded', __bcryptBoot);
 </script>
