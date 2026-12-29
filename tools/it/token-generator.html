@@ -400,8 +400,32 @@ function __token_generatorTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __token_generatorPruneHistory(){
+    // 旧版本曾把生成结果明文写入共享历史结果列；加载时清洗旧记录，避免历史/对比/导出继续暴露凭据。
+    try{
+        var key='tbk_hist_'+(location.pathname||'p');
+        var raw=localStorage.getItem(key);
+        if(!raw) return;
+        var arr=JSON.parse(raw);
+        if(!Array.isArray(arr)) return;
+        var SENS=['结果','Result'];
+        var kept=[],changed=false;
+        arr.forEach(function(rec){
+            if(!rec) return;
+            for(var i=0;i<SENS.length;i++){ if(rec[SENS[i]]!=null){ changed=true; return; } }
+            if(rec.d&&typeof rec.d==='object'){
+                for(var j=0;j<SENS.length;j++){
+                    if(Object.prototype.hasOwnProperty.call(rec.d,SENS[j])){ try{delete rec.d[SENS[j]];}catch(e){} changed=true; }
+                }
+            }
+            kept.push(rec);
+        });
+        if(changed) localStorage.setItem(key,JSON.stringify(kept));
+    }catch(e){}
+}
 function __token_generatorRender(keys,rk,en){
     try{
+        __token_generatorPruneHistory();
         var arr=TBKit.history.list().slice(0,10);
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
@@ -455,6 +479,8 @@ function __token_generatorExtras(){
     if(!res) return;
     var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
+    // 敏感凭据：历史/对比/导出只保存非敏感参数摘要，绝不写入生成结果明文。
+    var mask=en?('Generated '+(snap.count||'')+' tokens · length '+(snap.len||'')+' (plaintext not saved)'):('已生成 '+(snap.count||'')+' 条 Token · 长度 '+(snap.len||'')+'（未保存明文）');
     var now=Date.now();
     if(now-__token_generator_last<1000) return;
     var last=null;
@@ -464,18 +490,19 @@ function __token_generatorExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same&&String(last[rk])===String(mask)) return;
     }
     __token_generator_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
+    rec[rk]=mask;
     rec.__tbScore=__token_generatorScore(res);
     TBKit.history.record(rec);
     __token_generatorRender(keys,rk,en);
 }
 function __token_generatorExport(){
     if (typeof TBKit === 'undefined') return;
+    __token_generatorPruneHistory();
     try{
         var box=document.querySelector('#token_generatorTable');
         if(!box||!box.querySelector('tr')){
@@ -497,7 +524,7 @@ var __token_generator_f0=(typeof gen==='function')?gen:null;
 if(__token_generator_f0){
     gen=function(){ var __r=__token_generator_f0.apply(null,arguments); try{ __token_generatorExtras(); }catch(e){} return __r; };
 }
-function __token_generatorBoot(){ try{ __token_generatorPresets(); }catch(e){} try{ gen(); }catch(e){} }
+function __token_generatorBoot(){ try{ __token_generatorPruneHistory(); }catch(e){} try{ __token_generatorPresets(); }catch(e){} try{ gen(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __token_generatorBoot();
 else document.addEventListener('DOMContentLoaded', __token_generatorBoot);
 </script>

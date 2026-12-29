@@ -422,8 +422,32 @@ function __invite_code_generatorTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __invite_code_generatorPruneHistory(){
+    // 旧版本曾把生成结果明文写入共享历史结果列；加载时清洗旧记录，避免历史/对比/导出继续暴露凭据。
+    try{
+        var key='tbk_hist_'+(location.pathname||'p');
+        var raw=localStorage.getItem(key);
+        if(!raw) return;
+        var arr=JSON.parse(raw);
+        if(!Array.isArray(arr)) return;
+        var SENS=['结果','Result'];
+        var kept=[],changed=false;
+        arr.forEach(function(rec){
+            if(!rec) return;
+            for(var i=0;i<SENS.length;i++){ if(rec[SENS[i]]!=null){ changed=true; return; } }
+            if(rec.d&&typeof rec.d==='object'){
+                for(var j=0;j<SENS.length;j++){
+                    if(Object.prototype.hasOwnProperty.call(rec.d,SENS[j])){ try{delete rec.d[SENS[j]];}catch(e){} changed=true; }
+                }
+            }
+            kept.push(rec);
+        });
+        if(changed) localStorage.setItem(key,JSON.stringify(kept));
+    }catch(e){}
+}
 function __invite_code_generatorRender(keys,rk,en){
     try{
+        __invite_code_generatorPruneHistory();
         var arr=TBKit.history.list().slice(0,10);
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
@@ -477,6 +501,8 @@ function __invite_code_generatorExtras(){
     if(!res) return;
     var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
+    // 敏感凭据：历史/对比/导出只保存非敏感参数摘要，绝不写入生成结果明文。
+    var mask=en?('Generated '+(snap.count||'')+' invite codes · length '+(snap.len||'')+' (plaintext not saved)'):('已生成 '+(snap.count||'')+' 条 邀请码 · 长度 '+(snap.len||'')+'（未保存明文）');
     var now=Date.now();
     if(now-__invite_code_generator_last<1000) return;
     var last=null;
@@ -486,18 +512,19 @@ function __invite_code_generatorExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same&&String(last[rk])===String(mask)) return;
     }
     __invite_code_generator_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
+    rec[rk]=mask;
     rec.__tbScore=__invite_code_generatorScore(res);
     TBKit.history.record(rec);
     __invite_code_generatorRender(keys,rk,en);
 }
 function __invite_code_generatorExport(){
     if (typeof TBKit === 'undefined') return;
+    __invite_code_generatorPruneHistory();
     try{
         var box=document.querySelector('#invite_code_generatorTable');
         if(!box||!box.querySelector('tr')){
@@ -519,7 +546,7 @@ var __invite_code_generator_f0=(typeof generate==='function')?generate:null;
 if(__invite_code_generator_f0){
     generate=function(){ var __r=__invite_code_generator_f0.apply(null,arguments); try{ __invite_code_generatorExtras(); }catch(e){} return __r; };
 }
-function __invite_code_generatorBoot(){ try{ __invite_code_generatorPresets(); }catch(e){} try{ if(typeof generate==='function') generate(); }catch(e){} }
+function __invite_code_generatorBoot(){ try{ __invite_code_generatorPruneHistory(); }catch(e){} try{ __invite_code_generatorPresets(); }catch(e){} try{ if(typeof generate==='function') generate(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __invite_code_generatorBoot();
 else document.addEventListener('DOMContentLoaded', __invite_code_generatorBoot);
 </script>
