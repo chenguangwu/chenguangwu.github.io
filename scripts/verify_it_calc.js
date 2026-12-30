@@ -19627,19 +19627,19 @@ const CASES = [
   },
   {
     slug: "it/code-highlighter",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/code-highlighter.html','utf8');var b=h.indexOf('<body>');var i=h.indexOf('container',b);var seg=h.slice(i-20,i+40);var ok=seg.indexOf('role=')>=0;document.getElementById('__tbProbe').textContent='HLMAIN '+(ok?'OK':'BAD '+seg);"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/code-highlighter.html','utf8');var b=h.indexOf('<body');var i=h.indexOf('container',b);var seg=h.slice(i-20,i+40);var ok=seg.indexOf('role=')>=0;document.getElementById('__tbProbe').textContent='HLMAIN '+(ok?'OK':'BAD '+seg);"],
     expect: ["HLMAIN OK"],
     ref: "第438批：页面示例代码含字面 <main>，原始文本扫描会误判已有主地标。真实 DOM 必须恰有 1 个 main/[role=main]，且就是 .container。",
   },
   {
     slug: "it/html-tags",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/html-tags.html','utf8');var b=h.indexOf('<body>');var i=h.indexOf('container',b);var seg=h.slice(i-20,i+40);var ok=seg.indexOf('role=')>=0;document.getElementById('__tbProbe').textContent='HTAGMAIN '+(ok?'OK':'BAD '+seg);"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/html-tags.html','utf8');var b=h.indexOf('<body');var i=h.indexOf('container',b);var seg=h.slice(i-20,i+40);var ok=seg.indexOf('role=')>=0;document.getElementById('__tbProbe').textContent='HTAGMAIN '+(ok?'OK':'BAD '+seg);"],
     expect: ["HTAGMAIN OK"],
     ref: "第451批：标签示例库含 <main> 字符串但真实 DOM 无地标。修复后 .container 带 role=main，全页主地标唯一。",
   },
   {
     slug: "it/html-minifier",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/html-minifier.html','utf8');var b=h.indexOf('<body>');var i=h.indexOf('container',b);var seg=h.slice(i-20,i+40);var ok=seg.indexOf('role=')>=0;document.getElementById('__tbProbe').textContent='HMINMAIN '+(ok?'OK':'BAD '+seg);"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/html-minifier.html','utf8');var b=h.indexOf('<body');var i=h.indexOf('container',b);var seg=h.slice(i-20,i+40);var ok=seg.indexOf('role=')>=0;document.getElementById('__tbProbe').textContent='HMINMAIN '+(ok?'OK':'BAD '+seg);"],
     expect: ["HMINMAIN OK"],
     ref: "第452批：压缩示例包含 <main> 与 <header>，旧文本检测误判。修复后 .container 带 role=main，且示例不影响 DOM 查询。",
   },
