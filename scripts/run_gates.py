@@ -54,6 +54,9 @@ GATES = (
     # 死链门禁只看链接目标是否存在，发现不了「可索引页在磁盘上但入口漏链」。
     ("guides index coverage", ("python3", "scripts/audit_guides_index_links.py", "--check")),
     ("asset audit", ("python3", "_audit_assets.py", "--check")),
+    # 隐私缓存治理防回归：全站工具页 <body> 必须带 data-no-persist，避免新增页面
+    # 把用户输入写入通用 localStorage 输入缓存。
+    ("data no-persist audit", ("python3", "scripts/audit_data_no_persist.py")),
     ("related tools dedupe", ("python3", "scripts/audit_related_tool_duplicates.py")),
     # AGENTS.md §4.6：重定向存根最长保留 1 个月，到期须物理删除且必须登记。
     # 本门禁把「未登记 / 超期未删 / 登记为已删但文件仍在」三类问题机器化。
