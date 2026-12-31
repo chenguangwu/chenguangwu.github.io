@@ -129,7 +129,10 @@ print(f'  （空泛 desc 总数: {cnt}）')
 
 if '--check' in sys.argv:
     hard = {k: v for k, v in agg.items() if k in ('title_missing','title_missing_toolname','title_truncated_formula','desc_missing','desc_short','desc_long','canonical_missing','jsonld') or k.startswith('og_missing_') or k.startswith('tw_')}
+    if dup_desc: hard['dup_desc_groups'] = len(dup_desc)
+    if dup_title: hard['dup_title_groups'] = len(dup_title)
+    if cnt: hard['placeholder_desc'] = cnt
     if hard:
         print('\nSEO-CHECK FAIL: ' + ', '.join(f'{k}={v}' for k, v in hard.items()))
         sys.exit(1)
-    print('SEO-CHECK PASS: 工具页/指南页元数据覆盖完整')
+    print('SEO-CHECK PASS: 工具页/指南页元数据覆盖完整（无重复/占位 description）')
