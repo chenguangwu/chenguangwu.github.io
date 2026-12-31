@@ -215,12 +215,12 @@
     </div>
 
     <div class="result-box" style="text-align:center;padding:20px;margin-top:12px;">
-      <div class="caf-big" id="totalCaf" style="color:var(--success);">0 mg</div>
-      <div style="font-size:14px;" id="cafStatus">✅ 安全范围内</div>
+      <div class="caf-big" id="totalCaf" style="color:var(--text-muted);">--</div>
+      <div style="font-size:14px;" id="cafStatus">请先添加饮品并填写数量，再查看摄入量与风险判断</div>
       <div style="margin-top:12px;background:var(--border);border-radius:8px;height:16px;overflow:hidden;">
-        <div id="cafBar" style="height:100%;background:var(--success);width:0%;transition:width 0.3s;"></div>
+        <div id="cafBar" style="height:100%;background:var(--border);width:0%;transition:width 0.3s;"></div>
       </div>
-      <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">已摄入 / 安全上限 = <span id="cafPct">0%</span></p>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">已摄入 / 安全上限 = <span id="cafPct">--</span></p>
     </div>
   </div>
 
@@ -494,10 +494,13 @@ function resetDrinks(){
 }
 
 function calcTotal(){
-  let total = 0;
+  let total = 0, rows = 0, hasQty = false;
   document.querySelectorAll('#drinks .drink-row').forEach(r=>{
+    rows++;
     const caf = parseInt(r.querySelector('.drink-type').value)||0;
-    const qty = parseFloat(r.querySelector('.drink-qty').value)||0;
+    const qtyRaw = r.querySelector('.drink-qty').value;
+    const qty = parseFloat(qtyRaw)||0;
+    if (isFinite(qty) && qty > 0) hasQty = true;
     total += caf * qty;
   });
   
@@ -507,6 +510,16 @@ function calcTotal(){
     document.getElementById('cafPct').textContent='--';
     document.getElementById('cafBar').style.width='0%';
     document.getElementById('cafStatus').textContent=__cafEn()?'Fill in a valid weight first to see the risk assessment':'请先填写有效体重，再查看风险判断';
+    return;
+  }
+  if(!rows || !hasQty){
+    document.getElementById('totalCaf').textContent='--';
+    document.getElementById('totalCaf').style.color='var(--text-muted)';
+    document.getElementById('cafPct').textContent='--';
+    document.getElementById('cafBar').style.width='0%';
+    document.getElementById('cafBar').style.background='var(--border)';
+    document.getElementById('cafStatus').style.color='var(--text-muted)';
+    document.getElementById('cafStatus').textContent=__cafEn()?'Add a drink and enter its amount to see intake and risk':'请先添加饮品并填写数量，再查看摄入量与风险判断';
     return;
   }
   const pct = Math.min(100, (total / safe) * 100);

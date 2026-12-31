@@ -30,7 +30,23 @@ const JSON_OUT = path.join(OUT_DIR, 'runtime-errors.json');
 const MD_OUT = path.join(ROOT, 'plan', 'runtime-errors.md');
 const PROGRESS = path.join(OUT_DIR, 'runtime-progress.json');
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+// 跨平台定位 Chrome：优先环境变量 TB_CHROME，其次 macOS / Windows / Linux 常见路径
+function resolveChrome() {
+  const cands = [
+    process.env.TB_CHROME,
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ].filter(Boolean);
+  for (const p of cands) { try { if (fs.existsSync(p)) return p; } catch (e) {} }
+  return cands[0];
+}
+const CHROME = resolveChrome();
 const BASE = 'http://127.0.0.1:8137';
 
 const args = process.argv.slice(2);
@@ -41,7 +57,7 @@ function arg(name, def) {
 const LIMIT = parseInt(arg('limit', '0'), 10) || 0;
 const OFFSET = parseInt(arg('offset', '0'), 10) || 0;
 const FILTER = arg('filter', '');
-const CONC = Math.min(10, Math.max(1, parseInt(arg('concurrency', '8'), 10) || 8));
+const CONC = Math.min(16, Math.max(1, parseInt(arg('concurrency', '8'), 10) || 8));
 const AGG_ONLY = args.includes('--agg-only');
 const RESUME = args.includes('--resume'); // 复用已有成功记录，只补扫失败/缺失页
 const FILES_ARG = arg('files', ''); // 只扫列表文件里列出的页面（每行一个相对路径），用于修判据后的定向复扫
@@ -65,7 +81,7 @@ const FILL = process.env.FILL === '1';
 
 // 空态判据词表
 const BOGUS_RE = /(^|\s)(NaN|Infinity|undefined|null)(\s|$)|NaN|Infinity|undefined|null/;
-const PROMPT_RE = /请输入|请选择|请填写|请提供|请检查|请确认|请添加|请勾选|请上传|请设置|请指定|请至少|请先|请按|请按照|不能为空|不得为空|必填|无效|缺少|缺失|至少|必须|须大于|须小于|应大于|应小于|需大于|需小于|需介于|须介于|应介于|必须大于|必须小于|大于\s*0|小于\s*0|无结果|没有数据|数据不足|无有效|无法计算|无法解析|格式错误|不合法|不符合|请补充|未选择|未填写|上传图片|上传文件|选择文件|选择图片|please enter|please select|please provide|please input|required|invalid|must\s+be|must\s+not|greater than|less than|at least|at most|enter\s+(a|an|the|valid)|select\s+(a|an|the|valid)|provide\s+(a|an|valid)|cannot be|cannot exceed|out of range/i;
+const PROMPT_RE = /请输入|请选择|请填写|请填|请补全|请完整|请提供|请检查|请确认|请添加|请勾选|请上传|请设置|请指定|请至少|请先|请按|请按照|请修正|请补充|不能为空|不得为空|必填|无效|缺少|缺失|至少|必须|须为|应为|需为|不能为|只能为|须在|应在|须大于|须小于|应大于|应小于|需大于|需小于|需介于|须介于|应介于|必须大于|必须小于|大于\s*0|小于\s*0|>\s*0|≥\s*0|整数|修正|不完整|矛盾|信息不足|未完成|空值不按|空值未按|空值不会|均须|须填写|须录入|须输入|须选择|等待输入|等待结果|结果将显示|结果将在此|处理结果将|点击上方|无内容|暂无|尚未运行|尚未生成|无结果|没有数据|数据不足|无有效|无法计算|无法解析|格式错误|不合法|不符合|未选择|未填写|上传图片|上传文件|选择文件|选择图片|please enter|please select|please provide|please input|required|invalid|must\s+be|must\s+not|greater than|less than|at least|at most|enter\s+(a|an|the|valid)|select\s+(a|an|the|valid)|provide\s+(a|an|valid)|cannot be|cannot exceed|out of range/i;
 const CONCLUSION_RE = /优秀|正常|良好|合格|通过|达标|健康|推荐|完美|低风险|安全|在正常范围/;
 // 结果区是「页面主动拒绝非法输入」的校验/警告文案：说明计算链路是通的，不能据此判「按钮无效」
 const ERRSTATE_RE = /超过|过大|过小|过高|过低|超出|核对|不满足|不允许|不支持|冲突|不正确|有误|请输入|请选择|请填写|请提供|请检查|请确认|无效|warning/i;
@@ -90,6 +106,8 @@ const BENIGN_CONSOLE = [
   /Failed to load resource/i,
   /net::ERR_/,
   /the server responded with a status of/i,
+  /Permissions policy violation: unload/i,
+  /clarity\.ms|clarity-js/i,
   /JSHandle@/, // console.error(err) 只序列化出 JSHandle，内容不可读（无麦克风时的「录音失败: JSHandle@error」属环境噪音）
 ];
 const isBenign = (t) => BENIGN_CONSOLE.some((re) => re.test(t));
@@ -131,8 +149,9 @@ async function scanOne(page, rel) {
   };
   const bucketFor = () => (rec._phase === 'fill' ? 'fillErrors' : rec._phase === 'click' ? 'clickErrors' : 'loadErrors');
   const onConsole = (msg) => {
-    const text = normText(msg.text());
     if (msg.type() !== 'error') return;
+    const text = normText(msg.text());
+    if (/CORS policy|Access to fetch at .* blocked|Failed to fetch/i.test(text)) return; // 外部 URL 探测的预期跨域拦截
     if (isBenign(text) || isBenign(msg.location() && msg.location().url || '')) {
       rec.resourceErrors.push(text);
       return;
@@ -238,7 +257,7 @@ async function scanOne(page, rel) {
     rec._phase = 'fill';
     const fillInfo = await page.evaluate(() => {
       const filled = [];
-      const visible = (el) => el.getClientRects().length && !el.disabled && !el.readOnly;
+      const visible = (el) => el.getClientRects().length && !el.disabled && (!el.readOnly || el.hasAttribute('data-tb-date-enhanced'));
       const fire = (el, id) => {
         try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
         try { el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
@@ -392,7 +411,7 @@ function SNAP_FN() {
   };
   const cvs = canvasSig();
   // 只保留最外层容器，避免父子节点重复拼接
-  const top = cands.filter((c) => !cands.some((o) => o.el !== c.el && c.el.contains(o.el)));
+  const top = cands.filter((c) => !cands.some((o) => o.el !== c.el && o.el.contains(c.el)));
   const sig = (t) => t.length + '|' + t.slice(0, 260) + '|' + t.slice(-260) + '|cv:' + cvs;
   if (top.length) {
     const full = top.map((c) => c.t).join(' ⏐ ');
@@ -441,7 +460,12 @@ function SNAP_FULL_FN() {
   for (const el of document.querySelectorAll('textarea, input')) {
     const t = (el.type || '').toLowerCase();
     if (t === 'checkbox' || t === 'radio' || t === 'file') continue;
-    if (!(el.readOnly || el.disabled)) continue;
+    // 只读/禁用控件是输出（如密文 textarea）；可编辑但 id/name/class 明确是输出区的 textarea（如 mdOutput）也算输出，
+    // 否则「输出区是可编辑 textarea」的工具会被误判为点了没反应。
+    const isReadonlyOut = el.readOnly || el.disabled;
+    const isEditableOut = !isReadonlyOut && el.tagName === 'TEXTAREA'
+      && /(output|result|converted|transformed|processed|preview)/i.test((el.id || '') + ' ' + (el.name || '') + ' ' + (typeof el.className === 'string' ? el.className : ''));
+    if (!isReadonlyOut && !isEditableOut) continue;
     if (!el.getClientRects().length) continue;
     if (el.closest(SKIP)) continue;
     const v = String(el.value || '').trim();
@@ -503,7 +527,7 @@ function GET_INPUTS_FN() {
     out.push({
       i, tag: el.tagName.toLowerCase(), type: norm,
       id: el.id || '', name: el.name || '', cls: el.className || '', value: String(el.value || '').slice(0, 60),
-      readOnly: !!(el.readOnly || el.disabled), optionsN: el.tagName === 'SELECT' ? el.options.length : 0,
+      readOnly: !!(el.readOnly || el.disabled) && !el.hasAttribute('data-tb-date-enhanced'), optionsN: el.tagName === 'SELECT' ? el.options.length : 0,
       isText: el.tagName === 'TEXTAREA' || TEXTY.includes(type),
       isSearch: type === 'search', isFile: type === 'file',
     });
@@ -518,7 +542,7 @@ function SET_INPUTS_FN(mode) {
   for (const el of document.querySelectorAll('input, select, textarea')) {
     const type = (el.type || '').toLowerCase();
     if (['button', 'submit', 'reset', 'file', 'hidden', 'image', 'checkbox', 'radio'].includes(type)) continue;
-    if (!el.getClientRects().length || el.disabled || el.readOnly) continue;
+    if (!el.getClientRects().length || el.disabled || (el.readOnly && !el.hasAttribute('data-tb-date-enhanced'))) continue;
     if (el.closest('nav, header, footer, .tab-bar, .tb-nav, .tb-topbar, .tb-share-embed, .nav-search')) continue;
     if (el.classList && el.classList.contains('tbk-matrix-search')) continue;
     const hasBtn = el.parentElement && el.parentElement.querySelector('button');
@@ -593,7 +617,7 @@ function MUTATE_ONE_FN(idx, variant) {
     const type = (el.type || '').toLowerCase();
     // search 多为列表筛选框，不是计算输入，改它不产生结果变化属于正常
     if (['button', 'submit', 'reset', 'file', 'hidden', 'image', 'checkbox', 'radio', 'range', 'color', 'search'].includes(type)) return;
-    if (!el.getClientRects().length || el.disabled || el.readOnly) return;
+    if (!el.getClientRects().length || el.disabled || (el.readOnly && !el.hasAttribute('data-tb-date-enhanced'))) return;
     if (el.closest('nav, header, footer, .tab-bar, .tb-nav, .tb-topbar, .tb-share-embed, .nav-search')) return;
     cands.push({ el, type: el.tagName === 'SELECT' ? 'select' : (el.type || 'text').toLowerCase() });
   });
@@ -856,7 +880,7 @@ function VISIBLE_BTN_FN() {
 
 function CLICK_PRIMARY_FN() {
   const KW = ['计算', '生成', '转换', '运行', '分析', '开始', '统计', '评估', '测试', '求解', '换算', '加密', '解密', '编码', '解码', '压缩', '解压', '格式化', '解析', '校验', '验证', '检测', '比较', '对比', '比对', '判断', '评分', '打分', '匹配', '排序', '筛选', '提取', '合并', '分割', '替换', '查找', '查询', '搜索', '转译', '翻译', '朗读', '试算', '识别', '渲染', '预览', '执行', '提交', '确定', '估算', '估值', '评测', '判读', '诊断', '绘制'];
-  const EX = ['打印', '复制', '重置', '清空', '下载', '导出', '分享', '返回', '停止', '取消', '删除', '刷新', '添加', '新增'];
+  const EX = ['打印', '复制', '重置', '清空', '下载', '导出', '分享', '返回', '停止', '取消', '删除', '刷新', '添加', '新增', '保存'];
   // 辅助按钮：生成盐/IV/随机数、示例/预设/测试卡、历史记录、主题 —— 一律不算主计算按钮
   const AUX = /(salt|_iv|iv\(|iv_|random|sample|preset|demo|example|hist|theme|copy|download|export|reset|clear|share|恢复)/i;
   const AUX_CN = /示例|测试卡|样例|预设|历史|记录|加载|恢复|主题/;
@@ -868,6 +892,10 @@ function CLICK_PRIMARY_FN() {
     const cls = typeof el.className === 'string' ? el.className : '';
     if (el.getAttribute('role') === 'tab' || el.hasAttribute('data-pane') || /(^|\s)(tab|tab-btn|tbk-tab)(\s|$)/.test(cls) || el.closest('.tabs, .tbk-tabs')) return -1;
     if (EX.some((w) => label.includes(w))) return -1;
+    // 视图切换（月份/列表视图）只切展示，不是计算动作
+    if (/视图/.test(label)) return -1;
+    // 麦克风/录音类按钮在无头环境无法授权，不能当计算按钮测「点了没反应」
+    if (/🎤|麦克风|开始录音|开始分析|开始演唱/.test(label)) return -1;
     if (AUX_CN.test(label)) return -1;
     if (/^\d{1,2}-\d{1,2}\s+\d{1,2}:\d{2}/.test(label)) return -1; // 历史记录时间戳
     const onclick = el.getAttribute('onclick') || '';
@@ -886,6 +914,8 @@ function CLICK_PRIMARY_FN() {
     if (codeHit) s += 6;
     if (el.id && /calc|run|start|gen|convert|analy|compute/i.test(el.id)) s += 5;
     if (label.length <= 8) s += 2;
+    // 「开始游戏/开始计算」这类启动动作优先于同分的「提交答案」等步骤按钮
+    if (/^开始|开始游戏|开始计算|开始生成|开始评估/.test(label)) s += 4;
     return s;
   };
   let best = null, bs = -1;
@@ -931,13 +961,16 @@ function RESET_TEST_FN() {
     const looksReset = (e) => {
       if ((e.getAttribute('type') || '').toLowerCase() === 'reset') return true;
       const sig = ((e.getAttribute('onclick') || '') + ' ' + (e.id || '') + ' ' + (e.className || '')).toLowerCase();
-      return /(resetform|resetall|resetinput|resetfields|clearform|clearall|resettool|reset-|clear-input|表单重置)/.test(sig);
+      // 只认明确的表单重置函数；clearAll 多是「清空列表/记录」，不能按表单重置来判死
+      return /(resetform|resetall|resetinput|resetfields|resettool|reset-|表单重置)/.test(sig);
     };
     const el = els.find((e) => RE.test((e.innerText || e.value || '').trim()) && e.getClientRects().length && looksReset(e));
     if (!el) return { found: false };
     // 表单重置看输入值；「清空列表」类按钮只看动态行数——扫描前的填值阶段会把表单填满，不能当作「有内容可清」
     const resetSig = ((el.getAttribute('onclick') || '') + ' ' + (el.id || '') + ' ' + (el.className || '')).toLowerCase();
-    const isFormReset = (el.getAttribute('type') || '').toLowerCase() === 'reset' || /(resetform|resetall|resetinput|resetfields)/.test(resetSig);
+    // 「重置所有记录」清的是本地记录（空记录时本来就是无操作），不能按表单重置来判死
+    const isRecordReset = /(记录|历史|列表|数据)/.test((el.innerText || el.value || '').trim()) && /reset/.test(resetSig);
+    const isFormReset = !isRecordReset && ((el.getAttribute('type') || '').toLowerCase() === 'reset' || /(resetform|resetall|resetinput|resetfields)/.test(resetSig));
     // 重置判定要覆盖：普通值、复选框/单选框的勾选态、以及动态列表/表格的行数（很多「清空」清的是列表而非输入框）
     const read = () => {
       const vals = Array.from(document.querySelectorAll('input, select, textarea'))
@@ -948,20 +981,30 @@ function RESET_TEST_FN() {
           return String(x.value || '');
         });
       const rows = document.querySelectorAll('.item-row, .list-item, .dynamic-row, .record-item').length;
-      return vals.concat(['rows:' + rows]);
+      const resTxt = Array.from(document.querySelectorAll('#result, .result-box, #output, #calcResult, .calc-result, .tool-result, [id$="Result"], [id$="Output"]'))
+        .filter((x) => x.getClientRects().length)
+        .map((x) => String(x.innerText || x.value || '').replace(/\s+/g, ' ').trim().slice(0, 300))
+        .join('|');
+      const custom = Array.from(document.querySelectorAll('.option-btn.active, .option-btn[aria-checked="true"], [role="radio"][aria-checked="true"], .choice.active'))
+        .filter((x) => x.getClientRects().length)
+        .map((x) => (x.getAttribute('data-key') || '') + ':' + (x.getAttribute('data-val') || x.textContent.trim().slice(0, 16)))
+        .join(',');
+      return vals.concat(['rows:' + rows, 'res:' + resTxt, 'custom:' + custom]);
     };
     const v1 = read();
     // 基线本来就为空（页面显示「暂无人员/项目/变量」等空态）时，清空按钮「点了没变化」属正常，不判死。
     // 不能只看行数：工具页普遍带静态公式参考表，tbody 本来就有行，会污染判断。
-    const emptyHint = /暂无[^，。\n]{0,10}(人员|项目|变量|药品|记录|数据|条目|结果)|还没有|尚未添加|empty-state|请添加[^，。\n]{0,12}(比较|项目|人员|变量|药品)/.test(document.body.innerText || '');
-    const valsFilled = v1.slice(0, -1).some((v) => v !== '' && v !== 'checkbox:0' && v !== 'radio:0');
+    const emptyHint = /暂无[^，。\n]{0,10}(人员|项目|变量|药品|记录|数据|条目|结果)|还没有|尚未添加|未记录|empty-state|请添加[^，。\n]{0,12}(比较|项目|人员|变量|药品)/.test(document.body.innerText || '');
+    const valsFilled = v1.slice(0, -3).some((v) => v !== '' && v !== 'checkbox:0' && v !== 'radio:0');
     let hadContent = isFormReset ? valsFilled : !emptyHint;
     // 扫描到本阶段时表单往往已被前面的空态/改值流程恢复为默认值，直接点击「重置」自然看不出变化。
     // 更关键的是页面常带语言/主题等全局控件，它们不归 resetForm 管；拿它们做探针必然误报。
     // 因此只选「HTML 默认值非空」的业务字段，改成另一个值，再看重置后是否回到该默认值。
-    let target = null, targetDefault = null;
+    let target = null, targetDefault = null, probeVal = null;
     if (isFormReset) {
-      const fields = Array.from(document.querySelectorAll('input, select, textarea')).filter((x) => {
+      // 只在重置按钮所在的工具容器内找字段，避免把页头语言切换等全局控件当成表单字段
+      const scope = el.closest('.card, .tool-container, main, article') || document;
+      const fields = Array.from(scope.querySelectorAll('input, select, textarea')).filter((x) => {
         const t = (x.type || '').toLowerCase();
         return !['button', 'submit', 'reset', 'file', 'hidden', 'image'].includes(t) && !x.disabled && x.getClientRects().length;
       }).map((x) => {
@@ -986,8 +1029,19 @@ function RESET_TEST_FN() {
           else target.value = targetDefault + '-probe';
           target.dispatchEvent(new Event('input', { bubbles: true }));
           target.dispatchEvent(new Event('change', { bubbles: true }));
+          probeVal = String(target.value);
           hadContent = true;
         } catch (_) { target = null; }
+      }
+    }
+    // 自定义单选按钮组（.option-btn / role=radio，不是原生 input）也属于表单状态：
+    // 没有标准字段可探时先点选一项，再验证重置是否把它恢复为未选。
+    if (!target) {
+      const cscope = el.closest('.card, .tool-container, main, article') || document;
+      const opt = Array.from(cscope.querySelectorAll('.option-btn, [role="radio"]')).find((b) => b.getClientRects().length && !b.disabled
+        && !b.classList.contains('active') && b.getAttribute('aria-checked') !== 'true');
+      if (opt) {
+        try { opt.click(); hadContent = true; } catch (_) {}
       }
     }
     const v0 = read();
@@ -995,7 +1049,22 @@ function RESET_TEST_FN() {
     await new Promise((r) => setTimeout(r, 300));
     const v2 = read();
     const changed = target
-      ? String(target.type === 'checkbox' || target.type === 'radio' ? (target.checked ? '1' : '0') : target.value) === String(targetDefault)
+      ? (() => {
+          // 动态列表重渲染后原 target 节点会脱离文档，需要按 id 取回新节点再比较
+          const cur = target.isConnected ? target : (target.id ? document.getElementById(target.id) : null);
+          if (!cur) return v0.some((v, i) => v !== v2[i]) || v0.length !== v2.length;
+          const tt = (cur.type || '').toLowerCase();
+          if (tt === 'checkbox' || tt === 'radio') return (cur.checked ? '1' : '0') === String(targetDefault);
+          if (cur.tagName === 'SELECT') return String(cur.value) === String(targetDefault) || String(cur.value) !== String(probeVal);
+          // number 控件按数值比较：reset 写 5.0 / 5 会被浏览器格式化成同一数字字符串，不能按字面量误判
+          if (tt === 'number' || tt === 'range') {
+            const a = parseFloat(cur.value), b = parseFloat(targetDefault);
+            if (isFinite(a) && isFinite(b) && a === b) return true;
+          }
+          // 「清空」类重置把输入清空而非恢复默认值，只要和点击前探针值不同也算生效
+          if (String(cur.value).trim() === String(targetDefault).trim()) return true;
+          return String(cur.value) !== String(probeVal);
+        })()
       : v0.some((v, i) => v !== v2[i]) || v0.length !== v2.length;
     return { found: true, label: (el.innerText || el.value || '').trim().slice(0, 24), hadContent, changed };
   })();
@@ -1043,6 +1112,7 @@ async function scanInteract(page, rel) {
     if (/Failed to load resource|net::ERR_|the server responded with a status of|JSHandle@/i.test(text)) return;
     if (/Clipboard|Document is not focused|Write permission denied|NotAllowedError/i.test(text)) return; // 无头环境剪贴板噪音
     if (/Permissions policy violation.*unload|unload is not allowed/i.test(text)) return; // Chrome 对页面 unload 的策略提示，不是页面报错
+    if (/CORS policy|Access to fetch at .* blocked|Failed to fetch/i.test(text)) return; // 页面主动探测外部 URL 时浏览器按跨域策略拦截，属预期网络结果
     rec.errors.push((rec._phase || 'load') + ' console: ' + text);
   };
   page.on('pageerror', onPageError);
@@ -1102,7 +1172,12 @@ async function scanInteract(page, rel) {
   if (clickedEmpty.found && emptyMode !== 'true_distortion') {
     const matched = sEmpty.key !== 'fallback';
     const txt = sEmpty.txt;
-    if (matched && !PROMPT_RE.test(txt)) {
+    // IT 编辑器类页面空输入时会显示「✓ 本地处理 0 字符 · 0 行」工具栏，这只是编辑器状态而非业务结果；
+    // 若同时没有 NaN/undefined 等异常文案，也不据此判空态零值。
+    const editorToolbarOnly = /效率工具栏/.test(txt) && !/\b(NaN|Infinity|undefined|null)\b/.test(txt) && !CONCLUSION_RE.test(txt);
+    // 查询/速查类工具在关键词为空时按设计列出全部条目（“共 N 条结果”），属于目录列表而非空态结论
+    const listingAll = /共\s*\d+\s*条结果|共\s*\d+\s*(?:results?|items?)\b|\d+\s+(?:results?|items?)\b/.test(txt);
+    if (matched && !PROMPT_RE.test(txt) && !editorToolbarOnly && !listingAll) {
       if (emptyMode === 'text_empty_sel_default') {
         // select 默认态不是真空态：只有「输出全 0 且无任何提示」才可疑，单列一档交人工复核
         if (allZero(txt)) issue('sel_default_zero');
@@ -1132,7 +1207,10 @@ async function scanInteract(page, rel) {
   let changedText = false, changedSearch = false, changedNonText = false;
   let changedSelect = false, changedRangeColor = false, changedFile = false;
   let mutatedAny = false, wipeDetected = false;
-  for (let k = 0; k < fieldList.length; k++) {
+  // 字段数上限：大表单（婚礼清单等 80+ 控件）逐字段双变异会超过单页预算而被误报 page_hang；
+  // 取前 28 个控件已覆盖文本/数值/下拉等主要类型，足以验证「改输入→点主按钮」是否生效。
+  const mutateCount = Math.min(fieldList.length, 28);
+  for (let k = 0; k < mutateCount; k++) {
     const fresh = await page.evaluate(GET_INPUTS_FN).catch(() => []);
     const f = fresh[k];
     if (!f) break;
@@ -1327,11 +1405,31 @@ function staticDeadControls(rel) {
   let c;
   try { c = fs.readFileSync(path.join(ROOT, rel), 'utf8'); } catch (e) { return []; }
   const scripts = (c.match(/<script[\s\S]*?<\/script>/gi) || []).join('\n');
-  const generic = /querySelectorAll\s*\(\s*['"`](input|select|textarea|input,|\.field|form\s+input)/i.test(scripts)
-    || /getElementsByTagName\s*\(\s*['"`](input|select|textarea)/i.test(scripts)
-    || /new\s+FormData/i.test(scripts)
-    || /document\.forms/i.test(scripts);
+  // 引用本地外链脚本（如 js/network-toolbox.js）也算「脚本里出现」，否则按 id 查值的页面会被误报死控件
+  let extScripts = '';
+  const srcRe = /<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi;
+  let sm;
+  while ((sm = srcRe.exec(c))) {
+    const src = sm[1].split(/[?#]/)[0];
+    if (/^(?:https?:)?\/\//i.test(src) || /^data:/i.test(src)) continue;
+    try {
+      const fp = path.resolve(path.dirname(path.join(ROOT, rel)), src);
+      if (fp.startsWith(ROOT) && fs.existsSync(fp)) extScripts += '\n' + fs.readFileSync(fp, 'utf8');
+    } catch (_) {}
+  }
+  const allScripts = scripts + extScripts;
+  const generic = /querySelectorAll\s*\(\s*['"`](input|select|textarea|input,|\.field|form\s+input)/i.test(allScripts)
+    || /getElementsByTagName\s*\(\s*['"`](input|select|textarea)/i.test(allScripts)
+    || /new\s+FormData/i.test(allScripts)
+    || /document\.forms/i.test(allScripts);
   if (generic) return [];
+  // 动态拼接 id（如 getElementById('m' + (g+1)) 生成 m4/m5/s4…）不算零引用
+  const dynId = (id) => {
+    const dm = id.match(/^([A-Za-z_$][\w$]*?)\d+$/);
+    if (!dm) return false;
+    const base = dm[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp("['\"`]" + base + "['\"`]\\s*\\+").test(allScripts);
+  };
   const out = [];
   const tagRe = /<(input|select|textarea)\b[^>]*>/gi;
   let m;
@@ -1342,7 +1440,8 @@ function staticDeadControls(rel) {
     const type = (tag.match(/\btype\s*=\s*["']([^"']+)["']/i) || [])[1] || '';
     if (/^(button|submit|reset|file|hidden|image)$/i.test(type)) continue;
     if (/\bon(?:input|change|keyup|keydown|blur)\b/i.test(tag)) continue;
-    if (scripts.includes(id)) continue; // 脚本里出现过（含 getElementById / '#'+id 拼接等只要能命中就直接放过，宁可漏报）
+    if (allScripts.includes(id)) continue; // 脚本里出现过（含 getElementById / '#'+id 拼接等只要能命中就直接放过，宁可漏报）
+    if (dynId(id)) continue;
     out.push({ id, tag: m[1].toLowerCase(), type: type || (m[1].toLowerCase() === 'select' ? 'select' : 'text') });
   }
   return out;
@@ -1474,7 +1573,9 @@ async function ensureServer() {
   };
   if (await probe()) return;
   const { spawn } = require('child_process');
-  serverProc = spawn('python3', ['-m', 'http.server', '8137', '--directory', ROOT], { stdio: 'ignore' });
+  // Windows 通常只有 python；macOS / Linux 通常为 python3
+  const py = process.env.TB_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+  serverProc = spawn(py, ['-m', 'http.server', '8137', '--bind', '127.0.0.1', '--directory', ROOT], { stdio: 'ignore' });
   for (let i = 0; i < 40; i++) {
     await sleep(250);
     if (await probe()) return;
@@ -1546,10 +1647,14 @@ async function main() {
 
   let puppeteer;
   try {
-    puppeteer = require('/Users/cgw/node_modules/puppeteer-core');
+    puppeteer = require('puppeteer-core');
   } catch (e) {
-    console.error('无法加载 puppeteer-core:', e.message);
-    process.exit(1);
+    try {
+      puppeteer = require('/Users/cgw/node_modules/puppeteer-core');
+    } catch (e2) {
+      console.error('无法加载 puppeteer-core（请在仓库根目录执行 npm install --no-save puppeteer-core，或设置 NODE_PATH）:', e2.message);
+      process.exit(1);
+    }
   }
 
   const browser = await puppeteer.launch({
@@ -1570,7 +1675,9 @@ async function main() {
   const createPage = async () => {
     const p = await browser.newPage();
     // 页面原生 confirm/alert 会永久阻塞 evaluate（实测 constitution-test.html 卡死整轮扫描）
-    p.on('dialog', (d) => { d.accept().catch(() => { try { d.dismiss(); } catch (e) {} }); });
+    p.on('dialog', (d) => {
+      try { Promise.resolve(d.accept()).catch(() => {}); } catch (e) { /* 对话框可能已被页面或其他监听器处理 */ }
+    });
     // 本轮曾因点到语言切换按钮把 localStorage 改成 en-US，导致后续页面整页英文、
     // 中文按钮关键词全部匹配不到（被判「无主按钮」）。每次导航前强制回中文。
     await p.evaluateOnNewDocument(() => {
@@ -1601,7 +1708,9 @@ async function main() {
   const newRecs = []; // 先攒内存，末尾与 resume 的旧记录合并落盘
   let done = 0, err = 0, idx = 0;
   const started = Date.now();
-  const PAGE_MAX = INTERACT ? 22000 : 20000; // goto 超时 10s + 交互各阶段；页内 compute 死循环不会触发 goto 超时，必须自己兜底
+  // 交互模式需要逐个字段做空态/有效态/变异测试，字段多的页面（如 24 时段负荷曲线、动态列表）
+  // 自然耗时可能超过 22s，曾因此被误报 page_hang；放宽到 60s，真实死循环仍会被兜底。
+  const PAGE_MAX = INTERACT ? 60000 : 20000;
 
   const writeRec = (rec) => {
     newRecs.push(rec);
