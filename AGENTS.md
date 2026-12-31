@@ -154,6 +154,7 @@
 > 模板与完整 howto 见 README.md「新增工具规范」；此处只列**不可省略的强制项**，漏做即视为工具未完成。
 
 - **`<meta name="toolbox">` 必须有**（含 `cat` / `industry` / `icon` / `bg`），否则构建脚本无法正确分类。
+- **`<body>` 必须带 `data-no-persist`**（全站工具页统一禁用通用输入缓存，避免用户输入写入 localStorage；门禁 `python scripts/audit_data_no_persist.py`，覆盖率纳入 `run_gates.py`）。
 - **中英文与指南三项同步（强制，缺一不可）**：① 中文工具页；② 英文 i18n 双轨（`i18n/tools/slug-en.json` 写卡片名 + `i18n/tools/_en_override.json` 写标题/简介，值必须嵌套 dict `{en, ed, ind}`，**绝不能写成字符串**，否则 `_build.py apply_en_override` 报 `AttributeError`）;③ 使用指南 `guides/<slug>-guide.html`（合并进 `json/guides.json`，向 `js/guide-en-pack.js` 导出英文键，指南"去使用"链接的 `tools/<industry>/` 须与工具页真实目录一致）。
 - **禁止因名不符实改名**（见 §7）：内容不符就改内容，不要改文件名。
 
