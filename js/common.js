@@ -4673,3 +4673,95 @@ window.addEventListener('toolbox:langchange', function(){
 });
 
 })(window);
+
+/* 统一重置按钮兜底：点击“重置/Reset”前先恢复页面初始控件值，避免各页 resetForm/resetAll 漏字段导致部分输入残留 */
+(function(){
+  if (typeof document === 'undefined') return;
+  var SNAP = null;
+  function isTracked(el){
+    if (!el || !el.tagName) return false;
+    var tag = el.tagName;
+    if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') return false;
+    var t = (el.type || '').toLowerCase();
+    if (t === 'hidden' || t === 'button' || t === 'submit' || t === 'reset' || t === 'file' || t === 'image') return false;
+    if (el.disabled) return false;
+    var id = (el.id || '') + ' ' + (el.name || '');
+    if (/lang|locale|i18n|theme|search/i.test(id)) return false;
+    if (el.closest && el.closest('header,nav')) return false;
+    return true;
+  }
+  function capture(){
+    try{
+      var list = document.querySelectorAll('input,select,textarea');
+      var arr = [];
+      for (var i = 0; i < list.length; i++){
+        var el = list[i];
+        if (!isTracked(el)) continue;
+        if (el.tagName === 'SELECT'){
+          arr.push({el: el, id: el.id || '', type: 'select', v: el.multiple ? Array.prototype.map.call(el.options, function(o){ return o.selected; }) : el.selectedIndex});
+        } else {
+          arr.push({el: el, id: el.id || '', type: (el.type || '').toLowerCase(), v: (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value});
+        }
+      }
+      SNAP = arr;
+    }catch(e){}
+  }
+  function restore(){
+    if (!SNAP) return;
+    var changed = [];
+    try{
+      for (var i = 0; i < SNAP.length; i++){
+        var s = SNAP[i], el = s.el;
+        if (!el || !document.documentElement.contains(el)){
+          el = s.id ? document.getElementById(s.id) : null;
+        }
+        if (!el) continue;
+        var diff = false;
+        if (s.type === 'select'){
+          if (el.multiple && Array.isArray(s.v)){
+            for (var j = 0; j < el.options.length; j++){
+              var want = !!s.v[j];
+              if (el.options[j].selected !== want){ el.options[j].selected = want; diff = true; }
+            }
+          } else if (typeof s.v === 'number'){
+            var ni = Math.max(-1, Math.min(el.options.length - 1, s.v));
+            if (el.selectedIndex !== ni){ el.selectedIndex = ni; diff = true; }
+          }
+        } else if (s.type === 'checkbox' || s.type === 'radio'){
+          if (el.checked !== !!s.v){ el.checked = !!s.v; diff = true; }
+        } else {
+          try{ if (el.value !== s.v){ el.value = s.v; diff = true; } }catch(e){}
+        }
+        if (diff) changed.push({el: el, type: s.type});
+      }
+      for (var k = 0; k < changed.length; k++){
+        var c = changed[k];
+        if (c.type !== 'select' && c.type !== 'checkbox' && c.type !== 'radio') continue;
+        try{
+          c.el.dispatchEvent(new Event('change', {bubbles: true}));
+        }catch(e){}
+      }
+    }catch(e){}
+  }
+  function isResetButton(el){
+    if (!el || !el.tagName) return false;
+    if (el.closest && el.closest('header,nav')) return false;
+    var text = ((el.innerText || el.value || '') + '').trim();
+    var norm = text.replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, '');
+    return /^(重置|全部重置|重置全部|reset|resetdefaults.*)$/i.test(norm);
+  }
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', function(){ capture(); setTimeout(capture, 200); });
+  } else {
+    capture();
+    setTimeout(capture, 200);
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var btn = t.closest('button,input[type=reset]');
+    if (!btn || !isResetButton(btn)) return;
+    if (!SNAP) capture();
+    restore();
+  }, true);
+})();
