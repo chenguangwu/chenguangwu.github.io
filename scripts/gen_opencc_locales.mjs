@@ -366,7 +366,9 @@ function transformHtml(raw, rel, locale, converter) {
     if (block.tag === 'script' && /\btype=["']application\/ld\+json["']/i.test(block.attrs)) {
       try {
         const parsed = rewriteJsonLdUrls(setJsonLdLocale(convertJson(JSON.parse(block.body), converter), locale), rel, locale);
-        return `<script${block.attrs}>${JSON.stringify(parsed)}</script>`;
+        // 必须转义 <：FAQ 答案里可能引用 </script> 字面量（如 js-escape），
+        // 直接 JSON.stringify 会把 HTML 解析器提前闭合脚本，导致整段内联 JS 语法错误。
+        return `<script${block.attrs}>${JSON.stringify(parsed).replace(/</g, '\\u003c')}</script>`;
       } catch { return block.all; }
     }
     return block.all;
