@@ -427,13 +427,22 @@ function render(){
   var en=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})();
   var startRaw=String(document.getElementById('startTime').value||'');
   var startMissing=startRaw==='';
-  var startStr=startMissing?'14:00':startRaw;
-  var parts=startStr.split(':');
-  var startMin=+parts[0]*60+ +parts[1];
+  var startInvalid=false, startStr='14:00', startMin=14*60;
+  if(!startMissing){
+    var sm=/^(\d{1,2}):(\d{2})$/.exec(startRaw);
+    if(!sm||+sm[1]>23||+sm[2]>59) startInvalid=true;
+    else { startStr=startRaw; startMin=(+sm[1])*60+(+sm[2]); }
+  }
   var curMin=startMin;
   var totalMin=0,durErrs=[];
   steps.forEach(function(s,i){var n=durNum(s);if(n===null){durErrs.push(en?'Step '+(i+1)+' "'+ToolBox.escHtml(s.title||'Untitled')+'" duration must be an integer 1–120 (current: '+ToolBox.escHtml(String(s.dur).trim()||'empty')+')':'第 '+(i+1)+' 个环节「'+ToolBox.escHtml(s.title||'未命名')+'」时长须为 1–120 的整数（当前：'+ToolBox.escHtml(String(s.dur).trim()||'空')+'）');}else totalMin+=n;});
   if(durErrs.length){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+durErrs.join(en?';':'；')+(en?'. Please fix before generating or exporting.':'。请修正后再生成或导出。')+'</p>';document.getElementById('flowList').innerHTML='<p style="text-align:center;color:var(--text-muted);">'+(en?'Schedule unavailable':'流程时间表暂不可用')+'</p>';return;}
+  if(startInvalid){
+    var badStart=en?'Invalid start time "'+ToolBox.escHtml(startRaw)+'"; use 24-hour HH:MM (00:00–23:59).':'开始时间「'+ToolBox.escHtml(startRaw)+'」格式无效，请填写 24 小时制 HH:MM（00:00–23:59）。';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+badStart+'</p>';
+    document.getElementById('flowList').innerHTML='<p style="text-align:center;color:var(--text-muted);">'+(en?'Schedule unavailable':'流程时间表暂不可用')+'</p>';
+    return;
+  }
 
   if(steps.length===0){
     const __h2='<p style="text-align:center;color:var(--text-muted);">'+(en?'Add schedule steps first':'请添加流程环节')+'</p>';document.getElementById('result').innerHTML=__h2;
@@ -458,7 +467,7 @@ function render(){
   var endTime=formatTimeWithOffset(curMin,startMin);
 
   const __h4=(startMissing?'<p class="tip-error">'+(en?'Start time not set; the schedule falls back to 14:00. Fill in the start time before exporting.':'开始时间未设置，时间表暂按 14:00 占位；请填写开始时间后再使用导出。')+'</p>':'')+'<div class="stat-grid">'+
-    '<div class="stat-card"><div class="val">'+(startMissing?(en?'Not set':'未设置'):startStr)+'</div><div class="lbl">'+(en?'Start time':'开始时间')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+(startMissing?(en?'Not set':'未设置'):ToolBox.escHtml(startStr))+'</div><div class="lbl">'+(en?'Start time':'开始时间')+'</div></div>'+
     '<div class="stat-card"><div class="val">'+endTime+'</div><div class="lbl">'+(en?'End time':'结束时间')+'</div></div>'+
     '<div class="stat-card"><div class="val">'+totalMin+'</div><div class="lbl">'+(en?'Total duration (min)':'总时长(分)')+'</div></div>'+
     '<div class="stat-card"><div class="val">'+steps.length+'</div><div class="lbl">'+(en?'Steps':'环节数')+'</div></div>'+
@@ -475,15 +484,18 @@ function formatTime(min){
 
 function exportFlow(){
   if(steps.length===0){ToolBox.showToast(__msg244T('请先添加流程环节','Add at least one agenda item first'), 'error');return;}
+  var en=__msg244En();
   var startRaw=String(document.getElementById('startTime').value||'');
   var startMissing=startRaw==='';
-  var startStr=startMissing?'14:00':startRaw;
-  var parts=startStr.split(':');
-  var startMin=+parts[0]*60+ +parts[1];
+  var startStr='14:00', startMin=14*60;
+  if(!startMissing){
+    var sm=/^(\d{1,2}):(\d{2})$/.exec(startRaw);
+    if(!sm||+sm[1]>23||+sm[2]>59){ToolBox.showToast(__msg244T('开始时间格式无效，请填写 24 小时制 HH:MM','Invalid start time; enter HH:MM in 24-hour format'),'error');return;}
+    startStr=startRaw; startMin=(+sm[1])*60+(+sm[2]);
+  }
   var bad=steps.filter(function(s){return durNum(s)===null;});
   if(bad.length){ToolBox.showToast(__msg244T('存在无效时长，请修正后再导出','Some durations are invalid; fix them before exporting'),'error');return;}
   var curMin=startMin;
-  var en=__msg244En();
   var txt=(en?'Press conference agenda\n':'发布会流程表\n')+(en?'Start: ':'开始时间：')+(startMissing?(en?'Not set (agenda temporarily uses 14:00; please set a start time)':'未设置（时间表暂按 14:00 占位，请填写开始时间）'):startStr)+'\n\n';
   steps.forEach(function(s,i){
     var timeStr=formatTimeWithOffset(curMin,startMin);

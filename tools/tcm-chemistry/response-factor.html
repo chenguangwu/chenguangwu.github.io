@@ -268,13 +268,14 @@ function renderComps(){
   list.innerHTML = '';
   for(let i=0; i<compCount; i++){
     const d = defaultComps[i] || {name:'',conc:0.1,area:400000};
+    const qty = d.qty != null ? d.qty : +(d.conc*10).toFixed(2);
     const div = document.createElement('div');
     div.className = 'comp-row';
     const __g1=`
-      <div><label for="cn${i}">组分${i+1}名称</label><input type="text" id="cn${i}" value="${d.name}" oninput="calc()"></div>
-      <div><label for="cc${i}">浓度(mg/mL)</label><input type="number" id="cc${i}" value="${d.conc}" step="0.001" oninput="calc()" placeholder="如 ${d.conc}"></div>
-      <div><label for="ca${i}">峰面积</label><input type="number" id="ca${i}" value="${d.area}" step="1000" oninput="calc()" placeholder="如 ${d.area}"></div>
-      <div><label for="cq${i}">校正后含量(mg)</label><input type="number" id="cq${i}" value="${(d.conc*10).toFixed(2)}" step="0.01" oninput="calc()" placeholder="如 ${(d.conc*10).toFixed(2)}"></div>
+      <div><label for="cn${i}">组分${i+1}名称</label><input type="text" id="cn${i}" value="${ToolBox.escHtml(d.name)}" oninput="defaultComps[${i}].name=this.value;calc()"></div>
+      <div><label for="cc${i}">浓度(mg/mL)</label><input type="number" id="cc${i}" value="${d.conc}" step="0.001" oninput="defaultComps[${i}].conc=parseFloat(this.value)||0;calc()" placeholder="如 ${d.conc}"></div>
+      <div><label for="ca${i}">峰面积</label><input type="number" id="ca${i}" value="${d.area}" step="1000" oninput="defaultComps[${i}].area=parseFloat(this.value)||0;calc()" placeholder="如 ${d.area}"></div>
+      <div><label for="cq${i}">校正后含量(mg)</label><input type="number" id="cq${i}" value="${qty}" step="0.01" oninput="defaultComps[${i}].qty=parseFloat(this.value)||0;calc()" placeholder="如 ${qty}"></div>
       <button type="button" class="del-btn" onclick="delComp(${i})" aria-label="删除">×</button>
     `;div.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
     list.appendChild(div);
@@ -282,7 +283,7 @@ function renderComps(){
 }
 
 function addComp(){
-  defaultComps[compCount] = {name:'组分'+(compCount+1),conc:0.1,area:400000};
+  defaultComps[compCount] = {name:'组分'+(compCount+1),conc:0.1,area:400000,qty:1};
   compCount++;
   renderComps();
   calc();
@@ -325,11 +326,11 @@ function calc(){
   }
 
   let html = '<h3 style="text-align:center;margin-bottom:12px;">'+(en?'Relative response factor result':'相对响应因子计算结果')+'</h3>';
-  html += `<p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">${en?'Reference: ':'参照物：'}${refName}${en?' (conc. ':'（浓度 '}${refConc} mg/mL${en?', peak area ':'，峰面积 '}${refArea}${en?', response ':'，响应值 '}${refResponse.toFixed(0)}${en?')':'）'}</p>`;
+  html += `<p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">${en?'Reference: ':'参照物：'}${ToolBox.escHtml(refName)}${en?' (conc. ':'（浓度 '}${refConc} mg/mL${en?', peak area ':'，峰面积 '}${refArea}${en?', response ':'，响应值 '}${refResponse.toFixed(0)}${en?')':'）'}</p>`;
 
   html += `<div style="overflow-x:auto;"><table><thead><tr><th>${en?'Component':'组分'}</th><th>${en?'Concentration (mg/mL)':'浓度(mg/mL)'}</th><th>${en?'Peak area':'峰面积'}</th><th>RRF</th><th>RCF</th><th>${en?'Pre-correction amount (mg)':'校正前含量(mg)'}</th><th>${en?'Post-correction amount (mg)':'校正后含量(mg)'}</th></tr></thead><tbody>`;
   results.forEach(r => {
-    html += `<tr><td><strong>${r.name}</strong></td><td>${r.conc}</td><td>${r.area}</td><td>${r.RRF.toFixed(4)}</td><td>${r.RCF.toFixed(4)}</td><td>${r.qty.toFixed(2)}</td><td><strong>${r.correctedQty.toFixed(2)}</strong></td></tr>`;
+    html += `<tr><td><strong>${ToolBox.escHtml(r.name)}</strong></td><td>${r.conc}</td><td>${r.area}</td><td>${r.RRF.toFixed(4)}</td><td>${r.RCF.toFixed(4)}</td><td>${r.qty.toFixed(2)}</td><td><strong>${r.correctedQty.toFixed(2)}</strong></td></tr>`;
   });
   html += '</tbody></table></div>';
 
