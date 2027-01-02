@@ -161,12 +161,14 @@ const CASES = [
     "slug": "reproductive-medicine/calc-volume-concentration",
     "inputs": {
       "concentration": "42",
-      "volume": "42"
+      "volume": "2"
     },
     "expect": [
-      "度（百万/mL） 42"
+      "84.0",
+      "42.0",
+      "2.0"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"concentration\":\"42\",\"volume\":\"42\"}，输出区含「度（百万/mL） 42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "注入有效非默认输入（浓度 42 百万/mL、体积 2 mL，避开默认 40/3）：总量 84.0 百万，并回显浓度 42.0、体积 2.0。"
   },
   {
     "slug": "reproductive-medicine/embryo-grading",

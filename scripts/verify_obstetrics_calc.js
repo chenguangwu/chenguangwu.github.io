@@ -377,15 +377,17 @@ const CASES = [
   {
     "slug": "obstetrics/labor-curve",
     "inputs": {
-      "dilation": "42",
-      "hours": "42",
+      "dilation": "9",
+      "hours": "14",
       "parity": "multip",
       "standard": "friedman"
     },
     "expect": [
-      "multip\nfriedman\n42\n42\n42 cm 宫口扩张 42 h 临产时长 第二产程(宫口开全)"
+      "9 cm 宫口扩张",
+      "14 h 临产时长",
+      "经产妇"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"dilation\":\"42\",\"hours\":\"42\",\"parity\":\"multip\",\"standard\":\"friedman\"}，输出区含「multip\nfriedman\n42\n42\n42 cm 宫口扩张 42 h 临产…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "注入有效非默认输入（经产妇 Friedman 标准 9cm/14h，避开默认 8/10）：输出含 9 cm 宫口扩张、14 h 临产时长与经产妇，校验合法产程路径。"
   },
   {
     "slug": "obstetrics/pearl-index",
