@@ -330,10 +330,16 @@ c=2` 美化为分段结构。</div></div>
 const HISTORY_KEY = 'toml_formatter_history';
 
 function switchTab(tab) {
+  if (!tab) {
+    var __active = document.querySelector('.tab-content.active');
+    tab = __active && __active.id && __active.id.indexOf('tab-') === 0 ? __active.id.slice(4) : 'format';
+  }
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-  document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('active');
-  document.getElementById(`tab-${tab}`).classList.add('active');
+  var __btn = document.querySelector(`[onclick="switchTab('${tab}')"]`);
+  if (__btn) __btn.classList.add('active');
+  var __panel = document.getElementById(`tab-${tab}`);
+  if (__panel) __panel.classList.add('active');
 }
 
 // —— 严格 TOML 解析器（按 TOML 1.0 的语法子集，用于验证/格式化/转换统一入口）——
@@ -745,7 +751,7 @@ function hideError() {
   markField('input', false);
 }
 
-function formatToml() {
+function formatToml(fromRestore) {
   hideError();
   const input = document.getElementById('input').value;
   if (!input.trim()) { showError(__tomlMsg('请输入TOML','Please enter TOML')); return; }
@@ -753,8 +759,10 @@ function formatToml() {
     const obj = parseToml(input);
     const formatted = tomlStringify(obj);
     document.getElementById('output').textContent = formatted;
-    addToHistory('格式化', input, input);
-    ToolBox.showToast(i18nText('toast.msg452'), 'success');
+    if (!fromRestore) {
+      addToHistory('格式化', input, input);
+      ToolBox.showToast(i18nText('toast.msg452'), 'success');
+    }
   } catch(e) { showError(__tomlErrMsg(e)); }
 }
 
@@ -943,7 +951,7 @@ function renderHistory() {
 
 function loadH(i) {
   const h = (function(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]')}catch(e){try{localStorage.removeItem(HISTORY_KEY)}catch(_){}return []}})();
-  if (h[i]) { document.getElementById('input').value = h[i].full != null ? h[i].full : h[i].summary; switchTab('format'); }
+  if (h[i]) { document.getElementById('input').value = h[i].full != null ? h[i].full : h[i].summary; switchTab('format'); __toml_formatter_skip=true; try{ formatToml(true); }finally{ __toml_formatter_skip=false; } }
 }
 
 function clearHistory() {
@@ -1018,7 +1026,7 @@ function __toml_formatterRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                switchTab();
+                switchTab('format'); formatToml(true);
             }catch(e2){}
             __toml_formatter_skip=false;
         });

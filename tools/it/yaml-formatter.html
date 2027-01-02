@@ -359,10 +359,16 @@ function fmtIsEn(){ try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.i
 function tbFmtMsg(zh,en){ try{ if((function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())return true;}catch(e){}try{if(/[?&]lang=en-US/i.test(location.search||''))return true;}catch(e){}try{return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');}catch(e){return false;}})()) return en; }catch(e){} return /[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'') ? en : zh; }
 
 function switchTab(tab) {
+  if (!tab) {
+    var __active = document.querySelector('.tab-content.active');
+    tab = __active && __active.id && __active.id.indexOf('tab-') === 0 ? __active.id.slice(4) : 'format';
+  }
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-  document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('active');
-  document.getElementById(`tab-${tab}`).classList.add('active');
+  var __btn = document.querySelector(`[onclick="switchTab('${tab}')"]`);
+  if (__btn) __btn.classList.add('active');
+  var __panel = document.getElementById(`tab-${tab}`);
+  if (__panel) __panel.classList.add('active');
   currentTab = tab;
 }
 
@@ -406,7 +412,7 @@ function yamlLossy(text) {
   return /(^|\s)#|(^|\s)&[^\s]+|\*[A-Za-z_]|<<:/.test(String(text || ''));
 }
 
-function formatYaml() {
+function formatYaml(fromRestore) {
   hideError();
   const input = document.getElementById('input').value;
   if (!input.trim()) {
@@ -419,16 +425,18 @@ function formatYaml() {
     const indentSize = parseInt(document.getElementById('indent').value, 10) || 2;
     const formatted = docs.map(function(d){ return yamlToText(d, indentSize); }).join('---\n');
     document.getElementById('output').textContent = formatted;
-    if (yamlLossy(input)) showNotice(tbFmtMsg('提示：注释不会保留；锚点/别名会保留为导出引用，请核对关键配置。','Note: comments are not preserved; anchors/aliases are kept as generated references. Verify critical config.'));
-    addToHistory(tbFmtMsg('格式化','Format'), input);
-    ToolBox.showToast(i18nText('toast.msg452'), 'success');
+    if (!fromRestore) {
+      if (yamlLossy(input)) showNotice(tbFmtMsg('提示：注释不会保留；锚点/别名会保留为导出引用，请核对关键配置。','Note: comments are not preserved; anchors/aliases are kept as generated references. Verify critical config.'));
+      addToHistory(tbFmtMsg('格式化','Format'), input);
+      ToolBox.showToast(i18nText('toast.msg452'), 'success');
+    }
   } catch(e) {
     document.getElementById('output').textContent='';
     showError(e.message);
   }
 }
 
-function minifyYaml() {
+function minifyYaml(fromRestore) {
   hideError();
   const input = document.getElementById('input').value;
   if (!input.trim()) {
@@ -440,9 +448,11 @@ function minifyYaml() {
     const docs = yamlLoadAll(input);
     const minified = docs.map(function(d){ return jsyaml.dump(d, { flowLevel: 0, lineWidth: -1, noRefs: false, quotingType: '"' }); }).join('---\n');
     document.getElementById('output').textContent = minified;
-    if (yamlLossy(input)) showNotice(tbFmtMsg('提示：注释不会保留；锚点/别名会保留为导出引用，请核对关键配置。','Note: comments are not preserved; anchors/aliases are kept as generated references. Verify critical config.'));
-    addToHistory(tbFmtMsg('压缩','Minify'), input);
-    ToolBox.showToast(i18nText('toast.msg310'), 'success');
+    if (!fromRestore) {
+      if (yamlLossy(input)) showNotice(tbFmtMsg('提示：注释不会保留；锚点/别名会保留为导出引用，请核对关键配置。','Note: comments are not preserved; anchors/aliases are kept as generated references. Verify critical config.'));
+      addToHistory(tbFmtMsg('压缩','Minify'), input);
+      ToolBox.showToast(i18nText('toast.msg310'), 'success');
+    }
   } catch(e) {
     document.getElementById('output').textContent='';
     showError(e.message);
@@ -664,6 +674,8 @@ function loadHistory(idx) {
       showNotice(tbFmtMsg('旧记录仅保存摘要，无法完整恢复；请重新粘贴完整 YAML。','The old record has a summary only and cannot be fully restored; paste the full YAML again.'));
     }
     switchTab('format');
+    __yaml_formatter_skip=true;
+    try{ if (/压缩|Minify/i.test(history[idx].action || '')) minifyYaml(true); else formatYaml(true); }finally{ __yaml_formatter_skip=false; }
   }
 }
 
@@ -752,7 +764,7 @@ function __yaml_formatterRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                switchTab();
+                switchTab('format'); formatYaml(true);
             }catch(e2){}
             __yaml_formatter_skip=false;
         });
